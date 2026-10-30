@@ -1,0 +1,124 @@
+/*
+ * SortCapy admin stylesheet.
+ *
+ * Isolation from wp-admin (see docs/architecture.md, "Admin UI"):
+ * - no Preflight: only Tailwind's theme and utilities are imported;
+ * - every class carries the `sc:` prefix (also set in components.json);
+ * - tools/postcss-scope.js scopes every rule and variable to #sortcapy-root
+ *   and unwraps the cascade layers.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(sc);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(sc) source(none);
+@import "tw-animate-css/prefix";
+@import "./tokens.css";
+@source "../";
+
+/* Dark variants only apply under a .dark class, never from the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Map the shadcn tokens (tokens.css) to Tailwind theme values. */
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--font-sans: var(--font-family-sans);
+	--font-mono: var(--font-family-mono);
+}
+
+/*
+ * Minimal reset, limited to #sortcapy-root by the scope plugin. It replaces
+ * the parts of Preflight the components rely on, and neutralises the wp-admin
+ * rules that target bare elements (headings, paragraphs, inputs, tables).
+ */
+@layer base {
+
+	:root {
+		font-family: var(--font-family-sans);
+		font-size: 0.875rem;
+		line-height: 1.5;
+		color: var(--foreground);
+	}
+
+	*,
+	::before,
+	::after,
+	::backdrop {
+		box-sizing: border-box;
+		border: 0 solid var(--border);
+	}
+
+	:where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ol, ul) {
+		margin: 0;
+		padding: 0;
+		font-size: inherit;
+		font-weight: inherit;
+		line-height: inherit;
+		color: inherit;
+	}
+
+	:where(ol, ul) {
+		list-style: none;
+	}
+
+	:where(table) {
+		border-collapse: collapse;
+		text-indent: 0;
+		border-color: inherit;
+	}
+
+	:where(button, input, select, textarea) {
+		margin: 0;
+		font: inherit;
+		color: inherit;
+		letter-spacing: inherit;
+	}
+
+	:where(button) {
+		background-color: transparent;
+		cursor: pointer;
+	}
+
+	:where(code, kbd, samp, pre) {
+		margin: 0;
+		padding: 0;
+		background: none;
+		font-family: var(--font-family-mono);
+		font-size: inherit;
+		direction: inherit;
+	}
+
+	:where(svg) {
+		display: block;
+		vertical-align: middle;
+	}
+
+	:where(input[type="text"], input[type="search"]) {
+		min-height: 0;
+		box-shadow: none;
+		background-color: transparent;
+	}
+}
