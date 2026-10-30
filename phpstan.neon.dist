@@ -12,3 +12,9 @@ parameters:
 	scanDirectories:
 		- vendor/woocommerce/action-scheduler
 	treatPhpDocTypesAsCertain: false
+	# Defined by sortcapy.php from the install location: never assume the
+	# placeholder values of tests/phpstan-bootstrap.php.
+	dynamicConstantNames:
+		- SORTCAPY_FILE
+		- SORTCAPY_PATH
+		- SORTCAPY_URL
