@@ -1,0 +1,50 @@
+# Deploys SortCapy to the wordpress.org plugin directory (SVN).
+#
+# DISABLED ON PURPOSE: the plugin is not published yet. The workflow only runs
+# when started by hand (Actions > Deploy to wordpress.org > Run workflow) and
+# defaults to a dry run. Before the first real release:
+#   1. get the slug approved on wordpress.org;
+#   2. add the SVN_USERNAME and SVN_PASSWORD repository secrets;
+#   3. switch the trigger to `release: types: [published]`.
+#
+# The plugin is deployed from dist/sortcapy (built by tools/dist.php with
+# production Composer dependencies), not from the repository root.
+name: Deploy to wordpress.org
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Run without committing to SVN'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - run: npm ci
+      - run: npm run zip
+      - uses: 10up/action-wordpress-plugin-deploy@2.3.0
+        with:
+          dry-run: ${{ inputs.dry-run }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: sortcapy
+          BUILD_DIR: dist/sortcapy
+          ASSETS_DIR: .wordpress-org
