@@ -17,8 +17,10 @@
 # Local environment
 /.wp-env.json
 /.wp-env.test.json
+/.wp-env.zip.json
 /.wp-env.override.json
 /.wp-env.test.override.json
+/.wp-env.zip.override.json
 /tools
 
 # Sources (the plugin ships build/ and a production vendor/)

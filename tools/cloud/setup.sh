@@ -173,5 +173,6 @@ JSON
 }
 write_override ".wp-env.override.json"
 write_override ".wp-env.test.override.json"
+write_override ".wp-env.zip.override.json"
 
 log "Cloud setup done."

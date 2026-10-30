@@ -59,6 +59,7 @@ Then open <http://localhost:8888/wp-admin> (user `admin`, password `password`) a
 | `npm run plugin-check` | Plugin Check on the distributable build |
 | `npm run i18n:pot` | Regenerate `languages/sortcapy.pot` |
 | `npm run zip` | Build `sortcapy.zip`, installable from Plugins > Add New |
+| `npm run env:zip:start` / `env:zip:destroy` | Start / destroy a blank WordPress on :8890 to try `sortcapy.zip` (the dev site mounts the repository: uploading or deleting the plugin there would overwrite or delete your working copy) |
 | `npm run check` | Everything above that checks quality, in sequence, with a summary |
 | `composer lint` / `analyse` / `test:unit` | PHPCS / PHPStan / PHP unit tests |
 

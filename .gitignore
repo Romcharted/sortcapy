@@ -9,6 +9,7 @@
 # Local / cloud-only wp-env overrides (see docs/cloud-dev.md)
 .wp-env.override.json
 .wp-env.test.override.json
+.wp-env.zip.override.json
 
 # Test artifacts
 /artifacts/
