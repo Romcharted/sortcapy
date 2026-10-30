@@ -8,8 +8,8 @@ Claude Code cloud sessions run in a container that differs from a developer mach
 | --- | --- | --- |
 | Anonymous Docker Hub pulls are rate-limited | `429 Too Many Requests` on `wordpress`, `mariadb`, `phpmyadmin` | Pulls the same images from `mirror.gcr.io` (Google's Docker Hub mirror) and tags them with their Docker Hub names; wp-env falls back to local images |
 | HTTPS from containers goes through the sandbox proxy, whose CA the images do not trust | wp-env's image build cannot download Composer; WordPress cannot reach wordpress.org | Adds the sandbox CA (`/root/.ccr/ca-bundle.crt`) to the WordPress and WP-CLI images, and maps the `sortcapy-cloud-ca.php` must-use plugin so WordPress' HTTP API uses the system CA bundle |
-| The session runs as `root`, and wp-env runs containers as the host user | Apache refuses to start as root; WP-CLI refuses to run as root | Adds an entry point to both images that runs Apache as `www-data` with a shared umask and a writable `wp-content`, and sets `WP_CLI_ALLOW_ROOT=1` in the CLI image |
-| The GitHub API is refused for repositories outside the session (git reads are allowed) | `composer install` fails with "Could not authenticate against github.com" | Sets Composer (global config of the container) to install from git sources, and rebuilds the few packages published only as GitHub zipballs (e.g. `phpstan/phpstan`) into Composer's cache with `git archive` (`tools/cloud/seed-composer-cache.php`) |
+| The session runs as `root`, and wp-env runs containers as the host user | Apache refuses to start as root; WP-CLI refuses to run as root; wp-admin cannot install a plugin zip | Adds an entry point to both images that runs Apache as `www-data` with a shared umask and makes `wp-content` and its `plugins`, `themes`, `languages`, `uploads` and `upgrade` folders writable, and sets `WP_CLI_ALLOW_ROOT=1` in the CLI image |
+| The GitHub API, where Packagist points Composer's downloads, is refused for repositories outside the session (git reads are allowed) | `composer install` fails with "Could not authenticate against github.com" | Rebuilds every GitHub package of `composer.lock` with a one-commit `git fetch` + `git archive` and stores it in Composer's cache under the key Composer expects (`tools/cloud/seed-composer-cache.php`); Composer then installs normally from its cache |
 
 The images are labelled with a hash of the CA bundle and a revision number, so they are rebuilt only when needed.
 
@@ -22,7 +22,8 @@ The images are labelled with a hash of the CA bundle and a revision number, so t
   cd sortcapy && bash tools/cloud/setup.sh --images-only || true
   ```
 
-  `--images-only` prepares Composer and the Docker images but does not write the override files (they are written by the first `npm run env:start`).
+  `--images-only` seeds Composer's cache and prepares the Docker images but does not write the override files (they are written by the first `npm run env:start`).
+- Before the first `composer install` of a session, if the setup script did not run: `bash tools/cloud/setup.sh --images-only`.
 
 ## Files it writes (git-ignored)
 

@@ -12,10 +12,9 @@
 #   - pulls the images wp-env needs from mirror.gcr.io (Google's Docker Hub
 #     mirror), adds the sandbox CA to the WordPress images, and tags them with
 #     their Docker Hub names so wp-env uses the local copies;
-#   - tells Composer to fetch packages with git (allowed by the sandbox proxy)
-#     instead of the GitHub API (refused for repositories outside the session);
-#     Packages published only as GitHub API zipballs are rebuilt with git
-#     archive into Composer's cache (tools/cloud/seed-composer-cache.php);
+#   - seeds Composer's cache with the packages of composer.lock, rebuilt with
+#     git (allowed by the sandbox proxy) because the GitHub API that serves
+#     Composer's downloads is refused (tools/cloud/seed-composer-cache.php);
 #   - runs Apache as www-data (it refuses root) with a shared umask;
 #   - lets WP-CLI run as root in the CLI image (the cloud container is root);
 #   - writes .wp-env.override.json and .wp-env.test.override.json (git-ignored)
@@ -52,15 +51,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 IMAGES_ONLY=0
 [[ "${1:-}" == "--images-only" ]] && IMAGES_ONLY=1
 
-# --- 0. Composer (global config of this container only) ----------------------
-if command -v composer >/dev/null 2>&1; then
+# --- 0. Composer (cache of this container only) -------------------------------
+if command -v composer >/dev/null 2>&1 && [[ -f "$ROOT/composer.lock" ]]; then
 	export COMPOSER_ALLOW_SUPERUSER=1
-	composer config --global use-github-api false
-	composer config --global preferred-install source
-	if [[ -f "$ROOT/composer.lock" ]]; then
-		php "$ROOT/tools/cloud/seed-composer-cache.php"
-	fi
-	log "Composer set to download packages with git."
+	php "$ROOT/tools/cloud/seed-composer-cache.php"
+	log "Composer cache seeded from git."
 fi
 
 # --- 1. Docker daemon -------------------------------------------------------
@@ -78,7 +73,7 @@ fi
 PHP_VERSION="$(node -p "require('$ROOT/.wp-env.json').phpVersion || ''" 2>/dev/null || true)"
 PHP_VERSION="${PHP_VERSION:-8.3}"
 # Bump IMAGE_REVISION when the Dockerfile below changes, to force a rebuild.
-IMAGE_REVISION=3
+IMAGE_REVISION=4
 CA_HASH="$(sha256sum "$CA_BUNDLE" | cut -c1-16)-r$IMAGE_REVISION"
 
 BUILD_DIR="$(mktemp -d)"
@@ -97,8 +92,12 @@ if [ "${APACHE_RUN_USER:-}" = "#0" ]; then
 fi
 if [ "$(id -u)" = "0" ] && [ -d /var/www/html/wp-content ]; then
 	chmod a+rwx /var/www/html/wp-content
-	mkdir -p /var/www/html/wp-content/uploads /var/www/html/wp-content/upgrade
-	chmod -R a+rwX /var/www/html/wp-content/uploads /var/www/html/wp-content/upgrade
+	# Folders WordPress writes to from wp-admin (uploads, plugin and theme
+	# installs, language packs, updates). Not recursive for plugins/themes:
+	# they contain the repository mounted from the host.
+	mkdir -p /var/www/html/wp-content/uploads /var/www/html/wp-content/upgrade /var/www/html/wp-content/languages
+	chmod a+rwx /var/www/html/wp-content/plugins /var/www/html/wp-content/themes
+	chmod -R a+rwX /var/www/html/wp-content/uploads /var/www/html/wp-content/upgrade /var/www/html/wp-content/languages
 	[ -f /var/www/html/wp-content/debug.log ] && chmod a+rw /var/www/html/wp-content/debug.log
 fi
 exec docker-entrypoint.sh "$@"

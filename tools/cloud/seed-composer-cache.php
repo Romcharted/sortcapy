@@ -1,12 +1,14 @@
 <?php
 /**
- * Cloud sessions only: seeds Composer's file cache for packages that Packagist
- * publishes as GitHub API zipballs without a git source (e.g. phpstan/phpstan).
+ * Cloud sessions only: seeds Composer's file cache with every package of
+ * composer.lock that is downloaded from GitHub.
  *
- * The sandbox proxy refuses api.github.com for repositories outside the session
- * but serves anonymous git reads, so the archive is rebuilt with `git archive`
- * from the exact commit pinned in composer.lock and stored under the cache key
- * Composer computes (name/sha1(url).zip). Called by tools/cloud/setup.sh.
+ * The sandbox proxy refuses api.github.com (where Packagist points the zip
+ * downloads) for repositories outside the session, but serves anonymous git
+ * reads. Each archive is rebuilt with a one-commit `git fetch` and `git archive`
+ * of the exact commit pinned in composer.lock, and stored under the cache key
+ * Composer computes (name/sha1(url).zip). Composer then installs every package
+ * from its cache, as a normal "dist" install. Called by tools/cloud/setup.sh.
  *
  * @package SortCapy
  */
@@ -28,7 +30,7 @@ if ( '' === $cache_dir ) {
 $packages = array_merge( $lock['packages'] ?? array(), $lock['packages-dev'] ?? array() );
 foreach ( $packages as $package ) {
 	$url = $package['dist']['url'] ?? '';
-	if ( isset( $package['source'] ) || ! preg_match( '#^https://api\.github\.com/repos/([^/]+)/([^/]+)/zipball/([0-9a-f]{40})$#', $url, $m ) ) {
+	if ( ! preg_match( '#^https://api\.github\.com/repos/([^/]+)/([^/]+)/zipball/([0-9a-f]{40})$#', $url, $m ) ) {
 		continue;
 	}
 	[ , $owner, $repo, $ref ] = $m;
