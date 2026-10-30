@@ -9,6 +9,14 @@
 	convertDeprecationsToExceptions="true"
 	failOnRisky="true"
 	failOnWarning="true">
+	<php>
+		<!--
+			wp-env's wp-tests-config.php shares the site database and reads the
+			table prefix from this variable: use a separate prefix so the test
+			suite never wipes the :8889 site used by the E2E tests.
+		-->
+		<env name="WORDPRESS_TABLE_PREFIX" value="wptests_" force="true"/>
+	</php>
 	<testsuites>
 		<testsuite name="integration">
 			<directory suffix="Test.php">tests/Integration</directory>
