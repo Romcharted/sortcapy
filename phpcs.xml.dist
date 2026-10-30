@@ -9,6 +9,9 @@
 	<exclude-pattern>/artifacts/*</exclude-pattern>
 	<!-- Plain PHP CLI helper for cloud sessions, not WordPress code. -->
 	<exclude-pattern>/tools/cloud/seed-composer-cache.php</exclude-pattern>
+	<!-- Plain PHP CLI build script, not WordPress code. -->
+	<exclude-pattern>/tools/dist.php</exclude-pattern>
+	<exclude-pattern>/dist/*</exclude-pattern>
 
 	<arg name="extensions" value="php"/>
 	<arg name="basepath" value="."/>

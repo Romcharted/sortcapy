@@ -1,0 +1,60 @@
+# Files left out of the distributed plugin.
+# Read by tools/dist.php (npm run zip, npm run plugin-check) and by
+# 10up/action-wordpress-plugin-deploy (rsync syntax: a leading slash anchors
+# the pattern to the plugin root).
+
+# Version control, CI, editors
+/.git
+/.github
+/.gitignore
+/.gitattributes
+/.distignore
+/.editorconfig
+/.nvmrc
+/.wordpress-org
+.DS_Store
+
+# Local environment
+/.wp-env.json
+/.wp-env.test.json
+/.wp-env.override.json
+/.wp-env.test.override.json
+/tools
+
+# Sources (the plugin ships build/ and a production vendor/)
+/assets
+/components.json
+/tsconfig.json
+/webpack.config.js
+/postcss.config.js
+/.stylelintrc.json
+/node_modules
+/vendor
+/composer.lock
+/package.json
+/package-lock.json
+
+# Quality and tests
+/tests
+/phpcs.xml.dist
+/.phpcs-cache
+/phpstan.neon.dist
+/phpunit-unit.xml.dist
+/phpunit-integration.xml.dist
+/.phpunit.result.cache
+/vitest.config.ts
+/playwright.config.ts
+/artifacts
+/test-results
+/playwright-report
+/coverage
+
+# Documentation for developers
+/docs
+/README.md
+/CLAUDE.md
+/CHANGELOG.md
+
+# Build outputs of this tooling
+/dist
+/sortcapy.zip
