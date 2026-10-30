@@ -54,6 +54,10 @@
 	<rule ref="Generic.Files.OneObjectStructurePerFile">
 		<exclude-pattern>/tests/Unit/Fixtures/*</exclude-pattern>
 	</rule>
+	<!-- Tests drive core globals and hooks ($wp_rest_server, activate_*). -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
 	<rule ref="Squiz.Commenting">
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
