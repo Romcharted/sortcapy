@@ -1,0 +1,33 @@
+# Dependencies
+/node_modules/
+/vendor/
+
+# Build output
+/build/
+/sortcapy.zip
+
+# Local / cloud-only wp-env overrides (see docs/cloud-dev.md)
+.wp-env.override.json
+.wp-env.test.override.json
+
+# Test artifacts
+/artifacts/
+/test-results/
+/playwright-report/
+/blob-report/
+/coverage/
+.phpunit.result.cache
+/tests/e2e/.auth/
+
+# Tooling caches
+.phpcs-cache
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

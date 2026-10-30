@@ -1,0 +1,80 @@
+{
+	"name": "sortcapy",
+	"version": "0.1.0",
+	"private": true,
+	"description": "AI sorting for WordPress comments, forms, registrations and posts, powered by the Jev decision model.",
+	"license": "GPL-2.0-or-later",
+	"author": "Romain Sonnet",
+	"homepage": "https://github.com/Romcharted/sortcapy",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/Romcharted/sortcapy.git"
+	},
+	"engines": {
+		"node": "^22.22.2 || >=24.15.0",
+		"npm": ">=10"
+	},
+	"files": [
+		"sortcapy.php",
+		"uninstall.php",
+		"readme.txt",
+		"LICENSE",
+		"src",
+		"build",
+		"languages",
+		"vendor"
+	],
+	"scripts": {
+		"build": "wp-scripts build",
+		"start": "wp-scripts start",
+		"lint": "npm run lint:js && npm run lint:css",
+		"lint:js": "wp-scripts lint-js",
+		"lint:css": "wp-scripts lint-style \"assets/src/**/*.css\"",
+		"typecheck": "tsc --noEmit",
+		"test:unit": "wp-scripts test-unit-js",
+		"test:integration": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/sortcapy vendor/bin/phpunit -c phpunit-integration.xml.dist",
+		"test:e2e": "wp-scripts test-playwright",
+		"plugin-check": "wp-env run cli wp plugin check sortcapy --exclude-directories=assets,tests,tools,node_modules,vendor --require=./wp-content/plugins/plugin-check/cli.php",
+		"i18n:pot": "wp-env run cli --env-cwd=wp-content/plugins/sortcapy wp i18n make-pot . languages/sortcapy.pot --exclude=vendor,node_modules,build,tests,tools --slug=sortcapy --domain=sortcapy",
+		"env:start": "node tools/cloud/run-if-cloud.mjs && wp-env start && wp-env --config=.wp-env.test.json start",
+		"env:stop": "wp-env stop && wp-env --config=.wp-env.test.json stop",
+		"env:reset": "node tools/cloud/run-if-cloud.mjs && wp-env destroy --force && wp-env --config=.wp-env.test.json destroy --force && npm run env:start",
+		"env:logs": "wp-env logs",
+		"env:cli": "wp-env run cli",
+		"env:seed": "wp-env run cli wp eval-file wp-content/plugins/sortcapy/tools/seed.php",
+		"zip": "node tools/zip.mjs",
+		"check": "node tools/check.mjs"
+	},
+	"dependencies": {
+		"@tanstack/react-table": "^8.21.3",
+		"class-variance-authority": "^0.7.1",
+		"clsx": "^2.1.1",
+		"lucide-react": "^1.65.0",
+		"radix-ui": "^1.8.1",
+		"tailwind-merge": "^3.7.0"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.63.0",
+		"@tailwindcss/postcss": "^4.3.3",
+		"@testing-library/jest-dom": "^7.0.1",
+		"@testing-library/react": "^16.3.3",
+		"@testing-library/user-event": "^14.6.8",
+		"@types/react": "^18.3.0",
+		"@types/react-dom": "^18.3.0",
+		"@wordpress/api-fetch": "^8.0.0",
+		"@wordpress/e2e-test-utils-playwright": "^3.1.0",
+		"@wordpress/element": "^10.0.0",
+		"@wordpress/env": "^12.0.0",
+		"@wordpress/i18n": "^7.0.0",
+		"@wordpress/scripts": "^37.0.0",
+		"jsdom": "^30.1.3",
+		"postcss": "^8.5.32",
+		"react": "18.3.1",
+		"react-dom": "18.3.1",
+		"tailwindcss": "^4.3.3",
+		"tw-animate-css": "^1.4.0",
+		"typescript": "~6.0.3",
+		"vite": "^8.3.5",
+		"vitest": "^5.0.5"
+	}
+}
