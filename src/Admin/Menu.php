@@ -48,14 +48,15 @@ final class Menu {
 			80
 		);
 
-		// Renames the automatic first sub-item, which repeats "SortCapy".
+		// Renames the automatic first sub-item, which repeats "SortCapy". No
+		// callback: the top-level page already renders it, and a second one
+		// would print the page twice.
 		add_submenu_page(
 			self::SLUG,
 			__( 'SortCapy', 'sortcapy' ),
 			__( 'Dashboard', 'sortcapy' ),
 			Capabilities::MANAGE,
-			self::SLUG,
-			fn () => $this->render( 'home' )
+			self::SLUG
 		);
 
 		$settings = add_submenu_page(
