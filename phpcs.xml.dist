@@ -67,4 +67,15 @@
 	<rule ref="Generic.Commenting.DocComment">
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
+	<!-- Unit tests run without WordPress (no wp_json_encode()) and inspect
+	     ciphertexts and dumps on purpose. -->
+	<rule ref="WordPress.WP.AlternativeFunctions.json_encode_json_encode">
+		<exclude-pattern>/tests/Unit/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions">
+		<exclude-pattern>/tests/Unit/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP.DevelopmentFunctions">
+		<exclude-pattern>/tests/Unit/*</exclude-pattern>
+	</rule>
 </ruleset>
