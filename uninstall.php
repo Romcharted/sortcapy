@@ -18,3 +18,6 @@ foreach ( wp_roles()->role_objects as $sortcapy_role ) {
 }
 
 delete_option( 'sortcapy_version' );
+delete_option( 'sortcapy_settings' );
+delete_option( 'sortcapy_api_keys' );
+delete_option( 'sortcapy_api_down_until' );

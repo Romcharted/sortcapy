@@ -11,6 +11,8 @@ parameters:
 		- tests/phpstan-bootstrap.php
 	scanDirectories:
 		- vendor/woocommerce/action-scheduler
+	scanFiles:
+		- tests/phpstan/wp-cli-stubs.php
 	treatPhpDocTypesAsCertain: false
 	# Defined by sortcapy.php from the install location: never assume the
 	# placeholder values of tests/phpstan-bootstrap.php.
