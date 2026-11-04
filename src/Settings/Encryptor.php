@@ -48,7 +48,7 @@ final class Encryptor {
 		$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 		$key   = $this->key();
 		$box   = sodium_crypto_secretbox( $plaintext, $nonce, $key );
-		sodium_memzero( $key );
+		self::wipe( $key );
 
 		return self::PREFIX . base64_encode( $nonce . $box ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Binary ciphertext stored as text.
 	}
@@ -75,7 +75,7 @@ final class Encryptor {
 		try {
 			$key   = $this->key();
 			$plain = sodium_crypto_secretbox_open( $box, $nonce, $key );
-			sodium_memzero( $key );
+			self::wipe( $key );
 		} catch ( SodiumException $e ) {
 			throw new DecryptionException( 'The encrypted value could not be opened.', 0, $e );
 		}
@@ -102,7 +102,26 @@ final class Encryptor {
 		$secret = $this->uses_dedicated_key() ? (string) constant( 'SORTCAPY_ENCRYPTION_KEY' ) : wp_salt( 'logged_in' );
 		$master = sodium_crypto_generichash( $secret, '', SODIUM_CRYPTO_KDF_KEYBYTES );
 		$key    = sodium_crypto_kdf_derive_from_key( SODIUM_CRYPTO_SECRETBOX_KEYBYTES, self::KDF_SUBKEY_API_KEYS, self::KDF_CONTEXT, $master );
-		sodium_memzero( $master );
+		self::wipe( $master );
 		return $key;
+	}
+
+	/**
+	 * Erases a secret from memory when the sodium extension is loaded. The
+	 * sodium_compat polyfill shipped with WordPress cannot do it and throws:
+	 * the value is then simply released.
+	 *
+	 * @param string $secret Secret, overwritten in place.
+	 * @param-out string|null $secret
+	 */
+	private static function wipe( string &$secret ): void {
+		if ( ! extension_loaded( 'sodium' ) ) {
+			return;
+		}
+		try {
+			sodium_memzero( $secret );
+		} catch ( SodiumException ) {
+			return;
+		}
 	}
 }
