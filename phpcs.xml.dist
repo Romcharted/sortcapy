@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<ruleset name="SortCapy">
+	<description>WordPress Coding Standards 3 and PHPCompatibilityWP for SortCapy.</description>
+
+	<file>.</file>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/build/*</exclude-pattern>
+	<exclude-pattern>/artifacts/*</exclude-pattern>
+	<!-- Plain PHP CLI helper for cloud sessions, not WordPress code. -->
+	<exclude-pattern>/tools/cloud/seed-composer-cache.php</exclude-pattern>
+	<!-- Plain PHP CLI build script, not WordPress code. -->
+	<exclude-pattern>/tools/dist.php</exclude-pattern>
+	<exclude-pattern>/dist/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="basepath" value="."/>
+	<arg name="parallel" value="8"/>
+	<arg name="cache" value=".phpcs-cache"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<!-- PHP 8.1+ and WordPress 6.9+. -->
+	<config name="testVersion" value="8.1-"/>
+	<config name="minimum_wp_version" value="6.9"/>
+
+	<rule ref="WordPress"/>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="sortcapy"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="sortcapy"/>
+				<element value="SortCapy"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Classes follow PSR-4 (src/Foo/Bar.php), not class-bar.php. -->
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>/src/*</exclude-pattern>
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+
+	<!-- Tests use PHPUnit's camelCase API and fixture classes. -->
+	<rule ref="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.Files.OneObjectStructurePerFile">
+		<exclude-pattern>/tests/Unit/Fixtures/*</exclude-pattern>
+	</rule>
+	<!-- Tests drive core globals and hooks ($wp_rest_server, activate_*). -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.Commenting">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.Commenting.DocComment">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+</ruleset>

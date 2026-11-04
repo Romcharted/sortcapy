@@ -1,0 +1,169 @@
+/**
+ * Non-regression of wp-admin: SortCapy's styles must not change anything
+ * outside #sortcapy-root, and its assets load on SortCapy pages only.
+ */
+import type { Page } from '@playwright/test';
+
+import { test, expect } from './fixtures';
+
+/** wp-admin elements to compare, outside the plugin root. */
+const ELEMENTS = {
+	body: 'body',
+	adminMenu: '#adminmenu',
+	adminMenuLink: '#adminmenu a.menu-top',
+	adminMenuCurrent: '#adminmenu li.current > a.menu-top',
+	adminBar: '#wpadminbar',
+	adminBarLink: '#wp-admin-bar-site-name > a',
+	notice: '#sortcapy-e2e-notice',
+	noticeText: '#sortcapy-e2e-notice p',
+	footer: '#wpfooter',
+};
+
+/** Properties compared on each element. */
+const PROPERTIES = [
+	'font-family',
+	'font-size',
+	'font-weight',
+	'line-height',
+	'letter-spacing',
+	'color',
+	'background-color',
+	'border-top-width',
+	'border-left-width',
+	'border-left-style',
+	'border-left-color',
+	'border-radius',
+	'box-shadow',
+	'box-sizing',
+	'display',
+	'position',
+	'margin-top',
+	'margin-left',
+	'padding-top',
+	'padding-left',
+	'width',
+];
+
+type Snapshot = Record< string, Record< string, string > | null >;
+
+function snapshot( page: Page, elements: Record< string, string > ) {
+	return page.evaluate(
+		( [ selectors, properties ] ) => {
+			const result: Snapshot = {};
+			for ( const [ key, selector ] of Object.entries( selectors ) ) {
+				const element = document.querySelector( selector );
+				if ( ! element ) {
+					result[ key ] = null;
+					continue;
+				}
+				const computed = getComputedStyle( element );
+				result[ key ] = Object.fromEntries(
+					properties.map( ( name ) => [
+						name,
+						computed.getPropertyValue( name ),
+					] )
+				);
+			}
+			return result;
+		},
+		[ elements, PROPERTIES ] as const
+	);
+}
+
+test.describe( 'wp-admin isolation', () => {
+	test( 'SortCapy styles do not touch the menu, the admin bar or notices', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage(
+			'admin.php',
+			'page=sortcapy&sortcapy-e2e-notice=1'
+		);
+		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
+
+		// The notice is placed by WordPress before the plugin root.
+		const notice = page.locator( ELEMENTS.notice );
+		await expect( notice ).toBeVisible();
+		expect(
+			await notice.evaluate( ( element ) =>
+				element.closest( '#sortcapy-root' )
+			)
+		).toBeNull();
+
+		const stylesheet = page.locator( 'link#sortcapy-admin-css' );
+		await expect( stylesheet ).toHaveCount( 1 );
+		const withPlugin = await snapshot( page, ELEMENTS );
+		const cardRadius = () =>
+			page
+				.locator( '[data-slot="card"]' )
+				.evaluate(
+					( element ) =>
+						getComputedStyle( element ).borderTopLeftRadius
+				);
+		const styledRadius = await cardRadius();
+
+		await stylesheet.evaluate( ( link ) => link.remove() );
+
+		// Sanity check: removing the stylesheet does change the plugin UI…
+		expect( await cardRadius() ).not.toBe( styledRadius );
+		// …but nothing in wp-admin.
+		expect( await snapshot( page, ELEMENTS ) ).toEqual( withPlugin );
+		for ( const [ key, value ] of Object.entries( withPlugin ) ) {
+			expect( value, `${ key } was not found` ).not.toBeNull();
+		}
+	} );
+
+	test( 'the dashboard looks the same with and without SortCapy', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const elements = { ...ELEMENTS };
+		delete ( elements as Partial< typeof ELEMENTS > ).notice;
+		delete ( elements as Partial< typeof ELEMENTS > ).noticeText;
+
+		await admin.visitAdminPage( 'index.php', 'sortcapy-e2e-notice=1' );
+		const active = await snapshot( page, {
+			...elements,
+			notice: ELEMENTS.notice,
+		} );
+		expect(
+			active.notice,
+			'the fixture notice is displayed'
+		).not.toBeNull();
+
+		await requestUtils.deactivatePlugin( 'sortcapy' );
+		try {
+			await admin.visitAdminPage( 'index.php', 'sortcapy-e2e-notice=1' );
+			const inactive = await snapshot( page, {
+				...elements,
+				notice: ELEMENTS.notice,
+			} );
+			expect( inactive ).toEqual( active );
+		} finally {
+			await requestUtils.activatePlugin( 'sortcapy' );
+		}
+	} );
+
+	test( 'assets are only loaded on SortCapy pages', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage( 'index.php' );
+		await expect( page.locator( 'link#sortcapy-admin-css' ) ).toHaveCount(
+			0
+		);
+		await expect( page.locator( 'script#sortcapy-admin-js' ) ).toHaveCount(
+			0
+		);
+		await expect( page.locator( '#sortcapy-root' ) ).toHaveCount( 0 );
+
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
+		await expect( page.locator( 'link#sortcapy-admin-css' ) ).toHaveCount(
+			1
+		);
+		await expect( page.locator( 'script#sortcapy-admin-js' ) ).toHaveCount(
+			1
+		);
+	} );
+} );

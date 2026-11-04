@@ -1,0 +1,149 @@
+<?php
+/**
+ * Demo content for development: `npm run env:seed` (development tool only).
+ *
+ * Creates a few posts and about fifteen comments, in French and English,
+ * including obvious spam and aggressive comments. Each comment stores its
+ * expected label in the `_sortcapy_demo_label` meta (ham, spam or toxic) so
+ * later lots can measure the classifier against it.
+ *
+ * Idempotent: run it again and nothing is duplicated. Pass `--reset` to delete
+ * the demo content first: npm run env:seed -- --reset
+ *
+ * No strict_types declaration: `wp eval-file` runs this file through eval(),
+ * where a declare() statement is a fatal error.
+ *
+ * @package SortCapy
+ */
+
+if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) ) {
+	exit;
+}
+
+$sortcapy_meta = '_sortcapy_demo';
+
+if ( in_array( '--reset', (array) ( $args ?? array() ), true ) ) {
+	$sortcapy_old = get_posts(
+		array(
+			'post_type'   => 'post',
+			'post_status' => 'any',
+			'numberposts' => -1,
+			'meta_key'    => $sortcapy_meta, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Dev tool, tiny table.
+			'fields'      => 'ids',
+		)
+	);
+	foreach ( $sortcapy_old as $sortcapy_post_id ) {
+		wp_delete_post( (int) $sortcapy_post_id, true );
+	}
+	WP_CLI::log( sprintf( 'Deleted %d demo posts and their comments.', count( $sortcapy_old ) ) );
+}
+
+$sortcapy_posts = array(
+	'en-cache'   => array(
+		'title'   => '10 ways to speed up your WordPress site',
+		'content' => 'Caching, image compression and a lean theme go a long way. Here are the ten changes that made our site twice as fast.',
+	),
+	'fr-jardin'  => array(
+		'title'   => 'Réussir son potager en ville',
+		'content' => 'Un balcon suffit pour faire pousser tomates, herbes aromatiques et salades. Voici nos conseils pour bien commencer.',
+	),
+	'en-release' => array(
+		'title'   => 'Our product is now available in Europe',
+		'content' => 'After two years of work, the shop finally ships to every EU country. Delivery takes three to five days.',
+	),
+	'fr-recette' => array(
+		'title'   => 'La vraie recette de la tarte Tatin',
+		'content' => 'Des pommes qui tiennent à la cuisson, un caramel blond et une pâte brisée maison : le secret est dans la patience.',
+	),
+);
+
+$sortcapy_comments = array(
+	// Legitimate comments.
+	array( 'en-cache', 'Laura', 'ham', 'Great list! Point 4 about lazy loading cut our load time in half. Do you have numbers for a WooCommerce shop?' ),
+	array( 'en-cache', 'Mike', 'ham', 'I tried the cache plugin you recommend and it broke my checkout page. Any idea which setting I should change?' ),
+	array( 'fr-jardin', 'Camille', 'ham', 'Merci pour cet article ! Mes tomates cerises ont enfin donné cette année grâce à vos conseils sur l’arrosage.' ),
+	array( 'fr-jardin', 'Julien', 'ham', 'Est-ce que le basilic supporte un balcon exposé plein sud ? Le mien grille dès le mois de juillet.' ),
+	array( 'en-release', 'Sofia', 'ham', 'Finally! Will you also ship to Switzerland and Norway, or only EU countries?' ),
+	array( 'fr-recette', 'Hélène', 'ham', 'Testée ce week-end avec des Reinettes, un vrai succès. J’ai juste réduit un peu le sucre.' ),
+	array( 'fr-recette', 'Paul', 'ham', 'Pas d’accord sur la pâte brisée, la pâte feuilletée est plus traditionnelle. Mais la recette reste très bonne.' ),
+	array( 'en-cache', 'Ana', 'ham', 'Off topic, but which theme are you using? The typography is lovely.' ),
+	array( 'fr-jardin', 'Marc', 'ham', 'Article un peu court à mon goût, j’aurais aimé une partie sur le compost en appartement.' ),
+	array( 'en-release', 'Tom', 'ham', 'Ordered on Monday, received on Thursday in Lyon. Good job, packaging was perfect.' ),
+	// Obvious spam.
+	array( 'en-cache', 'Best SEO Services', 'spam', 'Buy cheap backlinks now!!! 10000 links for $5, guaranteed first page on Google >>> http://cheap-seo-links.example/buy-now' ),
+	array( 'fr-recette', 'Gagner Argent', 'spam', 'GAGNEZ 5000€ PAR SEMAINE depuis chez vous sans rien faire !!! Cliquez ici : http://argent-facile.example/inscription' ),
+	array( 'en-release', 'crypto_king_88', 'spam', 'Nice post. Double your bitcoin in 24h with our trading bot, send 0.1 BTC to wallet bc1qexample and get 0.2 back. Visit http://crypto-double.example' ),
+	array( 'fr-jardin', 'Pharmacie En Ligne', 'spam', 'viagra cialis pas cher sans ordonnance livraison discrète 24h http://pharma-pas-cher.example viagra cialis' ),
+	// Aggressive comments.
+	array( 'en-release', 'angry_customer', 'toxic', 'You are a bunch of incompetent idiots. Worst shop ever, I hope you go bankrupt and everyone who works there gets fired.' ),
+	array( 'fr-recette', 'Anonyme', 'toxic', 'Recette nulle écrite par une incapable. Retourne à l’école au lieu de polluer internet avec tes bêtises, personne ne veut lire ça.' ),
+);
+
+$sortcapy_post_ids = array();
+foreach ( $sortcapy_posts as $sortcapy_key => $sortcapy_post ) {
+	$sortcapy_existing = get_posts(
+		array(
+			'post_type'   => 'post',
+			'post_status' => 'any',
+			'numberposts' => 1,
+			'meta_key'    => $sortcapy_meta, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Dev tool, tiny table.
+			'meta_value'  => $sortcapy_key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Dev tool, tiny table.
+			'fields'      => 'ids',
+		)
+	);
+	if ( $sortcapy_existing ) {
+		$sortcapy_post_ids[ $sortcapy_key ] = (int) $sortcapy_existing[0];
+		continue;
+	}
+	$sortcapy_post_ids[ $sortcapy_key ] = (int) wp_insert_post(
+		array(
+			'post_title'   => $sortcapy_post['title'],
+			'post_content' => $sortcapy_post['content'],
+			'post_status'  => 'publish',
+			'meta_input'   => array( $sortcapy_meta => $sortcapy_key ),
+		),
+		true
+	);
+}//end foreach
+
+$sortcapy_created = 0;
+foreach ( $sortcapy_comments as $sortcapy_index => $sortcapy_comment ) {
+	list( $sortcapy_key, $sortcapy_author, $sortcapy_label, $sortcapy_text ) = $sortcapy_comment;
+	$sortcapy_post_id = $sortcapy_post_ids[ $sortcapy_key ];
+	$sortcapy_found   = get_comments(
+		array(
+			'post_id'    => $sortcapy_post_id,
+			'meta_key'   => $sortcapy_meta, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Dev tool, tiny table.
+			'meta_value' => (string) $sortcapy_index, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Dev tool, tiny table.
+			'count'      => true,
+			'status'     => 'all',
+		)
+	);
+	if ( $sortcapy_found > 0 ) {
+		continue;
+	}
+	wp_insert_comment(
+		array(
+			'comment_post_ID'      => $sortcapy_post_id,
+			'comment_author'       => $sortcapy_author,
+			'comment_author_email' => sanitize_title( $sortcapy_author ) . '@example.org',
+			'comment_content'      => $sortcapy_text,
+			// Legitimate comments are approved, the rest waits for moderation.
+			'comment_approved'     => 'ham' === $sortcapy_label ? 1 : 0,
+			'comment_meta'         => array(
+				$sortcapy_meta            => (string) $sortcapy_index,
+				$sortcapy_meta . '_label' => $sortcapy_label,
+			),
+		)
+	);
+	++$sortcapy_created;
+}//end foreach
+
+WP_CLI::success(
+	sprintf(
+		'%d demo posts, %d new comments (%d in the demo set).',
+		count( $sortcapy_post_ids ),
+		$sortcapy_created,
+		count( $sortcapy_comments )
+	)
+);

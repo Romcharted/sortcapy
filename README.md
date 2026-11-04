@@ -1,0 +1,122 @@
+# SortCapy
+
+[![CI](https://github.com/Romcharted/sortcapy/actions/workflows/ci.yml/badge.svg)](https://github.com/Romcharted/sortcapy/actions/workflows/ci.yml)
+![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
+![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)
+
+**SortCapy is an open-source WordPress plugin that sorts comments, form submissions, registrations and posts with AI.**
+It asks [Jev](https://typesafe.ai), a bounded decision model by TypeSafe AI, typed questions about each item (spam or not, category, tone) and acts on confident answers.
+Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
+
+> **Status: early development.** This is lot 1 of 16: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI and the admin UI shell). Nothing is classified yet.
+
+## Stack
+
+| Area | Tools |
+| --- | --- |
+| Plugin | PHP 8.1+, WordPress 6.9+, PSR-4 (`SortCapy\` → `src/`), small reflection-based DI container, [Action Scheduler](https://actionscheduler.org) 4.2 via Composer |
+| Admin UI | **React 18** (the copy shipped with WordPress) in **TypeScript**, **shadcn/ui** (Radix), **Tailwind CSS v4** isolated from wp-admin, **TanStack Table**, lucide-react, `@wordpress/api-fetch` and `@wordpress/i18n` |
+| Build | `@wordpress/scripts` (webpack + PostCSS), a custom PostCSS plugin that scopes the CSS to `#sortcapy-root` |
+| Local WordPress | `@wordpress/env` (Docker): dev site on :8888, test site on :8889, with WooCommerce, Contact Form 7, Query Monitor and Plugin Check |
+| Quality | PHPCS (WordPress Coding Standards 3 + PHPCompatibilityWP), PHPStan level 8 + WordPress extension, ESLint, Stylelint, `tsc --strict` |
+| Tests | PHPUnit (unit with Brain Monkey, integration on WordPress), Vitest + Testing Library, Playwright E2E with `@wordpress/e2e-test-utils-playwright`, Plugin Check |
+| CI | GitHub Actions: lint, static analysis, unit tests on PHP 8.1 and 8.3, integration, E2E, build, Plugin Check |
+
+## Requirements
+
+- Docker (Docker Desktop on macOS and Windows)
+- Node.js 22.22.2 or later (see `.nvmrc`) and npm 10
+- PHP 8.1 or later with the `zip` extension, and Composer 2
+
+## Quick start
+
+```bash
+git clone https://github.com/Romcharted/sortcapy.git && cd sortcapy
+npm install
+composer install
+npm run build
+npm run env:start
+```
+
+Then open <http://localhost:8888/wp-admin> (user `admin`, password `password`) and click **SortCapy** in the menu.
+`npm run env:seed` adds demo posts and comments (French and English, including spam and aggressive ones).
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run env:start` / `env:stop` | Start / stop the dev (:8888) and test (:8889) WordPress sites |
+| `npm run env:reset` | Destroy both sites and recreate them from scratch |
+| `npm run env:logs` | Follow the dev site's container logs |
+| `npm run env:cli -- <command>` | Run a command in the WP-CLI container, e.g. `npm run env:cli -- wp plugin list` |
+| `npm run env:seed` | Create demo posts and comments (idempotent; `-- --reset` to recreate them) |
+| `npm run build` / `start` | Build the admin app / rebuild on change |
+| `npm run lint` | ESLint and Stylelint |
+| `npm run typecheck` | TypeScript in strict mode |
+| `npm run test:unit` | JS unit tests (Vitest) |
+| `npm run test:integration` | PHP integration tests on the :8889 site |
+| `npm run test:e2e` | Playwright end-to-end tests on the :8889 site |
+| `npm run plugin-check` | Plugin Check on the distributable build |
+| `npm run i18n:pot` | Regenerate `languages/sortcapy.pot` |
+| `npm run zip` | Build `sortcapy.zip`, installable from Plugins > Add New |
+| `npm run env:zip:start` / `env:zip:destroy` | Start / destroy a blank WordPress on :8890 to try `sortcapy.zip` (the dev site mounts the repository: uploading or deleting the plugin there would overwrite or delete your working copy) |
+| `npm run check` | Everything above that checks quality, in sequence, with a summary |
+| `composer lint` / `analyse` / `test:unit` | PHPCS / PHPStan / PHP unit tests |
+
+`npm run check`, `test:integration`, `test:e2e` and `plugin-check` need the sites to be running (`npm run env:start`).
+
+## Repository layout
+
+```text
+sortcapy/
+├── sortcapy.php            # Plugin header, constants, Action Scheduler, autoload, boot
+├── uninstall.php           # Removes capabilities and options
+├── src/                    # PHP (SortCapy\, PSR-4)
+│   ├── Plugin.php  Container.php  Capabilities.php
+│   ├── Rest/HealthController.php   # GET /sortcapy/v1/health
+│   └── Admin/Menu.php  Admin/Assets.php
+├── assets/src/             # Admin app (React + TypeScript)
+│   ├── components/ui/      # shadcn/ui components (copied by the shadcn CLI)
+│   ├── components/         # DataTable, PortalContainer
+│   ├── screens/  hooks/  api/  lib/
+│   └── styles/             # index.css (Tailwind, scoped) and tokens.css (design tokens)
+├── build/                  # Compiled assets (generated)
+├── languages/              # sortcapy.pot
+├── tests/                  # Unit/ (PHP), Integration/ (PHP on WordPress), e2e/ (Playwright)
+├── tools/                  # Dev tooling: PostCSS scope plugin, dist/zip, seed, cloud setup
+├── docs/                   # Architecture, cloud sessions, screenshots
+└── .github/workflows/      # CI and (disabled) wordpress.org deploy
+```
+
+## Architecture in short
+
+- **Thin main file, everything in `src/`.** `Plugin::instance()->boot()` registers hooks; services are built lazily by a small autowiring container (modelled on WooCommerce's `RuntimeContainer`).
+- **Action Scheduler is required, never prefixed.** It is loaded from `vendor/` before `plugins_loaded`, so it negotiates versions with the copy bundled by WooCommerce (the newest one wins).
+- **The admin UI is isolated from wp-admin.** No Tailwind Preflight, an `sc:` class prefix, every rule and CSS variable scoped to `#sortcapy-root`, and Radix portals rendered inside that root. An E2E test checks that the admin menu, admin bar and notices keep the same computed styles.
+
+Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code cloud session: [docs/cloud-dev.md](docs/cloud-dev.md).
+
+## Roadmap
+
+| Lot | Scope | Version |
+| --- | --- | --- |
+| 1 | **Foundations** (this lot) | V1 |
+| 2 | Art direction, logo and the Capy mascot | V1 |
+| 3 | Jev client, providers (TypeSafe, OpenRouter, Vercel) and settings | V1 |
+| 4 | Engine and comments Source (real time) | V1 |
+| 5 | Review queue, feedback and statistics | V1 |
+| 6 | Posts / custom post types / taxonomies and registrations Sources | V1 |
+| 7 | Bulk processing with cost estimate | V1 |
+| 8 | Forms (1): Contact Form 7, WPForms, Fluent Forms | V1 |
+| 9 | Forms (2): Forminator and Ninja Forms | V1 |
+| 10 | Onboarding, demo mode, privacy, French translation | V1 |
+| 11 | V1 release (GitHub and wordpress.org) | V1 |
+| 12 | WooCommerce orders and products, Gravity Forms | V2 |
+| 13 | Communities: bbPress and BuddyPress | V2 |
+| 14 | Calibration, export, Abilities API and MCP | V2 |
+| 15 | Community catalogue of Sources | V3 |
+| 16 | Declarative JSON Sources, WordPress AI Client, multisite | V3 |
+
+## License
+
+[GPL-2.0-or-later](LICENSE).

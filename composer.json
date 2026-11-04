@@ -1,0 +1,54 @@
+{
+	"name": "romcharted/sortcapy",
+	"description": "AI sorting for WordPress comments, forms, registrations and posts, powered by the Jev decision model.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"homepage": "https://github.com/Romcharted/sortcapy",
+	"require": {
+		"php": ">=8.1",
+		"woocommerce/action-scheduler": "^4.2"
+	},
+	"require-dev": {
+		"brain/monkey": "^2.7",
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+		"phpcompatibility/phpcompatibility-wp": "^2.1.8",
+		"phpstan/extension-installer": "^1.4",
+		"phpstan/phpstan": "^2.1",
+		"phpunit/phpunit": "^9.6",
+		"szepeviktor/phpstan-wordpress": "^2.0",
+		"wp-coding-standards/wpcs": "^3.4",
+		"yoast/wp-test-utils": "^1.2"
+	},
+	"autoload": {
+		"psr-4": {
+			"SortCapy\\": "src/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"SortCapy\\Tests\\": "tests/"
+		}
+	},
+	"config": {
+		"platform": {
+			"php": "8.1.0"
+		},
+		"sort-packages": true,
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true,
+			"phpstan/extension-installer": true
+		}
+	},
+	"scripts": {
+		"lint": "phpcs",
+		"lint:fix": "phpcbf",
+		"analyse": "phpstan analyse --memory-limit=1G",
+		"test:unit": "phpunit -c phpunit-unit.xml.dist"
+	},
+	"scripts-descriptions": {
+		"lint": "Check PHP code against WordPress Coding Standards and PHPCompatibilityWP.",
+		"lint:fix": "Fix what PHPCS can fix automatically.",
+		"analyse": "Run PHPStan (level 6, WordPress extension).",
+		"test:unit": "Run PHP unit tests (Brain Monkey, no WordPress)."
+	}
+}

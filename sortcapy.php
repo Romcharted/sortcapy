@@ -1,0 +1,67 @@
+<?php
+/**
+ * Plugin Name:       SortCapy
+ * Plugin URI:        https://github.com/Romcharted/sortcapy
+ * Description:       AI sorting for comments, form submissions, registrations and posts, powered by the Jev decision model.
+ * Version:           0.1.0
+ * Requires at least: 6.9
+ * Requires PHP:      8.1
+ * Author:            Romain Sonnet
+ * Author URI:        https://github.com/Romcharted
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       sortcapy
+ * Domain Path:       /languages
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'SORTCAPY_VERSION', '0.1.0' );
+define( 'SORTCAPY_API_VERSION', '1' );
+define( 'SORTCAPY_FILE', __FILE__ );
+define( 'SORTCAPY_PATH', plugin_dir_path( __FILE__ ) );
+define( 'SORTCAPY_URL', plugin_dir_url( __FILE__ ) );
+
+if ( ! is_readable( SORTCAPY_PATH . 'vendor/autoload.php' ) ) {
+	add_action(
+		'admin_notices',
+		static function (): void {
+			printf(
+				'<div class="notice notice-error"><p>%s</p></div>',
+				wp_kses(
+					sprintf(
+						/* translators: %s: the command to run, wrapped in <code> tags. */
+						__( 'SortCapy is not fully installed: its PHP dependencies are missing. Run %s in the plugin folder, or install a release zip.', 'sortcapy' ),
+						'<code>composer install</code>'
+					),
+					array( 'code' => array() )
+				)
+			);
+		}
+	);
+	return;
+}
+
+// Action Scheduler must be loaded before plugins_loaded and never prefixed:
+// every bundled copy registers itself and only the newest one is initialised.
+require_once SORTCAPY_PATH . 'vendor/woocommerce/action-scheduler/action-scheduler.php';
+require_once SORTCAPY_PATH . 'vendor/autoload.php';
+
+register_activation_hook(
+	__FILE__,
+	static function (): void {
+		\SortCapy\Plugin::instance()->activate();
+	}
+);
+register_deactivation_hook(
+	__FILE__,
+	static function (): void {
+		\SortCapy\Plugin::instance()->deactivate();
+	}
+);
+
+\SortCapy\Plugin::instance()->boot();
