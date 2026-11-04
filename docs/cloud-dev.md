@@ -34,6 +34,32 @@ The images are labelled with a hash of the CA bundle and a revision number, so t
 - Run Composer with `COMPOSER_ALLOW_SUPERUSER=1` (the session is root; without it Composer disables the plugins that install the PHPCS standards and the PHPStan extension). Add it to the environment variables of the cloud environment, or prefix the commands.
 - The Docker daemon is started by `setup.sh` if it is not running.
 
+## Using a real API key in a cloud session
+
+A real key is only needed to check one real call by hand. Automated tests and screenshots never use it: the E2E site (:8889) answers every Jev request with the mock `tests/e2e/fixtures/sortcapy-e2e-jev-mock.php`, and PHPUnit scripts its own responses.
+
+1. Add the key as an **environment variable of the cloud environment** (environment settings, not the repository), for example `SORTCAPY_OPENROUTER_API_KEY`. Never paste it in the chat, a file of the repository, a commit, a pull request or an issue.
+2. Store it in the **dev site** (:8888), encrypted, by piping it to WP-CLI through standard input. `wp-env run` forwards standard input, and the key never appears in an argument, the shell history or the output (only its fingerprint is printed):
+
+   ```bash
+   printenv SORTCAPY_OPENROUTER_API_KEY | npx wp-env run cli wp sortcapy key set openrouter
+   npx wp-env run cli wp sortcapy key test --provider=openrouter
+   ```
+
+3. Check that only the ciphertext is stored, without printing the key:
+
+   ```bash
+   npx wp-env run cli wp db export - | grep -c -F "$SORTCAPY_OPENROUTER_API_KEY"   # must print 0
+   ```
+
+4. Remove it when done: `npx wp-env run cli wp sortcapy key delete openrouter` (or `npm run env:reset`).
+
+To try the read-only "Defined in wp-config.php" field, use a **fake** key: `npx wp-env run cli wp config set SORTCAPY_TYPESAFE_API_KEY sk-fake-key`, then `wp config delete SORTCAPY_TYPESAFE_API_KEY`. Do not do this with a real key: `wp config set` prints the value it writes.
+
 ## Screenshots
 
-The WordPress sites of a cloud session are not reachable from the outside, so changes to the UI are shown with Playwright screenshots committed under `docs/screenshots/<lot>/`.
+The WordPress sites of a cloud session are not reachable from the outside, so changes to the UI are shown with Playwright screenshots committed under `docs/screenshots/<lot>/`. The settings screenshots of lot 3 come from the E2E test, with fake keys and mocked answers:
+
+```bash
+SORTCAPY_SCREENSHOTS_DIR=docs/screenshots/lot-3 npx playwright test tests/e2e/settings.spec.ts
+```
