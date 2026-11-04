@@ -146,7 +146,7 @@ export function WelcomeScreen() {
 					</CardTitle>
 					<CardDescription>
 						{ __(
-							'The foundations are in place. Sources, the Jev client and the review queue arrive in the next lots.',
+							'The foundations and the Jev client are in place: connect a provider in Settings. Sources and the review queue arrive in the next lots.',
 							'sortcapy'
 						) }
 					</CardDescription>

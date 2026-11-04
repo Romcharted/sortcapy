@@ -6,7 +6,8 @@
 	"testsEnvironment": false,
 	"mappings": {
 		"wp-content/plugins/sortcapy": ".",
-		"wp-content/mu-plugins/sortcapy-e2e-notice.php": "./tests/e2e/fixtures/sortcapy-e2e-notice.php"
+		"wp-content/mu-plugins/sortcapy-e2e-notice.php": "./tests/e2e/fixtures/sortcapy-e2e-notice.php",
+		"wp-content/mu-plugins/sortcapy-e2e-jev-mock.php": "./tests/e2e/fixtures/sortcapy-e2e-jev-mock.php"
 	},
 	"config": {
 		"WP_DEBUG": true,

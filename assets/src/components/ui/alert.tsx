@@ -2,8 +2,10 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
+// SortCapy: Tailwind's spacing variable is --sc-spacing with the sc prefix
+// (the CLI writes var(--spacing), which is undefined here).
 const alertVariants = cva(
-	'sc:relative sc:grid sc:w-full sc:grid-cols-[0_1fr] sc:items-start sc:gap-y-0.5 sc:rounded-lg sc:border sc:px-4 sc:py-3 sc:text-sm sc:has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sc:has-[>svg]:gap-x-3 sc:[&>svg]:size-4 sc:[&>svg]:translate-y-0.5 sc:[&>svg]:text-current',
+	'sc:relative sc:grid sc:w-full sc:grid-cols-[0_1fr] sc:items-start sc:gap-y-0.5 sc:rounded-lg sc:border sc:px-4 sc:py-3 sc:text-sm sc:has-[>svg]:grid-cols-[calc(var(--sc-spacing)*4)_1fr] sc:has-[>svg]:gap-x-3 sc:[&>svg]:size-4 sc:[&>svg]:translate-y-0.5 sc:[&>svg]:text-current',
 	{
 		variants: {
 			variant: {

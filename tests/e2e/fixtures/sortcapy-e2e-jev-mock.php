@@ -1,0 +1,99 @@
+<?php
+/**
+ * Plugin Name: SortCapy E2E Jev mock
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, anything else gets a 401. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
+ * License: GPL-2.0-or-later
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+defined( 'ABSPATH' ) || exit;
+
+// PHPUnit runs on the same site and scripts its own responses. DIR_TESTDATA is
+// defined by the WordPress test bootstrap only (WP_TESTS_DOMAIN is not a good
+// signal: wp-env defines it in the test site's wp-config.php).
+if ( defined( 'DIR_TESTDATA' ) ) {
+	return;
+}
+
+// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- Read-only test switch.
+if ( isset( $_COOKIE['sortcapy_e2e_constant'] ) && ! defined( 'SORTCAPY_VERCEL_API_KEY' ) ) {
+	define( 'SORTCAPY_VERCEL_API_KEY', 'vck-e2e-valid-constant-key-from-wp-config' );
+}
+
+add_filter(
+	'pre_http_request',
+	static function ( $preempt, array $args, string $url ) {
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		if ( ! in_array( $host, array( 'openrouter.ai', 'api.typesafe.ai', 'ai-gateway.vercel.sh' ), true ) ) {
+			return $preempt;
+		}
+
+		$authorization = (string) ( $args['headers']['Authorization'] ?? '' );
+		$body          = json_decode( (string) ( $args['body'] ?? '' ), true );
+		$model         = is_array( $body ) && isset( $body['model'] ) ? (string) $body['model'] : 'unknown';
+		$questions     = is_array( $body ) && isset( $body['questions'] ) && is_array( $body['questions'] ) ? array_keys( $body['questions'] ) : array();
+
+		$respond = static function ( int $code, array $data, array $headers = array() ): array {
+			return array(
+				'headers'  => $headers,
+				'body'     => (string) wp_json_encode( $data ),
+				'response' => array(
+					'code'    => $code,
+					'message' => get_status_header_desc( $code ),
+				),
+				'cookies'  => array(),
+				'filename' => null,
+			);
+		};
+
+		if ( str_starts_with( $authorization, 'Bearer sk-e2e-ratelimit' ) ) {
+			return $respond(
+				429,
+				array(
+					'error' => array(
+						'code'    => 429,
+						'message' => 'Rate limit exceeded',
+					),
+				)
+			);
+		}
+
+		if ( ! str_starts_with( $authorization, 'Bearer sk-e2e-valid' ) && ! str_starts_with( $authorization, 'Bearer vck-e2e-valid' ) ) {
+			return $respond(
+				401,
+				array(
+					'error' => array(
+						'code'    => 401,
+						'message' => 'User not found.',
+					),
+				)
+			);
+		}
+
+		$answers = array();
+		foreach ( $questions as $id ) {
+			$answers[ $id ] = array(
+				'type' => 'noul',
+				'noul' => 0.97,
+			);
+		}
+
+		return $respond(
+			200,
+			array(
+				'model'   => 'openrouter.ai' === $host ? $model . '-20261014' : $model,
+				'answers' => $answers,
+				'usage'   => array(
+					'input_tokens'  => 290,
+					'output_tokens' => 21,
+					'cost'          => 0.00001218,
+				),
+			)
+		);
+	},
+	1,
+	3
+);
