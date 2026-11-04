@@ -37,6 +37,8 @@ final class ResponseParser {
 
 		$answers = array();
 		foreach ( $questions->all() as $id => $question ) {
+			$id = (string) $id;
+			// PHP turns a "0" array key into the integer 0.
 			$raw = $data['answers'][ $id ] ?? null;
 			if ( ! is_array( $raw ) ) {
 				throw $this->invalid( $provider, sprintf( 'No answer for question "%s".', $id ) );
