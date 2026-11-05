@@ -161,7 +161,11 @@ test.describe( 'wp-admin isolation', () => {
 		);
 		await expect( page.locator( '#sortcapy-root' ) ).toHaveCount( 0 );
 
-		for ( const slug of [ 'sortcapy', 'sortcapy-settings' ] ) {
+		for ( const slug of [
+			'sortcapy',
+			'sortcapy-sources',
+			'sortcapy-settings',
+		] ) {
 			await admin.visitAdminPage( 'admin.php', `page=${ slug }` );
 			await expect(
 				page.locator( 'link#sortcapy-admin-css' )
@@ -172,29 +176,31 @@ test.describe( 'wp-admin isolation', () => {
 		}
 	} );
 
-	test( 'the settings screen leaves the menu, the admin bar and notices untouched', async ( {
-		admin,
-		page,
-	} ) => {
-		await admin.visitAdminPage(
-			'admin.php',
-			'page=sortcapy-settings&sortcapy-e2e-notice=1'
-		);
-		await expect(
-			page.locator( '#sortcapy-root [data-slot="card"]' ).first()
-		).toBeVisible();
+	for ( const screen of [ 'settings', 'sources' ] ) {
+		test( `the ${ screen } screen leaves the menu, the admin bar and notices untouched`, async ( {
+			admin,
+			page,
+		} ) => {
+			await admin.visitAdminPage(
+				'admin.php',
+				`page=sortcapy-${ screen }&sortcapy-e2e-notice=1`
+			);
+			await expect(
+				page.locator( '#sortcapy-root [data-slot="card"]' ).first()
+			).toBeVisible();
 
-		const elements = ELEMENTS;
-		const stylesheet = page.locator( 'link#sortcapy-admin-css' );
-		await expect( stylesheet ).toHaveCount( 1 );
-		await expect( page.locator( '#sortcapy-root' ) ).toHaveCount( 1 );
-		const withPlugin = await snapshot( page, elements );
+			const elements = ELEMENTS;
+			const stylesheet = page.locator( 'link#sortcapy-admin-css' );
+			await expect( stylesheet ).toHaveCount( 1 );
+			await expect( page.locator( '#sortcapy-root' ) ).toHaveCount( 1 );
+			const withPlugin = await snapshot( page, elements );
 
-		await stylesheet.evaluate( ( link ) => link.remove() );
+			await stylesheet.evaluate( ( link ) => link.remove() );
 
-		expect( await snapshot( page, elements ) ).toEqual( withPlugin );
-		for ( const [ key, value ] of Object.entries( withPlugin ) ) {
-			expect( value, `${ key } was not found` ).not.toBeNull();
-		}
-	} );
+			expect( await snapshot( page, elements ) ).toEqual( withPlugin );
+			for ( const [ key, value ] of Object.entries( withPlugin ) ) {
+				expect( value, `${ key } was not found` ).not.toBeNull();
+			}
+		} );
+	}
 } );

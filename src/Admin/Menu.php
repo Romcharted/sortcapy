@@ -20,6 +20,8 @@ final class Menu {
 
 	public const SETTINGS_SLUG = 'sortcapy-settings';
 
+	public const SOURCES_SLUG = 'sortcapy-sources';
+
 	/**
 	 * Hook suffix WordPress gives the top-level page.
 	 */
@@ -59,6 +61,15 @@ final class Menu {
 			self::SLUG
 		);
 
+		$sources = add_submenu_page(
+			self::SLUG,
+			__( 'SortCapy sources', 'sortcapy' ),
+			__( 'Sources', 'sortcapy' ),
+			Capabilities::MANAGE,
+			self::SOURCES_SLUG,
+			fn () => $this->render( 'sources' )
+		);
+
 		$settings = add_submenu_page(
 			self::SLUG,
 			__( 'SortCapy settings', 'sortcapy' ),
@@ -71,6 +82,7 @@ final class Menu {
 		$this->hook_suffixes = array_filter(
 			array(
 				'home'     => is_string( $home ) ? $home : self::HOOK_SUFFIX,
+				'sources'  => is_string( $sources ) ? $sources : '',
 				'settings' => is_string( $settings ) ? $settings : '',
 			)
 		);

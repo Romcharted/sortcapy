@@ -6,9 +6,7 @@
  * site, and only fake keys are used. Set SORTCAPY_SCREENSHOTS_DIR to save the
  * screenshots of the lot report (docs/screenshots/lot-3).
  */
-import type { Page } from '@playwright/test';
-
-import { test, expect } from './fixtures';
+import { test, expect, screenshot, screenshotOptions } from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const WRONG_KEY = 'sk-e2e-wrong-key-for-playwright-0002';
@@ -17,34 +15,7 @@ interface SettingsResponse {
 	key: { fingerprint: string | null };
 }
 
-/**
- * Saves a screenshot of the whole page when SORTCAPY_SCREENSHOTS_DIR is set.
- * The window is grown to the page height instead of using fullPage, which
- * draws wp-admin's fixed admin bar in the middle of long pages.
- *
- * @param page Page.
- * @param name File name, without extension.
- */
-async function screenshot( page: Page, name: string ) {
-	const dir = process.env.SORTCAPY_SCREENSHOTS_DIR;
-	if ( ! dir ) {
-		return;
-	}
-	const viewport = page.viewportSize() ?? { width: 1440, height: 900 };
-	const height = await page.evaluate(
-		() => document.documentElement.scrollHeight
-	);
-	await page.setViewportSize( { width: viewport.width, height } );
-	await page.screenshot( { path: `${ dir }/${ name }.png` } );
-	await page.setViewportSize( viewport );
-}
-
-if ( process.env.SORTCAPY_SCREENSHOTS_DIR ) {
-	test.use( {
-		viewport: { width: 1440, height: 900 },
-		deviceScaleFactor: 2,
-	} );
-}
+test.use( screenshotOptions );
 
 test.describe( 'SortCapy settings', () => {
 	test.beforeEach( async ( { requestUtils } ) => {

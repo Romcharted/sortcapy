@@ -25,10 +25,26 @@ if ( false === $sortcapy_tests_dir ) {
 
 require_once $sortcapy_tests_dir . 'includes/functions.php';
 
+// WooCommerce, when the test site has it (wp-env installs it), so that the
+// product reviews Source is tested against the real WC_Comments hooks.
+$sortcapy_woocommerce = getenv( 'SORTCAPY_TESTS_WITHOUT_WOOCOMMERCE' ) ? '' : dirname( $sortcapy_root ) . '/woocommerce/woocommerce.php';
+
 tests_add_filter(
 	'muplugins_loaded',
-	static function () use ( $sortcapy_root ): void {
+	static function () use ( $sortcapy_root, $sortcapy_woocommerce ): void {
+		if ( '' !== $sortcapy_woocommerce && is_readable( $sortcapy_woocommerce ) ) {
+			require $sortcapy_woocommerce;
+		}
 		require $sortcapy_root . '/sortcapy.php';
+	}
+);
+
+tests_add_filter(
+	'setup_theme',
+	static function (): void {
+		if ( class_exists( 'WC_Install' ) ) {
+			WC_Install::install();
+		}
 	}
 );
 

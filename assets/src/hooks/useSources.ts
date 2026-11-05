@@ -1,0 +1,79 @@
+/**
+ * External dependencies
+ */
+import { useCallback, useEffect, useState } from 'react';
+
+/**
+ * WordPress dependencies
+ */
+import { __ } from '@wordpress/i18n';
+
+/**
+ * Internal dependencies
+ */
+import {
+	fetchSources,
+	type SourceInfo,
+	type SourcesResponse,
+} from '@/api/sources';
+import { errorMessage } from '@/lib/errors';
+
+export type SourcesState =
+	| { status: 'loading' }
+	| { status: 'error'; message: string }
+	| { status: 'success'; data: SourcesResponse };
+
+/**
+ * Loads the Sources once; mutations replace one Source with the server's
+ * answer (every route answers with the full Source).
+ */
+export function useSources(): {
+	state: SourcesState;
+	replace: ( source: SourceInfo ) => void;
+} {
+	const [ state, setState ] = useState< SourcesState >( {
+		status: 'loading',
+	} );
+
+	useEffect( () => {
+		let cancelled = false;
+		fetchSources()
+			.then( ( data ) => {
+				if ( ! cancelled ) {
+					setState( { status: 'success', data } );
+				}
+			} )
+			.catch( ( error: unknown ) => {
+				if ( ! cancelled ) {
+					setState( {
+						status: 'error',
+						message: errorMessage(
+							error,
+							__( 'The sources could not be loaded.', 'sortcapy' )
+						),
+					} );
+				}
+			} );
+		return () => {
+			cancelled = true;
+		};
+	}, [] );
+
+	const replace = useCallback( ( source: SourceInfo ) => {
+		setState( ( current ) =>
+			current.status === 'success'
+				? {
+						status: 'success',
+						data: {
+							...current.data,
+							sources: current.data.sources.map( ( item ) =>
+								item.id === source.id ? source : item
+							),
+						},
+					}
+				: current
+		);
+	}, [] );
+
+	return { state, replace };
+}

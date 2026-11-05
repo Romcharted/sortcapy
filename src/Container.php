@@ -44,6 +44,13 @@ final class Container {
 	private array $replacements = array();
 
 	/**
+	 * Instances provided by bind(), keyed by class name.
+	 *
+	 * @var array<string, object>
+	 */
+	private array $bound = array();
+
+	/**
 	 * Classes being built, to detect circular dependencies.
 	 *
 	 * @var array<string, true>
@@ -63,7 +70,7 @@ final class Container {
 	public function get( string $id ): object {
 		$key = ltrim( $id, '\\' );
 
-		$instance = $this->replacements[ $key ] ?? $this->resolved[ $key ] ?? null;
+		$instance = $this->replacements[ $key ] ?? $this->bound[ $key ] ?? $this->resolved[ $key ] ?? null;
 		if ( null === $instance ) {
 			$instance               = $this->build( $key );
 			$this->resolved[ $key ] = $instance;
@@ -84,7 +91,7 @@ final class Container {
 	public function has( string $id ): bool {
 		$id = ltrim( $id, '\\' );
 
-		if ( isset( $this->replacements[ $id ] ) || isset( $this->resolved[ $id ] ) ) {
+		if ( isset( $this->replacements[ $id ] ) || isset( $this->bound[ $id ] ) || isset( $this->resolved[ $id ] ) ) {
 			return true;
 		}
 
@@ -108,6 +115,23 @@ final class Container {
 			throw new ContainerException( sprintf( 'Replacement for %s must be an instance of it.', $id ) );
 		}
 		$this->replacements[ $id ] = $instance;
+	}
+
+	/**
+	 * Binds a service to an instance the plugin built and filled itself (the
+	 * Source registry, filled once on plugins_loaded). Unlike resolved
+	 * instances, it survives reset_all_resolved() and reset_replacements().
+	 *
+	 * @param string $id       Fully qualified class name.
+	 * @param object $instance Instance to return from get().
+	 * @throws ContainerException When the instance does not match the id.
+	 */
+	public function bind( string $id, object $instance ): void {
+		$id = ltrim( $id, '\\' );
+		if ( ! $instance instanceof $id ) {
+			throw new ContainerException( sprintf( 'Binding for %s must be an instance of it.', $id ) );
+		}
+		$this->bound[ $id ] = $instance;
 	}
 
 	/**

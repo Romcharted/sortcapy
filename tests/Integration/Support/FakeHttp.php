@@ -90,6 +90,33 @@ final class FakeHttp {
 	}
 
 	/**
+	 * A valid answer to the Choice question "category" of a Source.
+	 *
+	 * @param array<string, float> $others Probabilities of the other labels.
+	 */
+	public static function choice_body( string $choice, float $confidence, array $others = array(), string $model = 'typesafe/jev-1.14-20261014' ): string {
+		return (string) wp_json_encode(
+			array(
+				'id'      => 'gen-dec-test',
+				'model'   => $model,
+				'answers' => array(
+					'category' => array(
+						'type'          => 'choice',
+						'choice'        => $choice,
+						'confidence'    => $confidence,
+						'probabilities' => array( $choice => $confidence ) + $others,
+					),
+				),
+				'usage'   => array(
+					'input_tokens'  => 310,
+					'output_tokens' => 24,
+					'cost'          => 0.00001302,
+				),
+			)
+		);
+	}
+
+	/**
 	 * Decoded JSON body of request $index.
 	 *
 	 * @return array<string, mixed>

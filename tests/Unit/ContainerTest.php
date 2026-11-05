@@ -154,6 +154,30 @@ final class ContainerTest extends TestCase {
 		$this->container->replace( Replaceable::class, new NoDependency() );
 	}
 
+	public function test_a_bound_instance_survives_resets(): void {
+		$bound = new NoDependency();
+		$this->container->bind( NoDependency::class, $bound );
+		$this->container->reset_all_resolved();
+		$this->container->reset_replacements();
+
+		$this->assertSame( $bound, $this->container->get( NoDependency::class ) );
+		$this->assertTrue( $this->container->has( NoDependency::class ) );
+	}
+
+	public function test_a_replacement_wins_over_a_binding(): void {
+		$this->container->bind( NoDependency::class, new NoDependency() );
+		$fake = new NoDependency();
+		$this->container->replace( NoDependency::class, $fake );
+
+		$this->assertSame( $fake, $this->container->get( NoDependency::class ) );
+	}
+
+	public function test_bind_rejects_an_instance_of_another_class(): void {
+		$this->expectException( ContainerException::class );
+
+		$this->container->bind( Replaceable::class, new NoDependency() );
+	}
+
 	public function test_reset_replacements_restores_the_real_service(): void {
 		$this->container->replace( Replaceable::class, new class() extends Replaceable {} );
 		$this->container->reset_replacements();

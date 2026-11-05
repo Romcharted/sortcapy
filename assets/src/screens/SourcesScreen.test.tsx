@@ -1,0 +1,350 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import apiFetch from '@wordpress/api-fetch';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { App } from '@/App';
+import type { SourceInfo, SourcesResponse } from '@/api/sources';
+import { slugify } from '@/screens/sources/CategoryEditor';
+import { percent } from '@/screens/sources/percent';
+
+vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
+
+const mockedApiFetch = vi.mocked( apiFetch );
+
+const outcomes = [
+	{ id: 'approve', label: 'Approve' },
+	{ id: 'hold', label: 'Hold for moderation' },
+	{ id: 'spam', label: 'Mark as spam' },
+	{ id: 'trash', label: 'Move to trash' },
+];
+
+const values = {
+	auto_threshold: 0.85,
+	review_floor: 0.6,
+	categories: [
+		{
+			id: 'ham',
+			label: 'Legitimate',
+			description: 'A genuine comment.',
+			action: 'approve',
+		},
+		{
+			id: 'spam',
+			label: 'Spam',
+			description: 'Advertising.',
+			action: 'spam',
+		},
+		{
+			id: 'toxic',
+			label: 'Aggressive',
+			description: 'Insults.',
+			action: 'hold',
+		},
+	],
+};
+
+function source( overrides: Partial< SourceInfo > = {} ): SourceInfo {
+	return {
+		id: 'comments',
+		label: 'Comments',
+		description: 'Sorts comments as they are posted.',
+		available: true,
+		missing: [],
+		enabled: false,
+		settings: values,
+		defaults: values,
+		outcomes,
+		...overrides,
+	};
+}
+
+function response( overrides: Partial< SourcesResponse > = {} ) {
+	return {
+		has_key: true,
+		sources: [
+			source(),
+			source( {
+				id: 'woocommerce_reviews',
+				label: 'WooCommerce product reviews',
+				available: false,
+				missing: [
+					{
+						plugin: 'WooCommerce',
+						message:
+							'Requires WooCommerce. Install and activate it to use this source.',
+					},
+				],
+			} ),
+		],
+		rejected: [],
+		...overrides,
+	};
+}
+
+type Call = { path?: string; method?: string; data?: unknown };
+
+function serve( initial: SourcesResponse ) {
+	const calls: Call[] = [];
+	mockedApiFetch.mockImplementation( ( async ( options: Call ) => {
+		calls.push( options );
+		if ( ! options.method ) {
+			return initial;
+		}
+		const id = options.path?.split( '/' )[ 4 ] ?? '';
+		const current = initial.sources.find( ( item ) => item.id === id )!;
+		if ( options.path?.endsWith( '/reset' ) ) {
+			return { ...current, settings: current.defaults };
+		}
+		const data = options.data as Partial< SourceInfo > &
+			Partial< SourceInfo[ 'settings' ] >;
+		return {
+			...current,
+			enabled: data.enabled ?? current.enabled,
+			settings: {
+				auto_threshold:
+					data.auto_threshold ?? current.settings.auto_threshold,
+				review_floor:
+					data.review_floor ?? current.settings.review_floor,
+				categories: data.categories ?? current.settings.categories,
+			},
+		};
+	} ) as unknown as typeof apiFetch );
+	return calls;
+}
+
+describe( 'SourcesScreen', () => {
+	beforeEach( () => {
+		mockedApiFetch.mockReset();
+	} );
+
+	it( 'lists the sources with their thresholds and categories', async () => {
+		serve( response() );
+		render( <App screen="sources" /> );
+
+		const card = await screen.findByTestId( 'sortcapy-source-comments' );
+		expect( within( card ).getByText( 'Comments' ) ).toBeInTheDocument();
+		expect( within( card ).getByText( 'Off' ) ).toBeInTheDocument();
+		expect( card ).toHaveTextContent( '85%' );
+		expect( card ).toHaveTextContent( '60%' );
+		expect(
+			within( card ).getByText( 'Spam → Mark as spam' )
+		).toBeInTheDocument();
+		expect(
+			within( card ).getByText( 'Aggressive → Hold for moderation' )
+		).toBeInTheDocument();
+		expect(
+			screen.queryByTestId( 'sortcapy-sources-no-key' )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'greys out a source whose plugin is missing and explains why', async () => {
+		serve( response() );
+		render( <App screen="sources" /> );
+
+		const card = await screen.findByTestId(
+			'sortcapy-source-woocommerce_reviews'
+		);
+		expect( card ).toHaveAttribute( 'data-available', 'no' );
+		expect( within( card ).getByText( 'Unavailable' ) ).toBeInTheDocument();
+		expect(
+			within( card ).getByText( /Requires WooCommerce/ )
+		).toBeInTheDocument();
+		expect( within( card ).getByRole( 'switch' ) ).toBeDisabled();
+		expect(
+			within( card ).getByRole( 'button', { name: 'Configure' } )
+		).toBeDisabled();
+	} );
+
+	it( 'turns a source on', async () => {
+		const calls = serve( response() );
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+
+		const card = await screen.findByTestId( 'sortcapy-source-comments' );
+		await user.click( within( card ).getByRole( 'switch' ) );
+
+		await waitFor( () =>
+			expect( within( card ).getByText( 'On' ) ).toBeInTheDocument()
+		);
+		expect( calls.at( -1 ) ).toMatchObject( {
+			path: '/sortcapy/v1/sources/comments',
+			method: 'POST',
+			data: { enabled: true },
+		} );
+	} );
+
+	it( 'warns that sources do nothing without a key', async () => {
+		serve( response( { has_key: false } ) );
+		render( <App screen="sources" /> );
+
+		const alert = await screen.findByTestId( 'sortcapy-sources-no-key' );
+		expect(
+			within( alert ).getByRole( 'link', {
+				name: 'Add a key in Settings',
+			} )
+		).toHaveAttribute( 'href', 'admin.php?page=sortcapy-settings' );
+	} );
+
+	it( 'lists rejected sources', async () => {
+		serve(
+			response( {
+				rejected: [
+					{
+						id: 'future',
+						reason: 'Future needs version 2 of the SortCapy source API.',
+					},
+				],
+			} )
+		);
+		render( <App screen="sources" /> );
+
+		expect(
+			await screen.findByText( /needs version 2/ )
+		).toBeInTheDocument();
+	} );
+
+	it( 'edits thresholds and adds a category in a dialog rendered in the portal container', async () => {
+		const calls = serve( response() );
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+
+		const card = await screen.findByTestId( 'sortcapy-source-comments' );
+		await user.click(
+			within( card ).getByRole( 'button', { name: 'Configure' } )
+		);
+
+		const dialog = await screen.findByRole( 'dialog' );
+		expect( dialog.closest( '[data-sortcapy-portal]' ) ).not.toBeNull();
+
+		const auto = within( dialog ).getByLabelText(
+			'Act automatically from (%)'
+		);
+		await user.clear( auto );
+		await user.type( auto, '90' );
+
+		await user.click(
+			within( dialog ).getByRole( 'button', { name: 'Add a category' } )
+		);
+		const rows = within( dialog ).getAllByTestId( 'sortcapy-category' );
+		const added = rows[ rows.length - 1 ]!;
+		await user.type(
+			within( added ).getByLabelText( 'Name' ),
+			'Self-promotion'
+		);
+		await user.type(
+			within( added ).getByLabelText( 'Description sent to Jev' ),
+			'The author promotes their own product.'
+		);
+		expect( added ).toHaveTextContent( 'Identifier: self_promotion' );
+
+		await user.click(
+			within( dialog ).getByRole( 'button', { name: 'Save' } )
+		);
+
+		await waitFor( () =>
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument()
+		);
+		expect( calls.at( -1 ) ).toMatchObject( {
+			method: 'POST',
+			data: {
+				auto_threshold: 0.9,
+				review_floor: 0.6,
+			},
+		} );
+		const sent = ( calls.at( -1 )!.data as typeof values ).categories;
+		expect( sent ).toHaveLength( 4 );
+		expect( sent[ 3 ] ).toEqual( {
+			id: 'self_promotion',
+			label: 'Self-promotion',
+			description: 'The author promotes their own product.',
+			action: 'hold',
+		} );
+		expect(
+			within( card ).getByText( 'Self-promotion → Hold for moderation' )
+		).toBeInTheDocument();
+	} );
+
+	it( 'refuses a review threshold above the automatic one', async () => {
+		serve( response() );
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+
+		const card = await screen.findByTestId( 'sortcapy-source-comments' );
+		await user.click(
+			within( card ).getByRole( 'button', { name: 'Configure' } )
+		);
+		const dialog = await screen.findByRole( 'dialog' );
+		const floor = within( dialog ).getByLabelText(
+			'Hold for review below (%)'
+		);
+		await user.clear( floor );
+		await user.type( floor, '95' );
+
+		expect( within( dialog ).getByRole( 'alert' ) ).toBeInTheDocument();
+		expect(
+			within( dialog ).getByRole( 'button', { name: 'Save' } )
+		).toBeDisabled();
+	} );
+
+	it( 'keeps at least two categories', async () => {
+		serve(
+			response( {
+				sources: [
+					source( {
+						settings: {
+							...values,
+							categories: values.categories.slice( 0, 2 ),
+						},
+					} ),
+				],
+			} )
+		);
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+
+		await user.click(
+			await screen.findByRole( 'button', { name: 'Configure' } )
+		);
+		const dialog = await screen.findByRole( 'dialog' );
+		for ( const button of within( dialog ).getAllByRole( 'button', {
+			name: /^Remove/,
+		} ) ) {
+			expect( button ).toBeDisabled();
+		}
+	} );
+
+	it( 'restores the defaults', async () => {
+		const calls = serve( response() );
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+
+		await user.click(
+			within(
+				await screen.findByTestId( 'sortcapy-source-comments' )
+			).getByRole( 'button', { name: 'Configure' } )
+		);
+		await user.click(
+			within( await screen.findByRole( 'dialog' ) ).getByRole( 'button', {
+				name: 'Restore defaults',
+			} )
+		);
+
+		await waitFor( () =>
+			expect( calls.at( -1 )?.path ).toBe(
+				'/sortcapy/v1/sources/comments/reset'
+			)
+		);
+	} );
+} );
+
+describe( 'helpers', () => {
+	it( 'formats confidences and identifiers', () => {
+		expect( percent( 0.85 ) ).toBe( '85%' );
+		expect( percent( 0.6 ) ).toBe( '60%' );
+		expect( slugify( 'Publicité déguisée !' ) ).toBe(
+			'publicite_deguisee'
+		);
+		expect( slugify( 'x'.repeat( 40 ) ) ).toHaveLength( 32 );
+	} );
+} );

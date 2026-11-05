@@ -1,0 +1,161 @@
+# Writing a Source
+
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries). This page is the contract of Source API version **1** (`SORTCAPY_API_VERSION`).
+
+The two built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `src/Sources/Comments/ReviewsSource.php`.
+
+## Lifecycle
+
+```text
+plugins_loaded (20)
+  └─ Registry::add() for the built-in Sources
+  └─ do_action( 'sortcapy/register_sources', $registry )   ← your plugin adds its Source here
+  └─ for each Source whose requires() are met: the core adds the hooks() it declares
+
+A visitor submits something (pre stage, a filter)
+  └─ Source::extract( 'pre', $args )      → Item or null ("not for me")
+  └─ Item::$trusted?                     → nothing is sent, the value is returned unchanged
+  └─ RealtimeGate: one Jev call (2.5 s, 3 s budget), memoised for the request
+  └─ DecisionPolicy: confidence → auto | suggested | pending_review (or error)
+  └─ Source::apply( $decision, $item, $args ) → the filter's return value
+
+The object is stored (post stage, an action)
+  └─ Source::extract( 'post', $args )     → Item with object_id and the same correlation key
+  └─ the core writes the decisions row and the meta mirror
+  └─ decision is an error? → the object is marked pending and an Action Scheduler action is queued
+
+Later (Action Scheduler, group "sortcapy", priority 5)
+  └─ Source::load( $object_id )           → Item rebuilt from the stored object
+  └─ Jev call (10 s, 30 s budget) → Source::apply_later( $decision, $item )
+  └─ failure → retried after 1, 2, 4… minutes (at most 1 h, or when the circuit breaker closes)
+  └─ a sweep every 15 minutes re-queues lost attempts; after 15 days the item stays on hold for a human
+```
+
+Nothing happens while a Source is disabled (the default) or while no API key is configured: WordPress keeps its own behaviour.
+
+## The contract
+
+`SortCapy\Sources\Source` is an abstract class, not an interface: later API versions can add methods with defaults without breaking existing Sources.
+
+| Method | Returns | Purpose |
+| --- | --- | --- |
+| `id()` | `string` | 1 to 32 lowercase letters, digits or underscores. Stored in every decision row. |
+| `label()`, `description()` | `string` | Shown on SortCapy > Sources (translatable). |
+| `min_core_version()` | `string` | Lowest Source API version you need (default `'1'`). A newer value than the site's is refused with a message. |
+| `object_type()` | `string` | Meta type of your objects: `comment`, `post` or `user` (default `comment`). |
+| `requires()` | `list<Requirement>` | Classes, functions or constants that must exist, with the plugin's name. Missing ones grey the Source out. |
+| `hooks()` | `list<Hook>` | `new Hook( $name, Hook::PRE \| Hook::POST, $priority, $accepted_args )`. The core calls `add_filter()` / `add_action()`. |
+| `outcomes()` | `array<string, string>` | Actions a category can trigger, id => label (for comments: approve, hold, spam, trash). |
+| `default_settings()` | `SourceSettings` | Disabled, thresholds (0.85 / 0.6) and default categories. The owner can edit them. |
+| `instructions()` | `string` | The instruction of the Choice question, in English. |
+| `questions( $settings )` | `QuestionSet` | Default: one Choice question, `category`, whose options are the categories. Override only if you need more. |
+| `extract( $stage, $args )` | `?Item` | Builds the item from the hook arguments, or `null` when the call is not for you. |
+| `load( $object_id )` | `?Item` | Rebuilds the item from a stored object, `null` if it no longer exists. |
+| `apply( $decision, $item, $args )` | `Applied` | Pre stage: the filter's return value and the name of the action it stands for. |
+| `apply_later( $decision, $item )` | `?string` | Asynchronous stage: acts on the stored object and returns the action applied, or `null` if nothing was done. |
+
+### Item
+
+`new Item( $state, $correlation, $object_id = 0, $trusted = false, $context = [] )`
+
+- `state`: exactly what is sent to Jev. Send the text and its context, never personal data: no e-mail, IP address, user agent, author name or URL. The core stores only its SHA-256 (`object_hash`), never the text.
+- `correlation`: a key you compute identically in the pre and post stages (for comments: post ID, parent ID and type), so the core can attach the decision to the object created afterwards.
+- `trusted`: the author must never be blocked (for comments: moderators and the post's author). No call is made.
+- `context`: private data for your own `apply()` (for comments: WordPress' own verdict).
+
+### Decision
+
+`status` is one of `auto`, `suggested`, `pending_review` or `error`; `label` is the category Jev chose, `confidence` its confidence, `action` the category's action. Map them to your system's actions with these rules:
+
+1. **Never be more permissive on `error` than without SortCapy.** An outage holds; it never approves.
+2. **`suggested` is cautious.** Destructive actions (spam, trash, reject) become a hold.
+3. **`pending_review` holds** for a human.
+4. **Never override a human.** In `apply_later()`, act only if the object is still in the state your fallback left it in.
+
+### Registering
+
+```php
+add_action(
+	'sortcapy/register_sources',
+	static function ( \SortCapy\Sources\Registry $registry ): void {
+		$registry->add( new My_Plugin\Sortcapy_Source() );
+	}
+);
+```
+
+`Registry::add()` returns `false` and keeps the reason (shown on SortCapy > Sources) when the identifier is invalid or taken, or when `min_core_version()` is newer than the site's Source API.
+
+## Example: a minimal Source
+
+```php
+final class Guestbook_Source extends \SortCapy\Sources\Source {
+
+	public function id(): string { return 'guestbook'; }
+	public function label(): string { return __( 'Guestbook', 'my-guestbook' ); }
+	public function description(): string { return __( 'Sorts guestbook entries.', 'my-guestbook' ); }
+	public function object_type(): string { return 'post'; }
+
+	public function requires(): array {
+		return array( new \SortCapy\Sources\Requirement( 'class', 'My_Guestbook', 'My Guestbook' ) );
+	}
+
+	public function hooks(): array {
+		return array(
+			new \SortCapy\Sources\Hook( 'my_guestbook_entry_status', \SortCapy\Sources\Hook::PRE, 10, 2 ),
+			new \SortCapy\Sources\Hook( 'my_guestbook_entry_saved', \SortCapy\Sources\Hook::POST, 10, 1 ),
+		);
+	}
+
+	public function outcomes(): array {
+		return array( 'publish' => __( 'Publish', 'my-guestbook' ), 'hold' => __( 'Hold', 'my-guestbook' ) );
+	}
+
+	public function default_settings(): \SortCapy\Sources\SourceSettings {
+		return new \SortCapy\Sources\SourceSettings( false, 0.85, 0.6, array(
+			new \SortCapy\Sources\Category( 'ok', __( 'Fine', 'my-guestbook' ), 'A friendly message for the site owner.', 'publish' ),
+			new \SortCapy\Sources\Category( 'spam', __( 'Spam', 'my-guestbook' ), 'Advertising, links or scams.', 'hold' ),
+		) );
+	}
+
+	public function instructions(): string { return 'Classify this guestbook entry.'; }
+
+	public function extract( string $stage, array $args ): ?\SortCapy\Sources\Item {
+		if ( \SortCapy\Sources\Hook::POST === $stage ) {
+			return new \SortCapy\Sources\Item( array(), 'entry', (int) $args[0] );
+		}
+		return new \SortCapy\Sources\Item( array( 'text' => wp_strip_all_tags( (string) $args[1]['message'] ) ), 'entry' );
+	}
+
+	public function load( int $object_id ): ?\SortCapy\Sources\Item {
+		$post = get_post( $object_id );
+		return $post ? new \SortCapy\Sources\Item( array( 'text' => wp_strip_all_tags( $post->post_content ) ), 'entry', $object_id ) : null;
+	}
+
+	public function apply( \SortCapy\Pipeline\Decision $decision, \SortCapy\Sources\Item $item, array $args ): \SortCapy\Sources\Applied {
+		$publish = \SortCapy\Pipeline\Decision::AUTO === $decision->status && 'publish' === $decision->action;
+		return new \SortCapy\Sources\Applied( $publish ? 'publish' : 'pending', $publish ? 'publish' : 'hold' );
+	}
+
+	public function apply_later( \SortCapy\Pipeline\Decision $decision, \SortCapy\Sources\Item $item ): ?string {
+		if ( 'pending' !== get_post_status( $item->object_id ) ) {
+			return null; // A human already decided.
+		}
+		$applied = $this->apply( $decision, $item, array() );
+		wp_update_post( array( 'ID' => $item->object_id, 'post_status' => $applied->value ) );
+		return $applied->action;
+	}
+}
+```
+
+## What the core stores
+
+- `{prefix}sortcapy_decisions`: one row per attempt (`source`, `object_type`, `object_id`, `object_hash`, `context` realtime or recheck, `prompt_version`, raw `answers`, `label`, `confidence`, `provider`, `model` that answered, tokens, `cost_nanos`, `latency_ms`, `status`, `error_code`, `applied_action`, `created_at`).
+- `{prefix}sortcapy_feedback`: one row per human signal (`decision_id`, `predicted`, `label`, `is_correct`, `feedback_type`, `user_id`), no text. For comments, a moderator approving or spamming a classified comment writes an `implicit_status_change` row.
+- Object meta (a mirror of the latest row, so list tables can filter without a JOIN): `_sortcapy_label`, `_sortcapy_confidence`, `_sortcapy_status`, `_sortcapy_decision_id`, `_sortcapy_action`, and `_sortcapy_pending` / `_sortcapy_attempts` while an item waits for a decision.
+
+## Hooks used by the Comments Source (checked in WordPress 7.1.4 and WooCommerce 11.2.2)
+
+- `pre_comment_approved` (filter, `wp_check_comment_data()`), priority 20. Core applies it **twice** for one comment posted from the site: from `wp_allow_comment()`, then again after `wp_filter_comment()` in `wp_new_comment()`. The gate memoises the decision, so one comment costs one call. The REST controller (`WP_REST_Comments_Controller::create_item()`) applies it once through `wp_allow_comment()`, with unslashed data (`wp_new_comment()` passes slashed data). Notes (`note`, block editor) skip it.
+- `wp_insert_comment` (action), which fires on both paths; `comment_post` does not fire for REST comments.
+- WooCommerce: `WC_Comments::update_comment_type()` on `preprocess_comment` priority 1 sets `comment_type` to `review` on products before the filter; the rating is stored on `comment_post` priority 1, after it, so the pre stage reads the submitted value. Its REST route for reviews also calls `wp_allow_comment()`.
+- Action Scheduler 4.2: `as_enqueue_async_action()` returns 0 until `ActionScheduler::is_initialized()`, set on `init` priority 1 just before `action_scheduler_init`. The queue therefore checks `did_action( 'action_scheduler_init' )` and falls back to WP-Cron.

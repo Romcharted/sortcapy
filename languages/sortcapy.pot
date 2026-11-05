@@ -9,17 +9,17 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-04T15:47:39+00:00\n"
+"POT-Creation-Date: 2026-11-05T13:27:12+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
 
 #. Plugin Name of the plugin
 #: sortcapy.php
-#: src/Admin/Menu.php:42
-#: src/Admin/Menu.php:43
-#: src/Admin/Menu.php:56
-#: build/index.js:13
+#: src/Admin/Menu.php:44
+#: src/Admin/Menu.php:45
+#: src/Admin/Menu.php:58
+#: build/index.js:18
 msgid "SortCapy"
 msgstr ""
 
@@ -55,24 +55,33 @@ msgstr ""
 msgid "SortCapy admin assets are missing. Run %s in the plugin folder."
 msgstr ""
 
-#: src/Admin/Menu.php:57
+#: src/Admin/Menu.php:59
 msgid "Dashboard"
 msgstr ""
 
-#: src/Admin/Menu.php:64
+#: src/Admin/Menu.php:66
+msgid "SortCapy sources"
+msgstr ""
+
+#: src/Admin/Menu.php:67
+#: build/index.js:20
+msgid "Sources"
+msgstr ""
+
+#: src/Admin/Menu.php:75
 msgid "SortCapy settings"
 msgstr ""
 
-#: src/Admin/Menu.php:65
+#: src/Admin/Menu.php:76
 #: build/index.js:9
 msgid "Settings"
 msgstr ""
 
-#: src/Admin/Menu.php:108
+#: src/Admin/Menu.php:120
 msgid "Loading SortCapy…"
 msgstr ""
 
-#: src/Admin/Menu.php:109
+#: src/Admin/Menu.php:121
 msgid "SortCapy needs JavaScript to display this page."
 msgstr ""
 
@@ -201,6 +210,7 @@ msgid "Plugin folder that provided the active copy."
 msgstr ""
 
 #: src/Rest/SettingsController.php:129
+#: src/Rest/SourcesController.php:113
 msgid "Sorry, you are not allowed to manage SortCapy."
 msgstr ""
 
@@ -237,6 +247,42 @@ msgstr ""
 msgid "API key description. The key itself is never returned."
 msgstr ""
 
+#: src/Rest/SourcesController.php:242
+msgid "This source does not exist."
+msgstr ""
+
+#: src/Rest/SourcesController.php:254
+msgid "Whether the source classifies new items."
+msgstr ""
+
+#: src/Rest/SourcesController.php:258
+msgid "Confidence at or above which the category action is applied automatically."
+msgstr ""
+
+#: src/Rest/SourcesController.php:264
+msgid "Confidence below which items are held for review."
+msgstr ""
+
+#: src/Rest/SourcesController.php:270
+msgid "Categories, in display order."
+msgstr ""
+
+#: src/Rest/SourcesController.php:337
+msgid "Source identifier."
+msgstr ""
+
+#: src/Rest/SourcesController.php:350
+msgid "Whether every plugin the source needs is active."
+msgstr ""
+
+#: src/Rest/SourcesController.php:397
+msgid "Whether an API key is configured for the selected provider."
+msgstr ""
+
+#: src/Rest/SourcesController.php:405
+msgid "Sources that could not be registered, and why."
+msgstr ""
+
 #. translators: %s: PHP constant name.
 #: src/Settings/ApiKeyStore.php:175
 #, php-format
@@ -250,6 +296,127 @@ msgstr ""
 #: src/Settings/Settings.php:96
 #: src/Settings/Settings.php:128
 msgid "This model is not available for the selected provider."
+msgstr ""
+
+#: src/Sources/Comments/CommentsSource.php:66
+msgid "Comments"
+msgstr ""
+
+#: src/Sources/Comments/CommentsSource.php:73
+msgid "Sorts comments on posts and pages as they are posted: legitimate comments are approved, spam goes to the spam folder, aggressive comments wait for moderation."
+msgstr ""
+
+#: src/Sources/Comments/CommentsSource.php:95
+msgid "Approve"
+msgstr ""
+
+#: src/Sources/Comments/CommentsSource.php:96
+msgid "Hold for moderation"
+msgstr ""
+
+#: src/Sources/Comments/CommentsSource.php:97
+msgid "Mark as spam"
+msgstr ""
+
+#: src/Sources/Comments/CommentsSource.php:98
+msgid "Move to trash"
+msgstr ""
+
+#: src/Sources/Comments/CommentsSource.php:129
+msgid "Legitimate"
+msgstr ""
+
+#: src/Sources/Comments/CommentsSource.php:130
+#: src/Sources/Comments/ReviewsSource.php:77
+msgid "Spam"
+msgstr ""
+
+#: src/Sources/Comments/CommentsSource.php:131
+msgid "Aggressive"
+msgstr ""
+
+#: src/Sources/Comments/ReviewsSource.php:43
+msgid "WooCommerce product reviews"
+msgstr ""
+
+#: src/Sources/Comments/ReviewsSource.php:50
+msgid "Sorts product reviews as they are posted: genuine reviews, even negative ones, are approved; spam and abuse are kept out of your shop."
+msgstr ""
+
+#: src/Sources/Comments/ReviewsSource.php:76
+msgid "Genuine review"
+msgstr ""
+
+#: src/Sources/Comments/ReviewsSource.php:78
+msgid "Abusive"
+msgstr ""
+
+#: src/Sources/Registry.php:57
+msgid "Its identifier is invalid (1 to 32 lowercase letters, digits or underscores)."
+msgstr ""
+
+#. translators: %s: source identifier.
+#: src/Sources/Registry.php:63
+#, php-format
+msgid "Another source already uses the identifier \"%s\"."
+msgstr ""
+
+#. translators: 1: source name, 2: required Source API version, 3: available version.
+#: src/Sources/Registry.php:71
+#, php-format
+msgid "%1$s needs version %2$s of the SortCapy source API; this site has version %3$s. Update SortCapy."
+msgstr ""
+
+#. translators: %s: plugin name, e.g. WooCommerce.
+#: src/Sources/Requirement.php:61
+#, php-format
+msgid "Requires %s. Install and activate it to use this source."
+msgstr ""
+
+#: src/Sources/SourceSettings.php:117
+msgid "The review threshold must not be higher than the automatic threshold."
+msgstr ""
+
+#: src/Sources/SourceSettings.php:136
+msgid "Thresholds are numbers between 0 and 1."
+msgstr ""
+
+#. translators: 1: minimum number of categories, 2: maximum number.
+#: src/Sources/SourceSettings.php:154
+#, php-format
+msgid "A source needs between %1$d and %2$d categories."
+msgstr ""
+
+#: src/Sources/SourceSettings.php:165
+msgid "Each category needs an identifier, a name, a description and an action."
+msgstr ""
+
+#: src/Sources/SourceSettings.php:173
+msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
+msgstr ""
+
+#. translators: %s: category identifier.
+#: src/Sources/SourceSettings.php:177
+#, php-format
+msgid "The category identifier \"%s\" is used twice."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Sources/SourceSettings.php:181
+#, php-format
+msgid "Category names have 1 to %d characters."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Sources/SourceSettings.php:185
+#, php-format
+msgid "Category descriptions have 1 to %d characters."
+msgstr ""
+
+#. translators: %s: action identifier.
+#: src/Sources/SourceSettings.php:189
+#, php-format
+msgid "Unknown action \"%s\" for this source."
 msgstr ""
 
 #: build/index.js:1
@@ -325,6 +492,7 @@ msgid "SortCapy will stop calling %s until you enter a key again."
 msgstr ""
 
 #: build/index.js:4
+#: build/index.js:12
 msgid "Cancel"
 msgstr ""
 
@@ -436,14 +604,6 @@ msgid "Code: %1$s (HTTP %2$d)"
 msgstr ""
 
 #: build/index.js:9
-msgid "The settings could not be loaded."
-msgstr ""
-
-#: build/index.js:9
-msgid "Loading settings…"
-msgstr ""
-
-#: build/index.js:9
 msgid "Settings saved."
 msgstr ""
 
@@ -508,177 +668,329 @@ msgid "The test uses the key typed above without saving it."
 msgstr ""
 
 #: build/index.js:9
+#: build/index.js:13
+msgid "Categories"
+msgstr ""
+
+#: build/index.js:9
+msgid "Jev picks one category per item. The description is what Jev reads: say what belongs in the category, in plain English."
+msgstr ""
+
+#: build/index.js:9
+#: build/index.js:16
+msgid "Name"
+msgstr ""
+
+#. translators: %s: category identifier, e.g. spam.
+#: build/index.js:10
+#, js-format
+msgid "Identifier: %s"
+msgstr ""
+
+#: build/index.js:10
+msgid "Action"
+msgstr ""
+
+#: build/index.js:10
+msgid "Description sent to Jev"
+msgstr ""
+
+#. translators: %s: category name or number.
+#: build/index.js:11
+#, js-format
+msgid "Remove %s"
+msgstr ""
+
+#: build/index.js:11
+msgid "Add a category"
+msgstr ""
+
+#: build/index.js:11
+msgid "The source could not be saved."
+msgstr ""
+
+#. translators: %s: source name, e.g. Comments.
+#: build/index.js:12
+#, js-format
+msgid "Configure %s"
+msgstr ""
+
+#: build/index.js:12
+msgid "Jev answers with a confidence between 0 and 100%. The two thresholds decide when SortCapy acts on its own and when a human decides."
+msgstr ""
+
+#: build/index.js:12
+msgid "Act automatically from (%)"
+msgstr ""
+
+#: build/index.js:12
+msgid "The category action is applied as is."
+msgstr ""
+
+#: build/index.js:12
+msgid "Hold for review below (%)"
+msgstr ""
+
+#: build/index.js:12
+msgid "In between, spam is held instead of deleted and legitimate items keep WordPress’ decision."
+msgstr ""
+
+#: build/index.js:12
+msgid "Use numbers from 0 to 100, with the review threshold not above the automatic one."
+msgstr ""
+
+#: build/index.js:12
+msgid "Restore defaults"
+msgstr ""
+
+#: build/index.js:12
+msgid "Save"
+msgstr ""
+
+#: build/index.js:12
+msgid "Off"
+msgstr ""
+
+#: build/index.js:12
+msgid "On"
+msgstr ""
+
+#: build/index.js:12
+msgid "Unavailable"
+msgstr ""
+
+#: build/index.js:12
+msgid "Sort new items"
+msgstr ""
+
+#: build/index.js:12
+msgid "The source could not be updated."
+msgstr ""
+
+#: build/index.js:12
+msgid "Saving…"
+msgstr ""
+
+#. translators: 1: confidence percentage, e.g. 85%, 2: confidence percentage, e.g. 60%.
+#: build/index.js:13
+#, js-format
+msgid "Acts on its own from %1$s confidence, applies a cautious action from %2$s, and holds anything less certain for a human."
+msgstr ""
+
+#. translators: 1: category name, 2: action name.
+#: build/index.js:14
+#, js-format
+msgid "%1$s → %2$s"
+msgstr ""
+
+#: build/index.js:14
+msgid "Configure"
+msgstr ""
+
+#: build/index.js:14
 msgid "Select all rows on this page"
 msgstr ""
 
-#: build/index.js:9
+#: build/index.js:14
 msgid "Select row"
 msgstr ""
 
-#: build/index.js:9
+#: build/index.js:14
 msgid "Filter…"
 msgstr ""
 
-#: build/index.js:9
+#: build/index.js:14
 msgid "Filter rows"
 msgstr ""
 
-#: build/index.js:9
+#: build/index.js:14
 msgid "No results."
 msgstr ""
 
 #. translators: 1: number of selected rows, 2: number of rows.
-#: build/index.js:10
+#: build/index.js:15
 #, js-format
 msgid "%1$d of %2$d row(s) selected."
 msgstr ""
 
 #. translators: 1: current page, 2: number of pages.
-#: build/index.js:11
+#: build/index.js:16
 #, js-format
 msgid "Page %1$d of %2$d"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "Previous"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "Next"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "OK"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "Warning"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "Error"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "Info"
 msgstr ""
 
-#: build/index.js:11
-msgid "Name"
-msgstr ""
-
-#: build/index.js:11
+#: build/index.js:16
 msgid "Value"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "Status"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "SortCapy version"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "Source API version"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "WordPress version"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "PHP version"
 msgstr ""
 
-#: build/index.js:11
+#: build/index.js:16
 msgid "Action Scheduler"
 msgstr ""
 
 #. translators: %s: Action Scheduler version.
-#: build/index.js:12
+#: build/index.js:17
 #, js-format
 msgid "Ready (%s)"
 msgstr ""
 
-#: build/index.js:12
+#: build/index.js:17
 msgid "Not initialised"
 msgstr ""
 
-#: build/index.js:12
+#: build/index.js:17
 msgid "Action Scheduler provided by"
 msgstr ""
 
 #. translators: 1: plugin name, 2: number of bundled copies.
-#: build/index.js:13
+#: build/index.js:18
 #, js-format
 msgid "%1$s (%2$d copies registered)"
 msgstr ""
 
-#: build/index.js:13
+#: build/index.js:18
 msgid "Unknown"
 msgstr ""
 
 #. translators: %s: plugin version.
-#: build/index.js:14
+#: build/index.js:19
 #, js-format
 msgid "Version %s"
 msgstr ""
 
-#: build/index.js:14
+#: build/index.js:19
 msgid "SortCapy is ready"
 msgstr ""
 
-#: build/index.js:14
+#: build/index.js:19
 msgid "The foundations and the Jev client are in place: connect a provider in Settings. Sources and the review queue arrive in the next lots."
 msgstr ""
 
-#: build/index.js:14
+#: build/index.js:19
 msgid "Checking status…"
 msgstr ""
 
 #. translators: %s: error message.
-#: build/index.js:15
+#: build/index.js:20
 #, js-format
 msgid "Status unavailable: %s"
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "Requirements not met"
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "Requirements met"
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "Action Scheduler ready"
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "Action Scheduler not ready"
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "Open demo dialog"
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "Dialogs stay styled"
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "This dialog is rendered in a portal inside #sortcapy-root, so the scoped styles still apply and wp-admin is left untouched."
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "Got it"
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "System status"
 msgstr ""
 
-#: build/index.js:15
+#: build/index.js:20
 msgid "Loading…"
+msgstr ""
+
+#: build/index.js:20
+msgid "The sources could not be loaded."
+msgstr ""
+
+#: build/index.js:20
+msgid "Loading sources…"
+msgstr ""
+
+#: build/index.js:20
+msgid "A source sorts one kind of content as it arrives. Each one has its own categories, actions and confidence thresholds."
+msgstr ""
+
+#: build/index.js:20
+msgid "No API key yet"
+msgstr ""
+
+#: build/index.js:20
+msgid "Sources do nothing until an API key is saved: WordPress keeps moderating as usual."
+msgstr ""
+
+#: build/index.js:20
+msgid "Add a key in Settings"
+msgstr ""
+
+#: build/index.js:20
+msgid "Some sources could not be loaded"
+msgstr ""
+
+#: build/index.js:20
+msgid "The settings could not be loaded."
+msgstr ""
+
+#: build/index.js:20
+msgid "Loading settings…"
 msgstr ""

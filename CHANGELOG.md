@@ -7,6 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Source contract (`SortCapy\Sources\Source`), registry (`sortcapy/register_sources`, requirement and Source API version checks) and per-Source settings (thresholds and categories), documented in `docs/sources.md`.
+- Real-time pipeline: one Jev call per item (2.5 s), thresholds (`auto_threshold` 0.85, `review_floor` 0.6), conservative fallback (hold) on any failure, asynchronous reclassification through Action Scheduler with backoff, a recheck sweep and a WP-Cron fallback.
+- Comments Source (`pre_comment_approved` + `wp_insert_comment`, site form and REST API) and WooCommerce product reviews Source; moderators and post authors are never classified.
+- Tables `sortcapy_decisions` and `sortcapy_feedback` with versioned migrations, a meta mirror of the latest decision, and implicit feedback when a moderator approves or spams a classified comment.
+- REST: `GET /sortcapy/v1/sources`, `POST /sortcapy/v1/sources/{id}`, `POST /sortcapy/v1/sources/{id}/reset`.
+- Sources screen (SortCapy > Sources) and the shadcn Textarea.
+- `Container::bind()` for instances the plugin fills itself.
+
 - Jev client (`SortCapy\Jev`): one `POST /v1/systemone` for TypeSafe, OpenRouter and Vercel AI Gateway, typed Choice / Score / Noul questions and answers, several questions per request, pinned model versions.
 - Typed errors, retries (2 at most on 408, 429, 5xx and connection errors, backoff 0.5 to 5 s with jitter, `Retry-After`) and a global circuit breaker (a 429 without `Retry-After` opens it).
 - Default privacy options: OpenRouter zero data retention and `data_collection: deny`, Vercel `disallowPromptTraining`.
@@ -14,6 +22,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - REST: `GET|POST /sortcapy/v1/settings`, `DELETE /sortcapy/v1/settings/key`, `POST /sortcapy/v1/settings/test-key`.
 - WP-CLI: `wp sortcapy key test|set|delete`.
 - Settings screen (SortCapy > Settings) with shadcn Label, Select, RadioGroup, Alert and Switch.
+
+### Changed
+
+- The Select list opens above Dialogs (z-index 100010).
+- Uninstall also drops the plugin's tables and meta.
 
 ### Fixed
 

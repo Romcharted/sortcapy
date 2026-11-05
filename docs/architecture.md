@@ -27,10 +27,10 @@ sortcapy/
 │   ├── Rest/  Admin/                        # lot 1
 │   ├── Jev/          # client, providers, questions, answers, errors, CircuitBreaker (lot 3)
 │   ├── Settings/     # settings option, encrypted API keys (lot 3)
-│   ├── Sources/      # abstract Source, Registry, Item, Decision, one folder per Source
-│   ├── Pipeline/     # RealtimeGate
+│   ├── Sources/      # abstract Source, Registry, Item, settings, one folder per Source (lot 4)
+│   ├── Pipeline/     # RealtimeGate, Decision, thresholds, queue, reclassification (lot 4)
 │   ├── Jobs/         # bulk processing, cost estimate
-│   ├── Db/           # schema, migrations, repositories
+│   ├── Db/           # schema, migrations, repositories, meta mirror (lot 4)
 │   ├── Review/       # list table columns, filters, bulk actions
 │   ├── Cli/  Privacy/  Abilities/  Internal/
 ├── assets/src/       # React (TypeScript)
@@ -42,7 +42,7 @@ sortcapy/
 └── .github/workflows/
 ```
 
-Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
+Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
 
 ## Lot 1 building blocks
 
@@ -129,6 +129,56 @@ A provider failure during the test is returned as `ok: false` with HTTP 200: a 4
 
 `admin.php?page=sortcapy-settings` (sub-page of the SortCapy menu): provider cards (RadioGroup), password field with the fingerprint of the saved key and a confirmation Dialog to remove it, a read-only field when a constant defines the key, the pinned model (Select, rendered in the portal container), the provider's privacy switches, Save and Test connection. A typed key is sent once, then cleared from the form; it is never displayed again.
 
+## Lot 4 building blocks: engine and Comments Source
+
+The Source contract, its lifecycle and a complete example are in [sources.md](sources.md). This section explains the engine around it.
+
+### Real time, after Akismet
+
+- **Pre stage** (a filter, `pre_comment_approved` for comments): `RealtimeGate` makes one Jev call with a 2.5 s timeout and a 3 s budget (at most one quick retry). The decision is memoised for the request: core applies `pre_comment_approved` twice for one comment posted from the site.
+- **Thresholds** (`DecisionPolicy`, per Source, editable): at or above `auto_threshold` (0.85) the category's action is applied; from `review_floor` (0.6) a cautious version (spam and trash become "hold", a legitimate comment keeps WordPress' verdict); below, the item is held for a human.
+- **Fallback**: any failure (timeout, network, 4xx/5xx, unreadable key, open circuit breaker) gives a `Decision::deferred()`: the comment is held (`0`), never approved, never rejected.
+- **Post stage** (an action, `wp_insert_comment`): the decision is written; a deferred one marks the comment pending (`_sortcapy_pending`) and queues `sortcapy_classify` in Action Scheduler (group `sortcapy`, priority 5, unique), delayed until the circuit breaker closes.
+- **Reclassification** (`Reclassifier`): 10 s timeout, 30 s budget; applied only if the comment is still waiting for moderation; failures retried after 1, 2, 4… minutes up to 1 h; a sweep (`sortcapy_recheck_pending`, every 15 minutes) re-queues attempts that were lost; after 15 days the comment stays on hold and is no longer retried.
+- **Never blocked**: moderators and the post's author (the same rule as core) are never classified; with the Source disabled or without an API key, nothing is sent and WordPress decides alone.
+- **Approving first-time commenters**: with WordPress' defaults ("the comment author must have a previously approved comment"), every new commenter is held. A legitimate comment at or above `auto_threshold` is approved if WordPress' other checks pass: `check_comment()` is run again without the history rule, so "Comment must be manually approved", moderation keywords and the link limit still hold it.
+
+### What is sent for a comment
+
+One request, one Choice question (`category`) whose options are the Source's categories (`ham`, `spam`, `toxic` by default, the labels of the demo content). The state is:
+
+```json
+{ "type": "comment", "is_reply": false, "site_language": "fr-FR", "post_type": "post",
+  "post_title": "La vraie recette de la tarte Tatin", "categories": ["Recettes"],
+  "link_count": 1, "text": "GAGNEZ 5000€ PAR SEMAINE…" }
+```
+
+The text is stripped of markup and cut at 4,000 characters; `link_count` is computed on the site. No author name, e-mail, URL, IP address or user agent is sent (an integration test checks the request body). Product reviews add the star `rating` and use the product categories.
+
+### Tables and meta
+
+- `sortcapy_decisions` (one row per attempt) and `sortcapy_feedback` (one row per human signal, no text), from the research report's schema with three changes: `cost_nanos` instead of `cost_micros` (a call costs about 12 micro-dollars), a `context` column (`realtime` or `recheck`), and no `job_id`, `reviewed_at` or `reviewed_by` yet (lots 7 and 5 add them with a migration).
+- `Migrator`: schema version in `sortcapy_db_version`, numbered steps run in order by `dbDelta()` on activation and on `plugins_loaded` (the activation hook does not run on updates), the version moves only after a step succeeds, and a lock option prevents concurrent runs.
+- Meta mirror on the object (`_sortcapy_label`, `_sortcapy_confidence`, `_sortcapy_status`, `_sortcapy_decision_id`, `_sortcapy_action`, `_sortcapy_pending`, `_sortcapy_attempts`): the table stays the source of truth.
+- **Implicit feedback**: when a moderator approves or spams a comment SortCapy classified, a `feedback` row records the prediction and the human's label (approve stands for the category whose action is approve, spam for the spam one). Changes made by SortCapy itself are ignored.
+- Uninstall drops both tables, the meta and the options.
+
+### REST and admin
+
+All routes require `manage_sortcapy`.
+
+| Route | Body | Response |
+| --- | --- | --- |
+| `GET /sortcapy/v1/sources` | | `has_key`, `sources[]` (`id`, `label`, `description`, `available`, `missing[]`, `enabled`, `settings`, `defaults`, `outcomes[]`), `rejected[]` |
+| `POST /sortcapy/v1/sources/{id}` | `enabled?`, `auto_threshold?`, `review_floor?`, `categories?` | the Source; `400` invalid, `404` unknown, `409` enabling a Source whose plugin is missing |
+| `POST /sortcapy/v1/sources/{id}/reset` | | the Source with its default thresholds and categories |
+
+The Sources screen (`admin.php?page=sortcapy-sources`) lists every Source as a card with a switch; a Source whose plugin is missing is greyed out with the reason. "Configure" opens a Dialog with the two thresholds and the categories (name, action, description sent to Jev). The Select now sits above Dialogs (z-index 100010).
+
+### Container binding
+
+The Source registry is filled once, on `plugins_loaded`. `Container::bind()` keeps that instance across `reset_all_resolved()` and `reset_replacements()` (used by tests), and the hooks of every Source resolve the `Pipeline` when they run, like every other service.
+
 ## Admin UI
 
 The admin is a React app mounted in `<div id="sortcapy-root">` on the SortCapy page. It uses shadcn/ui components (Radix primitives copied into `assets/src/components/ui/` by the shadcn CLI) and Tailwind CSS v4. Both are designed for a page they own; wp-admin is not such a page, so the stylesheet is isolated in both directions.
@@ -180,4 +230,5 @@ Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wor
 - Direct sign-ups at TypeSafe were paused at the end of September 2026: OpenRouter and Vercel are first-class paths (OpenRouter is the default).
 - Vercel's `providerOptions.gateway` privacy fields on the `/typesafe/v1/systemone` path are documented by Vercel for its gateway in general and shown on that path for decision fallbacks; they still have to be confirmed with a real Vercel key.
 - Forminator, Ninja Forms and WPForms hooks against the real plugin versions.
+- Moderation e-mails during an outage: Akismet delays them until the recheck; SortCapy lets WordPress send them (a held comment is announced like any other).
 - Return keys of the GDPR eraser and list table column hook names, to re-read in the handbook when the code is written.
