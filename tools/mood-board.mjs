@@ -20,32 +20,23 @@ const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const moodsDir = join( root, 'assets/src/styles/moods' );
 const outDir = join( root, 'docs/screenshots/lot-2/moods' );
 
+// From the mood that blends into WordPress the most to the boldest identity.
 const moods = readdirSync( moodsDir )
 	.filter( ( file ) => file.endsWith( '.css' ) )
-	.sort( ( a, b ) => order( a ) - order( b ) )
-	.map( ( file ) => checkFile( join( moodsDir, file ) ) );
-
-/**
- * Board order: from the quietest to the boldest.
- *
- * @param {string} file Mood file name.
- * @return {number} Position.
- */
-function order( file ) {
-	const position = [ 'slate', 'riverbank', 'mandarin', 'stamp' ].indexOf(
-		file.replace( /\.css$/, '' )
+	.map( ( file ) => checkFile( join( moodsDir, file ) ) )
+	.sort(
+		( a, b ) =>
+			parseInt( a.meta.identity, 10 ) - parseInt( b.meta.identity, 10 ) ||
+			a.meta.letter.localeCompare( b.meta.letter )
 	);
-	return position === -1 ? 99 : position;
-}
 
+// Three representative screens; all six are in docs/screenshots/lot-2/moods/<mood>/.
 const SCREENS = [
-	[ '01-dashboard', 'Dashboard' ],
 	[ '02-sources', 'Sources (reviews greyed out)' ],
 	[ '03-configure-select', 'Configure dialog, Select open' ],
 	[ '04-settings-tested', 'Settings: key saved, test passed' ],
-	[ '05-settings-wrong-key', 'Settings: wrong key' ],
-	[ '06-sources-no-key', 'Sources without a key' ],
 ];
+const COLUMNS = 5;
 
 const SWATCHES = [
 	[ 'background', 'Background' ],
@@ -80,9 +71,9 @@ const escape = ( text ) =>
 				char
 			]
 	);
-const label = ( index ) => String.fromCharCode( 65 + index );
+const label = ( mood ) => mood.meta.letter ?? '?';
 
-const column = ( mood, index ) => {
+const column = ( mood ) => {
 	const t = mood.tokens;
 	const font = mood.meta[ 'logo font' ]?.split( ' (' )[ 0 ] ?? 'sans-serif';
 	const worst = mood.results
@@ -99,7 +90,7 @@ const column = ( mood, index ) => {
 	return `
 	<section class="mood" style="--bg:${ t.background };--fg:${ t.foreground };--card:${ t.card };--primary:${ t.primary };--primary-fg:${ t[ 'primary-foreground' ] };--accent:${ t.accent };--accent-fg:${ t[ 'accent-foreground' ] };--border:${ t.border };--muted:${ t[ 'muted-foreground' ] };--radius:${ t.radius };--shadow:${ t[ 'elevation-md' ] }">
 		<header class="intro">
-			<p class="letter">${ label( index ) } · ${ escape( mood.meta.character ?? '' ) }</p>
+			<p class="letter">${ label( mood ) } · ${ escape( mood.meta.character ?? '' ) } · identity ${ escape( ( mood.meta.identity ?? '' ).split( ' ' )[ 0 ] ) }</p>
 			<h2>${ escape( mood.meta.mood ?? mood.name ) }</h2>
 			<p class="intent">${ escape( mood.meta.intent ?? '' ) }</p>
 			<p class="wordmark" style="font-family:'${ font }',sans-serif"><span>Sort</span><b>Capy</b></p>
@@ -122,11 +113,11 @@ const column = ( mood, index ) => {
 
 const shots = SCREENS.map( ( [ file, title ] ) => {
 	const cells = moods
-		.map( ( mood, index ) => {
+		.map( ( mood ) => {
 			const src = `${ mood.name }/${ file }.png`;
 			return existsSync( join( outDir, src ) )
-				? `<figure><figcaption>${ label( index ) } · ${ escape( mood.meta.mood ?? mood.name ) }</figcaption><img src="${ src }" alt=""></figure>`
-				: `<figure><figcaption>${ label( index ) }</figcaption><p class="missing">Missing: ${ src }</p></figure>`;
+				? `<figure><figcaption>${ label( mood ) } · ${ escape( mood.meta.mood ?? mood.name ) }</figcaption><img src="${ src }" alt=""></figure>`
+				: `<figure><figcaption>${ label( mood ) }</figcaption><p class="missing">Missing: ${ src }</p></figure>`;
 		} )
 		.join( '' );
 	return `<h3>${ escape( title ) }</h3><div class="row">${ cells }</div>`;
@@ -143,7 +134,7 @@ const html = `<!DOCTYPE html>
 	body { margin: 0; padding: 40px; background: #e9e9ec; color: #1d1d1f; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 	h1 { margin: 0 0 4px; font-size: 30px; }
 	.lead { margin: 0 0 28px; color: #555; }
-	.grid, .row { display: grid; grid-template-columns: repeat(${ moods.length }, 1fr); gap: 24px; }
+	.grid, .row { display: grid; grid-template-columns: repeat(${ Math.min( COLUMNS, moods.length ) }, 1fr); gap: 24px; }
 	.mood { background: var(--bg); color: var(--fg); border-radius: 16px; padding: 24px; border: 1px solid rgb(0 0 0 / 0.08); }
 	.letter { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 	h2 { margin: 2px 0 6px; font-size: 26px; }
@@ -173,8 +164,8 @@ const html = `<!DOCTYPE html>
 </style>
 </head>
 <body>
-<h1>SortCapy — four moods</h1>
-<p class="lead">Lot 2, phase 1. Same screens, same data (fake key, mocked Jev responses); only the design tokens change. Admin text keeps WordPress's system fonts; the font only applies to the logo.</p>
+<h1>SortCapy — ${ moods.length } moods</h1>
+<p class="lead">Lot 2, phase 1. From the mood that blends into WordPress (identity 1) to the boldest (identity 5). Same screens, same data (fake key, mocked Jev responses); only the design tokens change. Admin text keeps WordPress's system fonts; the font only applies to the logo.</p>
 <div class="grid" id="palettes">${ moods.map( column ).join( '' ) }</div>
 ${ shots }
 </body>
