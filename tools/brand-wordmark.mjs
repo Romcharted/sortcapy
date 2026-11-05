@@ -115,10 +115,12 @@ const LETTERS = {
 };
 
 /**
- * Lays out a word; returns { d, width }.
- * @param text
- * @param x0
- * @param w
+ * Lays out a word.
+ *
+ * @param {string} text Letters, each one a key of LETTERS.
+ * @param {number} x0   Left edge.
+ * @param {number} w    Stroke width.
+ * @return {{d: string, width: number}} Centerline path and outer width.
  */
 const word = ( text, x0, w ) => {
 	let x = x0;
