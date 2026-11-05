@@ -16,9 +16,13 @@ const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 
 /**
  * Text pairs: [ text token, background token, where it is used ].
- * `#fff` stands for the literal white of the destructive button and badge.
+ * `#fff` stands for the literal white of the destructive button and badge;
+ * `page` for what the screen titles sit on: the --canvas token, or wp-admin's
+ * #f0f0f1 page when the canvas is transparent.
  */
 export const TEXT_PAIRS = [
+	[ 'foreground', 'page', 'Screen title' ],
+	[ 'muted-foreground', 'page', 'Screen description' ],
 	[ 'foreground', 'background', 'Body text' ],
 	[ 'card-foreground', 'card', 'Card text' ],
 	[ 'popover-foreground', 'popover', 'Dialog, select menu' ],
@@ -34,6 +38,9 @@ export const TEXT_PAIRS = [
 	[ 'success-foreground', 'success', 'Success badge' ],
 	[ 'warning-foreground', 'warning', 'Warning badge' ],
 ];
+
+/** wp-admin's page background (#wpwrap). */
+export const WP_ADMIN_PAGE = '#f0f0f1';
 
 /** Non-text pairs (WCAG 1.4.11, 3:1), for information. */
 export const UI_PAIRS = [
@@ -150,8 +157,16 @@ export function contrast( first, second ) {
 export function checkFile( file ) {
 	const css = readFileSync( file, 'utf8' );
 	const tokens = readTokens( css );
-	const resolve = ( name ) =>
-		name.startsWith( '#' ) ? name : tokens[ name ];
+	const page =
+		! tokens.canvas || tokens.canvas === 'transparent'
+			? WP_ADMIN_PAGE
+			: tokens.canvas;
+	const resolve = ( name ) => {
+		if ( name === 'page' ) {
+			return page;
+		}
+		return name.startsWith( '#' ) ? name : tokens[ name ];
+	};
 	const rows = ( pairs, threshold, gated ) =>
 		pairs.map( ( [ text, background, usage ] ) => {
 			const ratio = contrast( resolve( text ), resolve( background ) );
