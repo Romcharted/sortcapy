@@ -35,7 +35,8 @@
 		"zip": "npm run build && php tools/dist.php --zip",
 		"check": "node tools/check.mjs",
 		"env:zip:start": "node tools/cloud/run-if-cloud.mjs && wp-env --config=.wp-env.zip.json start",
-		"env:zip:destroy": "wp-env --config=.wp-env.zip.json destroy --force"
+		"env:zip:destroy": "wp-env --config=.wp-env.zip.json destroy --force",
+		"mood": "node tools/mood.mjs"
 	},
 	"dependencies": {
 		"@tanstack/react-table": "^8.21.3",
