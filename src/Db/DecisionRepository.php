@@ -82,9 +82,7 @@ final class DecisionRepository {
 	 */
 	public function find( int $id ): ?array {
 		global $wpdb;
-		$table = Schema::decisions_table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name built from $wpdb->prefix.
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}sortcapy_decisions WHERE id = %d", $id ), ARRAY_A );
 		return is_array( $row ) ? $row : null;
 	}
 
@@ -97,9 +95,7 @@ final class DecisionRepository {
 	 */
 	public function for_object( string $object_type, int $object_id ): array {
 		global $wpdb;
-		$table = Schema::decisions_table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name built from $wpdb->prefix.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE object_type = %s AND object_id = %d ORDER BY id ASC", $object_type, $object_id ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}sortcapy_decisions WHERE object_type = %s AND object_id = %d ORDER BY id ASC", $object_type, $object_id ), ARRAY_A );
 		return is_array( $rows ) ? array_values( $rows ) : array();
 	}
 

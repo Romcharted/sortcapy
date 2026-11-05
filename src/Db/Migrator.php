@@ -135,7 +135,7 @@ final class Migrator {
 		global $wpdb;
 		$suppress = $wpdb->suppress_errors( true );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Schema check on the plugin's own table name.
-		$columns = $wpdb->get_col( "SHOW COLUMNS FROM `{$table}`" );
+		$columns = $wpdb->get_col( 'SHOW COLUMNS FROM `' . esc_sql( $table ) . '`' );
 		$wpdb->suppress_errors( $suppress );
 		return array() !== $columns;
 	}

@@ -27,10 +27,10 @@ foreach ( array( 'sortcapy_version', 'sortcapy_settings', 'sortcapy_api_keys', '
 }
 
 // Decisions and feedback tables.
-foreach ( array( 'sortcapy_decisions', 'sortcapy_feedback' ) as $sortcapy_table ) {
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin's own tables, name built from $wpdb->prefix.
-	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$sortcapy_table}" );
-}
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- The plugin's own tables.
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_decisions" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_feedback" );
+// phpcs:enable
 
 // Mirror of the latest decision on comments, posts and users.
 $sortcapy_meta_keys = array( '_sortcapy_label', '_sortcapy_confidence', '_sortcapy_status', '_sortcapy_decision_id', '_sortcapy_action', '_sortcapy_pending', '_sortcapy_attempts' );

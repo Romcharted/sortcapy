@@ -142,24 +142,37 @@ final class MetaMirror {
 	 * @return list<int>
 	 */
 	public function pending_ids( string $type, int $before, int $limit ): array {
-		global $wpdb;
-		$table = _get_meta_table( $type );
-		if ( false === $table ) {
-			return array();
-		}
-		$column = sanitize_key( $type . '_id' );
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Core meta table and column names; values are prepared.
-		$ids = $wpdb->get_col(
-			$wpdb->prepare(
-				"SELECT {$column} FROM {$table} WHERE meta_key = %s AND CAST(meta_value AS UNSIGNED) < %d ORDER BY CAST(meta_value AS UNSIGNED) ASC LIMIT %d",
-				self::PENDING,
-				$before,
-				$limit
-			)
+		// A handful of rows at most (items held during an outage).
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		$query = array(
+			'meta_key'     => self::PENDING,
+			'meta_value'   => (string) $before,
+			'meta_compare' => '<',
+			'meta_type'    => 'UNSIGNED',
+			'orderby'      => 'meta_value_num',
+			'order'        => 'ASC',
+			'fields'       => 'ids',
 		);
 		// phpcs:enable
 
-		return array_values( array_map( 'intval', $ids ) );
+		$ids = match ( $type ) {
+			'comment' => get_comments(
+				$query + array(
+					'number' => $limit,
+					'status' => 'all',
+				)
+			),
+			'post'    => get_posts(
+				$query + array(
+					'numberposts' => $limit,
+					'post_type'   => 'any',
+					'post_status' => 'any',
+				)
+			),
+			'user'    => get_users( $query + array( 'number' => $limit ) ),
+			default   => array(),
+		};
+
+		return is_array( $ids ) ? array_values( array_map( 'intval', $ids ) ) : array();
 	}
 }

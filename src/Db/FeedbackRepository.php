@@ -62,9 +62,7 @@ final class FeedbackRepository {
 	 */
 	public function for_decision( int $decision_id ): array {
 		global $wpdb;
-		$table = Schema::feedback_table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name built from $wpdb->prefix.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE decision_id = %d ORDER BY id ASC", $decision_id ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}sortcapy_feedback WHERE decision_id = %d ORDER BY id ASC", $decision_id ), ARRAY_A );
 		return is_array( $rows ) ? array_values( $rows ) : array();
 	}
 }
