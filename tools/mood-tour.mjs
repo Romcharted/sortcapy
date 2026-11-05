@@ -3,7 +3,8 @@
  * plus "default"), builds the admin with it, runs tests/e2e/moods.spec.ts on
  * the test site (:8889) and saves the screenshots in
  * docs/screenshots/lot-2/moods/<mood>/. Then rebuilds the default tokens and
- * renders the comparison board (tools/mood-board.mjs). Development only.
+ * renders the comparison board (tools/mood-board.mjs). `--grep=<text>` only
+ * retakes the matching screenshots and keeps the others. Development only.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -28,6 +29,9 @@ const requested = process.argv
 	.slice( 2 )
 	.filter( ( arg ) => ! arg.startsWith( '--' ) );
 const moods = requested.length ? requested : all;
+const grep = process.argv
+	.find( ( arg ) => arg.startsWith( '--grep=' ) )
+	?.slice( 7 );
 
 const run = ( args, env = {} ) =>
 	spawnSync( process.execPath, args, {
@@ -44,7 +48,9 @@ for ( const mood of moods ) {
 		continue;
 	}
 	const dir = join( root, 'docs/screenshots/lot-2/moods', mood );
-	rmSync( dir, { recursive: true, force: true } );
+	if ( ! grep ) {
+		rmSync( dir, { recursive: true, force: true } );
+	}
 	mkdirSync( dir, { recursive: true } );
 	const status = run(
 		[
@@ -52,6 +58,7 @@ for ( const mood of moods ) {
 			'test-playwright',
 			'--wp-env-config=.wp-env.test.json',
 			'tests/e2e/moods.spec.ts',
+			...( grep ? [ `--grep=${ grep }` ] : [] ),
 		],
 		{ SORTCAPY_MOOD: mood, SORTCAPY_SCREENSHOTS_DIR: dir }
 	);

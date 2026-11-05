@@ -5,13 +5,21 @@
  * SORTCAPY_MOOD and SORTCAPY_SCREENSHOTS_DIR. Fake keys and the mocked Jev
  * responses of tests/e2e/fixtures/sortcapy-e2e-jev-mock.php only.
  */
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect as baseExpect,
+	screenshot,
+	screenshotOptions,
+} from './fixtures';
+
+// wp-env on Windows serves pages from a slow 9p mount: allow 30 s per check.
+const expect = baseExpect.configure( { timeout: 30_000 } );
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const WRONG_KEY = 'sk-e2e-wrong-key-for-playwright-0002';
 
 test.use( screenshotOptions );
-test.describe.configure( { mode: 'serial' } );
+test.describe.configure( { mode: 'serial', timeout: 180_000 } );
 
 test.describe( 'Mood tour', () => {
 	test.skip(
@@ -49,11 +57,13 @@ test.describe( 'Mood tour', () => {
 
 	test( 'dashboard', async ( { admin, page } ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
+		// Wait for the health data, not just the empty table.
+		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
 		await expect(
 			page
 				.locator( '#sortcapy-root' )
 				.getByRole( 'table', { name: 'System status' } )
-		).toBeVisible();
+		).not.toContainText( 'Loading' );
 		await screenshot( page, '01-dashboard' );
 	} );
 
