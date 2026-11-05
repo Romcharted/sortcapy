@@ -38,7 +38,8 @@
 		"env:zip:destroy": "wp-env --config=.wp-env.zip.json destroy --force",
 		"mood": "node tools/mood.mjs",
 		"contrast": "node tools/contrast.mjs",
-		"mood:tour": "node tools/mood-tour.mjs"
+		"mood:tour": "node tools/mood-tour.mjs",
+		"brand:board": "node tools/brand-board.mjs"
 	},
 	"dependencies": {
 		"@tanstack/react-table": "^8.21.3",
