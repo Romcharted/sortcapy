@@ -118,7 +118,7 @@ function sortcapy_dev_mood_menu( WP_Admin_Bar $bar ): void {
 		$bar->add_node(
 			array(
 				'parent' => 'sortcapy-mood',
-				'id'     => 'sortcapy-mood-' . ( '' === $slug ? 'default' : $slug ),
+				'id'     => 'sortcapy-mood-pick-' . ( '' === $slug ? 'default' : $slug ),
 				'title'  => ( $slug === $current ? '✓ ' : '' ) . esc_html( trim( $mood['letter'] . ' ' . $mood['name'] ) . $score ),
 				'href'   => wp_nonce_url( add_query_arg( 'sortcapy_mood', '' === $slug ? 'default' : $slug ), 'sortcapy_mood' ),
 				'meta'   => array( 'title' => $mood['intent'] ),
