@@ -2,13 +2,12 @@
  * `npm run contrast [-- --json] [files…]`: WCAG 2.2 contrast ratios of the
  * text / background pairs of the design tokens, without any dependency.
  *
- * Reads assets/src/styles/tokens.css and every mood in
- * assets/src/styles/moods/ (or the files given), resolves hex, rgb() and
- * oklch() colours, and prints one table per file. Text pairs must reach AA
+ * Reads assets/src/styles/tokens.css (or the files given), resolves hex,
+ * rgb() and oklch() colours, and prints one table per file. Text pairs must reach AA
  * (4.5:1); the exit code is 1 if one does not. UI pairs (input borders, focus
  * ring) are reported against the 3:1 non-text threshold for information.
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -63,23 +62,6 @@ export function readTokens( css ) {
 		tokens[ name ] = value.trim();
 	}
 	return tokens;
-}
-
-/**
- * Reads the metadata comment of a mood file (Mood, Intent, Logo font…).
- *
- * @param {string} css CSS source.
- * @return {Record<string, string>} Metadata keyed by lower-case label.
- */
-export function readMeta( css ) {
-	const meta = {};
-	const comment = css.match( /\/\*([\s\S]*?)\*\// )?.[ 1 ] ?? '';
-	for ( const [ , key, value ] of comment.matchAll(
-		/^\s*\*\s*([A-Z][a-z ]+):\s*(.+)$/gm
-	) ) {
-		meta[ key.toLowerCase() ] = value.trim();
-	}
-	return meta;
 }
 
 const srgbToLinear = ( channel ) =>
@@ -183,7 +165,6 @@ export function checkFile( file ) {
 	return {
 		name: basename( file, '.css' ),
 		file: relative( root, file ).replaceAll( '\\', '/' ),
-		meta: readMeta( css ),
 		tokens,
 		results: [
 			...rows( TEXT_PAIRS, 4.5, true ),
@@ -198,14 +179,7 @@ if ( isMain ) {
 	const json = args.includes( '--json' );
 	let files = args.filter( ( arg ) => ! arg.startsWith( '--' ) );
 	if ( files.length === 0 ) {
-		const moods = join( root, 'assets/src/styles/moods' );
-		files = [
-			join( root, 'assets/src/styles/tokens.css' ),
-			...readdirSync( moods )
-				.filter( ( file ) => file.endsWith( '.css' ) )
-				.sort()
-				.map( ( file ) => join( moods, file ) ),
-		];
+		files = [ join( root, 'assets/src/styles/tokens.css' ) ];
 	}
 	const reports = files.map( checkFile );
 	if ( json ) {

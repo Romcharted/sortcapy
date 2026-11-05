@@ -36,12 +36,11 @@
 		"check": "node tools/check.mjs",
 		"env:zip:start": "node tools/cloud/run-if-cloud.mjs && wp-env --config=.wp-env.zip.json start",
 		"env:zip:destroy": "wp-env --config=.wp-env.zip.json destroy --force",
-		"mood": "node tools/mood.mjs",
 		"contrast": "node tools/contrast.mjs",
-		"mood:tour": "node tools/mood-tour.mjs",
 		"brand:board": "node tools/brand-board.mjs",
 		"brand:wordmark": "node tools/brand-wordmark.mjs",
-		"brand:menu": "node tools/brand-menu-board.mjs"
+		"brand:menu": "node tools/brand-menu-board.mjs",
+		"screenshots": "node tools/screenshots.mjs"
 	},
 	"dependencies": {
 		"@tanstack/react-table": "^8.21.3",

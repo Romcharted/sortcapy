@@ -1,8 +1,7 @@
 /**
- * Lot 2 mood tour: walks every SortCapy screen and saves one screenshot per
- * state, so the moods can be compared on the same pages. Only runs from
- * `node tools/mood-tour.mjs`, which builds the admin with a mood and sets
- * SORTCAPY_MOOD and SORTCAPY_SCREENSHOTS_DIR. Fake keys and the mocked Jev
+ * Screenshot tour: walks every SortCapy screen and saves one screenshot per
+ * state. Only runs from `npm run screenshots` (tools/screenshots.mjs), which
+ * builds the admin and sets SORTCAPY_SCREENSHOTS_DIR. Fake keys and the mocked Jev
  * responses of tests/e2e/fixtures/sortcapy-e2e-jev-mock.php only.
  */
 import {
@@ -21,10 +20,10 @@ const WRONG_KEY = 'sk-e2e-wrong-key-for-playwright-0002';
 test.use( screenshotOptions );
 test.describe.configure( { mode: 'serial', timeout: 180_000 } );
 
-test.describe( 'Mood tour', () => {
+test.describe( 'Screenshot tour', () => {
 	test.skip(
-		! process.env.SORTCAPY_MOOD || ! process.env.SORTCAPY_SCREENSHOTS_DIR,
-		'Run through tools/mood-tour.mjs'
+		! process.env.SORTCAPY_SCREENSHOTS_DIR,
+		'Run through npm run screenshots'
 	);
 
 	test.beforeAll( async ( { requestUtils } ) => {
