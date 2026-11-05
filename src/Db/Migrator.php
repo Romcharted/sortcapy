@@ -1,0 +1,144 @@
+<?php
+/**
+ * Versioned schema migrations.
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+namespace SortCapy\Db;
+
+/**
+ * Brings the tables to the current schema version. The activation hook does
+ * not run on plugin updates (since WordPress 3.1), so the check also runs on
+ * every plugins_loaded: one autoloaded option read when nothing is to do.
+ *
+ * Steps are numbered and run in order; the stored version only moves forward
+ * after a step succeeds, so a failed step is retried on the next request.
+ * A short-lived lock keeps two concurrent requests from running dbDelta()
+ * at the same time.
+ */
+final class Migrator {
+
+	public const OPTION = 'sortcapy_db_version';
+
+	public const LOCK_OPTION = 'sortcapy_db_migrating';
+
+	/**
+	 * Schema version this code expects.
+	 */
+	public const VERSION = 1;
+
+	/**
+	 * A lock older than this is considered abandoned (fatal error mid-step).
+	 */
+	private const LOCK_TTL = 600;
+
+	/**
+	 * Builds the migrator.
+	 *
+	 * @param Schema $schema Table definitions.
+	 */
+	public function __construct( private Schema $schema ) {
+	}
+
+	/**
+	 * Installed schema version, 0 before the first migration.
+	 */
+	public function installed_version(): int {
+		$version = get_option( self::OPTION, 0 );
+		return is_numeric( $version ) ? (int) $version : 0;
+	}
+
+	/**
+	 * Runs the missing steps if the installed version is behind.
+	 *
+	 * @return bool Whether the schema is up to date afterwards.
+	 */
+	public function maybe_migrate(): bool {
+		if ( $this->installed_version() >= self::VERSION ) {
+			return true;
+		}
+		return $this->run( $this->steps() );
+	}
+
+	/**
+	 * Runs the steps above the installed version, in order.
+	 *
+	 * @param array<int, callable(): bool> $steps Version => step.
+	 * @return bool Whether every step succeeded.
+	 */
+	public function run( array $steps ): bool {
+		if ( ! $this->lock() ) {
+			return false;
+		}
+
+		ksort( $steps );
+		$ok = true;
+		try {
+			foreach ( $steps as $version => $step ) {
+				if ( $version <= $this->installed_version() ) {
+					continue;
+				}
+				if ( true !== $step() ) {
+					$ok = false;
+					break;
+				}
+				update_option( self::OPTION, $version, true );
+			}
+		} finally {
+			delete_option( self::LOCK_OPTION );
+		}
+		return $ok;
+	}
+
+	/**
+	 * The plugin's migration steps.
+	 *
+	 * @return array<int, callable(): bool>
+	 */
+	public function steps(): array {
+		return array(
+			1 => fn (): bool => $this->create_tables( $this->schema->version_1() ),
+		);
+	}
+
+	/**
+	 * Runs CREATE TABLE statements through dbDelta() and checks the result.
+	 *
+	 * @param string[] $statements Statements.
+	 */
+	private function create_tables( array $statements ): bool {
+		global $wpdb;
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once wp_normalize_path( ABSPATH . 'wp-admin/includes/upgrade.php' );
+		}
+
+		dbDelta( $statements );
+
+		foreach ( array( Schema::decisions_table(), Schema::feedback_table() ) as $table ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema check, once per migration.
+			$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+			if ( $found !== $table ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Takes the migration lock (add_option is atomic: it fails if the row exists).
+	 */
+	private function lock(): bool {
+		if ( add_option( self::LOCK_OPTION, time(), '', false ) ) {
+			return true;
+		}
+		$since = get_option( self::LOCK_OPTION, 0 );
+		if ( is_numeric( $since ) && time() - (int) $since > self::LOCK_TTL ) {
+			delete_option( self::LOCK_OPTION );
+			return add_option( self::LOCK_OPTION, time(), '', false );
+		}
+		return false;
+	}
+}

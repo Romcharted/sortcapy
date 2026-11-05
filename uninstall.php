@@ -1,9 +1,12 @@
 <?php
 /**
- * Uninstall routine: removes SortCapy's capabilities and options.
+ * Uninstall routine: removes everything SortCapy stored.
  *
- * Runs only when the plugin is deleted from wp-admin. Kept dependency-free on
- * purpose so that it works even if vendor/ is missing.
+ * Runs only when the plugin is deleted from wp-admin, after it was
+ * deactivated (which already cancelled its Action Scheduler actions). Kept
+ * dependency-free on purpose so that it works even if vendor/ is missing: the
+ * names below mirror SortCapy\Db\Schema, SortCapy\Db\MetaMirror and the
+ * option constants.
  *
  * @package SortCapy
  */
@@ -12,12 +15,30 @@ declare(strict_types=1);
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
+global $wpdb;
+
 foreach ( wp_roles()->role_objects as $sortcapy_role ) {
 	$sortcapy_role->remove_cap( 'manage_sortcapy' );
 	$sortcapy_role->remove_cap( 'review_sortcapy' );
 }
 
-delete_option( 'sortcapy_version' );
-delete_option( 'sortcapy_settings' );
-delete_option( 'sortcapy_api_keys' );
-delete_option( 'sortcapy_api_down_until' );
+foreach ( array( 'sortcapy_version', 'sortcapy_settings', 'sortcapy_api_keys', 'sortcapy_api_down_until', 'sortcapy_sources', 'sortcapy_db_version', 'sortcapy_db_migrating' ) as $sortcapy_option ) {
+	delete_option( $sortcapy_option );
+}
+
+// Decisions and feedback tables.
+foreach ( array( 'sortcapy_decisions', 'sortcapy_feedback' ) as $sortcapy_table ) {
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin's own tables, name built from $wpdb->prefix.
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$sortcapy_table}" );
+}
+
+// Mirror of the latest decision on comments, posts and users.
+$sortcapy_meta_keys = array( '_sortcapy_label', '_sortcapy_confidence', '_sortcapy_status', '_sortcapy_decision_id', '_sortcapy_action', '_sortcapy_pending', '_sortcapy_attempts' );
+foreach ( array( 'comment', 'post', 'user' ) as $sortcapy_meta_type ) {
+	foreach ( $sortcapy_meta_keys as $sortcapy_meta_key ) {
+		delete_metadata( $sortcapy_meta_type, 0, $sortcapy_meta_key, '', true );
+	}
+}
+
+// WP-Cron fallback of the background queue.
+wp_unschedule_hook( 'sortcapy_classify' );
