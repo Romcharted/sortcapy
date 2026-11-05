@@ -11,7 +11,10 @@ const ELEMENTS = {
 	body: 'body',
 	adminMenu: '#adminmenu',
 	adminMenuLink: '#adminmenu a.menu-top',
-	adminMenuCurrent: '#adminmenu li.current > a.menu-top',
+	// A menu item with sub-pages is .wp-has-current-submenu, not .current.
+	adminMenuCurrent:
+		'#adminmenu li.current > a.menu-top, #adminmenu li.wp-has-current-submenu > a.menu-top',
+	adminSubmenuCurrent: '#adminmenu .wp-submenu li.current > a',
 	adminBar: '#wpadminbar',
 	adminBarLink: '#wp-admin-bar-site-name > a',
 	notice: '#sortcapy-e2e-notice',
@@ -158,12 +161,40 @@ test.describe( 'wp-admin isolation', () => {
 		);
 		await expect( page.locator( '#sortcapy-root' ) ).toHaveCount( 0 );
 
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
-		await expect( page.locator( 'link#sortcapy-admin-css' ) ).toHaveCount(
-			1
+		for ( const slug of [ 'sortcapy', 'sortcapy-settings' ] ) {
+			await admin.visitAdminPage( 'admin.php', `page=${ slug }` );
+			await expect(
+				page.locator( 'link#sortcapy-admin-css' )
+			).toHaveCount( 1 );
+			await expect(
+				page.locator( 'script#sortcapy-admin-js' )
+			).toHaveCount( 1 );
+		}
+	} );
+
+	test( 'the settings screen leaves the menu, the admin bar and notices untouched', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage(
+			'admin.php',
+			'page=sortcapy-settings&sortcapy-e2e-notice=1'
 		);
-		await expect( page.locator( 'script#sortcapy-admin-js' ) ).toHaveCount(
-			1
-		);
+		await expect(
+			page.locator( '#sortcapy-root [data-slot="card"]' ).first()
+		).toBeVisible();
+
+		const elements = ELEMENTS;
+		const stylesheet = page.locator( 'link#sortcapy-admin-css' );
+		await expect( stylesheet ).toHaveCount( 1 );
+		await expect( page.locator( '#sortcapy-root' ) ).toHaveCount( 1 );
+		const withPlugin = await snapshot( page, elements );
+
+		await stylesheet.evaluate( ( link ) => link.remove() );
+
+		expect( await snapshot( page, elements ) ).toEqual( withPlugin );
+		for ( const [ key, value ] of Object.entries( withPlugin ) ) {
+			expect( value, `${ key } was not found` ).not.toBeNull();
+		}
 	} );
 } );

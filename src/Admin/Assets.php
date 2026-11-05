@@ -17,12 +17,20 @@ final class Assets {
 	public const HANDLE = 'sortcapy-admin';
 
 	/**
-	 * Enqueues the build of assets/src/index.tsx on the SortCapy page.
+	 * Builds the service.
+	 *
+	 * @param Menu $menu Menu, which knows the SortCapy screens.
+	 */
+	public function __construct( private Menu $menu ) {
+	}
+
+	/**
+	 * Enqueues the build of assets/src/index.tsx on SortCapy screens only.
 	 *
 	 * @param string $hook_suffix Current admin page hook suffix.
 	 */
 	public function enqueue( string $hook_suffix ): void {
-		if ( Menu::HOOK_SUFFIX !== $hook_suffix ) {
+		if ( ! $this->menu->is_sortcapy_screen( $hook_suffix ) ) {
 			return;
 		}
 

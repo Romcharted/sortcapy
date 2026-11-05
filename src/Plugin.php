@@ -11,7 +11,10 @@ namespace SortCapy;
 
 use SortCapy\Admin\Assets;
 use SortCapy\Admin\Menu;
+use SortCapy\Admin\Notices;
+use SortCapy\Cli\KeyCommand;
 use SortCapy\Rest\HealthController;
+use SortCapy\Rest\SettingsController;
 
 /**
  * Wires SortCapy into WordPress. Holds the container; everything else is a
@@ -81,8 +84,13 @@ final class Plugin {
 			'rest_api_init',
 			function (): void {
 				$this->container->get( HealthController::class )->register_routes();
+				$this->container->get( SettingsController::class )->register_routes();
 			}
 		);
+
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'sortcapy key', $this->container->get( KeyCommand::class ) );
+		}
 
 		if ( is_admin() ) {
 			add_action(
@@ -95,6 +103,12 @@ final class Plugin {
 				'admin_enqueue_scripts',
 				function ( string $hook_suffix ): void {
 					$this->container->get( Assets::class )->enqueue( $hook_suffix );
+				}
+			);
+			add_action(
+				'admin_notices',
+				function (): void {
+					$this->container->get( Notices::class )->undecryptable_key();
 				}
 			);
 		}

@@ -1,0 +1,505 @@
+<?php
+/**
+ * REST endpoints for the settings and the key test.
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+namespace SortCapy\Rest;
+
+use SortCapy\Capabilities;
+use SortCapy\Jev\ConnectionTester;
+use SortCapy\Jev\JevException;
+use SortCapy\Jev\Privacy;
+use SortCapy\Jev\ProviderId;
+use SortCapy\Jev\ProviderProfiles;
+use SortCapy\Settings\ApiKeyStore;
+use SortCapy\Settings\InvalidKeyException;
+use SortCapy\Settings\Settings;
+use WP_Error;
+use WP_REST_Controller;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
+/**
+ * - GET    /sortcapy/v1/settings           settings, key description, providers
+ * - POST   /sortcapy/v1/settings           partial update; api_key is write-only
+ * - DELETE /sortcapy/v1/settings/key       removes a stored key
+ * - POST   /sortcapy/v1/settings/test-key  minimal real request
+ *
+ * Every route requires manage_sortcapy. No response ever contains a key:
+ * only has_key, its source and a fingerprint.
+ */
+final class SettingsController extends WP_REST_Controller {
+
+	/**
+	 * Builds the controller.
+	 *
+	 * @param Settings         $settings Settings.
+	 * @param ApiKeyStore      $keys     Keys.
+	 * @param ProviderProfiles $profiles Providers.
+	 * @param ConnectionTester $tester   Key test.
+	 */
+	public function __construct(
+		private Settings $settings,
+		private ApiKeyStore $keys,
+		private ProviderProfiles $profiles,
+		private ConnectionTester $tester,
+	) {
+		$this->namespace = HealthController::REST_NAMESPACE;
+		$this->rest_base = 'settings';
+	}
+
+	/**
+	 * Registers the routes.
+	 */
+	public function register_routes(): void {
+		register_rest_route(
+			HealthController::REST_NAMESPACE,
+			'/settings',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_item' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+					'args'                => array(),
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'update_item' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+					'args'                => $this->update_args(),
+				),
+				'schema' => array( $this, 'get_public_item_schema' ),
+			)
+		);
+
+		register_rest_route(
+			HealthController::REST_NAMESPACE,
+			'/settings/key',
+			array(
+				array(
+					'methods'             => WP_REST_Server::DELETABLE,
+					'callback'            => array( $this, 'delete_key' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+					'args'                => array(
+						'provider' => $this->provider_arg( true ),
+					),
+				),
+				'schema' => array( $this, 'get_public_item_schema' ),
+			)
+		);
+
+		register_rest_route(
+			HealthController::REST_NAMESPACE,
+			'/settings/test-key',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'test_key' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+					'args'                => array(
+						'provider' => $this->provider_arg( false ),
+						'model'    => $this->model_arg(),
+						'api_key'  => $this->api_key_arg(),
+					),
+				),
+				'schema' => array( $this, 'get_test_schema' ),
+			)
+		);
+	}
+
+	/**
+	 * Only users who manage SortCapy.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return true|WP_Error
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function permissions_check( $request ) {
+		if ( current_user_can( Capabilities::MANAGE ) ) {
+			return true;
+		}
+		return new WP_Error(
+			'rest_forbidden',
+			__( 'Sorry, you are not allowed to manage SortCapy.', 'sortcapy' ),
+			array( 'status' => rest_authorization_required_code() )
+		);
+	}
+
+	/**
+	 * GET /settings.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function get_item( $request ) {
+		return new WP_REST_Response( $this->payload(), 200 );
+	}
+
+	/**
+	 * POST /settings.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function update_item( $request ) {
+		$provider = $this->request_provider( $request );
+		$model    = $request->get_param( 'model' );
+		$privacy  = $request->get_param( 'privacy' );
+		$api_key  = $request->get_param( 'api_key' );
+
+		$target = $provider ?? $this->settings->provider();
+
+		// Validate the key before writing anything.
+		if ( is_string( $api_key ) && '' !== $api_key ) {
+			try {
+				$this->keys->assert_writable( $target );
+				ApiKeyStore::validate( $api_key );
+			} catch ( InvalidKeyException $error ) {
+				return $this->key_error( $error );
+			}
+		}
+
+		try {
+			$this->settings->update(
+				$provider,
+				is_string( $model ) ? $model : null,
+				is_array( $privacy ) ? array_map( 'boolval', $privacy ) : null
+			);
+		} catch ( \InvalidArgumentException $error ) {
+			return new WP_Error( 'sortcapy_invalid_model', $error->getMessage(), array( 'status' => 400 ) );
+		}
+
+		if ( is_string( $api_key ) && '' !== $api_key ) {
+			try {
+				$this->keys->save( $target, $api_key );
+			} catch ( InvalidKeyException $error ) {
+				return $this->key_error( $error );
+			}
+		}
+
+		return new WP_REST_Response( $this->payload(), 200 );
+	}
+
+	/**
+	 * DELETE /settings/key.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function delete_key( $request ) {
+		$provider = $this->request_provider( $request ) ?? $this->settings->provider();
+		$this->keys->delete( $provider );
+		return new WP_REST_Response( $this->payload(), 200 );
+	}
+
+	/**
+	 * POST /settings/test-key. A failure at the provider is a result, not a
+	 * REST error: a 401 from OpenRouter must not look like a WordPress
+	 * authentication failure.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function test_key( $request ) {
+		$provider = $this->request_provider( $request ) ?? $this->settings->provider();
+		$model    = $request->get_param( 'model' );
+		$api_key  = $request->get_param( 'api_key' );
+
+		try {
+			$key        = is_string( $api_key ) && '' !== $api_key ? ApiKeyStore::validate( $api_key ) : null;
+			$connection = $this->settings->connection( $provider, is_string( $model ) ? $model : null, $key );
+		} catch ( InvalidKeyException $error ) {
+			return $this->key_error( $error );
+		} catch ( JevException $error ) {
+			return new WP_REST_Response(
+				array(
+					'ok'              => false,
+					'provider'        => $provider->value,
+					'model_requested' => is_string( $model ) ? $model : $this->settings->model( $provider ),
+					'model_served'    => null,
+					'latency_ms'      => 0,
+					'usage'           => null,
+					'error'           => array(
+						'code'            => $error->kind->value,
+						'message'         => $error->user_message(),
+						'upstream_status' => 0,
+					),
+				),
+				200
+			);
+		} catch ( \InvalidArgumentException $error ) {
+			return new WP_Error( 'sortcapy_invalid_model', $error->getMessage(), array( 'status' => 400 ) );
+		}//end try
+
+		return new WP_REST_Response( $this->tester->test( $connection ), 200 );
+	}
+
+	/**
+	 * The settings response.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function payload(): array {
+		$provider  = $this->settings->provider();
+		$providers = array();
+		foreach ( $this->profiles->all() as $profile ) {
+			$providers[] = array(
+				'id'            => $profile->id->value,
+				'label'         => $profile->label,
+				'models'        => $profile->models,
+				'default_model' => $profile->default_model(),
+				'model'         => $this->settings->model( $profile->id ),
+				'key_url'       => $profile->key_url,
+				'privacy_url'   => $profile->privacy_url,
+				'key'           => $this->keys->describe( $profile->id ),
+			);
+		}
+
+		return array(
+			'provider'  => $provider->value,
+			'model'     => $this->settings->model( $provider ),
+			'privacy'   => $this->settings->privacy()->to_array(),
+			'key'       => $this->keys->describe( $provider ),
+			'providers' => $providers,
+		);
+	}
+
+	/**
+	 * Provider from the request, if any.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	private function request_provider( WP_REST_Request $request ): ?ProviderId {
+		$value = $request->get_param( 'provider' );
+		return is_string( $value ) ? ProviderId::tryFrom( $value ) : null;
+	}
+
+	/**
+	 * REST error for a rejected key.
+	 *
+	 * @param InvalidKeyException $error Error.
+	 */
+	private function key_error( InvalidKeyException $error ): WP_Error {
+		$status = 'sortcapy_key_defined_in_config' === $error->error_code ? 409 : 400;
+		return new WP_Error( $error->error_code, $error->getMessage(), array( 'status' => $status ) );
+	}
+
+	/**
+	 * Arguments of POST /settings.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function update_args(): array {
+		$privacy = array();
+		foreach ( array_keys( ( new Privacy() )->to_array() ) as $name ) {
+			$privacy[ $name ] = array( 'type' => 'boolean' );
+		}
+
+		return array(
+			'provider' => $this->provider_arg( false ),
+			'model'    => $this->model_arg(),
+			'privacy'  => array(
+				'description'          => __( 'Privacy options sent with each request.', 'sortcapy' ),
+				'type'                 => 'object',
+				'properties'           => $privacy,
+				'additionalProperties' => false,
+			),
+			'api_key'  => $this->api_key_arg(),
+		);
+	}
+
+	/**
+	 * Provider argument.
+	 *
+	 * @param bool $required Whether it is required.
+	 * @return array<string, mixed>
+	 */
+	private function provider_arg( bool $required ): array {
+		return array(
+			'description' => __( 'Provider identifier.', 'sortcapy' ),
+			'type'        => 'string',
+			'enum'        => ProviderId::values(),
+			'required'    => $required,
+		);
+	}
+
+	/**
+	 * Model argument.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function model_arg(): array {
+		return array(
+			'description' => __( 'Pinned model identifier offered by the provider.', 'sortcapy' ),
+			'type'        => 'string',
+			'maxLength'   => 100,
+		);
+	}
+
+	/**
+	 * Write-only key argument. Not sanitised with sanitize_text_field(),
+	 * which could alter a key: ApiKeyStore::validate() checks it instead.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function api_key_arg(): array {
+		return array(
+			'description' => __( 'API key (write-only, never returned).', 'sortcapy' ),
+			'type'        => 'string',
+			'maxLength'   => 512,
+		);
+	}
+
+	/**
+	 * Schema of the settings response.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function get_item_schema() {
+		if ( $this->schema ) {
+			return $this->add_additional_fields_schema( $this->schema );
+		}
+
+		$privacy = array();
+		foreach ( array_keys( ( new Privacy() )->to_array() ) as $name ) {
+			$privacy[ $name ] = array( 'type' => 'boolean' );
+		}
+
+		$this->schema = array(
+			'$schema'    => 'http://json-schema.org/draft-04/schema#',
+			'title'      => 'sortcapy-settings',
+			'type'       => 'object',
+			'properties' => array(
+				'provider'  => array(
+					'description' => __( 'Selected provider.', 'sortcapy' ),
+					'type'        => 'string',
+					'enum'        => ProviderId::values(),
+					'context'     => array( 'view', 'edit' ),
+				),
+				'model'     => array(
+					'description' => __( 'Model of the selected provider.', 'sortcapy' ),
+					'type'        => 'string',
+					'context'     => array( 'view', 'edit' ),
+				),
+				'privacy'   => array(
+					'description' => __( 'Privacy options sent with each request.', 'sortcapy' ),
+					'type'        => 'object',
+					'properties'  => $privacy,
+					'context'     => array( 'view', 'edit' ),
+				),
+				'key'       => self::key_schema(),
+				'providers' => array(
+					'description' => __( 'Supported providers.', 'sortcapy' ),
+					'type'        => 'array',
+					'readonly'    => true,
+					'context'     => array( 'view', 'edit' ),
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'id'            => array( 'type' => 'string' ),
+							'label'         => array( 'type' => 'string' ),
+							'models'        => array(
+								'type'  => 'array',
+								'items' => array( 'type' => 'string' ),
+							),
+							'default_model' => array( 'type' => 'string' ),
+							'model'         => array( 'type' => 'string' ),
+							'key_url'       => array(
+								'type'   => 'string',
+								'format' => 'uri',
+							),
+							'privacy_url'   => array(
+								'type'   => 'string',
+								'format' => 'uri',
+							),
+							'key'           => self::key_schema(),
+						),
+					),
+				),
+			),
+		);
+
+		return $this->add_additional_fields_schema( $this->schema );
+	}
+
+	/**
+	 * Schema of the key test response.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function get_test_schema(): array {
+		return array(
+			'$schema'    => 'http://json-schema.org/draft-04/schema#',
+			'title'      => 'sortcapy-key-test',
+			'type'       => 'object',
+			'properties' => array(
+				'ok'              => array( 'type' => 'boolean' ),
+				'provider'        => array( 'type' => 'string' ),
+				'model_requested' => array( 'type' => 'string' ),
+				'model_served'    => array( 'type' => array( 'string', 'null' ) ),
+				'latency_ms'      => array( 'type' => 'integer' ),
+				'usage'           => array(
+					'type'       => array( 'object', 'null' ),
+					'properties' => array(
+						'input_tokens'  => array( 'type' => 'integer' ),
+						'output_tokens' => array( 'type' => 'integer' ),
+						'cost'          => array( 'type' => array( 'number', 'null' ) ),
+					),
+				),
+				'error'           => array(
+					'type'       => array( 'object', 'null' ),
+					'properties' => array(
+						'code'            => array( 'type' => 'string' ),
+						'message'         => array( 'type' => 'string' ),
+						'upstream_status' => array( 'type' => 'integer' ),
+					),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Schema of a key description.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function key_schema(): array {
+		return array(
+			'description' => __( 'API key description. The key itself is never returned.', 'sortcapy' ),
+			'type'        => 'object',
+			'readonly'    => true,
+			'context'     => array( 'view', 'edit' ),
+			'properties'  => array(
+				'has_key'          => array( 'type' => 'boolean' ),
+				'source'           => array(
+					'type' => 'string',
+					'enum' => array( 'constant', 'database', 'none' ),
+				),
+				'constant_name'    => array( 'type' => 'string' ),
+				'constant_defined' => array( 'type' => 'boolean' ),
+				'fingerprint'      => array( 'type' => array( 'string', 'null' ) ),
+				'status'           => array(
+					'type' => 'string',
+					'enum' => array( 'ok', 'undecryptable', 'missing' ),
+				),
+				'updated_at'       => array( 'type' => array( 'integer', 'null' ) ),
+			),
+		);
+	}
+}

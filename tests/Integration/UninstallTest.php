@@ -29,6 +29,9 @@ final class UninstallTest extends TestCase {
 		get_role( 'editor' )->add_cap( Capabilities::REVIEW );
 		$this->assertTrue( get_role( 'administrator' )->has_cap( Capabilities::MANAGE ) );
 		$this->assertNotFalse( get_option( Plugin::VERSION_OPTION ) );
+		update_option( 'sortcapy_settings', array( 'provider' => 'openrouter' ) );
+		update_option( 'sortcapy_api_keys', array( 'openrouter' => array( 'ciphertext' => 'sc1:x' ) ), false );
+		update_option( 'sortcapy_api_down_until', time() + 60, false );
 
 		$this->assertTrue( uninstall_plugin( 'sortcapy/sortcapy.php' ) );
 
@@ -38,5 +41,8 @@ final class UninstallTest extends TestCase {
 			}
 		}
 		$this->assertFalse( get_option( Plugin::VERSION_OPTION ) );
+		foreach ( array( 'sortcapy_settings', 'sortcapy_api_keys', 'sortcapy_api_down_until' ) as $option ) {
+			$this->assertFalse( get_option( $option ), "$option was not removed" );
+		}
 	}
 }

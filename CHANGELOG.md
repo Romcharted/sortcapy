@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Jev client (`SortCapy\Jev`): one `POST /v1/systemone` for TypeSafe, OpenRouter and Vercel AI Gateway, typed Choice / Score / Noul questions and answers, several questions per request, pinned model versions.
+- Typed errors, retries (2 at most on 408, 429, 5xx and connection errors, backoff 0.5 to 5 s with jitter, `Retry-After`) and a global circuit breaker (a 429 without `Retry-After` opens it).
+- Default privacy options: OpenRouter zero data retention and `data_collection: deny`, Vercel `disallowPromptTraining`.
+- API keys: `wp-config.php` constants first, otherwise libsodium encryption in a non-autoloaded option; only a fingerprint is ever shown.
+- REST: `GET|POST /sortcapy/v1/settings`, `DELETE /sortcapy/v1/settings/key`, `POST /sortcapy/v1/settings/test-key`.
+- WP-CLI: `wp sortcapy key test|set|delete`.
+- Settings screen (SortCapy > Settings) with shadcn Label, Select, RadioGroup, Alert and Switch.
+
+### Fixed
+
+- The shadcn Alert used `var(--spacing)`, undefined with the `sc` prefix.
+
 ## [0.1.0] - 2026-10-30
 
 ### Added

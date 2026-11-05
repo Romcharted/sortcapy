@@ -25,9 +25,10 @@ sortcapy/
 ├── src/
 │   ├── Plugin.php  Container.php            # lot 1
 │   ├── Rest/  Admin/                        # lot 1
-│   ├── Jev/          # client, providers, questions, answers, errors
+│   ├── Jev/          # client, providers, questions, answers, errors, CircuitBreaker (lot 3)
+│   ├── Settings/     # settings option, encrypted API keys (lot 3)
 │   ├── Sources/      # abstract Source, Registry, Item, Decision, one folder per Source
-│   ├── Pipeline/     # RealtimeGate, CircuitBreaker
+│   ├── Pipeline/     # RealtimeGate
 │   ├── Jobs/         # bulk processing, cost estimate
 │   ├── Db/           # schema, migrations, repositories
 │   ├── Review/       # list table columns, filters, bulk actions
@@ -41,7 +42,7 @@ sortcapy/
 └── .github/workflows/
 ```
 
-Folders are created by the lot that needs them; lot 1 only has `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`.
+Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
 
 ## Lot 1 building blocks
 
@@ -68,6 +69,65 @@ The research report planned Strauss to prefix runtime Composer dependencies. Lot
 ### REST
 
 `GET /sortcapy/v1/health` (`manage_sortcapy`) returns the plugin, Source API, WordPress and PHP versions, the minimum requirements and the Action Scheduler state, with a JSON schema (`OPTIONS` on the route).
+
+## Lot 3 building blocks: Jev client, providers and settings
+
+### One request shape, three providers
+
+Every provider accepts TypeSafe's native body on `POST <base URL>/v1/systemone` with `Authorization: Bearer <key>`, so a provider is only a base URL, pinned model identifiers, the wp-config.php constant of its key and its privacy fields (`Jev\ProviderProfiles`). Values checked in each provider's documentation on 2026-11-04:
+
+| Provider | Base URL | Pinned models (recommended first) | Privacy fields sent by default | Key constant |
+| --- | --- | --- | --- | --- |
+| OpenRouter (default) | `https://openrouter.ai/api` | `typesafe/jev-1.14`, `typesafe/jev-1.13` | `provider: { zdr: true, data_collection: "deny" }` | `SORTCAPY_OPENROUTER_API_KEY` |
+| TypeSafe | `https://api.typesafe.ai` | `jev-1.14.0`, `jev-1.13.0` | none exist per request (the DPA applies) | `SORTCAPY_TYPESAFE_API_KEY` |
+| Vercel AI Gateway | `https://ai-gateway.vercel.sh/typesafe` | `typesafe-ai/jev-1.14.0` | `providerOptions: { gateway: { disallowPromptTraining: true } }` | `SORTCAPY_VERCEL_API_KEY` |
+
+- Aliases (`jev-latest`, `~typesafe/jev-latest`, `typesafe-ai/jev`) are never offered: they move with each release and would silently change calibrated answers. The response's `model` (for example `typesafe/jev-1.14-20261014`) is the version that actually answered.
+- Jev 1.14 is on OpenRouter's zero data retention list (`/api/v1/endpoints/zdr`), so `zdr: true` does not block requests. Vercel's `zeroDataRetention` needs a paid Vercel plan or purchased credit: it is offered but off by default, because turning it on would make every request fail on free accounts.
+- The profiles are not filterable: a filter would let any code send the key to another host.
+- Vercel's `/v1/evaluate` path renames `noul` to `boolean`; the TypeSafe-compatible `/typesafe` base keeps one serializer for all three.
+
+Sources: [TypeSafe OpenAPI](https://api.typesafe.ai/openapi.json), [Models](https://docs.typesafe.ai/models.md), [Errors](https://docs.typesafe.ai/api/errors.md), [SDK retries](https://docs.typesafe.ai/sdk/python/api/retries.md), [OpenRouter Jev](https://openrouter.ai/docs/guides/community/jev.md), [OpenRouter TypeSafe SDK](https://openrouter.ai/docs/guides/community/typesafe-sdk.md), [OpenRouter ZDR](https://openrouter.ai/docs/guides/features/zdr.md), [Vercel TypeSafe API](https://vercel.com/docs/ai-gateway/sdks-and-apis/typesafe), [Vercel ZDR](https://vercel.com/docs/ai-gateway/security-and-compliance/zdr), [Vercel prompt training](https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training).
+
+### Questions and answers
+
+`ChoiceQuestion` (1 to 255 options), `ScoreQuestion` (1 to 10 levels, lowest first) and `NoulQuestion` (optional yes/no criteria) are grouped in a `QuestionSet`, sent in one request: the state is billed once, whatever the number of questions. `questions` and Choice criteria are always encoded as JSON objects, even with numeric keys, and Score levels as a list. `ResponseParser` checks each answer against its question, recasts Score probability keys (`"0"`, `"1"`…) to integers, reads the cost when the provider returns it (OpenRouter `usage.cost`, Vercel `provider_metadata.gateway.cost`) and rejects anything malformed with an `invalid_response` error. `NoulAnswer::confidence()` is `|2p − 1|`, as TypeSafe's Confidence page suggests (the API returns none for Noul).
+
+### Errors, retries and circuit breaker
+
+- `JevException` carries an `ErrorKind` (`authentication`, `payment_required`, `rate_limited`, `overloaded`, `timeout`…), the HTTP status, a redacted provider detail and `Retry-After`. `getMessage()` is for logs, `user_message()` is the translated sentence shown in wp-admin.
+- `RetryPolicy` follows the official SDK: at most 2 retries on 408, 429, 5xx (529 included) and connection errors, 0.5 s doubled up to 5 s with ±25 % jitter, `Retry-After` and `retry-after-ms` honoured, all within a time budget per call (`RequestOptions`).
+- A 429 **without** `Retry-After` is load shedding (the September 2026 Vercel incident): it is not retried and opens the global `CircuitBreaker` (option `sortcapy_api_down_until`) for 60 s. Exhausted retries on transient errors open it too, for `Retry-After` or 60 s, capped at 10 minutes. While it is open, calls fail at once with `circuit_open`; a success closes it. The connection test ignores it.
+- Transport: `wp_safe_remote_post()`, TLS verified, redirects disabled (a redirect would carry the `Authorization` header elsewhere), response size capped, and a `SortCapy/<version>` user agent instead of WordPress' default, which contains the site URL.
+
+### API key storage
+
+1. **wp-config.php constant first** (recommended): `SORTCAPY_OPENROUTER_API_KEY`, `SORTCAPY_TYPESAFE_API_KEY`, `SORTCAPY_VERCEL_API_KEY`. The key never touches the database and the settings field is read-only.
+2. **Otherwise, encrypted in the database**: libsodium `crypto_secretbox` (XSalsa20-Poly1305, authenticated, so any alteration is detected), a fresh random nonce per value, stored as `sc1:` + base64(nonce ‖ ciphertext) in the non-autoloaded option `sortcapy_api_keys`, which no REST route exposes.
+3. **Key derivation**: secret = `SORTCAPY_ENCRYPTION_KEY` if defined, else `wp_salt( 'logged_in' )`; master = BLAKE2b-256(secret); key = `crypto_kdf_derive_from_key( 32, 1, 'sortcapy', master )`. Nothing is stored.
+4. **Fingerprint**: the first 8 hex digits of the key's SHA-256, stored next to the ciphertext. It identifies a key without revealing any of its characters.
+5. **Rotated salts**: the key becomes unreadable; the settings screen and an admin notice (for `manage_sortcapy` users) ask for it again, instead of failing silently.
+
+The plaintext only leaves `ApiKeyStore` for `Jev\Connection`, which hides it from `var_dump()`, refuses serialisation and redacts it from any text that comes back from the network. As Trac #64789 notes, a malicious plugin with site access defeats any encryption: the constant remains the safer option.
+
+### REST and WP-CLI
+
+All routes require `manage_sortcapy`; none returns a key or a ciphertext.
+
+| Route | Body | Response |
+| --- | --- | --- |
+| `GET /sortcapy/v1/settings` | | `provider`, `model`, `privacy`, `key` (`has_key`, `source`, `constant_name`, `constant_defined`, `fingerprint`, `status`, `updated_at`), `providers[]` |
+| `POST /sortcapy/v1/settings` | `provider?`, `model?`, `privacy?`, `api_key?` (write-only) | same as GET; `409` if a constant defines the key, `400` for a malformed key or an unknown model |
+| `DELETE /sortcapy/v1/settings/key` | `provider` | same as GET |
+| `POST /sortcapy/v1/settings/test-key` | `provider?`, `model?`, `api_key?` (tested, not saved) | `ok`, `model_served`, `latency_ms`, `usage`, `error` (`code`, `message`, `upstream_status`) |
+
+A provider failure during the test is returned as `ok: false` with HTTP 200: a 401 from OpenRouter must not look like a WordPress authentication failure.
+
+`wp sortcapy key test [--provider=<id>]` sends the same minimal request (one Noul question about a fixed sentence: no site content) and exits non-zero on failure. `wp sortcapy key set <provider>` reads the key from standard input only, never from an argument (shell history, process list). `wp sortcapy key delete <provider>` removes a stored key.
+
+### Settings screen
+
+`admin.php?page=sortcapy-settings` (sub-page of the SortCapy menu): provider cards (RadioGroup), password field with the fingerprint of the saved key and a confirmation Dialog to remove it, a read-only field when a constant defines the key, the pinned model (Select, rendered in the portal container), the provider's privacy switches, Save and Test connection. A typed key is sent once, then cleared from the form; it is never displayed again.
 
 ## Admin UI
 
@@ -117,7 +177,7 @@ Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wor
 
 ## Points to check during development
 
-- Direct sign-ups at TypeSafe were paused at the end of September 2026: OpenRouter and Vercel are first-class paths.
-- Exact privacy parameters for OpenRouter (`provider.data_collection`, `zdr`) and Vercel (`disallowPromptTraining`) in a `/systemone` request.
+- Direct sign-ups at TypeSafe were paused at the end of September 2026: OpenRouter and Vercel are first-class paths (OpenRouter is the default).
+- Vercel's `providerOptions.gateway` privacy fields on the `/typesafe/v1/systemone` path are documented by Vercel for its gateway in general and shown on that path for decision fallbacks; they still have to be confirmed with a real Vercel key.
 - Forminator, Ninja Forms and WPForms hooks against the real plugin versions.
 - Return keys of the GDPR eraser and list table column hook names, to re-read in the handbook when the code is written.

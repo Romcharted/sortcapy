@@ -1,0 +1,237 @@
+<?php
+/**
+ * Jev client.
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+namespace SortCapy\Jev;
+
+use InvalidArgumentException;
+use WP_Error;
+
+// Exception messages are plain text for logs and WP-CLI, built from internal
+// identifiers; they are never rendered as HTML.
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+
+/**
+ * Sends one POST /v1/systemone with {model, state, questions} to the selected
+ * provider. The same body works at TypeSafe, OpenRouter and Vercel; only the
+ * base URL, the model identifier and the privacy fields change.
+ *
+ * Security: the key travels only in the Authorization header, over verified
+ * HTTPS, with redirects disabled (a redirect would carry the header to another
+ * host). The default WordPress user agent, which contains the site URL, is
+ * replaced. Provider details are redacted before they reach an exception.
+ */
+final class Client {
+
+	/**
+	 * Largest response read, in bytes. Real answers are a few kilobytes.
+	 */
+	private const MAX_RESPONSE_BYTES = 1048576;
+
+	/**
+	 * Builds the client.
+	 *
+	 * @param RetryPolicy    $policy  Retry policy.
+	 * @param CircuitBreaker $breaker Global breaker.
+	 * @param ResponseParser $parser  Response parser.
+	 * @param Clock          $clock   Time source.
+	 */
+	public function __construct(
+		private RetryPolicy $policy,
+		private CircuitBreaker $breaker,
+		private ResponseParser $parser,
+		private Clock $clock,
+	) {
+	}
+
+	/**
+	 * Asks every question about the same state in one request.
+	 *
+	 * @param Connection                      $connection Provider, model and key.
+	 * @param string|array<int|string, mixed> $state      What to decide about (string, object or list).
+	 * @param QuestionSet                     $questions  Questions.
+	 * @param RequestOptions|null             $options    Timeout and retries.
+	 * @throws JevException When the call fails. InvalidArgumentException is thrown
+	 *                      before any network call when the request cannot be built.
+	 */
+	public function system_one( Connection $connection, string|array $state, QuestionSet $questions, ?RequestOptions $options = null ): Result {
+		$options  = $options ?? new RequestOptions();
+		$provider = $connection->profile->label;
+
+		if ( $options->respect_breaker && $this->breaker->is_open() ) {
+			throw new JevException( ErrorKind::CircuitOpen, $provider, 0, '', $this->breaker->remaining() );
+		}
+
+		$body  = $this->body( $connection, $state, $questions );
+		$start = $this->clock->now();
+		$retry = 0;
+
+		while ( true ) {
+			try {
+				$result = $this->send( $connection, $body, $questions, $options );
+				$this->breaker->reset();
+				return $result;
+			} catch ( JevException $error ) {
+				$delay = $this->policy->delay( $retry, $error->retry_after );
+				$fits  = ( $this->clock->now() - $start ) + $delay + 0.1 < $options->budget;
+
+				if ( $retry >= $options->max_retries || ! $fits || ! $this->policy->is_retryable( $error ) ) {
+					if ( $options->respect_breaker && $this->policy->trips_breaker( $error ) ) {
+						$this->breaker->trip( $this->policy->cool_down( $error ) );
+					}
+					throw $error;
+				}
+
+				$this->clock->sleep( $delay );
+				++$retry;
+			}
+		}
+	}
+
+	/**
+	 * JSON body. `questions` is always an object; UTF-8 is kept as is.
+	 *
+	 * @param Connection                      $connection Provider and model.
+	 * @param string|array<int|string, mixed> $state      State.
+	 * @param QuestionSet                     $questions  Questions.
+	 * @throws InvalidArgumentException When the body cannot be encoded.
+	 */
+	private function body( Connection $connection, string|array $state, QuestionSet $questions ): string {
+		if ( '' === $state || array() === $state ) {
+			throw new InvalidArgumentException( 'A Jev request needs a non-empty state.' );
+		}
+
+		$payload = array(
+			'model'     => $connection->model,
+			'state'     => $state,
+			'questions' => $questions->to_wire(),
+		) + $connection->profile->privacy_fields( $connection->privacy );
+
+		$body = wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION );
+		if ( false === $body ) {
+			throw new InvalidArgumentException( 'The Jev request could not be encoded as JSON (invalid UTF-8 or non-finite number).' );
+		}
+		return $body;
+	}
+
+	/**
+	 * One HTTP attempt.
+	 *
+	 * @param Connection     $connection Provider, model and key.
+	 * @param string         $body       JSON body.
+	 * @param QuestionSet    $questions  Questions.
+	 * @param RequestOptions $options    Timeout.
+	 * @throws JevException When the attempt fails.
+	 */
+	private function send( Connection $connection, string $body, QuestionSet $questions, RequestOptions $options ): Result {
+		$provider = $connection->profile->label;
+		$response = wp_safe_remote_post(
+			$connection->profile->endpoint(),
+			array(
+				'timeout'             => $options->timeout,
+				'redirection'         => 0,
+				'sslverify'           => true,
+				'httpversion'         => '1.1',
+				'user-agent'          => 'SortCapy/' . SORTCAPY_VERSION,
+				'limit_response_size' => self::MAX_RESPONSE_BYTES,
+				'headers'             => array(
+					'Authorization' => $connection->authorization(),
+					'Content-Type'  => 'application/json',
+					'Accept'        => 'application/json',
+				),
+				'body'                => $body,
+				'data_format'         => 'body',
+			)
+		);
+
+		if ( $response instanceof WP_Error ) {
+			throw $this->network_error( $response, $connection );
+		}
+
+		$status = (int) wp_remote_retrieve_response_code( $response );
+		$text   = (string) wp_remote_retrieve_body( $response );
+
+		if ( $status >= 200 && $status < 300 ) {
+			return $this->parser->parse( $text, $questions, $connection->model, $provider );
+		}
+
+		$retry_after = RetryPolicy::parse_retry_after(
+			$this->header( $response, 'retry-after' ),
+			$this->header( $response, 'retry-after-ms' ),
+			$this->clock->now()
+		);
+
+		throw new JevException(
+			ErrorKind::from_status( $status ),
+			$provider,
+			$status,
+			$connection->redact( $this->error_detail( $text ) ),
+			$retry_after
+		);
+	}
+
+	/**
+	 * Timeout or connection error.
+	 *
+	 * @param WP_Error   $error      Transport error.
+	 * @param Connection $connection Connection, for redaction.
+	 */
+	private function network_error( WP_Error $error, Connection $connection ): JevException {
+		$message = $connection->redact( $error->get_error_message() );
+		$kind    = 1 === preg_match( '/cURL error 28|timed out|timeout/i', $message ) ? ErrorKind::Timeout : ErrorKind::Network;
+		return new JevException( $kind, $connection->profile->label, 0, $message );
+	}
+
+	/**
+	 * Human-readable detail from the three error shapes: TypeSafe
+	 * {detail: string|object|[{loc, msg}]}, OpenRouter {error: {message}},
+	 * Vercel {message, error_type}.
+	 *
+	 * @param string $body Error body.
+	 */
+	private function error_detail( string $body ): string {
+		$data = json_decode( $body, true );
+		if ( ! is_array( $data ) ) {
+			return '';
+		}
+
+		if ( isset( $data['error']['message'] ) && is_string( $data['error']['message'] ) ) {
+			return $data['error']['message'];
+		}
+		if ( isset( $data['message'] ) && is_string( $data['message'] ) ) {
+			return $data['message'];
+		}
+
+		$detail = $data['detail'] ?? null;
+		if ( is_string( $detail ) ) {
+			return $detail;
+		}
+		if ( is_array( $detail ) && array_is_list( $detail ) ) {
+			$parts = array();
+			foreach ( $detail as $item ) {
+				if ( is_array( $item ) && isset( $item['msg'] ) && is_string( $item['msg'] ) ) {
+					$location = isset( $item['loc'] ) && is_array( $item['loc'] ) ? implode( '.', array_map( 'strval', array_filter( $item['loc'], 'is_scalar' ) ) ) : '';
+					$parts[]  = '' === $location ? $item['msg'] : $location . ': ' . $item['msg'];
+				}
+			}
+			return implode( '; ', $parts );
+		}
+		return is_array( $detail ) ? (string) wp_json_encode( $detail ) : '';
+	}
+
+	/**
+	 * One response header as a string.
+	 *
+	 * @param array<mixed> $response WordPress HTTP response.
+	 * @param string       $name     Header name.
+	 */
+	private function header( array $response, string $name ): string {
+		$value = wp_remote_retrieve_header( $response, $name );
+		return is_array( $value ) ? (string) reset( $value ) : $value;
+	}
+}

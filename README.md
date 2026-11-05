@@ -8,7 +8,7 @@
 It asks [Jev](https://typesafe.ai), a bounded decision model by TypeSafe AI, typed questions about each item (spam or not, category, tone) and acts on confident answers.
 Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
 
-> **Status: early development.** This is lot 1 of 16: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI and the admin UI shell). Nothing is classified yet.
+> **Status: early development.** Lots 1 and 3 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell) and the Jev client with its settings screen (three providers, encrypted API key, connection test). Nothing is classified yet.
 
 ## Stack
 
@@ -73,8 +73,11 @@ sortcapy/
 ├── uninstall.php           # Removes capabilities and options
 ├── src/                    # PHP (SortCapy\, PSR-4)
 │   ├── Plugin.php  Container.php  Capabilities.php
-│   ├── Rest/HealthController.php   # GET /sortcapy/v1/health
-│   └── Admin/Menu.php  Admin/Assets.php
+│   ├── Jev/                # Jev client: providers, questions, answers, retries, circuit breaker
+│   ├── Settings/           # Settings option, encrypted API keys
+│   ├── Rest/               # /sortcapy/v1/health, /sortcapy/v1/settings…
+│   ├── Cli/                # wp sortcapy key test|set|delete
+│   └── Admin/              # Menu, Assets, Notices
 ├── assets/src/             # Admin app (React + TypeScript)
 │   ├── components/ui/      # shadcn/ui components (copied by the shadcn CLI)
 │   ├── components/         # DataTable, PortalContainer
@@ -92,6 +95,8 @@ sortcapy/
 
 - **Thin main file, everything in `src/`.** `Plugin::instance()->boot()` registers hooks; services are built lazily by a small autowiring container (modelled on WooCommerce's `RuntimeContainer`).
 - **Action Scheduler is required, never prefixed.** It is loaded from `vendor/` before `plugins_loaded`, so it negotiates versions with the copy bundled by WooCommerce (the newest one wins).
+- **One Jev request shape, three providers.** TypeSafe, OpenRouter and Vercel AI Gateway all accept `POST /v1/systemone` with `{model, state, questions}`; several questions share one billed state. Typed errors, SDK-style retries and a global circuit breaker.
+- **The API key is never shown back.** A `wp-config.php` constant wins; otherwise the key is encrypted with libsodium before it is saved, and the UI and REST only ever show a fingerprint.
 - **The admin UI is isolated from wp-admin.** No Tailwind Preflight, an `sc:` class prefix, every rule and CSS variable scoped to `#sortcapy-root`, and Radix portals rendered inside that root. An E2E test checks that the admin menu, admin bar and notices keep the same computed styles.
 
 Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code cloud session: [docs/cloud-dev.md](docs/cloud-dev.md).
@@ -100,9 +105,9 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 
 | Lot | Scope | Version |
 | --- | --- | --- |
-| 1 | **Foundations** (this lot) | V1 |
+| 1 | **Foundations** (done) | V1 |
 | 2 | Art direction, logo and the Capy mascot | V1 |
-| 3 | Jev client, providers (TypeSafe, OpenRouter, Vercel) and settings | V1 |
+| 3 | **Jev client, providers (TypeSafe, OpenRouter, Vercel) and settings** (done) | V1 |
 | 4 | Engine and comments Source (real time) | V1 |
 | 5 | Review queue, feedback and statistics | V1 |
 | 6 | Posts / custom post types / taxonomies and registrations Sources | V1 |

@@ -9,16 +9,17 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-30T18:59:06+00:00\n"
+"POT-Creation-Date: 2026-11-04T15:47:39+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
 
 #. Plugin Name of the plugin
 #: sortcapy.php
-#: src/Admin/Menu.php:31
-#: src/Admin/Menu.php:32
-#: build/index.js:5
+#: src/Admin/Menu.php:42
+#: src/Admin/Menu.php:43
+#: src/Admin/Menu.php:56
+#: build/index.js:13
 msgid "SortCapy"
 msgstr ""
 
@@ -49,17 +50,122 @@ msgid "SortCapy is not fully installed: its PHP dependencies are missing. Run %s
 msgstr ""
 
 #. translators: %s: the command to run, wrapped in <code> tags.
-#: src/Admin/Assets.php:69
+#: src/Admin/Assets.php:77
 #, php-format
 msgid "SortCapy admin assets are missing. Run %s in the plugin folder."
 msgstr ""
 
-#: src/Admin/Menu.php:50
+#: src/Admin/Menu.php:57
+msgid "Dashboard"
+msgstr ""
+
+#: src/Admin/Menu.php:64
+msgid "SortCapy settings"
+msgstr ""
+
+#: src/Admin/Menu.php:65
+#: build/index.js:9
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/Menu.php:108
 msgid "Loading SortCapy…"
 msgstr ""
 
-#: src/Admin/Menu.php:51
+#: src/Admin/Menu.php:109
 msgid "SortCapy needs JavaScript to display this page."
+msgstr ""
+
+#: src/Admin/Notices.php:56
+msgid "SortCapy cannot decrypt its saved API key, because the site's security keys changed. Classification is paused until you enter the key again."
+msgstr ""
+
+#: src/Admin/Notices.php:58
+msgid "Open SortCapy settings"
+msgstr ""
+
+#. translators: %s: provider name, e.g. OpenRouter.
+#: src/Jev/JevException.php:74
+#, php-format
+msgid "%s rejected this API key. Check that you copied the whole key, for the provider selected above, and that it has not been revoked or expired."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:76
+#, php-format
+msgid "%s says the account has no credit left. Add credit on the provider's website, then test again."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:78
+#, php-format
+msgid "%s accepted the key but refused the request. Check the key's permissions and the account settings."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:80
+#, php-format
+msgid "%s does not know this model or endpoint. Pick another model."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:82
+#, php-format
+msgid "%s refused the request. If you enabled a privacy option, the account may not support it."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:84
+#, php-format
+msgid "%s could not read the request. This is a SortCapy bug: please report it."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:86
+#, php-format
+msgid "%s is limiting requests right now. Wait a minute and try again."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:88
+#, php-format
+msgid "%s is overloaded right now. Try again in a few minutes."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:90
+#, php-format
+msgid "%s had a server error. Try again in a few minutes."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:92
+#, php-format
+msgid "%s did not answer in time. Try again in a few minutes."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:94
+#, php-format
+msgid "Your site could not reach %s. Check that the server can make outgoing HTTPS requests."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Jev/JevException.php:96
+#, php-format
+msgid "%s sent an answer SortCapy could not read."
+msgstr ""
+
+#: src/Jev/JevException.php:97
+msgid "SortCapy paused its requests after repeated errors from the provider. It will try again automatically in a moment."
+msgstr ""
+
+#: src/Jev/JevException.php:98
+msgid "No API key is set for this provider."
+msgstr ""
+
+#: src/Jev/JevException.php:99
+msgid "The saved API key can no longer be decrypted, because the site's security keys changed. Enter the key again."
 msgstr ""
 
 #: src/Rest/HealthController.php:71
@@ -94,182 +200,485 @@ msgstr ""
 msgid "Plugin folder that provided the active copy."
 msgstr ""
 
+#: src/Rest/SettingsController.php:129
+msgid "Sorry, you are not allowed to manage SortCapy."
+msgstr ""
+
+#: src/Rest/SettingsController.php:318
+#: src/Rest/SettingsController.php:401
+msgid "Privacy options sent with each request."
+msgstr ""
+
+#: src/Rest/SettingsController.php:335
+msgid "Provider identifier."
+msgstr ""
+
+#: src/Rest/SettingsController.php:349
+msgid "Pinned model identifier offered by the provider."
+msgstr ""
+
+#: src/Rest/SettingsController.php:363
+msgid "API key (write-only, never returned)."
+msgstr ""
+
+#: src/Rest/SettingsController.php:390
+msgid "Selected provider."
+msgstr ""
+
+#: src/Rest/SettingsController.php:396
+msgid "Model of the selected provider."
+msgstr ""
+
+#: src/Rest/SettingsController.php:408
+msgid "Supported providers."
+msgstr ""
+
+#: src/Rest/SettingsController.php:484
+msgid "API key description. The key itself is never returned."
+msgstr ""
+
+#. translators: %s: PHP constant name.
+#: src/Settings/ApiKeyStore.php:175
+#, php-format
+msgid "This key is defined in wp-config.php (%s). Change it there."
+msgstr ""
+
+#: src/Settings/ApiKeyStore.php:206
+msgid "This does not look like an API key: paste the whole key, without spaces."
+msgstr ""
+
+#: src/Settings/Settings.php:96
+#: src/Settings/Settings.php:128
+msgid "This model is not available for the selected provider."
+msgstr ""
+
 #: build/index.js:1
+msgid "Close"
+msgstr ""
+
+#: build/index.js:1
+#: build/index.js:2
+msgid "API key"
+msgstr ""
+
+#: build/index.js:1
+msgid "Defined in wp-config.php"
+msgstr ""
+
+#. translators: %s: PHP constant name.
+#: build/index.js:2
+#, js-format
+msgid "The key comes from the %s constant. To change it, edit wp-config.php."
+msgstr ""
+
+#: build/index.js:2
+msgid "The saved key cannot be decrypted"
+msgstr ""
+
+#: build/index.js:2
+msgid "The site’s security keys changed since the key was saved. Enter the key again."
+msgstr ""
+
+#: build/index.js:2
+msgid "Replace the API key"
+msgstr ""
+
+#: build/index.js:2
+msgid "Leave empty to keep the saved key"
+msgstr ""
+
+#: build/index.js:2
+msgid "Paste your key"
+msgstr ""
+
+#: build/index.js:2
+msgid "The key is encrypted before it is saved and is never displayed again."
+msgstr ""
+
+#. translators: %s: provider name.
+#: build/index.js:3
+#, js-format
+msgid "Create a key on %s"
+msgstr ""
+
+#: build/index.js:3
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: build/index.js:3
+msgid "More secure: define the key in wp-config.php, and it never touches the database:"
+msgstr ""
+
+#: build/index.js:3
+#: build/index.js:4
+msgid "Remove key"
+msgstr ""
+
+#: build/index.js:3
+msgid "Remove the saved key?"
+msgstr ""
+
+#. translators: %s: provider name.
+#: build/index.js:4
+#, js-format
+msgid "SortCapy will stop calling %s until you enter a key again."
+msgstr ""
+
+#: build/index.js:4
+msgid "Cancel"
+msgstr ""
+
+#. translators: %s: 8 hexadecimal characters identifying the key.
+#: build/index.js:5
+#, js-format
+msgid "Key saved · fingerprint %s"
+msgstr ""
+
+#: build/index.js:5
+msgid "Zero data retention only"
+msgstr ""
+
+#: build/index.js:5
+msgid "Route requests only to endpoints that do not keep prompts."
+msgstr ""
+
+#: build/index.js:5
+msgid "Deny data collection"
+msgstr ""
+
+#: build/index.js:5
+msgid "Use only providers that do not store or train on your data."
+msgstr ""
+
+#: build/index.js:5
+msgid "Disallow prompt training"
+msgstr ""
+
+#: build/index.js:5
+msgid "Use only providers that do not train on your prompts. Free on every plan."
+msgstr ""
+
+#: build/index.js:5
+msgid "Zero data retention"
+msgstr ""
+
+#: build/index.js:5
+msgid "Use only providers with zero data retention. Needs a paid Vercel plan or purchased gateway credit, otherwise requests fail."
+msgstr ""
+
+#: build/index.js:5
+msgid "TypeSafe has no per-request privacy option: its data processing agreement applies. TypeSafe states that Jev is not trained on customer requests."
+msgstr ""
+
+#: build/index.js:5
+msgid "Privacy policy"
+msgstr ""
+
+#: build/index.js:5
+msgid "Provider data policy"
+msgstr ""
+
+#: build/index.js:5
+msgid "One OpenRouter key, no waitlist. Billed to your OpenRouter credit."
+msgstr ""
+
+#: build/index.js:5
+msgid "Direct access from TypeSafe, the makers of Jev. Sign-ups may be limited."
+msgstr ""
+
+#: build/index.js:5
+msgid "Through Vercel AI Gateway, with the gateway credit of your Vercel team."
+msgstr ""
+
+#: build/index.js:5
+#: build/index.js:9
+msgid "Provider"
+msgstr ""
+
+#: build/index.js:5
+msgid "wp-config.php"
+msgstr ""
+
+#: build/index.js:5
+msgid "Key saved"
+msgstr ""
+
+#: build/index.js:5
+msgid "Connected to Jev"
+msgstr ""
+
+#. translators: 1: model identifier, 2: duration in milliseconds.
+#: build/index.js:6
+#, js-format
+msgid "Answered by %1$s in %2$d ms."
+msgstr ""
+
+#. translators: 1: number of tokens, 2: cost in US dollars.
+#: build/index.js:7
+#, js-format
+msgid "%1$d input tokens, $%2$s."
+msgstr ""
+
+#. translators: %d: number of tokens.
+#: build/index.js:8
+#, js-format
+msgid "%d input tokens."
+msgstr ""
+
+#: build/index.js:8
+msgid "Connection failed"
+msgstr ""
+
+#. translators: 1: error code, 2: HTTP status.
+#: build/index.js:9
+#, js-format
+msgid "Code: %1$s (HTTP %2$d)"
+msgstr ""
+
+#: build/index.js:9
+msgid "The settings could not be loaded."
+msgstr ""
+
+#: build/index.js:9
+msgid "Loading settings…"
+msgstr ""
+
+#: build/index.js:9
+msgid "Settings saved."
+msgstr ""
+
+#: build/index.js:9
+msgid "The settings could not be saved."
+msgstr ""
+
+#: build/index.js:9
+msgid "Connect SortCapy to Jev, the decision model that sorts your content. You bring your own API key."
+msgstr ""
+
+#: build/index.js:9
+msgid "The same Jev model is available from three providers, at the same price."
+msgstr ""
+
+#: build/index.js:9
+msgid "API key and model"
+msgstr ""
+
+#: build/index.js:9
+msgid "Key removed."
+msgstr ""
+
+#: build/index.js:9
+msgid "The key could not be removed."
+msgstr ""
+
+#: build/index.js:9
+msgid "Model"
+msgstr ""
+
+#: build/index.js:9
+msgid "recommended"
+msgstr ""
+
+#: build/index.js:9
+msgid "Versions are pinned: answers do not change behind your back when a new Jev release ships."
+msgstr ""
+
+#: build/index.js:9
+msgid "Privacy"
+msgstr ""
+
+#: build/index.js:9
+msgid "Sent with every request. The most protective options that work on every account are on by default."
+msgstr ""
+
+#: build/index.js:9
+msgid "Save settings"
+msgstr ""
+
+#: build/index.js:9
+msgid "The connection test could not run."
+msgstr ""
+
+#: build/index.js:9
+msgid "Test connection"
+msgstr ""
+
+#: build/index.js:9
+msgid "The test uses the key typed above without saving it."
+msgstr ""
+
+#: build/index.js:9
 msgid "Select all rows on this page"
 msgstr ""
 
-#: build/index.js:1
+#: build/index.js:9
 msgid "Select row"
 msgstr ""
 
-#: build/index.js:1
+#: build/index.js:9
 msgid "Filter…"
 msgstr ""
 
-#: build/index.js:1
+#: build/index.js:9
 msgid "Filter rows"
 msgstr ""
 
-#: build/index.js:1
+#: build/index.js:9
 msgid "No results."
 msgstr ""
 
 #. translators: 1: number of selected rows, 2: number of rows.
-#: build/index.js:2
+#: build/index.js:10
 #, js-format
 msgid "%1$d of %2$d row(s) selected."
 msgstr ""
 
 #. translators: 1: current page, 2: number of pages.
-#: build/index.js:3
+#: build/index.js:11
 #, js-format
 msgid "Page %1$d of %2$d"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Previous"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Next"
 msgstr ""
 
-#: build/index.js:3
-msgid "Close"
-msgstr ""
-
-#: build/index.js:3
+#: build/index.js:11
 msgid "OK"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Warning"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Error"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Info"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Name"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Value"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Status"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "SortCapy version"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Source API version"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "WordPress version"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "PHP version"
 msgstr ""
 
-#: build/index.js:3
+#: build/index.js:11
 msgid "Action Scheduler"
 msgstr ""
 
 #. translators: %s: Action Scheduler version.
-#: build/index.js:4
+#: build/index.js:12
 #, js-format
 msgid "Ready (%s)"
 msgstr ""
 
-#: build/index.js:4
+#: build/index.js:12
 msgid "Not initialised"
 msgstr ""
 
-#: build/index.js:4
+#: build/index.js:12
 msgid "Action Scheduler provided by"
 msgstr ""
 
 #. translators: 1: plugin name, 2: number of bundled copies.
-#: build/index.js:5
+#: build/index.js:13
 #, js-format
 msgid "%1$s (%2$d copies registered)"
 msgstr ""
 
-#: build/index.js:5
+#: build/index.js:13
 msgid "Unknown"
 msgstr ""
 
 #. translators: %s: plugin version.
-#: build/index.js:6
+#: build/index.js:14
 #, js-format
 msgid "Version %s"
 msgstr ""
 
-#: build/index.js:6
+#: build/index.js:14
 msgid "SortCapy is ready"
 msgstr ""
 
-#: build/index.js:6
-msgid "The foundations are in place. Sources, the Jev client and the review queue arrive in the next lots."
+#: build/index.js:14
+msgid "The foundations and the Jev client are in place: connect a provider in Settings. Sources and the review queue arrive in the next lots."
 msgstr ""
 
-#: build/index.js:6
+#: build/index.js:14
 msgid "Checking status…"
 msgstr ""
 
 #. translators: %s: error message.
-#: build/index.js:7
+#: build/index.js:15
 #, js-format
 msgid "Status unavailable: %s"
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "Requirements not met"
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "Requirements met"
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "Action Scheduler ready"
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "Action Scheduler not ready"
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "Open demo dialog"
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "Dialogs stay styled"
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "This dialog is rendered in a portal inside #sortcapy-root, so the scoped styles still apply and wp-admin is left untouched."
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "Got it"
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "System status"
 msgstr ""
 
-#: build/index.js:7
+#: build/index.js:15
 msgid "Loading…"
 msgstr ""
