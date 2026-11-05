@@ -1,4 +1,4 @@
-# SortCapy
+# <picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/export/readme-logo-dark.png"><img src="assets/brand/export/readme-logo-light.png" alt="SortCapy" width="384"></picture>
 
 [![CI](https://github.com/Romcharted/sortcapy/actions/workflows/ci.yml/badge.svg)](https://github.com/Romcharted/sortcapy/actions/workflows/ci.yml)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
@@ -8,7 +8,7 @@
 It asks [Jev](https://typesafe.ai), a bounded decision model by TypeSafe AI, typed questions about each item (spam or not, category, tone) and acts on confident answers.
 Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
 
-> **Status: early development.** Lots 1, 3 and 4 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the Jev client with its settings screen (three providers, encrypted API key, connection test), and the engine with its first Sources: comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background.
+> **Status: early development.** Lots 1 to 4 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), and the engine with its first Sources: comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background.
 
 ## Stack
 
