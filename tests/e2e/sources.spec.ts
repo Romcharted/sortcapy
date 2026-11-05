@@ -83,6 +83,7 @@ test.describe( 'SortCapy sources', () => {
 		).toHaveCount( 1 );
 
 		await dialog.getByLabel( 'Act automatically from (%)' ).fill( '90' );
+		await screenshot( page, '02-configure-dialog' );
 		await dialog.getByRole( 'button', { name: 'Add a category' } ).click();
 		const added = dialog.getByTestId( 'sortcapy-category' ).last();
 		await added.getByLabel( 'Name' ).fill( 'Self-promotion' );
@@ -107,7 +108,6 @@ test.describe( 'SortCapy sources', () => {
 			.getByRole( 'option', { name: 'Hold for moderation' } )
 			.click();
 
-		await screenshot( page, '02-configure-dialog' );
 		await dialog.getByRole( 'button', { name: 'Save' } ).click();
 		await expect( dialog ).toBeHidden();
 		await expect( comments ).toContainText( '90%' );
