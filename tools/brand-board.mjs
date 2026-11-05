@@ -38,6 +38,8 @@ const items = readdirSync( srcDir )
 		};
 	} );
 
+const columns = Math.min( items.length, 3 );
+
 if ( ! items.length ) {
 	process.stderr.write( `No ${ prefix }*.svg in ${ srcDir }\n` );
 	process.exit( 1 );
@@ -62,7 +64,7 @@ const html = `<!doctype html>
 	body { margin: 0; padding: 32px; background: #f6f8f3; color: #1f2a22; font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
 	h1 { margin: 0 0 4px; font-size: 26px; }
 	.lede { margin: 0 0 28px; color: #57655b; }
-	.grid { display: grid; grid-template-columns: repeat(${ items.length }, 560px); gap: 28px; }
+	.grid { display: grid; grid-template-columns: repeat(${ columns }, 560px); gap: 28px; }
 	.card { background: #fdfefb; border: 1px solid #dde5d6; border-radius: 14px; padding: 20px; }
 	h2 { margin: 0 0 14px; font-size: 17px; }
 	.sizes { display: flex; align-items: center; gap: 28px; padding: 18px; border-radius: 10px; margin-bottom: 12px; }
@@ -114,7 +116,7 @@ writeFileSync( htmlPath, html );
 
 const browser = await chromium.launch();
 const page = await browser.newPage( {
-	viewport: { width: 64 + items.length * 588, height: 800 },
+	viewport: { width: 64 + columns * 588, height: 800 },
 	deviceScaleFactor: 1,
 } );
 await page.goto( `file://${ htmlPath }` );
