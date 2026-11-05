@@ -12,19 +12,24 @@ AI sorting for comments, form submissions, registrations and posts, powered by t
 
 == Description ==
 
-**Early development.** This version contains the plugin foundations and the connection to Jev (provider, API key, connection test): no content is classified yet.
+**Early development.** This version classifies comments and WooCommerce product reviews in real time. The review queue, statistics and other Sources come in later versions.
 
 SortCapy adds an AI classification engine to WordPress. Sources (comments, contact forms, registrations, posts…) send each new item to Jev, a bounded decision model by TypeSafe AI, which answers typed questions (spam or not, category, tone) with a confidence score. Confident decisions are applied automatically; the others wait in a review queue, and every correction is kept to calibrate the thresholds.
 
 * Bring your own API key: TypeSafe AI, OpenRouter or Vercel AI Gateway.
-* Extensible: each Source declares its questions, hooks and actions.
+* Extensible: each Source declares its questions, hooks and actions (see docs/sources.md in the repository).
 * Human in the loop: review queue, bulk actions, feedback.
 
 == External services ==
 
 SortCapy relies on Jev, a decision model by TypeSafe AI, reached through one provider that you choose in SortCapy > Settings. Nothing is sent before you enter an API key.
 
-In this version, data is sent only when you click "Test connection" in the settings or run `wp sortcapy key test`: a fixed test sentence and one yes/no question. No content of your site, no e-mail address, IP address or user agent is sent. Later versions will send the text of the items you choose to classify, and this section will list exactly which fields.
+Data is sent in two cases:
+
+* When you click "Test connection" in the settings or run `wp sortcapy key test`: a fixed test sentence and one yes/no question, no content of your site.
+* When a source is turned on in SortCapy > Sources (all are off by default) and someone who is not a moderator posts a comment or a product review: the text of the comment (without markup, at most 4,000 characters), whether it is a reply, the number of links it contains, the title, type and categories of the post or product, the star rating of a review, the site language, and the source's categories and their descriptions. If the provider cannot be reached, the same data is sent again later, when the comment is classified again.
+
+SortCapy never sends the author's name, e-mail address, website, IP address or user agent. It stores the answer, a SHA-256 fingerprint of what was sent (not the text), the model, the cost and the time taken in its own database tables.
 
 The API key travels only in the Authorization header over HTTPS. The request's user agent is "SortCapy/<version>", without your site's address.
 
@@ -45,7 +50,11 @@ SortCapy sends no usage or tracking data to its author.
 
 = Does SortCapy send my content anywhere? =
 
-Only when you test the connection, and only a fixed test sentence. Classification arrives in a later version and will be documented in the External services section.
+Only to the provider you chose, and only for the sources you turn on: see External services for the exact fields. Nothing about the author (name, e-mail, IP address, user agent) is sent.
+
+= What happens when the provider is down? =
+
+Comments are held for moderation, never approved, and classified again automatically once the provider answers. A moderator's own comments are never held.
 
 = Where is my API key stored? =
 
@@ -54,6 +63,10 @@ If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libs
 == Changelog ==
 
 = Unreleased =
+* Real-time classification of comments and WooCommerce product reviews, with per-source thresholds and categories.
+* Outages hold comments and classify them again in the background (Action Scheduler).
+* Decisions and feedback tables; moderators' approvals and spam marks are recorded as feedback.
+* Sources screen and REST routes.
 * Jev client for TypeSafe, OpenRouter and Vercel AI Gateway, with retries and a circuit breaker.
 * Settings screen: provider, encrypted API key or wp-config.php constant, pinned model, privacy options, connection test.
 * WP-CLI: wp sortcapy key test|set|delete.

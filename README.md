@@ -8,7 +8,7 @@
 It asks [Jev](https://typesafe.ai), a bounded decision model by TypeSafe AI, typed questions about each item (spam or not, category, tone) and acts on confident answers.
 Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
 
-> **Status: early development.** Lots 1 and 3 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell) and the Jev client with its settings screen (three providers, encrypted API key, connection test). Nothing is classified yet.
+> **Status: early development.** Lots 1, 3 and 4 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the Jev client with its settings screen (three providers, encrypted API key, connection test), and the engine with its first Sources: comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background.
 
 ## Stack
 
@@ -70,12 +70,15 @@ Then open <http://localhost:8888/wp-admin> (user `admin`, password `password`) a
 ```text
 sortcapy/
 ├── sortcapy.php            # Plugin header, constants, Action Scheduler, autoload, boot
-├── uninstall.php           # Removes capabilities and options
+├── uninstall.php           # Removes capabilities, options, tables and meta
 ├── src/                    # PHP (SortCapy\, PSR-4)
 │   ├── Plugin.php  Container.php  Capabilities.php
 │   ├── Jev/                # Jev client: providers, questions, answers, retries, circuit breaker
 │   ├── Settings/           # Settings option, encrypted API keys
-│   ├── Rest/               # /sortcapy/v1/health, /sortcapy/v1/settings…
+│   ├── Sources/            # Source contract, Registry, settings; Comments/ (comments, WooCommerce reviews)
+│   ├── Pipeline/           # Real-time gate, thresholds, background queue, reclassification
+│   ├── Db/                 # Decisions and feedback tables, migrations, meta mirror
+│   ├── Rest/               # /sortcapy/v1/health, /settings, /sources
 │   ├── Cli/                # wp sortcapy key test|set|delete
 │   └── Admin/              # Menu, Assets, Notices
 ├── assets/src/             # Admin app (React + TypeScript)
@@ -87,7 +90,7 @@ sortcapy/
 ├── languages/              # sortcapy.pot
 ├── tests/                  # Unit/ (PHP), Integration/ (PHP on WordPress), e2e/ (Playwright)
 ├── tools/                  # Dev tooling: PostCSS scope plugin, dist/zip, seed, cloud setup
-├── docs/                   # Architecture, cloud sessions, screenshots
+├── docs/                   # Architecture, Source contract, cloud sessions, screenshots
 └── .github/workflows/      # CI and (disabled) wordpress.org deploy
 ```
 
@@ -96,6 +99,7 @@ sortcapy/
 - **Thin main file, everything in `src/`.** `Plugin::instance()->boot()` registers hooks; services are built lazily by a small autowiring container (modelled on WooCommerce's `RuntimeContainer`).
 - **Action Scheduler is required, never prefixed.** It is loaded from `vendor/` before `plugins_loaded`, so it negotiates versions with the copy bundled by WooCommerce (the newest one wins).
 - **One Jev request shape, three providers.** TypeSafe, OpenRouter and Vercel AI Gateway all accept `POST /v1/systemone` with `{model, state, questions}`; several questions share one billed state. Typed errors, SDK-style retries and a global circuit breaker.
+- **Sources declare, the core acts.** A Source (comments, product reviews…) declares its hooks, questions and categories; the core calls Jev in real time (2.5 s), applies per-Source confidence thresholds, holds the item on any failure and classifies it again through Action Scheduler. The contract fits in one file: [docs/sources.md](docs/sources.md).
 - **The API key is never shown back.** A `wp-config.php` constant wins; otherwise the key is encrypted with libsodium before it is saved, and the UI and REST only ever show a fingerprint.
 - **The admin UI is isolated from wp-admin.** No Tailwind Preflight, an `sc:` class prefix, every rule and CSS variable scoped to `#sortcapy-root`, and Radix portals rendered inside that root. An E2E test checks that the admin menu, admin bar and notices keep the same computed styles.
 
@@ -108,7 +112,7 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 1 | **Foundations** (done) | V1 |
 | 2 | Art direction, logo and the Capy mascot | V1 |
 | 3 | **Jev client, providers (TypeSafe, OpenRouter, Vercel) and settings** (done) | V1 |
-| 4 | Engine and comments Source (real time) | V1 |
+| 4 | **Engine and comments Source (real time)** (done) | V1 |
 | 5 | Review queue, feedback and statistics | V1 |
 | 6 | Posts / custom post types / taxonomies and registrations Sources | V1 |
 | 7 | Bulk processing with cost estimate | V1 |
