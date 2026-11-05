@@ -5,7 +5,8 @@
 	"port": 8888,
 	"testsEnvironment": false,
 	"mappings": {
-		"wp-content/plugins/sortcapy": "."
+		"wp-content/plugins/sortcapy": ".",
+		"wp-content/mu-plugins/sortcapy-mood-switcher.php": "./tools/wp-env/sortcapy-mood-switcher.php"
 	},
 	"config": {
 		"WP_DEBUG": true,
