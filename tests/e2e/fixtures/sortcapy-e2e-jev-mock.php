@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E Jev mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, anything else gets a 401. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"), Noul questions with 0.97. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy
@@ -34,7 +34,8 @@ add_filter(
 		$authorization = (string) ( $args['headers']['Authorization'] ?? '' );
 		$body          = json_decode( (string) ( $args['body'] ?? '' ), true );
 		$model         = is_array( $body ) && isset( $body['model'] ) ? (string) $body['model'] : 'unknown';
-		$questions     = is_array( $body ) && isset( $body['questions'] ) && is_array( $body['questions'] ) ? array_keys( $body['questions'] ) : array();
+		$questions     = is_array( $body ) && isset( $body['questions'] ) && is_array( $body['questions'] ) ? $body['questions'] : array();
+		$text          = is_array( $body ) && isset( $body['state']['text'] ) && is_string( $body['state']['text'] ) ? $body['state']['text'] : '';
 
 		$respond = static function ( int $code, array $data, array $headers = array() ): array {
 			return array(
@@ -61,6 +62,18 @@ add_filter(
 			);
 		}
 
+		if ( str_starts_with( $authorization, 'Bearer sk-e2e-down' ) ) {
+			return $respond(
+				503,
+				array(
+					'error' => array(
+						'code'    => 503,
+						'message' => 'Service temporarily unavailable',
+					),
+				)
+			);
+		}
+
 		if ( ! str_starts_with( $authorization, 'Bearer sk-e2e-valid' ) && ! str_starts_with( $authorization, 'Bearer vck-e2e-valid' ) ) {
 			return $respond(
 				401,
@@ -74,7 +87,35 @@ add_filter(
 		}
 
 		$answers = array();
-		foreach ( $questions as $id ) {
+		foreach ( $questions as $id => $question ) {
+			if ( is_array( $question ) && 'choice' === ( $question['type'] ?? '' ) ) {
+				$labels = array_keys( (array) ( $question['criteria'] ?? array() ) );
+				$choice = 'ham';
+				$score  = 0.95;
+				if ( 1 === preg_match( '/backlink|bitcoin|btc|viagra|cialis|gagnez|replica|casino/i', $text ) ) {
+					$choice = 'spam';
+					$score  = 0.97;
+				} elseif ( 1 === preg_match( '/idiot|incompetent|incapable|stupid|useless/i', $text ) ) {
+					$choice = 'toxic';
+					$score  = 0.93;
+				} elseif ( str_contains( $text, 'sortcapy-e2e-unsure' ) ) {
+					$score = 0.4;
+				}
+				if ( ! in_array( $choice, $labels, true ) ) {
+					$choice = (string) ( $labels[0] ?? 'ham' );
+				}
+				$probabilities = array();
+				foreach ( $labels as $label ) {
+					$probabilities[ $label ] = $label === $choice ? $score : round( ( 1 - $score ) / max( 1, count( $labels ) - 1 ), 4 );
+				}
+				$answers[ $id ] = array(
+					'type'          => 'choice',
+					'choice'        => $choice,
+					'confidence'    => $score,
+					'probabilities' => $probabilities,
+				);
+				continue;
+			}
 			$answers[ $id ] = array(
 				'type' => 'noul',
 				'noul' => 0.97,
