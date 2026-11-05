@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>SortCapy — lot 2 moods</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&family=Nunito:wght@400;700&family=Fredoka:wght@400;700&family=Archivo+Black:wght@400;700&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Manrope:wght@400;700&family=Outfit:wght@400;700&family=Nunito:wght@400;700&family=Fredoka:wght@400;700&family=Rubik:wght@400;700&family=Quicksand:wght@400;700&family=Varela+Round:wght@400;700&family=Archivo+Black:wght@400;700&family=Space+Grotesk:wght@400;700&display=block">
 <style>
 	* { box-sizing: border-box; }
 	body { margin: 0; padding: 40px; background: #e9e9ec; color: #1d1d1f; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 	h1 { margin: 0 0 4px; font-size: 30px; }
 	.lead { margin: 0 0 28px; color: #555; }
-	.grid, .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+	.grid, .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; }
 	.mood { background: var(--bg); color: var(--fg); border-radius: 16px; padding: 24px; border: 1px solid rgb(0 0 0 / 0.08); }
 	.letter { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 	h2 { margin: 2px 0 6px; font-size: 26px; }
@@ -39,12 +39,98 @@
 </style>
 </head>
 <body>
-<h1>SortCapy — four moods</h1>
-<p class="lead">Lot 2, phase 1. Same screens, same data (fake key, mocked Jev responses); only the design tokens change. Admin text keeps WordPress's system fonts; the font only applies to the logo.</p>
+<h1>SortCapy — 10 moods</h1>
+<p class="lead">Lot 2, phase 1. From the mood that blends into WordPress (identity 1) to the boldest (identity 5). Same screens, same data (fake key, mocked Jev responses); only the design tokens change. Admin text keeps WordPress's system fonts; the font only applies to the logo.</p>
 <div class="grid" id="palettes">
+	<section class="mood" style="--bg:#fff;--fg:#1d2327;--card:#fff;--primary:#2271b1;--primary-fg:#fff;--accent:#f0f6fc;--accent-fg:#135e96;--border:#c3c4c7;--muted:#50575e;--radius:0.25rem;--shadow:0 1px 1px rgb(0 0 0 / 0.04)">
+		<header class="intro">
+			<p class="letter">E · classic · identity 1/5</p>
+			<h2>Native</h2>
+			<p class="intent">Looks like a core WordPress screen: admin blue, square corners, no shadows; SortCapy only shows in its logo.</p>
+			<p class="wordmark" style="font-family:'Inter',sans-serif"><span>Sort</span><b>Capy</b></p>
+			<p class="font">Logo: Inter (SIL Open Font License). Admin: WordPress system fonts.</p>
+			<div class="demo">
+				<span class="btn primary">Save settings</span>
+				<span class="btn outline">Test connection</span>
+				<span class="badge">Spam → Mark as spam</span>
+			</div>
+		</header>
+		<div class="palette">
+			<div class="swatch">
+				<span class="chip" style="background:#fff"></span>
+				<span class="swatch-name">Background</span>
+				<code>#fff</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#fff"></span>
+				<span class="swatch-name">Card</span>
+				<code>#fff</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#1d2327"></span>
+				<span class="swatch-name">Text</span>
+				<code>#1d2327</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#50575e"></span>
+				<span class="swatch-name">Secondary text</span>
+				<code>#50575e</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#2271b1"></span>
+				<span class="swatch-name">Primary</span>
+				<code>#2271b1</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#f6f7f7"></span>
+				<span class="swatch-name">Secondary</span>
+				<code>#f6f7f7</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#f0f6fc"></span>
+				<span class="swatch-name">Accent</span>
+				<code>#f0f6fc</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#c3c4c7"></span>
+				<span class="swatch-name">Border</span>
+				<code>#c3c4c7</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#8c8f94"></span>
+				<span class="swatch-name">Input</span>
+				<code>#8c8f94</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#2271b1"></span>
+				<span class="swatch-name">Focus ring</span>
+				<code>#2271b1</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#007017"></span>
+				<span class="swatch-name">Success</span>
+				<code>#007017</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#dba617"></span>
+				<span class="swatch-name">Warning</span>
+				<code>#dba617</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#b32d2e"></span>
+				<span class="swatch-name">Error</span>
+				<code>#b32d2e</code>
+			</div></div>
+		<dl class="shape">
+			<div><dt>Radius</dt><dd>0.25rem</dd></div>
+			<div><dt>Density</dt><dd>0.24rem unit</dd></div>
+			<div><dt>Shadow</dt><dd><code>0 1px 1px rgb(0 0 0 / 0.04)</code></dd></div>
+			<div><dt>Lowest text contrast</dt><dd>5.17:1 (primary-foreground / primary)</dd></div>
+		</dl>
+	</section>
 	<section class="mood" style="--bg:#f7f8fa;--fg:#1b2433;--card:#fff;--primary:#1e3a5f;--primary-fg:#fff;--accent:#d9f2ef;--accent-fg:#0d5650;--border:#dde2e9;--muted:#556070;--radius:0.375rem;--shadow:0 2px 6px -1px rgb(15 23 42 / 0.08)">
 		<header class="intro">
-			<p class="letter">A · sage</p>
+			<p class="letter">A · sage · identity 2/5</p>
 			<h2>Slate</h2>
 			<p class="intent">A quiet developer tool: night blue and turquoise on cool off-white, compact and precise.</p>
 			<p class="wordmark" style="font-family:'Manrope',sans-serif"><span>Sort</span><b>Capy</b></p>
@@ -128,9 +214,95 @@
 			<div><dt>Lowest text contrast</dt><dd>5.34:1 (success-foreground / success)</dd></div>
 		</dl>
 	</section>
+	<section class="mood" style="--bg:#f8f7f5;--fg:#1c2533;--card:#fff;--primary:#1e3a5f;--primary-fg:#fff;--accent:#ffedd5;--accent-fg:#9a3412;--border:#e3e1dd;--muted:#5a6070;--radius:0.5rem;--shadow:0 4px 10px -3px rgb(28 37 51 / 0.12)">
+		<header class="intro">
+			<p class="letter">F · sage with a warm spark (A + C) · identity 2/5</p>
+			<h2>Harbor</h2>
+			<p class="intent">Slate's calm night blue, warmed by a mandarin accent: the quiet tool with a smile.</p>
+			<p class="wordmark" style="font-family:'Outfit',sans-serif"><span>Sort</span><b>Capy</b></p>
+			<p class="font">Logo: Outfit (SIL Open Font License). Admin: WordPress system fonts.</p>
+			<div class="demo">
+				<span class="btn primary">Save settings</span>
+				<span class="btn outline">Test connection</span>
+				<span class="badge">Spam → Mark as spam</span>
+			</div>
+		</header>
+		<div class="palette">
+			<div class="swatch">
+				<span class="chip" style="background:#f8f7f5"></span>
+				<span class="swatch-name">Background</span>
+				<code>#f8f7f5</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#fff"></span>
+				<span class="swatch-name">Card</span>
+				<code>#fff</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#1c2533"></span>
+				<span class="swatch-name">Text</span>
+				<code>#1c2533</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#5a6070"></span>
+				<span class="swatch-name">Secondary text</span>
+				<code>#5a6070</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#1e3a5f"></span>
+				<span class="swatch-name">Primary</span>
+				<code>#1e3a5f</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#fde8d7"></span>
+				<span class="swatch-name">Secondary</span>
+				<code>#fde8d7</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#ffedd5"></span>
+				<span class="swatch-name">Accent</span>
+				<code>#ffedd5</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#e3e1dd"></span>
+				<span class="swatch-name">Border</span>
+				<code>#e3e1dd</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#c9c6c0"></span>
+				<span class="swatch-name">Input</span>
+				<code>#c9c6c0</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#ea580c"></span>
+				<span class="swatch-name">Focus ring</span>
+				<code>#ea580c</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#1b7a4b"></span>
+				<span class="swatch-name">Success</span>
+				<code>#1b7a4b</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#f59e0b"></span>
+				<span class="swatch-name">Warning</span>
+				<code>#f59e0b</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#c0262d"></span>
+				<span class="swatch-name">Error</span>
+				<code>#c0262d</code>
+			</div></div>
+		<dl class="shape">
+			<div><dt>Radius</dt><dd>0.5rem</dd></div>
+			<div><dt>Density</dt><dd>0.245rem unit</dd></div>
+			<div><dt>Shadow</dt><dd><code>0 4px 10px -3px rgb(28 37 51 / 0.12)</code></dd></div>
+			<div><dt>Lowest text contrast</dt><dd>5.34:1 (success-foreground / success)</dd></div>
+		</dl>
+	</section>
 	<section class="mood" style="--bg:#fbf7f0;--fg:#2e2925;--card:#fffdf9;--primary:#7a4e2d;--primary-fg:#fff8f0;--accent:#d9efe9;--accent-fg:#1d655c;--border:#e7ddcf;--muted:#6b5f55;--radius:0.75rem;--shadow:0 6px 12px -4px rgb(74 46 22 / 0.12)">
 		<header class="intro">
-			<p class="letter">B · warm</p>
+			<p class="letter">B · warm · identity 3/5</p>
 			<h2>Riverbank</h2>
 			<p class="intent">Capy at the water's edge: warm capybara brown, cream paper and a calm water green.</p>
 			<p class="wordmark" style="font-family:'Nunito',sans-serif"><span>Sort</span><b>Capy</b></p>
@@ -216,7 +388,7 @@
 	</section>
 	<section class="mood" style="--bg:#fff8f0;--fg:#2b1d14;--card:#fff;--primary:#c2410c;--primary-fg:#fff;--accent:#fff0bd;--accent-fg:#6e4400;--border:#f3dfc9;--muted:#725c4b;--radius:1rem;--shadow:0 8px 18px -6px rgb(194 65 12 / 0.18)">
 		<header class="intro">
-			<p class="letter">C · warm and playful</p>
+			<p class="letter">C · warm and playful · identity 3/5</p>
 			<h2>Mandarin</h2>
 			<p class="intent">The capybara with a fruit on its head: juicy orange, lemon highlights, soft and round.</p>
 			<p class="wordmark" style="font-family:'Fredoka',sans-serif"><span>Sort</span><b>Capy</b></p>
@@ -300,9 +472,267 @@
 			<div><dt>Lowest text contrast</dt><dd>5.02:1 (success-foreground / success)</dd></div>
 		</dl>
 	</section>
+	<section class="mood" style="--bg:#fffbf7;--fg:#1f1a17;--card:#fff;--primary:#c2410c;--primary-fg:#fff;--accent:#fff4d6;--accent-fg:#6e4400;--border:#ece6e0;--muted:#625a54;--radius:0.5rem;--shadow:0 4px 10px -3px rgb(194 65 12 / 0.12)">
+		<header class="intro">
+			<p class="letter">G · playful but tidy (C + A) · identity 3/5</p>
+			<h2>Citrus</h2>
+			<p class="intent">Mandarin's orange on a clean white page, with Slate's tight corners and quiet shadows.</p>
+			<p class="wordmark" style="font-family:'Rubik',sans-serif"><span>Sort</span><b>Capy</b></p>
+			<p class="font">Logo: Rubik (SIL Open Font License). Admin: WordPress system fonts.</p>
+			<div class="demo">
+				<span class="btn primary">Save settings</span>
+				<span class="btn outline">Test connection</span>
+				<span class="badge">Spam → Mark as spam</span>
+			</div>
+		</header>
+		<div class="palette">
+			<div class="swatch">
+				<span class="chip" style="background:#fffbf7"></span>
+				<span class="swatch-name">Background</span>
+				<code>#fffbf7</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#fff"></span>
+				<span class="swatch-name">Card</span>
+				<code>#fff</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#1f1a17"></span>
+				<span class="swatch-name">Text</span>
+				<code>#1f1a17</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#625a54"></span>
+				<span class="swatch-name">Secondary text</span>
+				<code>#625a54</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#c2410c"></span>
+				<span class="swatch-name">Primary</span>
+				<code>#c2410c</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#fff1e6"></span>
+				<span class="swatch-name">Secondary</span>
+				<code>#fff1e6</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#fff4d6"></span>
+				<span class="swatch-name">Accent</span>
+				<code>#fff4d6</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#ece6e0"></span>
+				<span class="swatch-name">Border</span>
+				<code>#ece6e0</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#d8cfc6"></span>
+				<span class="swatch-name">Input</span>
+				<code>#d8cfc6</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#f97316"></span>
+				<span class="swatch-name">Focus ring</span>
+				<code>#f97316</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#15803d"></span>
+				<span class="swatch-name">Success</span>
+				<code>#15803d</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#fbbf24"></span>
+				<span class="swatch-name">Warning</span>
+				<code>#fbbf24</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#b91c1c"></span>
+				<span class="swatch-name">Error</span>
+				<code>#b91c1c</code>
+			</div></div>
+		<dl class="shape">
+			<div><dt>Radius</dt><dd>0.5rem</dd></div>
+			<div><dt>Density</dt><dd>0.25rem unit</dd></div>
+			<div><dt>Shadow</dt><dd><code>0 4px 10px -3px rgb(194 65 12 / 0.12)</code></dd></div>
+			<div><dt>Lowest text contrast</dt><dd>5.02:1 (success-foreground / success)</dd></div>
+		</dl>
+	</section>
+	<section class="mood" style="--bg:#f6f8f3;--fg:#1f2a22;--card:#fdfefb;--primary:#3d6b4f;--primary-fg:#fff;--accent:#e8f0d4;--accent-fg:#4a5a12;--border:#dde5d6;--muted:#57655b;--radius:0.875rem;--shadow:0 6px 14px -5px rgb(31 42 34 / 0.12)">
+		<header class="intro">
+			<p class="letter">H · calm and natural · identity 3/5</p>
+			<h2>Matcha</h2>
+			<p class="intent">The plants around Capy's pond: soft sage greens, rounded corners, quiet and fresh.</p>
+			<p class="wordmark" style="font-family:'Quicksand',sans-serif"><span>Sort</span><b>Capy</b></p>
+			<p class="font">Logo: Quicksand (SIL Open Font License). Admin: WordPress system fonts.</p>
+			<div class="demo">
+				<span class="btn primary">Save settings</span>
+				<span class="btn outline">Test connection</span>
+				<span class="badge">Spam → Mark as spam</span>
+			</div>
+		</header>
+		<div class="palette">
+			<div class="swatch">
+				<span class="chip" style="background:#f6f8f3"></span>
+				<span class="swatch-name">Background</span>
+				<code>#f6f8f3</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#fdfefb"></span>
+				<span class="swatch-name">Card</span>
+				<code>#fdfefb</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#1f2a22"></span>
+				<span class="swatch-name">Text</span>
+				<code>#1f2a22</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#57655b"></span>
+				<span class="swatch-name">Secondary text</span>
+				<code>#57655b</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#3d6b4f"></span>
+				<span class="swatch-name">Primary</span>
+				<code>#3d6b4f</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#e3ecdc"></span>
+				<span class="swatch-name">Secondary</span>
+				<code>#e3ecdc</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#e8f0d4"></span>
+				<span class="swatch-name">Accent</span>
+				<code>#e8f0d4</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#dde5d6"></span>
+				<span class="swatch-name">Border</span>
+				<code>#dde5d6</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#c4d0bb"></span>
+				<span class="swatch-name">Input</span>
+				<code>#c4d0bb</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#6b9b72"></span>
+				<span class="swatch-name">Focus ring</span>
+				<code>#6b9b72</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#2f7a3f"></span>
+				<span class="swatch-name">Success</span>
+				<code>#2f7a3f</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#e3a008"></span>
+				<span class="swatch-name">Warning</span>
+				<code>#e3a008</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#b42318"></span>
+				<span class="swatch-name">Error</span>
+				<code>#b42318</code>
+			</div></div>
+		<dl class="shape">
+			<div><dt>Radius</dt><dd>0.875rem</dd></div>
+			<div><dt>Density</dt><dd>0.26rem unit</dd></div>
+			<div><dt>Shadow</dt><dd><code>0 6px 14px -5px rgb(31 42 34 / 0.12)</code></dd></div>
+			<div><dt>Lowest text contrast</dt><dd>5.28:1 (success-foreground / success)</dd></div>
+		</dl>
+	</section>
+	<section class="mood" style="--bg:#f5fbfa;--fg:#0f2e2e;--card:#fff;--primary:#0f6e6e;--primary-fg:#fff;--accent:#ffdccf;--accent-fg:#8a2a17;--border:#cfe6e2;--muted:#4a6461;--radius:1.25rem;--shadow:0 10px 24px -8px rgb(15 110 110 / 0.22)">
+		<header class="intro">
+			<p class="letter">I · immersive · identity 4/5</p>
+			<h2>Lagoon</h2>
+			<p class="intent">Capy floating in a warm lagoon: deep teal, an aqua panel and a coral pop; the screen becomes its own space.</p>
+			<p class="wordmark" style="font-family:'Varela Round',sans-serif"><span>Sort</span><b>Capy</b></p>
+			<p class="font">Logo: Varela Round (SIL Open Font License). Admin: WordPress system fonts.</p>
+			<div class="demo">
+				<span class="btn primary">Save settings</span>
+				<span class="btn outline">Test connection</span>
+				<span class="badge">Spam → Mark as spam</span>
+			</div>
+		</header>
+		<div class="palette">
+			<div class="swatch">
+				<span class="chip" style="background:#f5fbfa"></span>
+				<span class="swatch-name">Background</span>
+				<code>#f5fbfa</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#fff"></span>
+				<span class="swatch-name">Card</span>
+				<code>#fff</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#0f2e2e"></span>
+				<span class="swatch-name">Text</span>
+				<code>#0f2e2e</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#4a6461"></span>
+				<span class="swatch-name">Secondary text</span>
+				<code>#4a6461</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#0f6e6e"></span>
+				<span class="swatch-name">Primary</span>
+				<code>#0f6e6e</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#ffe4dc"></span>
+				<span class="swatch-name">Secondary</span>
+				<code>#ffe4dc</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#ffdccf"></span>
+				<span class="swatch-name">Accent</span>
+				<code>#ffdccf</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#cfe6e2"></span>
+				<span class="swatch-name">Border</span>
+				<code>#cfe6e2</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#a9cfc9"></span>
+				<span class="swatch-name">Input</span>
+				<code>#a9cfc9</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#ff7a59"></span>
+				<span class="swatch-name">Focus ring</span>
+				<code>#ff7a59</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#1d7a52"></span>
+				<span class="swatch-name">Success</span>
+				<code>#1d7a52</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#f2a541"></span>
+				<span class="swatch-name">Warning</span>
+				<code>#f2a541</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#b42318"></span>
+				<span class="swatch-name">Error</span>
+				<code>#b42318</code>
+			</div></div>
+		<dl class="shape">
+			<div><dt>Radius</dt><dd>1.25rem</dd></div>
+			<div><dt>Density</dt><dd>0.26rem unit</dd></div>
+			<div><dt>Shadow</dt><dd><code>0 10px 24px -8px rgb(15 110 110 / 0.22)</code></dd></div>
+			<div><dt>Lowest text contrast</dt><dd>5.31:1 (success-foreground / success)</dd></div>
+		</dl>
+	</section>
 	<section class="mood" style="--bg:#f3e9d8;--fg:#111;--card:#fffcf5;--primary:#c8102e;--primary-fg:#fff;--accent:#dfe6ff;--accent-fg:#1d2fa8;--border:#111;--muted:#4a4237;--radius:0.25rem;--shadow:4px 4px 0 0 #111">
 		<header class="intro">
-			<p class="letter">D · bold</p>
+			<p class="letter">D · bold · identity 5/5</p>
 			<h2>Stamp</h2>
 			<p class="intent">The sorting office as a poster: kraft paper, black ink, stamp red and hard offset shadows.</p>
 			<p class="wordmark" style="font-family:'Archivo Black',sans-serif"><span>Sort</span><b>Capy</b></p>
@@ -385,7 +815,93 @@
 			<div><dt>Shadow</dt><dd><code>4px 4px 0 0 #111</code></dd></div>
 			<div><dt>Lowest text contrast</dt><dd>5.43:1 (success-foreground / success)</dd></div>
 		</dl>
+	</section>
+	<section class="mood" style="--bg:#141a28;--fg:#e8ecf3;--card:#1a2233;--primary:#ff8a3d;--primary-fg:#1a0e05;--accent:#183a3c;--accent-fg:#7ee0d2;--border:#2c3650;--muted:#a3adc2;--radius:0.75rem;--shadow:0 8px 20px -6px rgb(0 0 0 / 0.55)">
+		<header class="intro">
+			<p class="letter">J · bold and dark · identity 5/5</p>
+			<h2>Midnight</h2>
+			<p class="intent">The night shift at the sorting office: deep ink, glowing mandarin and a moonlit teal; a dark app inside wp-admin.</p>
+			<p class="wordmark" style="font-family:'Space Grotesk',sans-serif"><span>Sort</span><b>Capy</b></p>
+			<p class="font">Logo: Space Grotesk (SIL Open Font License). Admin: WordPress system fonts.</p>
+			<div class="demo">
+				<span class="btn primary">Save settings</span>
+				<span class="btn outline">Test connection</span>
+				<span class="badge">Spam → Mark as spam</span>
+			</div>
+		</header>
+		<div class="palette">
+			<div class="swatch">
+				<span class="chip" style="background:#141a28"></span>
+				<span class="swatch-name">Background</span>
+				<code>#141a28</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#1a2233"></span>
+				<span class="swatch-name">Card</span>
+				<code>#1a2233</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#e8ecf3"></span>
+				<span class="swatch-name">Text</span>
+				<code>#e8ecf3</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#a3adc2"></span>
+				<span class="swatch-name">Secondary text</span>
+				<code>#a3adc2</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#ff8a3d"></span>
+				<span class="swatch-name">Primary</span>
+				<code>#ff8a3d</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#263049"></span>
+				<span class="swatch-name">Secondary</span>
+				<code>#263049</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#183a3c"></span>
+				<span class="swatch-name">Accent</span>
+				<code>#183a3c</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#2c3650"></span>
+				<span class="swatch-name">Border</span>
+				<code>#2c3650</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#4a5778"></span>
+				<span class="swatch-name">Input</span>
+				<code>#4a5778</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#ff8a3d"></span>
+				<span class="swatch-name">Focus ring</span>
+				<code>#ff8a3d</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#3fb984"></span>
+				<span class="swatch-name">Success</span>
+				<code>#3fb984</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#f5b942"></span>
+				<span class="swatch-name">Warning</span>
+				<code>#f5b942</code>
+			</div>
+			<div class="swatch">
+				<span class="chip" style="background:#ff7b72"></span>
+				<span class="swatch-name">Error</span>
+				<code>#ff7b72</code>
+			</div></div>
+		<dl class="shape">
+			<div><dt>Radius</dt><dd>0.75rem</dd></div>
+			<div><dt>Density</dt><dd>0.25rem unit</dd></div>
+			<div><dt>Shadow</dt><dd><code>0 8px 20px -6px rgb(0 0 0 / 0.55)</code></dd></div>
+			<div><dt>Lowest text contrast</dt><dd>2.52:1 (#fff / destructive)</dd></div>
+		</dl>
 	</section></div>
-<h3>Dashboard</h3><div class="row"><figure><figcaption>A · Slate</figcaption><img src="slate/01-dashboard.png" alt=""></figure><figure><figcaption>B · Riverbank</figcaption><img src="riverbank/01-dashboard.png" alt=""></figure><figure><figcaption>C · Mandarin</figcaption><img src="mandarin/01-dashboard.png" alt=""></figure><figure><figcaption>D · Stamp</figcaption><img src="stamp/01-dashboard.png" alt=""></figure></div><h3>Sources (reviews greyed out)</h3><div class="row"><figure><figcaption>A · Slate</figcaption><img src="slate/02-sources.png" alt=""></figure><figure><figcaption>B · Riverbank</figcaption><img src="riverbank/02-sources.png" alt=""></figure><figure><figcaption>C · Mandarin</figcaption><img src="mandarin/02-sources.png" alt=""></figure><figure><figcaption>D · Stamp</figcaption><img src="stamp/02-sources.png" alt=""></figure></div><h3>Configure dialog, Select open</h3><div class="row"><figure><figcaption>A · Slate</figcaption><img src="slate/03-configure-select.png" alt=""></figure><figure><figcaption>B · Riverbank</figcaption><img src="riverbank/03-configure-select.png" alt=""></figure><figure><figcaption>C · Mandarin</figcaption><img src="mandarin/03-configure-select.png" alt=""></figure><figure><figcaption>D · Stamp</figcaption><img src="stamp/03-configure-select.png" alt=""></figure></div><h3>Settings: key saved, test passed</h3><div class="row"><figure><figcaption>A · Slate</figcaption><img src="slate/04-settings-tested.png" alt=""></figure><figure><figcaption>B · Riverbank</figcaption><img src="riverbank/04-settings-tested.png" alt=""></figure><figure><figcaption>C · Mandarin</figcaption><img src="mandarin/04-settings-tested.png" alt=""></figure><figure><figcaption>D · Stamp</figcaption><img src="stamp/04-settings-tested.png" alt=""></figure></div><h3>Settings: wrong key</h3><div class="row"><figure><figcaption>A · Slate</figcaption><img src="slate/05-settings-wrong-key.png" alt=""></figure><figure><figcaption>B · Riverbank</figcaption><img src="riverbank/05-settings-wrong-key.png" alt=""></figure><figure><figcaption>C · Mandarin</figcaption><img src="mandarin/05-settings-wrong-key.png" alt=""></figure><figure><figcaption>D · Stamp</figcaption><img src="stamp/05-settings-wrong-key.png" alt=""></figure></div><h3>Sources without a key</h3><div class="row"><figure><figcaption>A · Slate</figcaption><img src="slate/06-sources-no-key.png" alt=""></figure><figure><figcaption>B · Riverbank</figcaption><img src="riverbank/06-sources-no-key.png" alt=""></figure><figure><figcaption>C · Mandarin</figcaption><img src="mandarin/06-sources-no-key.png" alt=""></figure><figure><figcaption>D · Stamp</figcaption><img src="stamp/06-sources-no-key.png" alt=""></figure></div>
+<h3>Sources (reviews greyed out)</h3><div class="row"><figure><figcaption>E · Native</figcaption><img src="native/02-sources.png" alt=""></figure><figure><figcaption>A · Slate</figcaption><img src="slate/02-sources.png" alt=""></figure><figure><figcaption>F · Harbor</figcaption><img src="harbor/02-sources.png" alt=""></figure><figure><figcaption>B · Riverbank</figcaption><img src="riverbank/02-sources.png" alt=""></figure><figure><figcaption>C · Mandarin</figcaption><img src="mandarin/02-sources.png" alt=""></figure><figure><figcaption>G · Citrus</figcaption><img src="citrus/02-sources.png" alt=""></figure><figure><figcaption>H · Matcha</figcaption><img src="matcha/02-sources.png" alt=""></figure><figure><figcaption>I · Lagoon</figcaption><img src="lagoon/02-sources.png" alt=""></figure><figure><figcaption>D · Stamp</figcaption><img src="stamp/02-sources.png" alt=""></figure><figure><figcaption>J · Midnight</figcaption><img src="midnight/02-sources.png" alt=""></figure></div><h3>Configure dialog, Select open</h3><div class="row"><figure><figcaption>E · Native</figcaption><img src="native/03-configure-select.png" alt=""></figure><figure><figcaption>A · Slate</figcaption><img src="slate/03-configure-select.png" alt=""></figure><figure><figcaption>F · Harbor</figcaption><img src="harbor/03-configure-select.png" alt=""></figure><figure><figcaption>B · Riverbank</figcaption><img src="riverbank/03-configure-select.png" alt=""></figure><figure><figcaption>C · Mandarin</figcaption><img src="mandarin/03-configure-select.png" alt=""></figure><figure><figcaption>G · Citrus</figcaption><img src="citrus/03-configure-select.png" alt=""></figure><figure><figcaption>H · Matcha</figcaption><img src="matcha/03-configure-select.png" alt=""></figure><figure><figcaption>I · Lagoon</figcaption><img src="lagoon/03-configure-select.png" alt=""></figure><figure><figcaption>D · Stamp</figcaption><img src="stamp/03-configure-select.png" alt=""></figure><figure><figcaption>J · Midnight</figcaption><img src="midnight/03-configure-select.png" alt=""></figure></div><h3>Settings: key saved, test passed</h3><div class="row"><figure><figcaption>E · Native</figcaption><img src="native/04-settings-tested.png" alt=""></figure><figure><figcaption>A · Slate</figcaption><img src="slate/04-settings-tested.png" alt=""></figure><figure><figcaption>F · Harbor</figcaption><img src="harbor/04-settings-tested.png" alt=""></figure><figure><figcaption>B · Riverbank</figcaption><img src="riverbank/04-settings-tested.png" alt=""></figure><figure><figcaption>C · Mandarin</figcaption><img src="mandarin/04-settings-tested.png" alt=""></figure><figure><figcaption>G · Citrus</figcaption><img src="citrus/04-settings-tested.png" alt=""></figure><figure><figcaption>H · Matcha</figcaption><img src="matcha/04-settings-tested.png" alt=""></figure><figure><figcaption>I · Lagoon</figcaption><img src="lagoon/04-settings-tested.png" alt=""></figure><figure><figcaption>D · Stamp</figcaption><img src="stamp/04-settings-tested.png" alt=""></figure><figure><figcaption>J · Midnight</figcaption><img src="midnight/04-settings-tested.png" alt=""></figure></div>
 </body>
 </html>
