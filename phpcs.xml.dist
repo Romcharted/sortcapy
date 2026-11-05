@@ -44,6 +44,13 @@
 		</properties>
 	</rule>
 
+	<!-- Public hooks are namespaced with a slash: sortcapy/register_sources. -->
+	<rule ref="WordPress.NamingConventions.ValidHookName">
+		<properties>
+			<property name="additionalWordDelimiters" value="/"/>
+		</properties>
+	</rule>
+
 	<!-- Classes follow PSR-4 (src/Foo/Bar.php), not class-bar.php. -->
 	<rule ref="WordPress.Files.FileName">
 		<exclude-pattern>/src/*</exclude-pattern>

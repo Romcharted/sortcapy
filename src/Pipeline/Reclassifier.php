@@ -1,0 +1,142 @@
+<?php
+/**
+ * Asynchronous classification of items held during an outage.
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+namespace SortCapy\Pipeline;
+
+use SortCapy\Db\DecisionRepository;
+use SortCapy\Db\MetaMirror;
+use SortCapy\Jev\CircuitBreaker;
+use SortCapy\Sources\Registry;
+use SortCapy\Sources\SourceSettingsStore;
+
+/**
+ * Runs `sortcapy_classify` (Action Scheduler or WP-Cron) and the recurring
+ * `sortcapy_recheck_pending` sweep, after Akismet's cron_recheck():
+ *
+ * - only objects still marked pending are classified; once a decision is
+ *   applied, or a moderator acted, the mark is gone;
+ * - a failure is recorded and retried later: 1, 2, 4… minutes up to one hour,
+ *   or when the circuit breaker closes;
+ * - after 15 days the item is left on hold for a human and no longer retried.
+ *
+ * Nothing here ever approves an item because the API failed: the item stays
+ * where the real-time fallback put it (on hold).
+ */
+final class Reclassifier {
+
+	public const MAX_AGE = 15 * DAY_IN_SECONDS;
+
+	public const SWEEP_BATCH = 100;
+
+	/**
+	 * Items whose attempt is younger than this are not re-queued by the sweep:
+	 * their first attempt is probably still in the queue.
+	 */
+	public const SWEEP_GRACE = 600;
+
+	/**
+	 * Builds the reclassifier.
+	 *
+	 * @param Registry            $registry  Sources.
+	 * @param SourceSettingsStore $settings  Source settings.
+	 * @param RealtimeGate        $gate      Jev call.
+	 * @param DecisionRepository  $decisions Decisions table.
+	 * @param MetaMirror          $meta      Meta mirror.
+	 * @param Scheduler           $scheduler Queue.
+	 * @param CircuitBreaker      $breaker   Global breaker.
+	 */
+	public function __construct(
+		private Registry $registry,
+		private SourceSettingsStore $settings,
+		private RealtimeGate $gate,
+		private DecisionRepository $decisions,
+		private MetaMirror $meta,
+		private Scheduler $scheduler,
+		private CircuitBreaker $breaker,
+	) {
+	}
+
+	/**
+	 * One attempt (callback of sortcapy_classify). Arguments come from the
+	 * queue, so they are coerced rather than trusted.
+	 *
+	 * @param mixed $source_id Source identifier.
+	 * @param mixed $object_id Object identifier.
+	 */
+	public function run( mixed $source_id, mixed $object_id ): void {
+		$source = is_string( $source_id ) ? $this->registry->get( $source_id ) : null;
+		$id     = is_numeric( $object_id ) ? (int) $object_id : 0;
+		if ( null === $source || $id <= 0 || ! $this->registry->is_available( $source ) ) {
+			return;
+		}
+
+		$type  = $source->object_type();
+		$since = $this->meta->pending_since( $type, $id );
+		if ( 0 === $since ) {
+			return;
+		}
+		if ( time() - $since > self::MAX_AGE ) {
+			// Left on hold for a human; no more retries.
+			$this->meta->clear_pending( $type, $id );
+			return;
+		}
+
+		$item = $source->load( $id );
+		if ( null === $item ) {
+			$this->meta->clear_pending( $type, $id );
+			return;
+		}
+
+		$this->gate->reset();
+		$decision = $this->gate->decide( $source, $item, Decision::CONTEXT_RECHECK );
+		if ( null === $decision ) {
+			// The key was removed: try again later, the item stays on hold.
+			$this->scheduler->enqueue( $source->id(), $id, HOUR_IN_SECONDS, true );
+			return;
+		}
+
+		if ( $decision->is_deferred() ) {
+			$this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, null );
+			$attempts = $this->meta->add_attempt( $type, $id );
+			$wait     = max( (int) ceil( $this->breaker->remaining() ), self::backoff( $attempts ) );
+			$this->scheduler->enqueue( $source->id(), $id, $wait, true );
+			return;
+		}
+
+		$action      = $source->apply_later( $decision, $item );
+		$decision_id = $this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, $action );
+		$this->meta->write( $type, $id, $decision_id, $decision, $action );
+		$this->meta->clear_pending( $type, $id );
+	}
+
+	/**
+	 * Re-queues pending items whose attempt was lost (sortcapy_recheck_pending).
+	 */
+	public function sweep(): void {
+		foreach ( $this->registry->all() as $source ) {
+			if ( ! $this->registry->is_available( $source ) || ! $this->settings->get( $source )->enabled ) {
+				continue;
+			}
+			$ids = $this->meta->pending_ids( $source->object_type(), time() - self::SWEEP_GRACE, self::SWEEP_BATCH );
+			foreach ( $ids as $id ) {
+				$this->scheduler->enqueue( $source->id(), $id, (int) ceil( $this->breaker->remaining() ) );
+			}
+		}
+	}
+
+	/**
+	 * Delay before the next attempt: 60 s doubled per failure, at most 1 h.
+	 *
+	 * @param int $attempts Failed attempts so far (1 or more).
+	 */
+	public static function backoff( int $attempts ): int {
+		$attempts = max( 1, min( $attempts, 7 ) );
+		return (int) min( HOUR_IN_SECONDS, 60 * ( 2 ** ( $attempts - 1 ) ) );
+	}
+}
