@@ -55,6 +55,7 @@
 	--warning: #e3a008;
 	--warning-foreground: #3a2a05;
 	--border: #dde5d6;
+
 	/* Field borders: darker than the Matcha exploration so inputs reach 3:1 (WCAG 1.4.11). */
 	--input: #7f8f79;
 	--ring: #3d6b4f;

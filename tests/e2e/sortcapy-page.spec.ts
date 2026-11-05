@@ -64,10 +64,20 @@ test.describe( 'SortCapy admin page', () => {
 			0
 		);
 
-		// shadcn/ui styles are applied to the portalled content.
+		// shadcn/ui styles are applied to the portalled content. The radius and
+		// padding follow the design tokens (rounded-lg is --radius, p-6 is six
+		// --density units), so they are measured rather than hard-coded.
 		const styles = await dialog.evaluate( ( element ) => {
 			const computed = getComputedStyle( element );
+			const probe = document.createElement( 'div' );
+			probe.style.cssText =
+				'position:absolute;visibility:hidden;width:var(--radius);height:calc(var(--density) * 6)';
+			element.closest( '#sortcapy-root' )?.appendChild( probe );
+			const tokens = getComputedStyle( probe );
+			const expected = { radius: tokens.width, padding: tokens.height };
+			probe.remove();
 			return {
+				expected,
 				position: computed.position,
 				backgroundColor: computed.backgroundColor,
 				borderRadius: computed.borderTopLeftRadius,
@@ -79,11 +89,16 @@ test.describe( 'SortCapy admin page', () => {
 		} );
 		expect( styles ).toMatchObject( {
 			position: 'fixed',
-			borderRadius: '8px',
+			borderRadius: styles.expected.radius,
 			borderStyle: 'solid',
-			paddingTop: '24px',
 			zIndex: '100001',
 		} );
+		// Layout rounds the probe's height to 1/64 px: compare as numbers.
+		expect( parseFloat( styles.paddingTop ) ).toBeCloseTo(
+			parseFloat( styles.expected.padding ),
+			1
+		);
+		expect( styles.borderRadius ).not.toBe( '0px' );
 		expect( styles.backgroundColor ).not.toBe( 'rgba(0, 0, 0, 0)' );
 		expect( styles.boxShadow ).not.toBe( 'none' );
 
