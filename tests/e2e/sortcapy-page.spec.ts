@@ -21,6 +21,30 @@ test.describe( 'SortCapy admin page', () => {
 		);
 	} );
 
+	test( 'shows Capy in the menu and the page title', async ( { page } ) => {
+		// WordPress paints the SVG data URI of the menu icon itself
+		// (svg-painter.js): it ends up as a background image.
+		const icon = page.locator(
+			'#adminmenu #toplevel_page_sortcapy .wp-menu-image'
+		);
+		await expect( icon ).toHaveCSS(
+			'background-image',
+			/^url\("data:image\/svg\+xml;base64,/
+		);
+
+		const logo = page
+			.locator( '#sortcapy-root' )
+			.getByRole( 'heading', { level: 1 } )
+			.getByTestId( 'sortcapy-logo' );
+		await expect( logo ).toBeVisible();
+		await expect( logo ).toHaveAttribute( 'alt', '' );
+		expect(
+			await logo.evaluate(
+				( img ) => ( img as HTMLImageElement ).naturalWidth
+			)
+		).toBeGreaterThan( 0 );
+	} );
+
 	test( 'shows the welcome screen and the plugin version', async ( {
 		page,
 		requestUtils,
