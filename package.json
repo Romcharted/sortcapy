@@ -41,7 +41,8 @@
 		"brand:wordmark": "node tools/brand-wordmark.mjs",
 		"brand:menu": "node tools/brand-menu-board.mjs",
 		"screenshots": "node tools/screenshots.mjs",
-		"brand:illustrations": "node tools/brand-illustrations.mjs"
+		"brand:illustrations": "node tools/brand-illustrations.mjs",
+		"brand:export": "node tools/brand-export.mjs"
 	},
 	"dependencies": {
 		"@tanstack/react-table": "^8.21.3",

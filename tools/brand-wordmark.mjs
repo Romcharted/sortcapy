@@ -225,6 +225,16 @@ for ( const [ weight, w ] of Object.entries( WEIGHTS ) ) {
 	}
 }
 
+// The one-colour symbol on its own, for places that cannot show colour.
+for ( const ink of [ 'black', 'white' ] ) {
+	file(
+		`capy-symbole-mono-${ ink }.svg`,
+		'0 0 64 64',
+		`SortCapy symbol, one colour (${ ink })`,
+		symbolInner( ink === 'black' ? '#000' : '#fff', `capy-mono-${ ink }` )
+	);
+}
+
 // Board.
 const uri = ( name ) =>
 	`data:image/svg+xml;base64,${ readFileSync( join( srcDir, name ) ).toString( 'base64' ) }`;
