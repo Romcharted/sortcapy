@@ -2,8 +2,9 @@
 	<title>Capy: Debout, de profil</title>
 	<rect x="32" y="80" width="13" height="32" rx="6" fill="#7d5536"/>
 	<rect x="88" y="78" width="11" height="34" rx="5.5" fill="#7d5536"/>
-	<path d="M12 96C0 80 2 40 30 24c22-12 50-8 74 6l20 14c8 14 4 34-10 42-18 10-60 12-84 12z" fill="#9a6a45"/>
-	<ellipse cx="34" cy="74" rx="22" ry="21" fill="#91623f"/>
+	<path d="M14 92C4 78 6 44 32 31c22-11 48-8 72 4l20 12c8 14 2 30-12 36-18 8-56 10-80 9z" fill="#9a6a45"/>
+	<path d="M98 40l32 20c-2 12-9 20-19 24l-15-4z" fill="#9a6a45"/>
+	<ellipse cx="34" cy="72" rx="20" ry="19" fill="#91623f"/>
 	<rect x="16" y="82" width="15" height="30" rx="6.5" fill="#9a6a45"/>
 	<rect x="101" y="78" width="12" height="34" rx="6" fill="#9a6a45"/>
 	

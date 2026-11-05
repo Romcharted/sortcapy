@@ -73,8 +73,9 @@ const head = ( { x, y, s = 1, r = 0, eye = 'calm', glasses = false } ) => `
 const capyStanding = ( o = {} ) => `
 	<rect x="32" y="80" width="13" height="32" rx="6" fill="${ C.furFar }"/>
 	<rect x="88" y="78" width="11" height="34" rx="5.5" fill="${ C.furFar }"/>
-	<path d="M12 96C0 80 2 40 30 24c22-12 50-8 74 6l20 14c8 14 4 34-10 42-18 10-60 12-84 12z" fill="${ C.fur }"/>
-	<ellipse cx="34" cy="74" rx="22" ry="21" fill="${ C.furShade }"/>
+	<path d="M14 92C4 78 6 44 32 31c22-11 48-8 72 4l20 12c8 14 2 30-12 36-18 8-56 10-80 9z" fill="${ C.fur }"/>
+	<path d="M98 40l32 20c-2 12-9 20-19 24l-15-4z" fill="${ C.fur }"/>
+	<ellipse cx="34" cy="72" rx="20" ry="19" fill="${ C.furShade }"/>
 	<rect x="16" y="82" width="15" height="30" rx="6.5" fill="${ C.fur }"/>
 	<rect x="101" y="78" width="12" height="34" rx="6" fill="${ C.fur }"/>
 	${ head( { x: 100, y: 4, s: 1.05, r: 14, ...o } ) }`;
@@ -90,9 +91,10 @@ const capyStanding = ( o = {} ) => `
  */
 const capySitting = ( o = {} ) => `
 	<rect x="98" y="58" width="11" height="54" rx="5.5" fill="${ C.furFar }"/>
-	<path d="M10 112C-4 106-2 78 8 60 20 38 40 24 62 20c18-3 36 4 42 18 6 14 2 34-4 48l-4 26z" fill="${ C.fur }"/>
-	<ellipse cx="34" cy="88" rx="27" ry="22" fill="${ C.furShade }"/>
-	<rect x="26" y="104" width="44" height="8" rx="4" fill="${ C.furFar }"/>
+	<path d="M18 112C6 106 6 80 14 62 24 40 42 26 62 22c18-3 34 4 40 18 6 14 2 32-4 46l-4 26z" fill="${ C.fur }"/>
+	<ellipse cx="38" cy="89" rx="23" ry="20" fill="${ C.furShade }"/>
+	<path d="M68 21h46c0 13-6 23-14 29l-22-8z" fill="${ C.fur }"/>
+	<rect x="30" y="104" width="42" height="8" rx="4" fill="${ C.furFar }"/>
 	${ o.wave ? '' : `<rect x="86" y="60" width="12" height="52" rx="6" fill="${ C.fur }"/>` }
 	${ head( { x: 62, y: -26, s: 1.05, r: -4, ...o } ) }
 	${

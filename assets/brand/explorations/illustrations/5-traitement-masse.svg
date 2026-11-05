@@ -22,9 +22,10 @@
 	<path d="M16 176h44M20 190h36" stroke="#a87c50" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>
 	<g transform="translate(58 98) scale(0.8)">
 	<rect x="98" y="58" width="11" height="54" rx="5.5" fill="#7d5536"/>
-	<path d="M10 112C-4 106-2 78 8 60 20 38 40 24 62 20c18-3 36 4 42 18 6 14 2 34-4 48l-4 26z" fill="#9a6a45"/>
-	<ellipse cx="34" cy="88" rx="27" ry="22" fill="#91623f"/>
-	<rect x="26" y="104" width="44" height="8" rx="4" fill="#7d5536"/>
+	<path d="M18 112C6 106 6 80 14 62 24 40 42 26 62 22c18-3 34 4 40 18 6 14 2 32-4 46l-4 26z" fill="#9a6a45"/>
+	<ellipse cx="38" cy="89" rx="23" ry="20" fill="#91623f"/>
+	<path d="M68 21h46c0 13-6 23-14 29l-22-8z" fill="#9a6a45"/>
+	<rect x="30" y="104" width="42" height="8" rx="4" fill="#7d5536"/>
 	
 	
 	<g transform="translate(62 -26) rotate(-4) scale(1.05)">
