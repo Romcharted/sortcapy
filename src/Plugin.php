@@ -23,7 +23,9 @@ use SortCapy\Rest\SourcesController;
 use SortCapy\Sources\Comments\CommentFeedback;
 use SortCapy\Sources\Comments\CommentsSource;
 use SortCapy\Sources\Comments\ReviewsSource;
+use SortCapy\Sources\Hook;
 use SortCapy\Sources\Registry;
+use SortCapy\Sources\Source;
 
 /**
  * Wires SortCapy into WordPress. Holds the container; everything else is a
@@ -174,13 +176,14 @@ final class Plugin {
 
 	/**
 	 * Registers the built-in Sources, then lets other plugins add theirs,
-	 * then adds the hooks of the enabled ones. Runs once.
+	 * then adds the hooks of the available ones. Runs once.
 	 */
 	public function register_sources(): void {
-		$registry = $this->container->get( Registry::class );
 		if ( did_action( Registry::REGISTER_ACTION ) > 0 ) {
 			return;
 		}
+		$registry = $this->container->get( Registry::class );
+		$this->container->bind( Registry::class, $registry );
 		$registry->add( $this->container->get( CommentsSource::class ) );
 		$registry->add( $this->container->get( ReviewsSource::class ) );
 
@@ -191,7 +194,39 @@ final class Plugin {
 		 */
 		do_action( 'sortcapy/register_sources', $registry );
 
-		$this->container->get( Pipeline::class )->boot();
+		foreach ( $registry->all() as $source ) {
+			if ( $registry->is_available( $source ) ) {
+				$this->add_source_hooks( $source );
+			}
+		}
+	}
+
+	/**
+	 * Adds the hooks a Source declares. The pipeline is resolved when the hook
+	 * runs, like every other service.
+	 *
+	 * @param Source $source Source.
+	 */
+	private function add_source_hooks( Source $source ): void {
+		foreach ( $source->hooks() as $hook ) {
+			if ( Hook::PRE === $hook->stage ) {
+				add_filter(
+					$hook->name,
+					fn ( ...$args ) => $this->container->get( Pipeline::class )->pre( $source, $args ),
+					$hook->priority,
+					$hook->accepted_args
+				);
+				continue;
+			}
+			add_action(
+				$hook->name,
+				function ( ...$args ) use ( $source ): void {
+					$this->container->get( Pipeline::class )->post( $source, $args );
+				},
+				$hook->priority,
+				$hook->accepted_args
+			);
+		}
 	}
 
 	/**

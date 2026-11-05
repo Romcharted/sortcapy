@@ -197,9 +197,8 @@ class CommentsSource extends Source {
 		$user_id = (int) ( $data['user_id'] ?? 0 );
 		$field   = static fn ( string $key ): string => isset( $data[ $key ] ) && is_scalar( $data[ $key ] ) ? (string) $data[ $key ] : '';
 
-		// wp_new_comment() passes slashed data; the REST controllers do not.
 		$content = $field( 'comment_content' );
-		if ( ! wp_is_serving_rest_request() ) {
+		if ( ! self::is_rest_path() ) {
 			$content = wp_unslash( $content );
 		}
 
@@ -348,6 +347,15 @@ class CommentsSource extends Source {
 	public static function normalize( string $text ): string {
 		$text = wp_strip_all_tags( html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 		return trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
+	}
+
+	/**
+	 * Whether the comment comes from a REST controller, which passes unslashed
+	 * data to wp_allow_comment() (wp_new_comment() passes slashed data). The
+	 * core controller applies rest_preprocess_comment first.
+	 */
+	protected static function is_rest_path(): bool {
+		return wp_is_serving_rest_request() || did_filter( 'rest_preprocess_comment' ) > 0;
 	}
 
 	/**

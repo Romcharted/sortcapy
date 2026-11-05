@@ -14,13 +14,12 @@ use SortCapy\Db\MetaMirror;
 use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Sources\Hook;
 use SortCapy\Sources\Item;
-use SortCapy\Sources\Registry;
 use SortCapy\Sources\Source;
 use SortCapy\Sources\SourceSettingsStore;
 
 /**
- * Adds the hooks declared by every available Source, and runs them while
- * the Source is enabled:
+ * Runs the hooks declared by the Sources (Plugin adds them for every
+ * available Source; nothing happens while a Source is disabled):
  *
  * - pre:  Source::extract() → RealtimeGate::decide() → Source::apply(). The
  *         decision waits in memory for the object to be created.
@@ -41,17 +40,10 @@ final class Pipeline {
 	 */
 	private array $waiting = array();
 
-	/**
-	 * Whether boot() already ran.
-	 *
-	 * @var bool
-	 */
-	private bool $booted = false;
 
 	/**
 	 * Builds the pipeline.
 	 *
-	 * @param Registry            $registry  Sources.
 	 * @param SourceSettingsStore $settings  Source settings.
 	 * @param RealtimeGate        $gate      Jev call.
 	 * @param DecisionRepository  $decisions Decisions table.
@@ -60,7 +52,6 @@ final class Pipeline {
 	 * @param CircuitBreaker      $breaker   Global breaker.
 	 */
 	public function __construct(
-		private Registry $registry,
 		private SourceSettingsStore $settings,
 		private RealtimeGate $gate,
 		private DecisionRepository $decisions,
@@ -68,43 +59,6 @@ final class Pipeline {
 		private Scheduler $scheduler,
 		private CircuitBreaker $breaker,
 	) {
-	}
-
-	/**
-	 * Adds the hooks of every available Source, once. Whether the Source is
-	 * enabled is read when the hook runs, so a change made during the request
-	 * (or between tests) applies at once.
-	 */
-	public function boot(): void {
-		if ( $this->booted ) {
-			return;
-		}
-		$this->booted = true;
-
-		foreach ( $this->registry->all() as $source ) {
-			if ( ! $this->registry->is_available( $source ) ) {
-				continue;
-			}
-			foreach ( $source->hooks() as $hook ) {
-				if ( Hook::PRE === $hook->stage ) {
-					add_filter(
-						$hook->name,
-						fn ( ...$args ) => $this->pre( $source, $args ),
-						$hook->priority,
-						$hook->accepted_args
-					);
-				} else {
-					add_action(
-						$hook->name,
-						function ( ...$args ) use ( $source ): void {
-							$this->post( $source, $args );
-						},
-						$hook->priority,
-						$hook->accepted_args
-					);
-				}
-			}
-		}//end foreach
 	}
 
 	/**

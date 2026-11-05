@@ -1,0 +1,147 @@
+<?php
+/**
+ * Schema migrations.
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+namespace SortCapy\Tests\Integration;
+
+use SortCapy\Db\Migrator;
+use SortCapy\Db\Schema;
+use SortCapy\Plugin;
+use Yoast\WPTestUtils\WPIntegration\TestCase;
+
+/**
+ * The WordPress test case turns CREATE/DROP TABLE into temporary tables; these
+ * tests switch that off to work on the real tables, and leave them in place.
+ * Real DDL commits the test transaction implicitly, so each test commits its
+ * final state explicitly instead of relying on the rollback.
+ *
+ * @covers \SortCapy\Db\Migrator
+ * @covers \SortCapy\Db\Schema
+ */
+final class MigrationsTest extends TestCase {
+
+	private Migrator $migrator;
+
+	public function set_up(): void {
+		parent::set_up();
+		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
+		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+		$this->migrator = Plugin::instance()->container()->get( Migrator::class );
+		delete_option( Migrator::LOCK_OPTION );
+		self::commit_transaction();
+	}
+
+	public function tear_down(): void {
+		delete_option( Migrator::LOCK_OPTION );
+		$this->migrator->maybe_migrate();
+		self::commit_transaction();
+		parent::tear_down();
+	}
+
+	private function drop_tables(): void {
+		global $wpdb;
+		foreach ( array( Schema::decisions_table(), Schema::feedback_table() ) as $table ) {
+			$wpdb->query( "DROP TABLE IF EXISTS {$table}" ); // phpcs:ignore WordPress.DB
+		}
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function columns( string $table ): array {
+		global $wpdb;
+		return $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB
+	}
+
+	public function test_fresh_install_creates_both_tables(): void {
+		$this->drop_tables();
+		delete_option( Migrator::OPTION );
+
+		$this->assertTrue( $this->migrator->maybe_migrate() );
+
+		$this->assertSame( Migrator::VERSION, $this->migrator->installed_version() );
+		$this->assertTrue( $this->migrator->table_exists( Schema::decisions_table() ) );
+		$this->assertTrue( $this->migrator->table_exists( Schema::feedback_table() ) );
+		$this->assertContains( 'cost_nanos', $this->columns( Schema::decisions_table() ) );
+		$this->assertContains( 'is_correct', $this->columns( Schema::feedback_table() ) );
+	}
+
+	public function test_update_from_a_version_without_tables(): void {
+		// A site updated from lot 3: no tables, no schema version.
+		$this->drop_tables();
+		delete_option( Migrator::OPTION );
+
+		do_action( 'plugins_loaded' );
+
+		$this->assertSame( Migrator::VERSION, $this->migrator->installed_version() );
+		$this->assertTrue( $this->migrator->table_exists( Schema::decisions_table() ) );
+	}
+
+	public function test_running_again_is_a_no_op_and_keeps_rows(): void {
+		global $wpdb;
+		$this->migrator->maybe_migrate();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test fixture in the plugin's own table.
+		$wpdb->insert(
+			Schema::feedback_table(),
+			array(
+				'decision_id'    => 1,
+				'source'         => 'comments',
+				'model'          => 'm',
+				'prompt_version' => 'p',
+				'label'          => 'ham',
+				'is_correct'     => 1,
+				'feedback_type'  => 'test',
+				'created_at'     => '2026-11-05 10:00:00',
+			)
+		); // phpcs:ignore WordPress.DB
+
+		update_option( Migrator::OPTION, 0 );
+		$this->assertTrue( $this->migrator->maybe_migrate() );
+
+		$this->assertSame( '1', (string) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Schema::feedback_table() . " WHERE feedback_type = 'test'" ) ); // phpcs:ignore WordPress.DB
+		$wpdb->query( 'DELETE FROM ' . Schema::feedback_table() . " WHERE feedback_type = 'test'" ); // phpcs:ignore WordPress.DB
+	}
+
+	public function test_steps_run_in_order_and_a_failed_step_is_retried(): void {
+		update_option( Migrator::OPTION, 1 );
+		$ran = array();
+
+		$ok = $this->migrator->run(
+			array(
+				3 => function () use ( &$ran ): bool {
+					$ran[] = 3;
+					return true;
+				},
+				2 => function () use ( &$ran ): bool {
+					$ran[] = 2;
+					return false;
+				},
+				1 => function () use ( &$ran ): bool {
+					$ran[] = 1;
+					return true;
+				},
+			)
+		);
+
+		$this->assertFalse( $ok );
+		$this->assertSame( array( 2 ), $ran, 'Step 1 is installed, step 3 waits for step 2.' );
+		$this->assertSame( 1, $this->migrator->installed_version() );
+		$this->assertFalse( get_option( Migrator::LOCK_OPTION ), 'The lock is released.' );
+	}
+
+	public function test_a_concurrent_migration_waits_for_the_lock(): void {
+		update_option( Migrator::OPTION, 0 );
+		add_option( Migrator::LOCK_OPTION, time() );
+
+		$this->assertFalse( $this->migrator->maybe_migrate() );
+		$this->assertSame( 0, $this->migrator->installed_version() );
+
+		update_option( Migrator::LOCK_OPTION, time() - 3600 );
+		$this->assertTrue( $this->migrator->maybe_migrate(), 'An abandoned lock is taken over.' );
+	}
+}

@@ -118,13 +118,26 @@ final class Migrator {
 		dbDelta( $statements );
 
 		foreach ( array( Schema::decisions_table(), Schema::feedback_table() ) as $table ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema check, once per migration.
-			$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
-			if ( $found !== $table ) {
+			if ( ! $this->table_exists( $table ) ) {
 				return false;
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Whether a table exists (SHOW COLUMNS also sees temporary tables, which
+	 * the WordPress test suite uses).
+	 *
+	 * @param string $table Table name.
+	 */
+	public function table_exists( string $table ): bool {
+		global $wpdb;
+		$suppress = $wpdb->suppress_errors( true );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Schema check on the plugin's own table name.
+		$columns = $wpdb->get_col( "SHOW COLUMNS FROM `{$table}`" );
+		$wpdb->suppress_errors( $suppress );
+		return array() !== $columns;
 	}
 
 	/**

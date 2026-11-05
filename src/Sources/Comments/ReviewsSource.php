@@ -111,7 +111,7 @@ final class ReviewsSource extends CommentsSource {
 	 */
 	protected function extra_state( string $stage, ?WP_Comment $comment ): array {
 		$rating = null;
-		if ( Hook::PRE === $stage && ! wp_is_serving_rest_request() ) {
+		if ( Hook::PRE === $stage && ! self::is_rest_path() ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Product reviews are posted through the core comment form, which carries no nonce (as in WC_Comments); the value is range checked and cast below.
 			$raw    = isset( $_POST['rating'] ) && is_scalar( $_POST['rating'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['rating'] ) ) : '';
 			$rating = is_numeric( $raw ) ? (int) $raw : null;
