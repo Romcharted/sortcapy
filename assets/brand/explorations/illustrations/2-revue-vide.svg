@@ -2,9 +2,9 @@
 	<title>Revue vide : Capy se repose dans l’eau</title>
 	<defs><clipPath id="pond"><ellipse cx="120" cy="168" rx="110" ry="42"/></clipPath></defs>
 	<ellipse cx="120" cy="168" rx="110" ry="42" fill="#3d6b4f"/>
-	<ellipse cx="92" cy="152" rx="52" ry="18" fill="#9a6a45"/>
+	<path d="M38 162C44 136 82 126 114 140v22z" fill="#9a6a45"/>
 	
-	<g transform="translate(104 92) scale(1.55)">
+	<g transform="translate(104 92) rotate(0) scale(1.55)">
 		<ellipse cx="14.5" cy="21" rx="4.6" ry="3.9" transform="rotate(-25 14.5 21)" fill="#6b4630"/>
 		<path d="M5 46V40c0-12 7-21 17-23 5-1 9 .5 12 2.3 2.5 1.5 4.5 2.2 7 2.2H52c4.5 0 7.6 3.4 7.6 8v10c0 4.4-3.6 8-8 8H18C10 50.8 5 50 5 46z" fill="#9a6a45"/>
 		<path d="M23.5 29q4 3.2 8 0" fill="none" stroke="#1f2a22" stroke-width="2.4" stroke-linecap="round"/>

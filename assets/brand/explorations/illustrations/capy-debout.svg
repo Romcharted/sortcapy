@@ -1,12 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -8 162 126">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 172 124">
 	<title>Capy: Debout, de profil</title>
-	<rect x="22" y="78" width="14" height="34" rx="6" fill="#7d5536"/>
-	<rect x="96" y="78" width="14" height="34" rx="6" fill="#7d5536"/>
-	<rect x="4" y="34" width="122" height="62" rx="31" fill="#9a6a45"/>
-	<rect x="8" y="80" width="15" height="32" rx="6.5" fill="#9a6a45"/>
-	<rect x="82" y="80" width="15" height="32" rx="6.5" fill="#9a6a45"/>
+	<rect x="32" y="80" width="13" height="32" rx="6" fill="#7d5536"/>
+	<rect x="88" y="78" width="11" height="34" rx="5.5" fill="#7d5536"/>
+	<path d="M12 96C0 80 2 40 30 24c22-12 50-8 74 6l20 14c8 14 4 34-10 42-18 10-60 12-84 12z" fill="#9a6a45"/>
+	<ellipse cx="34" cy="74" rx="22" ry="21" fill="#91623f"/>
+	<rect x="16" y="82" width="15" height="30" rx="6.5" fill="#9a6a45"/>
+	<rect x="101" y="78" width="12" height="34" rx="6" fill="#9a6a45"/>
 	
-	<g transform="translate(84 -2) scale(1.05)">
+	<g transform="translate(100 4) rotate(14) scale(1.05)">
 		<ellipse cx="14.5" cy="21" rx="4.6" ry="3.9" transform="rotate(-25 14.5 21)" fill="#6b4630"/>
 		<path d="M5 46V40c0-12 7-21 17-23 5-1 9 .5 12 2.3 2.5 1.5 4.5 2.2 7 2.2H52c4.5 0 7.6 3.4 7.6 8v10c0 4.4-3.6 8-8 8H18C10 50.8 5 50 5 46z" fill="#9a6a45"/>
 		<path d="M23.5 28h8a4 4 0 0 1-8 0z" fill="#1f2a22"/>

@@ -22,7 +22,7 @@ const outBoard = join( root, 'docs/screenshots/lot-2/illustrations' );
 const C = {
 	fur: '#9a6a45',
 	furFar: '#7d5536',
-	furShade: '#8a5d3c',
+	furShade: '#91623f',
 	ear: '#6b4630',
 	nose: '#3b2618',
 	ink: '#1f2a22',
@@ -53,8 +53,8 @@ const EYES = {
 };
 const GLASSES = `<g fill="none" stroke="${ C.ink }" stroke-width="2"><circle cx="27.5" cy="28.5" r="6.2"/><path d="M21.3 27.5L13 24.5"/></g>`;
 
-const head = ( { x, y, s = 1, eye = 'calm', glasses = false } ) => `
-	<g transform="translate(${ x } ${ y }) scale(${ s })">
+const head = ( { x, y, s = 1, r = 0, eye = 'calm', glasses = false } ) => `
+	<g transform="translate(${ x } ${ y }) rotate(${ r }) scale(${ s })">
 		<ellipse cx="14.5" cy="21" rx="4.6" ry="3.9" transform="rotate(-25 14.5 21)" fill="${ C.ear }"/>
 		<path d="${ HEAD }" fill="${ C.fur }"/>
 		${ EYES[ eye ] }
@@ -63,36 +63,41 @@ const head = ( { x, y, s = 1, eye = 'calm', glasses = false } ) => `
 	</g>`;
 
 /**
- * Capy standing, in a 150 x 112 box (ground at y = 112).
+ * Capy standing, in a 160 x 112 box (ground at y = 112). Drawn from photos:
+ * the back is one arch, highest at the rump, sloping down to a head that
+ * carries the line on; no visible neck or tail; slim front legs.
  *
  * @param {Object} o Options: eye, glasses.
  * @return {string} SVG markup.
  */
 const capyStanding = ( o = {} ) => `
-	<rect x="22" y="78" width="14" height="34" rx="6" fill="${ C.furFar }"/>
-	<rect x="96" y="78" width="14" height="34" rx="6" fill="${ C.furFar }"/>
-	<rect x="4" y="34" width="122" height="62" rx="31" fill="${ C.fur }"/>
-	<rect x="8" y="80" width="15" height="32" rx="6.5" fill="${ C.fur }"/>
-	<rect x="82" y="80" width="15" height="32" rx="6.5" fill="${ C.fur }"/>
-	${ head( { x: 84, y: -2, s: 1.05, ...o } ) }`;
+	<rect x="32" y="80" width="13" height="32" rx="6" fill="${ C.furFar }"/>
+	<rect x="88" y="78" width="11" height="34" rx="5.5" fill="${ C.furFar }"/>
+	<path d="M12 96C0 80 2 40 30 24c22-12 50-8 74 6l20 14c8 14 4 34-10 42-18 10-60 12-84 12z" fill="${ C.fur }"/>
+	<ellipse cx="34" cy="74" rx="22" ry="21" fill="${ C.furShade }"/>
+	<rect x="16" y="82" width="15" height="30" rx="6.5" fill="${ C.fur }"/>
+	<rect x="101" y="78" width="12" height="34" rx="6" fill="${ C.fur }"/>
+	${ head( { x: 100, y: 4, s: 1.05, r: 14, ...o } ) }`;
 
 /**
- * Capy sitting, in a 140 x 112 box (ground at y = 112). With `wave`, the
- * near front leg is raised (waving or pointing).
+ * Capy sitting, in a 140 x 140 box (ground at y = 112, head up to y = -28).
+ * Like the photos: an upright, egg-shaped body on a big rump, the long hind
+ * foot flat on the ground, straight front legs, the head held level. With
+ * `wave`, the near front leg reaches forward (waving, pointing, holding).
  *
  * @param {Object} o Options: eye, glasses, wave.
  * @return {string} SVG markup.
  */
 const capySitting = ( o = {} ) => `
-	<rect x="88" y="58" width="12" height="54" rx="6" fill="${ C.furFar }"/>
-	<path d="M14 112C2 112 0 94 4 78 10 52 28 30 56 24c18-4 36 0 44 12 8 14 4 34-2 48l-6 28z" fill="${ C.fur }"/>
-	<ellipse cx="36" cy="90" rx="26" ry="20" fill="${ C.furShade }"/>
-	<rect x="28" y="104" width="34" height="8" rx="4" fill="${ C.furFar }"/>
-	${ o.wave ? '' : `<rect x="76" y="60" width="13" height="52" rx="6.5" fill="${ C.fur }"/>` }
-	${ head( { x: 70, y: -14, s: 1.05, ...o } ) }
+	<rect x="98" y="58" width="11" height="54" rx="5.5" fill="${ C.furFar }"/>
+	<path d="M10 112C-4 106-2 78 8 60 20 38 40 24 62 20c18-3 36 4 42 18 6 14 2 34-4 48l-4 26z" fill="${ C.fur }"/>
+	<ellipse cx="34" cy="88" rx="27" ry="22" fill="${ C.furShade }"/>
+	<rect x="26" y="104" width="44" height="8" rx="4" fill="${ C.furFar }"/>
+	${ o.wave ? '' : `<rect x="86" y="60" width="12" height="52" rx="6" fill="${ C.fur }"/>` }
+	${ head( { x: 62, y: -26, s: 1.05, r: -4, ...o } ) }
 	${
 		o.wave
-			? `<rect x="-6.5" y="-44" width="13" height="48" rx="6.5" transform="translate(90 58) rotate(64)" fill="${ C.fur }"/>`
+			? `<rect x="-6" y="-46" width="12" height="50" rx="6" transform="translate(94 60) rotate(68)" fill="${ C.fur }"/>`
 			: ''
 	}`;
 
@@ -142,13 +147,13 @@ const SCENES = {
 		title: 'Accueil : Capy salue',
 		body: `${ shadow( 112, 204, 78 ) }
 	${ place( 34, 70, 1.2, capySitting( { eye: 'happy', wave: true } ) ) }
-	<path d="M190 70q8 8 0 18M200 62q13 14 0 32" fill="none" stroke="${ C.sageMid }" stroke-width="3.5" stroke-linecap="round"/>`,
+	<path d="M202 104q8 8 0 18M212 96q13 14 0 32" fill="none" stroke="${ C.sageMid }" stroke-width="3.5" stroke-linecap="round"/>`,
 	},
 	'2-revue-vide': {
 		title: 'Revue vide : Capy se repose dans l’eau',
 		body: `<defs><clipPath id="pond"><ellipse cx="120" cy="168" rx="110" ry="42"/></clipPath></defs>
 	<ellipse cx="120" cy="168" rx="110" ry="42" fill="${ C.sage }"/>
-	<ellipse cx="92" cy="152" rx="52" ry="18" fill="${ C.fur }"/>
+	<path d="M38 162C44 136 82 126 114 140v22z" fill="${ C.fur }"/>
 	${ head( { x: 104, y: 92, s: 1.55, eye: 'closed' } ) }
 	<g transform="translate(146 112)">
 		<path d="M-14 -2l-7-5 8 .5z" fill="${ C.sage }"/>
@@ -198,24 +203,21 @@ const SCENES = {
 	},
 	'5-traitement-masse': {
 		title: 'Traitement en masse : Capy trie une pile',
-		body: `${ shadow( 120, 206, 108 ) }
-	${ [ 0, 1, 2, 3, 4, 5 ]
-		.map( ( i ) =>
-			envelope(
-				36 + ( i % 2 ? 3 : -2 ),
-				192 - i * 17,
-				1.05,
-				i % 2 ? 4 : -3
-			)
+		body: `${ shadow( 120, 206, 110 ) }
+	${ envelope( 26, 152, 1, -14 ) }${ card( 50, 150, 1 ) }${ bubble( 36, 140, 0.95 ) }${ envelope( 52, 132, 0.9, 10 ) }
+	<path d="M6 158h64l-6 46H12z" fill="${ C.wood }"/>
+	<path d="M4 158h68" stroke="${ C.woodDark }" stroke-width="5" stroke-linecap="round"/>
+	<path d="M16 176h44M20 190h36" stroke="${ C.woodDark }" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>
+	${ place( 58, 98, 0.8, capySitting( { eye: 'calm', wave: true } ) ) }
+	${ [ 0, 1, 2 ]
+		.map(
+			( i ) =>
+				`<path d="M${ 150 + i * 30 } 166h26l-3 38h-20z" fill="${ i === 1 ? C.sageMid : C.sage }"/>`
 		)
 		.join( '' ) }
-	${ bubble( 34, 80, 0.9 ) }
-	${ place( 62, 98, 0.86, capySitting( { eye: 'calm', wave: true } ) ) }
-	<path d="M178 156h52l-6 48h-40z" fill="${ C.sage }"/>
-	<path d="M174 150h60" stroke="${ C.sageMid }" stroke-width="6" stroke-linecap="round"/>
-	<path d="M162 70q24-16 36 40" fill="none" stroke="${ C.sageLight }" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/>
-	${ envelope( 196, 120, 0.85, 24 ) }
-	${ card( 204, 170, 0.8 ) }`,
+	${ envelope( 163, 184, 0.5 ) }${ bubble( 193, 184, 0.5 ) }${ card( 223, 184, 0.55 ) }
+	<path d="M172 136q14 4 16 24" fill="none" stroke="${ C.sageLight }" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/>
+	${ envelope( 166, 126, 0.62, -10 ) }`,
 	},
 	'6-mode-demo': {
 		title: 'Mode démo : Capy et son petit panneau',
@@ -243,17 +245,17 @@ const SCENES = {
 const POSES = {
 	'capy-debout': {
 		title: 'Debout, de profil',
-		viewBox: '-6 -8 162 126',
+		viewBox: '-6 -6 172 124',
 		body: capyStanding(),
 	},
 	'capy-assis': {
 		title: 'Assis',
-		viewBox: '-6 -22 152 140',
+		viewBox: '-6 -34 152 152',
 		body: capySitting(),
 	},
 	'capy-salue': {
 		title: 'Assis, patte levée',
-		viewBox: '-6 -22 152 140',
+		viewBox: '-6 -34 152 152',
 		body: capySitting( { eye: 'happy', wave: true } ),
 	},
 	'capy-tete': {
@@ -347,7 +349,7 @@ const html = `<!doctype html>
 		)
 		.join( '' ) }</div>
 	<ul class="rules">
-		<li>Proportions : corps en tonneau deux fois plus long que haut, tête d’un tiers de la longueur du corps, pattes courtes.</li>
+		<li>Silhouette d’après photos : debout, le dos est une seule arche, plus haute à la croupe, qui descend jusqu’à la tête ; ni cou ni queue visibles ; pattes avant fines. Assis : torse droit en œuf sur une grosse croupe, long pied arrière à plat, tête tenue droite.</li>
 		<li>Toujours de profil, tourné vers la droite ; oreille petite et en arrière ; œil mi-clos par défaut (calme), fermé au repos, en arc quand il est content.</li>
 		<li>Aplats seulement : pas de contour autour de Capy, pas de dégradé ; les accessoires ont un trait de 2 px à 240 px.</li>
 	</ul>

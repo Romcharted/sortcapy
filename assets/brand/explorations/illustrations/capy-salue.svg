@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -22 152 140">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -34 152 152">
 	<title>Capy: Assis, patte levée</title>
-	<rect x="88" y="58" width="12" height="54" rx="6" fill="#7d5536"/>
-	<path d="M14 112C2 112 0 94 4 78 10 52 28 30 56 24c18-4 36 0 44 12 8 14 4 34-2 48l-6 28z" fill="#9a6a45"/>
-	<ellipse cx="36" cy="90" rx="26" ry="20" fill="#8a5d3c"/>
-	<rect x="28" y="104" width="34" height="8" rx="4" fill="#7d5536"/>
+	<rect x="98" y="58" width="11" height="54" rx="5.5" fill="#7d5536"/>
+	<path d="M10 112C-4 106-2 78 8 60 20 38 40 24 62 20c18-3 36 4 42 18 6 14 2 34-4 48l-4 26z" fill="#9a6a45"/>
+	<ellipse cx="34" cy="88" rx="27" ry="22" fill="#91623f"/>
+	<rect x="26" y="104" width="44" height="8" rx="4" fill="#7d5536"/>
 	
 	
-	<g transform="translate(70 -14) scale(1.05)">
+	<g transform="translate(62 -26) rotate(-4) scale(1.05)">
 		<ellipse cx="14.5" cy="21" rx="4.6" ry="3.9" transform="rotate(-25 14.5 21)" fill="#6b4630"/>
 		<path d="M5 46V40c0-12 7-21 17-23 5-1 9 .5 12 2.3 2.5 1.5 4.5 2.2 7 2.2H52c4.5 0 7.6 3.4 7.6 8v10c0 4.4-3.6 8-8 8H18C10 50.8 5 50 5 46z" fill="#9a6a45"/>
 		<path d="M23.5 31q4-4.4 8 0" fill="none" stroke="#1f2a22" stroke-width="2.6" stroke-linecap="round"/>
 		<rect x="52.5" y="25.5" width="5" height="3.4" rx="1.7" fill="#3b2618"/>
 		
 	</g>
-	<rect x="-6.5" y="-44" width="13" height="48" rx="6.5" transform="translate(90 58) rotate(64)" fill="#9a6a45"/>
+	<rect x="-6" y="-46" width="12" height="50" rx="6" transform="translate(94 60) rotate(68)" fill="#9a6a45"/>
 </svg>
