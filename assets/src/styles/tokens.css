@@ -14,6 +14,13 @@
 	/* Corner radius. */
 	--radius: 0.5rem;
 
+	/*
+	 * Canvas: the backdrop of the SortCapy screens. Transparent keeps
+	 * wp-admin's grey page; a colour turns the screen into a framed panel.
+	 */
+	--canvas: transparent;
+	--canvas-padding: 0;
+
 	/* Density: the unit every padding, gap and size is a multiple of. */
 	--density: 0.25rem;
 

@@ -70,6 +70,9 @@
 		font-size: 0.875rem;
 		line-height: 1.5;
 		color: var(--foreground);
+		padding: var(--canvas-padding);
+		border-radius: calc(var(--radius) + 8px);
+		background-color: var(--canvas);
 	}
 
 	*,
