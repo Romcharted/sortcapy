@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+	<title>Revue vide : Capy se repose dans l’eau</title>
+	<defs><clipPath id="pond"><ellipse cx="120" cy="168" rx="110" ry="42"/></clipPath></defs>
+	<ellipse cx="120" cy="168" rx="110" ry="42" fill="#3d6b4f"/>
+	<ellipse cx="92" cy="152" rx="52" ry="18" fill="#9a6a45"/>
+	
+	<g transform="translate(104 92) scale(1.55)">
+		<ellipse cx="14.5" cy="21" rx="4.6" ry="3.9" transform="rotate(-25 14.5 21)" fill="#6b4630"/>
+		<path d="M5 46V40c0-12 7-21 17-23 5-1 9 .5 12 2.3 2.5 1.5 4.5 2.2 7 2.2H52c4.5 0 7.6 3.4 7.6 8v10c0 4.4-3.6 8-8 8H18C10 50.8 5 50 5 46z" fill="#9a6a45"/>
+		<path d="M23.5 29q4 3.2 8 0" fill="none" stroke="#1f2a22" stroke-width="2.4" stroke-linecap="round"/>
+		<rect x="52.5" y="25.5" width="5" height="3.4" rx="1.7" fill="#3b2618"/>
+		
+	</g>
+	<g transform="translate(146 112)">
+		<path d="M-14 -2l-7-5 8 .5z" fill="#3d6b4f"/>
+		<ellipse cx="-4" cy="0" rx="10" ry="7" fill="#6b9b72"/>
+		<circle cx="6" cy="-7" r="5.5" fill="#6b9b72"/>
+		<path d="M11 -8l6 2.3-6 2z" fill="#e3a008"/>
+		<path d="M5 -8q1.5 1.2 3 0" fill="none" stroke="#1f2a22" stroke-width="1.5" stroke-linecap="round"/>
+	</g>
+	<path clip-path="url(#pond)" d="M0 158c10-5 20-5 30 0s20 5 30 0 20-5 30 0 20 5 30 0 20-5 30 0 20 5 30 0 20-5 30 0 20 5 30 0V240H0z" fill="#3d6b4f"/>
+	<path d="M40 182q9 -4.5 18 0M150 192q11 -5.5 22 0M196 170q8 -4 16 0" fill="none" stroke="#a9c79f" stroke-width="3" stroke-linecap="round"/>
+</svg>

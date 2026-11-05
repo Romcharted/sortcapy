@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -22 152 140">
+	<title>Capy: Assis</title>
+	<rect x="88" y="58" width="12" height="54" rx="6" fill="#7d5536"/>
+	<path d="M14 112C2 112 0 94 4 78 10 52 28 30 56 24c18-4 36 0 44 12 8 14 4 34-2 48l-6 28z" fill="#9a6a45"/>
+	<ellipse cx="36" cy="90" rx="26" ry="20" fill="#8a5d3c"/>
+	<rect x="28" y="104" width="34" height="8" rx="4" fill="#7d5536"/>
+	<rect x="76" y="60" width="13" height="52" rx="6.5" fill="#9a6a45"/>
+	
+	<g transform="translate(70 -14) scale(1.05)">
+		<ellipse cx="14.5" cy="21" rx="4.6" ry="3.9" transform="rotate(-25 14.5 21)" fill="#6b4630"/>
+		<path d="M5 46V40c0-12 7-21 17-23 5-1 9 .5 12 2.3 2.5 1.5 4.5 2.2 7 2.2H52c4.5 0 7.6 3.4 7.6 8v10c0 4.4-3.6 8-8 8H18C10 50.8 5 50 5 46z" fill="#9a6a45"/>
+		<path d="M23.5 28h8a4 4 0 0 1-8 0z" fill="#1f2a22"/>
+		<rect x="52.5" y="25.5" width="5" height="3.4" rx="1.7" fill="#3b2618"/>
+		
+	</g>
+</svg>
