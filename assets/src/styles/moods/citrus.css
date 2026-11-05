@@ -1,0 +1,46 @@
+/*
+ * Mood: Citrus
+ * Letter: G
+ * Intent: Mandarin's orange on a clean white page, with Slate's tight corners and quiet shadows.
+ * Logo font: Rubik (SIL Open Font License)
+ * Character: playful but tidy (C + A)
+ * Identity: 3/5 (1 blends into WordPress, 5 is a strong identity)
+ *
+ * Lot 2 exploration only: `npm run mood -- citrus` builds the admin with it.
+ */
+:root {
+	--font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	--font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+	--radius: 0.5rem;
+	--canvas: transparent;
+	--canvas-padding: 0;
+	--density: 0.25rem;
+	--elevation-xs: 0 1px 1px 0 rgb(31 26 23 / 0.05);
+	--elevation-sm: 0 1px 3px 0 rgb(31 26 23 / 0.08);
+	--elevation-md: 0 4px 10px -3px rgb(194 65 12 / 0.12);
+	--elevation-lg: 0 16px 32px -10px rgb(124 45 18 / 0.24);
+
+	--background: #fffbf7;
+	--foreground: #1f1a17;
+	--card: #fff;
+	--card-foreground: #1f1a17;
+	--popover: #fff;
+	--popover-foreground: #1f1a17;
+	--primary: #c2410c;
+	--primary-foreground: #fff;
+	--secondary: #fff1e6;
+	--secondary-foreground: #9a3412;
+	--muted: #f6f3f0;
+	--muted-foreground: #625a54;
+	--accent: #fff4d6;
+	--accent-foreground: #6e4400;
+	--destructive: #b91c1c;
+	--success: #15803d;
+	--success-foreground: #fff;
+	--warning: #fbbf24;
+	--warning-foreground: #422006;
+	--border: #ece6e0;
+	--input: #d8cfc6;
+	--ring: #f97316;
+}

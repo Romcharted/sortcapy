@@ -1,8 +1,10 @@
 /*
  * Mood: Mandarin
+ * Letter: C
  * Intent: The capybara with a fruit on its head: juicy orange, lemon highlights, soft and round.
  * Logo font: Fredoka (SIL Open Font License)
  * Character: warm and playful
+ * Identity: 3/5 (1 blends into WordPress, 5 is a strong identity)
  *
  * Lot 2 exploration only: `npm run mood -- mandarin` builds the admin with it.
  */
@@ -11,6 +13,8 @@
 	--font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
 	--radius: 1rem;
+	--canvas: transparent;
+	--canvas-padding: 0;
 	--density: 0.27rem;
 	--elevation-xs: 0 1px 2px 0 rgb(194 65 12 / 0.08);
 	--elevation-sm: 0 3px 8px -2px rgb(194 65 12 / 0.12);

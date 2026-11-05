@@ -1,8 +1,10 @@
 /*
  * Mood: Riverbank
+ * Letter: B
  * Intent: Capy at the water's edge: warm capybara brown, cream paper and a calm water green.
  * Logo font: Nunito (SIL Open Font License)
  * Character: warm
+ * Identity: 3/5 (1 blends into WordPress, 5 is a strong identity)
  *
  * Lot 2 exploration only: `npm run mood -- riverbank` builds the admin with it.
  */
@@ -11,6 +13,8 @@
 	--font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
 	--radius: 0.75rem;
+	--canvas: transparent;
+	--canvas-padding: 0;
 	--density: 0.25rem;
 	--elevation-xs: 0 1px 2px 0 rgb(74 46 22 / 0.06);
 	--elevation-sm: 0 2px 4px -1px rgb(74 46 22 / 0.08), 0 1px 2px 0 rgb(74 46 22 / 0.05);

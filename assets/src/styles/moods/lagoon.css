@@ -1,0 +1,46 @@
+/*
+ * Mood: Lagoon
+ * Letter: I
+ * Intent: Capy floating in a warm lagoon: deep teal, an aqua panel and a coral pop; the screen becomes its own space.
+ * Logo font: Varela Round (SIL Open Font License)
+ * Character: immersive
+ * Identity: 4/5 (1 blends into WordPress, 5 is a strong identity)
+ *
+ * Lot 2 exploration only: `npm run mood -- lagoon` builds the admin with it.
+ */
+:root {
+	--font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	--font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+	--radius: 1.25rem;
+	--canvas: #e4f4f2;
+	--canvas-padding: 1.75rem;
+	--density: 0.26rem;
+	--elevation-xs: 0 1px 2px 0 rgb(15 46 46 / 0.06);
+	--elevation-sm: 0 3px 8px -2px rgb(15 46 46 / 0.1);
+	--elevation-md: 0 10px 24px -8px rgb(15 110 110 / 0.22);
+	--elevation-lg: 0 24px 48px -14px rgb(15 46 46 / 0.32);
+
+	--background: #f5fbfa;
+	--foreground: #0f2e2e;
+	--card: #fff;
+	--card-foreground: #0f2e2e;
+	--popover: #fff;
+	--popover-foreground: #0f2e2e;
+	--primary: #0f6e6e;
+	--primary-foreground: #fff;
+	--secondary: #ffe4dc;
+	--secondary-foreground: #9b2c1a;
+	--muted: #e8f3f1;
+	--muted-foreground: #4a6461;
+	--accent: #ffdccf;
+	--accent-foreground: #8a2a17;
+	--destructive: #b42318;
+	--success: #1d7a52;
+	--success-foreground: #fff;
+	--warning: #f2a541;
+	--warning-foreground: #3b2405;
+	--border: #cfe6e2;
+	--input: #a9cfc9;
+	--ring: #ff7a59;
+}

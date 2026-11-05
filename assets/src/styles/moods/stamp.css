@@ -1,8 +1,10 @@
 /*
  * Mood: Stamp
+ * Letter: D
  * Intent: The sorting office as a poster: kraft paper, black ink, stamp red and hard offset shadows.
  * Logo font: Archivo Black (SIL Open Font License)
  * Character: bold
+ * Identity: 5/5 (1 blends into WordPress, 5 is a strong identity)
  *
  * Lot 2 exploration only: `npm run mood -- stamp` builds the admin with it.
  */
@@ -11,6 +13,8 @@
 	--font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
 	--radius: 0.25rem;
+	--canvas: #f3e9d8;
+	--canvas-padding: 1.5rem;
 	--density: 0.25rem;
 	--elevation-xs: 2px 2px 0 0 #111;
 	--elevation-sm: 3px 3px 0 0 #111;
