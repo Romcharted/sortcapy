@@ -7,6 +7,7 @@
  * report (docs/screenshots/lot-4).
  */
 import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import type { APIRequestContext, Browser } from '@playwright/test';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
@@ -30,12 +31,23 @@ test.use( screenshotOptions );
  * Runs WP-CLI on the test site (used to stand in for time passing: the
  * circuit breaker closes and the queued attempt runs).
  *
+ * wp-env's script runs with Node directly rather than through `npx`: on
+ * Windows npx is a .cmd file, which execFileSync cannot start without a shell,
+ * and a shell would mangle the quotes of the `eval` arguments.
+ *
  * @param args WP-CLI arguments.
  */
 function wpCli( ...args: string[] ): string {
 	return execFileSync(
-		'npx',
-		[ 'wp-env', '--config=.wp-env.test.json', 'run', 'cli', 'wp', ...args ],
+		process.execPath,
+		[
+			resolve( 'node_modules/@wordpress/env/bin/wp-env' ),
+			'--config=.wp-env.test.json',
+			'run',
+			'cli',
+			'wp',
+			...args,
+		],
 		{ encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ] }
 	);
 }
