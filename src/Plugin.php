@@ -13,8 +13,17 @@ use SortCapy\Admin\Assets;
 use SortCapy\Admin\Menu;
 use SortCapy\Admin\Notices;
 use SortCapy\Cli\KeyCommand;
+use SortCapy\Db\Migrator;
+use SortCapy\Pipeline\Pipeline;
+use SortCapy\Pipeline\Reclassifier;
+use SortCapy\Pipeline\Scheduler;
 use SortCapy\Rest\HealthController;
 use SortCapy\Rest\SettingsController;
+use SortCapy\Rest\SourcesController;
+use SortCapy\Sources\Comments\CommentFeedback;
+use SortCapy\Sources\Comments\CommentsSource;
+use SortCapy\Sources\Comments\ReviewsSource;
+use SortCapy\Sources\Registry;
 
 /**
  * Wires SortCapy into WordPress. Holds the container; everything else is a
@@ -80,11 +89,60 @@ final class Plugin {
 		}
 		$this->booted = true;
 
+		// The activation hook does not run on updates: check the schema early.
+		add_action(
+			'plugins_loaded',
+			function (): void {
+				$this->container->get( Migrator::class )->maybe_migrate();
+			},
+			5
+		);
+
+		// After most plugins have defined their classes, as the Source
+		// requirements are evaluated against them.
+		add_action(
+			'plugins_loaded',
+			function (): void {
+				$this->register_sources();
+			},
+			20
+		);
+
+		add_action(
+			Scheduler::CLASSIFY_HOOK,
+			function ( $source_id = null, $object_id = null ): void {
+				$this->container->get( Reclassifier::class )->run( $source_id, $object_id );
+			},
+			10,
+			2
+		);
+		add_action(
+			Scheduler::SWEEP_HOOK,
+			function (): void {
+				$this->container->get( Reclassifier::class )->sweep();
+			}
+		);
+		add_action(
+			'action_scheduler_init',
+			function (): void {
+				$this->container->get( Scheduler::class )->ensure_sweep();
+			}
+		);
+		add_action(
+			'transition_comment_status',
+			function ( $new_status = null, $old_status = null, $comment = null ): void {
+				$this->container->get( CommentFeedback::class )->on_transition( $new_status, $old_status, $comment );
+			},
+			10,
+			3
+		);
+
 		add_action(
 			'rest_api_init',
 			function (): void {
 				$this->container->get( HealthController::class )->register_routes();
 				$this->container->get( SettingsController::class )->register_routes();
+				$this->container->get( SourcesController::class )->register_routes();
 			}
 		);
 
@@ -115,10 +173,34 @@ final class Plugin {
 	}
 
 	/**
-	 * Activation: grants the capabilities and records the version.
+	 * Registers the built-in Sources, then lets other plugins add theirs,
+	 * then adds the hooks of the enabled ones. Runs once.
+	 */
+	public function register_sources(): void {
+		$registry = $this->container->get( Registry::class );
+		if ( did_action( Registry::REGISTER_ACTION ) > 0 ) {
+			return;
+		}
+		$registry->add( $this->container->get( CommentsSource::class ) );
+		$registry->add( $this->container->get( ReviewsSource::class ) );
+
+		/**
+		 * Fires once so that other plugins can add their Sources.
+		 *
+		 * @param Registry $registry Call $registry->add( new My_Source() ).
+		 */
+		do_action( 'sortcapy/register_sources', $registry );
+
+		$this->container->get( Pipeline::class )->boot();
+	}
+
+	/**
+	 * Activation: grants the capabilities, creates the tables and records the
+	 * version.
 	 */
 	public function activate(): void {
 		$this->container->get( Capabilities::class )->grant_to_administrators();
+		$this->container->get( Migrator::class )->maybe_migrate();
 		update_option( self::VERSION_OPTION, SORTCAPY_VERSION, false );
 	}
 
@@ -127,8 +209,6 @@ final class Plugin {
 	 * are kept; uninstall.php removes them.
 	 */
 	public function deactivate(): void {
-		if ( function_exists( 'as_unschedule_all_actions' ) && did_action( 'action_scheduler_init' ) > 0 ) {
-			as_unschedule_all_actions( '', array(), self::ACTION_GROUP );
-		}
+		$this->container->get( Scheduler::class )->clear();
 	}
 }
