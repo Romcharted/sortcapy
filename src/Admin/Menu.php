@@ -29,6 +29,8 @@ final class Menu {
 
 	public const SOURCES_SLUG = 'sortcapy-sources';
 
+	public const BULK_SLUG = 'sortcapy-bulk';
+
 	/**
 	 * Menu icon: Capy's head above two waves, a one-colour 20 x 20 SVG that
 	 * WordPress recolours itself (it rewrites every fill). Built from
@@ -94,6 +96,15 @@ final class Menu {
 			fn () => $this->render( 'sources' )
 		);
 
+		$bulk = add_submenu_page(
+			self::SLUG,
+			__( 'SortCapy bulk', 'sortcapy' ),
+			__( 'Bulk', 'sortcapy' ),
+			Capabilities::MANAGE,
+			self::BULK_SLUG,
+			fn () => $this->render( 'bulk' )
+		);
+
 		$settings = add_submenu_page(
 			self::SLUG,
 			__( 'SortCapy settings', 'sortcapy' ),
@@ -108,6 +119,7 @@ final class Menu {
 				'home'     => is_string( $home ) ? $home : self::HOOK_SUFFIX,
 				'review'   => is_string( $review ) ? $review : '',
 				'sources'  => is_string( $sources ) ? $sources : '',
+				'bulk'     => is_string( $bulk ) ? $bulk : '',
 				'settings' => is_string( $settings ) ? $settings : '',
 			)
 		);
