@@ -1,0 +1,182 @@
+<?php
+/**
+ * Source-specific fields and their validation (Source API 1.2).
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+namespace SortCapy\Tests\Unit\Sources;
+
+use Brain\Monkey\Functions;
+use InvalidArgumentException;
+use SortCapy\Sources\Field;
+use SortCapy\Sources\SourceSettings;
+use Yoast\WPTestUtils\BrainMonkey\TestCase;
+
+/**
+ * @covers \SortCapy\Sources\Field
+ * @covers \SortCapy\Sources\SourceSettings
+ */
+final class FieldTest extends TestCase {
+
+	public function set_up(): void {
+		parent::set_up();
+		Functions\stubTranslationFunctions();
+	}
+
+	/**
+	 * Post type, then taxonomies that depend on it, then a toggle.
+	 *
+	 * @return list<Field>
+	 */
+	private static function fields(): array {
+		return array(
+			new Field(
+				'post_type',
+				Field::SELECT,
+				'Content type',
+				'',
+				'post',
+				array(
+					array(
+						'value' => 'post',
+						'label' => 'Posts',
+					),
+					array(
+						'value' => 'recipe',
+						'label' => 'Recipes',
+					),
+				)
+			),
+			new Field(
+				'taxonomies',
+				Field::MULTISELECT,
+				'Taxonomies',
+				'',
+				array( 'category' ),
+				array(
+					array(
+						'value'   => 'category',
+						'label'   => 'Categories',
+						'parents' => array( 'post' ),
+					),
+					array(
+						'value'   => 'post_tag',
+						'label'   => 'Tags',
+						'parents' => array( 'post' ),
+					),
+					array(
+						'value'   => 'cuisine',
+						'label'   => 'Cuisines',
+						'parents' => array( 'recipe' ),
+					),
+				),
+				'post_type'
+			),
+			new Field( 'hold', Field::TOGGLE, 'Hold for review', '', false ),
+		);
+	}
+
+	private static function base( array $options = array() ): SourceSettings {
+		return new SourceSettings( false, 0.85, 0.6, array(), $options );
+	}
+
+	public function test_identifiers_and_types_are_checked(): void {
+		$this->expectException( InvalidArgumentException::class );
+		new Field( 'Not valid', Field::SELECT, 'x', '', '' );
+	}
+
+	public function test_unknown_types_are_refused(): void {
+		$this->expectException( InvalidArgumentException::class );
+		new Field( 'mode', 'radio', 'x', '', '' );
+	}
+
+	public function test_defaults_fill_missing_values(): void {
+		$settings = SourceSettings::from_array( array(), self::base(), array(), self::fields() );
+
+		$this->assertSame(
+			array(
+				'post_type'  => 'post',
+				'taxonomies' => array( 'category' ),
+				'hold'       => false,
+			),
+			$settings->options
+		);
+		$this->assertSame( 'post', $settings->option_string( 'post_type' ) );
+		$this->assertSame( array( 'category' ), $settings->option_list( 'taxonomies' ) );
+		$this->assertFalse( $settings->option_bool( 'hold' ) );
+	}
+
+	public function test_given_values_are_validated_against_the_parent(): void {
+		$settings = SourceSettings::from_array(
+			array(
+				'options' => array(
+					'post_type'  => 'recipe',
+					'taxonomies' => array( 'cuisine', 'category', 'unknown' ),
+					'hold'       => 1,
+				),
+			),
+			self::base(),
+			array(),
+			self::fields()
+		);
+
+		$this->assertSame( array( 'cuisine' ), $settings->option_list( 'taxonomies' ), 'Taxonomies of another post type are dropped.' );
+		$this->assertTrue( $settings->option_bool( 'hold' ) );
+	}
+
+	public function test_a_given_value_that_does_not_apply_is_refused(): void {
+		$this->expectException( InvalidArgumentException::class );
+		SourceSettings::from_array(
+			array(
+				'options' => array(
+					'post_type'  => 'recipe',
+					'taxonomies' => array( 'category' ),
+				),
+			),
+			self::base(),
+			array(),
+			self::fields()
+		);
+	}
+
+	public function test_an_unknown_select_value_is_refused(): void {
+		$this->expectException( InvalidArgumentException::class );
+		SourceSettings::from_array( array( 'options' => array( 'post_type' => 'page' ) ), self::base(), array(), self::fields() );
+	}
+
+	public function test_a_stored_value_that_no_longer_applies_falls_back(): void {
+		$settings = SourceSettings::from_array(
+			array( 'options' => array( 'post_type' => 'recipe' ) ),
+			self::base(
+				array(
+					'post_type'  => 'post',
+					'taxonomies' => array( 'post_tag' ),
+				)
+			),
+			array(),
+			self::fields()
+		);
+
+		$this->assertSame( array( 'cuisine' ), $settings->option_list( 'taxonomies' ), 'The first taxonomy of the new post type.' );
+	}
+
+	public function test_options_survive_copies_and_storage(): void {
+		$settings = SourceSettings::from_array( array( 'options' => array( 'hold' => true ) ), self::base(), array(), self::fields() );
+
+		$this->assertTrue( $settings->with_enabled( true )->option_bool( 'hold' ) );
+		$this->assertTrue( $settings->with_categories( array() )->option_bool( 'hold' ) );
+		$this->assertSame( $settings->options, $settings->to_array()['options'] );
+	}
+
+	public function test_allowed_values_and_wire_format(): void {
+		$taxonomies = self::fields()[1];
+
+		$this->assertSame( array( 'category', 'post_tag' ), $taxonomies->allowed( 'post' ) );
+		$this->assertSame( array( 'category', 'post_tag', 'cuisine' ), $taxonomies->allowed() );
+		$this->assertSame( 'post_type', $taxonomies->to_array()['depends_on'] );
+		$this->assertSame( array( 'category' ), $taxonomies->to_array()['default'] );
+	}
+}
