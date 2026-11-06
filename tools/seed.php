@@ -10,6 +10,13 @@
  * Idempotent: run it again and nothing is duplicated. Pass `--reset` to delete
  * the demo content first: npm run env:seed -- --reset
  *
+ * Pass `posts=1000` to also create that many demo posts for bulk jobs (lot
+ * 7): npm run env:seed -- posts=1000 (a positional argument: `wp eval-file`
+ * refuses unknown --options). They are spread over four categories, most of them naming their category in the
+ * title (so the E2E mock of Jev files them) and of very different lengths (so
+ * the cost estimate has something to measure). SortCapy's hooks are removed
+ * while they are created: seeding never calls the API.
+ *
  * No strict_types declaration: `wp eval-file` runs this file through eval(),
  * where a declare() statement is a fatal error.
  *
@@ -37,6 +44,63 @@ if ( in_array( '--reset', (array) ( $args ?? array() ), true ) ) {
 	}
 	WP_CLI::log( sprintf( 'Deleted %d demo posts and their comments.', count( $sortcapy_old ) ) );
 }
+
+$sortcapy_bulk = 0;
+foreach ( (array) ( $args ?? array() ) as $sortcapy_arg ) {
+	if ( is_string( $sortcapy_arg ) && 1 === preg_match( '/^(?:--)?posts=(\d+)$/', $sortcapy_arg, $sortcapy_match ) ) {
+		$sortcapy_bulk = min( 5000, (int) $sortcapy_match[1] );
+	}
+}
+if ( $sortcapy_bulk > 0 ) {
+	// Existing content, as on a site that installs SortCapy: no real-time
+	// classification while it is created.
+	remove_all_filters( 'wp_insert_post_data' );
+	remove_all_actions( 'wp_after_insert_post' );
+	wp_defer_term_counting( true );
+
+	$sortcapy_topics = array(
+		'Recipes'    => 'A weeknight dinner with seasonal vegetables, a quick sauce and a dessert that keeps for three days.',
+		'Travel'     => 'Two days on the coast by train: where to sleep, what to eat and which paths to walk at low tide.',
+		'Gardening'  => 'Tomatoes, herbs and salads on a balcony: soil, watering and the mistakes we made the first year.',
+		'Technology' => 'Caching, image compression and a lean theme: the changes that made our site twice as fast.',
+	);
+	$sortcapy_terms  = array();
+	foreach ( array_keys( $sortcapy_topics ) as $sortcapy_name ) {
+		$sortcapy_term                    = term_exists( $sortcapy_name, 'category' );
+		$sortcapy_term                    = $sortcapy_term ? $sortcapy_term : wp_insert_term( $sortcapy_name, 'category', array( 'description' => 'Posts about ' . strtolower( $sortcapy_name ) . '.' ) );
+		$sortcapy_terms[ $sortcapy_name ] = is_array( $sortcapy_term ) ? (int) $sortcapy_term['term_id'] : 0;
+	}
+
+	$sortcapy_existing = count(
+		get_posts(
+			array(
+				'post_type'    => 'post',
+				'post_status'  => 'any',
+				'numberposts'  => -1,
+				'fields'       => 'ids',
+				'meta_key'     => $sortcapy_meta, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Dev tool.
+				'meta_value'   => 'bulk', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Dev tool.
+				'meta_compare' => 'LIKE',
+			)
+		)
+	);
+	$sortcapy_names    = array_keys( $sortcapy_topics );
+	for ( $sortcapy_i = $sortcapy_existing; $sortcapy_i < $sortcapy_bulk; ++$sortcapy_i ) {
+		$sortcapy_name  = $sortcapy_names[ $sortcapy_i % 4 ];
+		$sortcapy_named = 0 !== $sortcapy_i % 5;
+		wp_insert_post(
+			array(
+				'post_title'   => $sortcapy_named ? sprintf( '%s notebook #%d', $sortcapy_name, $sortcapy_i + 1 ) : sprintf( 'Notes from the week #%d', $sortcapy_i + 1 ),
+				'post_content' => str_repeat( $sortcapy_topics[ $sortcapy_name ] . ' ', 1 + ( $sortcapy_i * 7 ) % 12 ),
+				'post_status'  => 'publish',
+				'post_date'    => gmdate( 'Y-m-d H:i:s', strtotime( '2025-01-01' ) + $sortcapy_i * 6 * HOUR_IN_SECONDS ),
+				'meta_input'   => array( $sortcapy_meta => 'bulk-' . ( $sortcapy_i + 1 ) ),
+			)
+		);
+	}
+	wp_defer_term_counting( false );
+	WP_CLI::log( sprintf( '%d demo posts for bulk jobs (%d created now).', $sortcapy_bulk, max( 0, $sortcapy_bulk - $sortcapy_existing ) ) );
+}//end if
 
 $sortcapy_posts = array(
 	'en-cache'   => array(
