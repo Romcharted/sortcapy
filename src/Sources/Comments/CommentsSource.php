@@ -14,6 +14,7 @@ use SortCapy\Sources\Applied;
 use SortCapy\Sources\Category;
 use SortCapy\Sources\Hook;
 use SortCapy\Sources\Item;
+use SortCapy\Sources\Preview;
 use SortCapy\Sources\Source;
 use SortCapy\Sources\SourceSettings;
 use WP_Comment;
@@ -279,6 +280,74 @@ class CommentsSource extends Source {
 			default   => null,
 		};
 		return $target;
+	}
+
+	/**
+	 * Review: applies the action of the category a moderator chose. The
+	 * comment's status changes only if it differs, so confirming an approved
+	 * comment does nothing.
+	 *
+	 * @param string $action    approve, hold, spam or trash.
+	 * @param int    $object_id Comment identifier.
+	 */
+	public function apply_review( string $action, int $object_id ): ?string {
+		$current = wp_get_comment_status( $object_id );
+		$target  = match ( $action ) {
+			'approve' => 'approved',
+			'hold'    => 'unapproved',
+			'spam'    => 'spam',
+			'trash'   => 'trash',
+			default   => null,
+		};
+		if ( false === $current || null === $target ) {
+			return null;
+		}
+		if ( $current !== $target ) {
+			match ( $action ) {
+				'spam'  => wp_spam_comment( $object_id ),
+				'trash' => wp_trash_comment( $object_id ),
+				default => wp_set_comment_status( $object_id, $action ),
+			};
+		}
+		return $action;
+	}
+
+	/**
+	 * Review: the moderator must be allowed to edit this comment, as on the
+	 * Comments screen.
+	 *
+	 * @param int $object_id Comment identifier.
+	 */
+	public function can_review( int $object_id ): bool {
+		return parent::can_review( $object_id ) && current_user_can( 'edit_comment', $object_id );
+	}
+
+	/**
+	 * Review: the post, the start of the text, the author and the status.
+	 *
+	 * @param int $object_id Comment identifier.
+	 */
+	public function preview( int $object_id ): ?Preview {
+		$comment = get_comment( $object_id );
+		if ( ! $comment instanceof WP_Comment ) {
+			return null;
+		}
+		$post   = get_post( (int) $comment->comment_post_ID );
+		$states = array(
+			'approved'   => __( 'Approved', 'sortcapy' ),
+			'unapproved' => __( 'Pending', 'sortcapy' ),
+			'spam'       => __( 'Spam', 'sortcapy' ),
+			'trash'      => __( 'Trash', 'sortcapy' ),
+		);
+		$status = wp_get_comment_status( $comment );
+
+		return new Preview(
+			null === $post ? '' : self::normalize( $post->post_title ),
+			Preview::excerpt( self::normalize( $comment->comment_content ) ),
+			self::normalize( $comment->comment_author ),
+			(string) get_edit_comment_link( $comment ),
+			false === $status ? '' : ( $states[ $status ] ?? $status )
+		);
 	}
 
 	/**
