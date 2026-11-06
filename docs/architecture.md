@@ -248,6 +248,54 @@ All routes require `review_sortcapy`; none returns the raw answers or the object
 
 SortCapy > Dashboard and SortCapy > Review need `review_sortcapy`; Sources and Settings still need `manage_sortcapy`. The page shell passes `data-can-manage`, so the dashboard only asks for the system status (`manage_sortcapy`) when the user may see it. The Review page uses `DataTable` in server mode (pagination, filters, selection reset on every page change) and a correction Dialog in the portal container. Charts are plain CSS bars in the theme's colours (no chart library), each with a hover tooltip and the same figures in a table for screen readers.
 
+## Lot 6 building blocks: posts, taxonomies and registrations
+
+Two Sources that are not comments, to prove the contract: one for content (`post`), one for people (`user`). The hooks and their lines are listed in [sources.md](sources.md).
+
+### Source API 1.2
+
+The posts and registrations Sources needed four things the contract did not have; each is a method with a default, so Sources written for 1.1 keep working (`SORTCAPY_API_VERSION` is `1.2`).
+
+| Method | Why |
+| --- | --- |
+| `settings_fields()` | The `settings_fields` of "02 — Architecture", deferred since lot 4: a post type, taxonomies, a mode, a toggle. `Sources\Field` (select, multiselect, toggle, choices that depend on another field) is validated by `SourceSettings::from_array()` and stored in `SourceSettings::$options`. A stored value that no longer applies (an unregistered taxonomy) falls back to its default alone; a value sent over REST must be valid (`400` otherwise). The Configure dialog renders the fields (`SourceFields.tsx`). |
+| `derived_categories()` | The categories of the posts Source are the terms of the chosen taxonomies: computed on every read, never stored, shown read-only. |
+| `after_store()` | A pre-stage filter can only return a value (the post data, the registration errors). Adding a term to the new post or holding the new account happens once the object exists, right after the core writes the decision. |
+| `apply_category()` | `apply_review( $action, $id )` cannot say which term a reviewer chose: the posts Source needs the whole category. The default calls `apply_review()`. |
+
+`ReviewGuard` is raised during `after_store()` as during a review, and bound in the container next to the registry, so the Sources, the pipeline and the reviewer share it.
+
+### Terms as options, and prompt_version
+
+Each term of the chosen taxonomies becomes a category `t{term_id}` (term ids are unique across taxonomies since WordPress 4.2), labelled with its name (and its taxonomy when several are chosen), described by "name: description" (or "name: content about name."), plus `none` ("None of these"). The 19 most used terms are offered (20 options, the `SourceSettings` limit); "Uncategorized" is not. Adding, renaming or describing a term changes the questions, hence `prompt_version`: this is wanted, because feedback stays grouped by the version of the questions it was given for, and the dashboard already flags the current version. One term per content: Jev answers one Choice question; several terms per content would need one question per taxonomy and per-question feedback (open point).
+
+### Posts and custom post types
+
+- **When**: the first time content of the chosen type is published or scheduled, from the editor, REST or `wp_insert_post()`. Updates are never classified again. A future post published by WP-Cron (`wp_publish_post()`) does not go through `wp_insert_post_data`: it was classified when it was scheduled.
+- **Modes**: "Suggest" records the term (shown in the list of posts, confirmed by an editor); "Add" adds it at or above the automatic threshold. Terms are only ever added; a correction removes only the term SortCapy itself added.
+- **Hold for review**: when SortCapy is not at the automatic threshold (or could not answer), content published by someone who cannot `edit_others_posts` is saved as Pending (`_sortcapy_held`). A review, or a recheck that reaches the automatic threshold, publishes it (a future date schedules it, as core does). Editors and administrators are never held.
+- **Sent**: content type, post type, site language, title, the excerpt then the content (2,000 characters), current term names. Never the author.
+
+### Registrations
+
+- **Forms**: `wp-login.php?action=register` and the WooCommerce "My account" form. Accounts WooCommerce creates at checkout go through the same function and are left alone: a false positive must never cost an order.
+- **Actions**: accept, mark for review (`_sortcapy_account = flagged`), accept without a role (the roles are kept in `_sortcapy_roles_before` and given back on approval), hold for manual approval (`awaiting_approval`) and refuse. Refusing is only possible at the pre stage and at or above the automatic threshold; in the suggested band it becomes a hold; below the review threshold or during an outage the account is created and marked, as WordPress would have accepted it, and classified again in the background. An existing account is never deleted ("refuse" on review or recheck disables its login). Users who can `create_users` are never held, blocked or left without a role.
+- **Login**: `AccountGate` refuses held and blocked accounts on `wp_authenticate_user`, ends their sessions, and stops WooCommerce from signing a held customer in. An administrator approves from the Users screen ("Approve", the same signed link as correcting to the category whose action is `allow`).
+- **Sent** (rapport 07 § 8): the form, the site name and language, the username the visitor typed (not the one WooCommerce derives from the e-mail address), its length and numbers of digits, symbols and consecutive consonants, the e-mail **domain**, the website host. Never the address, the IP or the user agent. The correlation key (SHA-256 of the lowercase e-mail) stays in memory.
+
+### List tables and implicit feedback
+
+`PostsListTable` (screen `edit-{post_type}`, the type the Source classifies, nonce `bulk-posts`, filters through `pre_get_posts` on the list's main query) and `UsersListTable` (screen `users`, `manage_users_custom_column` is a filter, filters printed at the top only with their own button, nonce `bulk-users`) extend `Review\ListTable` without changing it, except a hook for an extra line in the cell (the account state) and the name of a term no longer offered.
+
+| Signal | Feedback |
+| --- | --- |
+| An editor adds an offered term (`set_object_terms`) | that term |
+| An editor removes the term SortCapy chose, without adding another offered one | `none` |
+| An administrator gives a role to a classified account (`set_user_role`) | the category whose action is `allow` |
+| An administrator removes every role | the category whose action is `no_role`, if any |
+
+Each signal also marks the decision reviewed and stops background attempts. Changes made by SortCapy (guard, `sortcapy_classify`), saves that change nothing, and users without `edit_post` / `promote_user` are ignored; the same appended term twice counts once. `can_review()` is `edit_post` for content, `edit_user` and `promote_user` for accounts; previews show the e-mail domain, never the address.
+
 ## Admin UI
 
 The admin is a React app mounted in `<div id="sortcapy-root">` on the SortCapy page. It uses shadcn/ui components (Radix primitives copied into `assets/src/components/ui/` by the shadcn CLI) and Tailwind CSS v4. Both are designed for a page they own; wp-admin is not such a page, so the stylesheet is isolated in both directions.
@@ -303,5 +351,5 @@ Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wor
 - Direct sign-ups at TypeSafe were paused at the end of September 2026: OpenRouter and Vercel are first-class paths (OpenRouter is the default).
 - Vercel's `providerOptions.gateway` privacy fields on the `/typesafe/v1/systemone` path are documented by Vercel for its gateway in general and shown on that path for decision fallbacks; they still have to be confirmed with a real Vercel key.
 - Forminator, Ninja Forms and WPForms hooks against the real plugin versions.
-- Return keys of the GDPR eraser, to re-read in the handbook when the code is written. (The list table hooks were checked in WordPress 7.1.4 for lot 5; posts and users keep theirs to check in lot 6.)
+- Return keys of the GDPR eraser, to re-read in the handbook when the code is written. (The list table hooks of comments, posts and users were checked in WordPress 7.1.4 in lots 5 and 6.)
 - WooCommerce shows product reviews on its own screen (Products > Reviews), whose list table hooks differ: reviews are reviewed on SortCapy > Review for now.

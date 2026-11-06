@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Source API 1.2: `settings_fields()` (Source-specific settings stored with the thresholds and rendered by the Configure dialog), `derived_categories()` (categories computed from the settings, never stored), `after_store()` (act on the object once it exists) and `apply_category()` (a review applies the chosen category itself). All have defaults: Sources written for 1.1 keep working.
+- Posts / custom post types / taxonomies Source (`wp_insert_post_data` + `wp_after_insert_post`): the terms of the chosen taxonomies (19 most used, plus "none") are the options of the question; suggest or add mode; optional "Hold for review" that saves an unsure post by an author or contributor as Pending until a reviewer picks its term; implicit feedback when an editor changes the terms (`set_object_terms`).
+- Registrations Source (`registration_errors`, `woocommerce_registration_errors` for the "My account" form only, `user_register`): accept, mark, remove the role, hold for approval or refuse. Only the typed username and its traits, the e-mail domain and the website host are sent. Held and refused accounts cannot log in (`wp_authenticate_user`) and WooCommerce does not sign them in; an outage never refuses an account. Implicit feedback when an administrator changes the role (`set_user_role`).
+- SortCapy column, filters and bulk actions on the list of the classified post type (`PostsListTable`) and on the Users screen (`UsersListTable`), with an "Approve" row action for accounts waiting for approval. `admin-isolation.spec.ts` covers both screens.
+
 - Review on the Comments screen: a SortCapy column (label, confidence, status, Confirm, Correct), label and status filters on the meta mirror, and bulk actions (Confirm, Change label, Reclassify), protected by the list table nonce and `review_sortcapy`. Built on an abstract `Review\ListTable` that lot 6 extends for posts and users.
 - Explicit feedback (`confirmed`, `corrected`): a correction applies the action of the new category; decisions record `reviewed_at` and `reviewed_by` (schema version 2).
 - SortCapy > Review: the latest decision of every object waiting for a human (low confidence or no answer), every Source, server-side pagination and filters, bulk actions and a correction dialog.
