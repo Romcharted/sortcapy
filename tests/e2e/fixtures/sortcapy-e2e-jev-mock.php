@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E Jev mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"), Noul questions with 0.97. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". Noul questions get 0.97. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy
@@ -89,10 +89,38 @@ add_filter(
 		$answers = array();
 		foreach ( $questions as $id => $question ) {
 			if ( is_array( $question ) && 'choice' === ( $question['type'] ?? '' ) ) {
-				$labels = array_keys( (array) ( $question['criteria'] ?? array() ) );
-				$choice = 'ham';
-				$score  = 0.95;
-				if ( 1 === preg_match( '/backlink|bitcoin|btc|viagra|cialis|gagnez|replica|casino/i', $text ) ) {
+				$criteria = (array) ( $question['criteria'] ?? array() );
+				$labels   = array_keys( $criteria );
+				$choice   = 'ham';
+				$score    = 0.95;
+				$state    = is_array( $body ) && is_array( $body['state'] ?? null ) ? $body['state'] : array();
+				$all_text = strtolower( (string) wp_json_encode( $state ) );
+				if ( in_array( 'bot', $labels, true ) ) {
+					// Registrations: the username, e-mail domain and website host.
+					$choice = 'legit';
+					if ( 1 === preg_match( '/mailinator|tempmail|guerrilla|casino|viagra|seo-?links|xxbot/', $all_text ) ) {
+						$choice = 'bot';
+						$score  = 0.96;
+					} elseif ( str_contains( $all_text, 'sortcapy-e2e-unsure' ) ) {
+						$score = 0.4;
+					}
+				} elseif ( in_array( 'none', $labels, true ) ) {
+					// Posts: the first term whose name appears in the title or the text.
+					$choice  = 'none';
+					$score   = 0.9;
+					$content = strtolower( ( is_string( $state['title'] ?? null ) ? $state['title'] : '' ) . ' ' . $text );
+					foreach ( $criteria as $label => $description ) {
+						$name = strtolower( trim( (string) strstr( (string) $description, ':', true ) ) );
+						if ( 'none' !== $label && '' !== $name && str_contains( $content, $name ) ) {
+							$choice = (string) $label;
+							$score  = 0.93;
+							break;
+						}
+					}
+					if ( str_contains( $content, 'sortcapy-e2e-unsure' ) ) {
+						$score = 0.4;
+					}
+				} elseif ( 1 === preg_match( '/backlink|bitcoin|btc|viagra|cialis|gagnez|replica|casino/i', $text ) ) {
 					$choice = 'spam';
 					$score  = 0.97;
 				} elseif ( 1 === preg_match( '/idiot|incompetent|incapable|stupid|useless/i', $text ) ) {
