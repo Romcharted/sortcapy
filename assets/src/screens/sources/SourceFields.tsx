@@ -1,0 +1,251 @@
+/**
+ * WordPress dependencies
+ */
+import { __ } from '@wordpress/i18n';
+
+/**
+ * Internal dependencies
+ */
+import type { OptionValue, SourceField } from '@/api/sources';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+
+export type Options = Record< string, OptionValue >;
+
+/**
+ * Choices of a field that apply to the current value of its parent field.
+ *
+ * @param field   Field.
+ * @param options Current values.
+ */
+export function choicesFor( field: SourceField, options: Options ) {
+	const parent = field.depends_on ? options[ field.depends_on ] : undefined;
+	if ( typeof parent !== 'string' ) {
+		return field.choices;
+	}
+	return field.choices.filter(
+		( choice ) => ! choice.parents || choice.parents.includes( parent )
+	);
+}
+
+/**
+ * New values after one field changed: values of dependent fields that no
+ * longer apply are dropped, and an emptied multiselect gets its first choice
+ * (the server applies the same rules).
+ *
+ * @param fields  Fields, parents first.
+ * @param options Current values.
+ * @param id      Changed field.
+ * @param value   Its new value.
+ */
+export function changeOption(
+	fields: SourceField[],
+	options: Options,
+	id: string,
+	value: OptionValue
+): Options {
+	const next: Options = { ...options, [ id ]: value };
+	for ( const field of fields ) {
+		if ( ! field.depends_on ) {
+			continue;
+		}
+		const allowed = choicesFor( field, next ).map(
+			( choice ) => choice.value
+		);
+		const current = next[ field.id ];
+		const first = allowed[ 0 ];
+		if ( field.type === 'multiselect' ) {
+			const kept = Array.isArray( current )
+				? current.filter( ( item ) => allowed.includes( item ) )
+				: [];
+			next[ field.id ] =
+				kept.length > 0 || first === undefined ? kept : [ first ];
+		} else if (
+			field.type === 'select' &&
+			typeof current === 'string' &&
+			! allowed.includes( current ) &&
+			first !== undefined
+		) {
+			next[ field.id ] = first;
+		}
+	}
+	return next;
+}
+
+/**
+ * The Source's own settings (Source API 1.2), rendered from their
+ * description: a Select, a list of checkboxes or a Switch.
+ *
+ * @param props          Props.
+ * @param props.fields   Fields declared by the Source.
+ * @param props.options  Current values.
+ * @param props.onChange Called with the new values.
+ */
+export function SourceFields( {
+	fields,
+	options,
+	onChange,
+}: {
+	fields: SourceField[];
+	options: Options;
+	onChange: ( options: Options ) => void;
+} ) {
+	if ( fields.length === 0 ) {
+		return null;
+	}
+	const set = ( id: string, value: OptionValue ) =>
+		onChange( changeOption( fields, options, id, value ) );
+
+	return (
+		<div
+			className="sc:flex sc:flex-col sc:gap-4"
+			data-testid="sortcapy-source-fields"
+		>
+			{ fields.map( ( field ) => {
+				const id = `sortcapy-field-${ field.id }`;
+				const value = options[ field.id ] ?? field.default;
+				const help = (
+					<p
+						id={ `${ id }-help` }
+						className="sc:text-xs sc:text-muted-foreground"
+					>
+						{ field.description }
+					</p>
+				);
+
+				if ( field.type === 'toggle' ) {
+					return (
+						<div
+							key={ field.id }
+							className="sc:flex sc:items-start sc:gap-3"
+						>
+							<Switch
+								id={ id }
+								checked={ value === true }
+								onCheckedChange={ ( checked ) =>
+									set( field.id, checked )
+								}
+								aria-describedby={ `${ id }-help` }
+								className="sc:mt-0.5"
+							/>
+							<div className="sc:flex sc:flex-col sc:gap-1">
+								<Label htmlFor={ id }>{ field.label }</Label>
+								{ help }
+							</div>
+						</div>
+					);
+				}
+
+				const choices = choicesFor( field, options );
+
+				if ( field.type === 'multiselect' ) {
+					const selected = Array.isArray( value ) ? value : [];
+					return (
+						<fieldset
+							key={ field.id }
+							className="sc:flex sc:flex-col sc:gap-2"
+							aria-describedby={ `${ id }-help` }
+						>
+							<legend className="sc:mb-1 sc:text-sm sc:font-medium">
+								{ field.label }
+							</legend>
+							{ choices.length === 0 && (
+								<p className="sc:text-sm sc:text-muted-foreground">
+									{ __(
+										'Nothing to choose from.',
+										'sortcapy'
+									) }
+								</p>
+							) }
+							<div className="sc:grid sc:gap-2 sc:sm:grid-cols-2">
+								{ choices.map( ( choice ) => {
+									const choiceId = `${ id }-${ choice.value }`;
+									const checked = selected.includes(
+										choice.value
+									);
+									return (
+										<div
+											key={ choice.value }
+											className="sc:flex sc:items-center sc:gap-2"
+										>
+											<Checkbox
+												id={ choiceId }
+												checked={ checked }
+												disabled={
+													checked &&
+													selected.length === 1
+												}
+												onCheckedChange={ ( state ) =>
+													set(
+														field.id,
+														state === true
+															? [
+																	...selected,
+																	choice.value,
+																]
+															: selected.filter(
+																	( item ) =>
+																		item !==
+																		choice.value
+																)
+													)
+												}
+											/>
+											<Label
+												htmlFor={ choiceId }
+												className="sc:font-normal"
+											>
+												{ choice.label }
+											</Label>
+										</div>
+									);
+								} ) }
+							</div>
+							{ help }
+						</fieldset>
+					);
+				}
+
+				return (
+					<div
+						key={ field.id }
+						className="sc:flex sc:flex-col sc:gap-1.5"
+					>
+						<Label htmlFor={ id }>{ field.label }</Label>
+						<Select
+							value={ typeof value === 'string' ? value : '' }
+							onValueChange={ ( next ) => set( field.id, next ) }
+						>
+							<SelectTrigger
+								id={ id }
+								className="sc:w-full sc:sm:w-80"
+								aria-describedby={ `${ id }-help` }
+							>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{ choices.map( ( choice ) => (
+									<SelectItem
+										key={ choice.value }
+										value={ choice.value }
+									>
+										{ choice.label }
+									</SelectItem>
+								) ) }
+							</SelectContent>
+						</Select>
+						{ help }
+					</div>
+				);
+			} ) }
+		</div>
+	);
+}
