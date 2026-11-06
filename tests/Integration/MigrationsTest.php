@@ -82,6 +82,40 @@ final class MigrationsTest extends TestCase {
 		$this->assertTrue( $this->migrator->table_exists( Schema::decisions_table() ) );
 	}
 
+	public function test_version_2_adds_the_review_columns_and_keeps_the_rows(): void {
+		global $wpdb;
+		// A site updated from lot 4: schema version 1 with one decision.
+		$this->drop_tables();
+		delete_option( Migrator::OPTION );
+		$this->assertTrue( $this->migrator->run( array( 1 => $this->migrator->steps()[1] ) ) );
+		$this->assertSame( 1, $this->migrator->installed_version() );
+		$this->assertNotContains( 'reviewed_at', $this->columns( Schema::decisions_table() ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test fixture in the plugin's own table.
+		$wpdb->insert(
+			Schema::decisions_table(),
+			array(
+				'source'         => 'comments',
+				'object_type'    => 'comment',
+				'object_id'      => 7,
+				'prompt_version' => 'p',
+				'provider'       => 'openrouter',
+				'model'          => 'm',
+				'status'         => 'auto',
+				'created_at'     => '2026-11-05 10:00:00',
+			)
+		);
+
+		$this->assertTrue( $this->migrator->maybe_migrate() );
+
+		$this->assertSame( 2, $this->migrator->installed_version() );
+		$columns = $this->columns( Schema::decisions_table() );
+		$this->assertContains( 'reviewed_at', $columns );
+		$this->assertContains( 'reviewed_by', $columns );
+		$this->assertSame( '1', (string) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Schema::decisions_table() . ' WHERE object_id = 7' ) ); // phpcs:ignore WordPress.DB
+		$this->assertNotEmpty( $wpdb->get_results( 'SHOW INDEX FROM ' . Schema::decisions_table() . " WHERE Key_name = 'status_reviewed'" ) ); // phpcs:ignore WordPress.DB
+		$wpdb->query( 'DELETE FROM ' . Schema::decisions_table() . ' WHERE object_id = 7' ); // phpcs:ignore WordPress.DB
+	}
+
 	public function test_running_again_is_a_no_op_and_keeps_rows(): void {
 		global $wpdb;
 		$this->migrator->maybe_migrate();
