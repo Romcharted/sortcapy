@@ -12,6 +12,7 @@ namespace SortCapy\Pipeline;
 use SortCapy\Db\DecisionRepository;
 use SortCapy\Db\MetaMirror;
 use SortCapy\Jev\CircuitBreaker;
+use SortCapy\Review\ReviewGuard;
 use SortCapy\Sources\Hook;
 use SortCapy\Sources\Item;
 use SortCapy\Sources\Source;
@@ -24,7 +25,8 @@ use SortCapy\Sources\SourceSettingsStore;
  * - pre:  Source::extract() → RealtimeGate::decide() → Source::apply(). The
  *         decision waits in memory for the object to be created.
  * - post: Source::extract() identifies the object; the decision is written
- *         (table + meta mirror). A deferred decision marks the object as
+ *         (table + meta mirror) and Source::after_store() acts on the new
+ *         object (Source API 1.2). A deferred decision marks the object as
  *         pending and queues an asynchronous attempt.
  *
  * Objects created without going through the pre stage (imports, order notes)
@@ -50,6 +52,7 @@ final class Pipeline {
 	 * @param MetaMirror          $meta      Meta mirror.
 	 * @param Scheduler           $scheduler Background queue.
 	 * @param CircuitBreaker      $breaker   Global breaker.
+	 * @param ReviewGuard         $guard     Raised while the Source acts on the new object.
 	 */
 	public function __construct(
 		private SourceSettingsStore $settings,
@@ -58,6 +61,7 @@ final class Pipeline {
 		private MetaMirror $meta,
 		private Scheduler $scheduler,
 		private CircuitBreaker $breaker,
+		private ReviewGuard $guard,
 	) {
 	}
 
@@ -126,6 +130,7 @@ final class Pipeline {
 		$decision    = $entry['decision'];
 		$decision_id = $this->decisions->insert( $source->id(), $type, $target->object_id, $entry['item']->hash(), $decision, $entry['action'] );
 		$this->meta->write( $type, $target->object_id, $decision_id, $decision, $entry['action'] );
+		$this->guard->run( static fn () => $source->after_store( $decision, $target, $entry['action'] ) );
 
 		if ( $decision->is_deferred() ) {
 			$this->meta->mark_pending( $type, $target->object_id, time() );

@@ -150,7 +150,7 @@ final class Reviewer {
 			return new WP_Error( 'sortcapy_invalid_label', __( 'This category does not exist for this source.', 'sortcapy' ), array( 'status' => 400 ) );
 		}
 
-		$applied = $this->guard->run( static fn (): ?string => $source->apply_review( $category->action, $object_id ) );
+		$applied = $this->guard->run( static fn (): ?string => $source->apply_category( $category, $object_id ) );
 
 		$type_of_feedback = $predicted === $category->id ? FeedbackRepository::CONFIRMED : FeedbackRepository::CORRECTED;
 		$this->feedback->record( $row, $category->id, $type_of_feedback, $user_id );

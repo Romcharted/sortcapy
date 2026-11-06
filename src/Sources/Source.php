@@ -189,4 +189,56 @@ abstract class Source {
 	public function preview( int $object_id ): ?Preview { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Default: no preview.
 		return null;
 	}
+
+	/**
+	 * Source API 1.2: settings of this Source besides the thresholds and the
+	 * categories (a post type, taxonomies, a mode…). The core stores them,
+	 * validates them and renders them in the Configure dialog; read them with
+	 * SourceSettings::option_string(), option_list() or option_bool().
+	 *
+	 * @return list<Field>
+	 */
+	public function settings_fields(): array {
+		return array();
+	}
+
+	/**
+	 * Source API 1.2: categories computed from the settings (the Posts Source
+	 * offers the terms of the chosen taxonomies). Null, the default, means the
+	 * owner edits the categories on SortCapy > Sources. A list replaces the
+	 * stored categories and is never saved.
+	 *
+	 * @param SourceSettings $settings Settings, with the field values.
+	 * @return list<Category>|null
+	 */
+	public function derived_categories( SourceSettings $settings ): ?array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Default: categories are edited by the owner.
+		return null;
+	}
+
+	/**
+	 * Source API 1.2, post stage: the object now exists and the decision is
+	 * recorded. Act on it here when the pre stage could only return a value
+	 * (assign a term to a new post, mark a new account). $action is what
+	 * apply() returned. SortCapy\Review\ReviewGuard is raised meanwhile, so
+	 * the change is not recorded as implicit feedback. Default: nothing.
+	 *
+	 * @param Decision    $decision Decision.
+	 * @param Item        $target   Item from extract( 'post' ), with object_id.
+	 * @param string|null $action   Action apply() returned.
+	 */
+	public function after_store( Decision $decision, Item $target, ?string $action ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Default: nothing to do.
+	}
+
+	/**
+	 * Source API 1.2, review: applies the category a human chose. Sources
+	 * whose action depends on the category itself (the Posts Source adds the
+	 * chosen term) override it; the default applies the category's action
+	 * through apply_review().
+	 *
+	 * @param Category $category  Category chosen by the reviewer.
+	 * @param int      $object_id Object identifier.
+	 */
+	public function apply_category( Category $category, int $object_id ): ?string {
+		return $this->apply_review( $category->action, $object_id );
+	}
 }

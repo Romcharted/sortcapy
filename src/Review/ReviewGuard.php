@@ -1,6 +1,6 @@
 <?php
 /**
- * Marks the moments when SortCapy applies a reviewer's choice.
+ * Marks the moments when SortCapy itself changes an object.
  *
  * @package SortCapy
  */
@@ -12,9 +12,12 @@ namespace SortCapy\Review;
 /**
  * While a reviewer's choice is being applied (a comment approved because it
  * was confirmed as legitimate), the status change is not a separate implicit
- * signal: the explicit feedback row already records it. Listeners of status
- * changes ask the guard and stay silent meanwhile. The container shares one
- * instance per request.
+ * signal: the explicit feedback row already records it. The same holds while
+ * a Source acts on an object it just classified (Source::after_store(): a
+ * term added to a new post, a role removed from a new account). Listeners of
+ * status, term and role changes ask the guard and stay silent meanwhile.
+ * Plugin binds one instance in the container, so the Sources, the pipeline
+ * and the reviewer share it.
  */
 final class ReviewGuard {
 
