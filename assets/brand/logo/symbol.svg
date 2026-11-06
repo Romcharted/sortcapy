@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+	<title>Symbole « Bain », disque: Capy submerged up to the eyes</title>
+	<defs>
+		<clipPath id="capy-symbol-disc"><circle cx="32" cy="32" r="31"/></clipPath>
+	</defs>
+	<g clip-path="url(#capy-symbol-disc)">
+		<rect width="64" height="64" fill="#e3ecdc"/>
+		<ellipse cx="14.5" cy="21" rx="4.6" ry="3.9" transform="rotate(-25 14.5 21)" fill="#6b4630"/>
+		<path d="M5 64V40c0-12 7-21 17-23 5-1 9 .5 12 2.3 2.5 1.5 4.5 2.2 7 2.2H52c4.5 0 7.6 3.4 7.6 8V64z" fill="#9a6a45"/>
+		<path d="M23.5 28h8a4 4 0 0 1-8 0z" fill="#1f2a22"/>
+		<rect x="52.5" y="25.5" width="5" height="3.4" rx="1.7" fill="#3b2618"/>
+		<path d="M0 36c5.3-3 10.7-3 16 0s10.7 3 16 0 10.7-3 16 0 10.7 3 16 0V64H0z" fill="#3d6b4f"/>
+		<path d="M9 47c2.7-1.3 5.3-1.3 8 0M41 53c2.7-1.3 5.3-1.3 8 0" fill="none" stroke="#a9c79f" stroke-width="2" stroke-linecap="round"/>
+	</g>
+</svg>

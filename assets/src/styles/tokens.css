@@ -1,9 +1,13 @@
 /*
  * SortCapy design tokens: the shadcn/ui theme variables.
  *
- * Provisional neutral values. The art direction (lot 2) only changes this file
- * and the images. Written on :root; the scope plugin moves them to
- * #sortcapy-root so they never reach the rest of wp-admin.
+ * Mood: Matcha (lot 2), the plants around Capy's pond: soft sage greens,
+ * rounded corners, quiet and fresh. Logo font: Quicksand (SIL Open Font
+ * License), used only in the images; the admin keeps wp-admin's system fonts.
+ *
+ * Written on :root; the scope plugin moves them to #sortcapy-root so they
+ * never reach the rest of wp-admin. Every text pair passes WCAG AA
+ * (`npm run contrast`).
  */
 :root {
 
@@ -12,29 +16,47 @@
 	--font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
 	/* Corner radius. */
-	--radius: 0.5rem;
+	--radius: 0.875rem;
 
-	/* Colours (OKLCH, neutral palette). */
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
-	--destructive: oklch(0.577 0.245 27.325);
-	--success: oklch(0.627 0.17 149.214);
-	--success-foreground: oklch(0.985 0 0);
-	--warning: oklch(0.769 0.188 70.08);
-	--warning-foreground: oklch(0.205 0 0);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
+	/*
+	 * Canvas: the backdrop of the SortCapy screens. Transparent keeps
+	 * wp-admin's grey page; a colour turns the screen into a framed panel.
+	 */
+	--canvas: transparent;
+	--canvas-padding: 0;
+
+	/* Density: the unit every padding, gap and size is a multiple of. */
+	--density: 0.26rem;
+
+	/* Elevation: the box shadows of the shadow-xs to shadow-lg utilities. */
+	--elevation-xs: 0 1px 2px 0 rgb(31 42 34 / 0.05);
+	--elevation-sm: 0 2px 5px -1px rgb(31 42 34 / 0.08);
+	--elevation-md: 0 6px 14px -5px rgb(31 42 34 / 0.12);
+	--elevation-lg: 0 20px 36px -12px rgb(31 42 34 / 0.22);
+
+	/* Colours. */
+	--background: #f6f8f3;
+	--foreground: #1f2a22;
+	--card: #fdfefb;
+	--card-foreground: #1f2a22;
+	--popover: #fdfefb;
+	--popover-foreground: #1f2a22;
+	--primary: #3d6b4f;
+	--primary-foreground: #fff;
+	--secondary: #e3ecdc;
+	--secondary-foreground: #2f5340;
+	--muted: #edf1e8;
+	--muted-foreground: #57655b;
+	--accent: #e8f0d4;
+	--accent-foreground: #4a5a12;
+	--destructive: #b42318;
+	--success: #2f7a3f;
+	--success-foreground: #fff;
+	--warning: #e3a008;
+	--warning-foreground: #3a2a05;
+	--border: #dde5d6;
+
+	/* Field borders: darker than the Matcha exploration so inputs reach 3:1 (WCAG 1.4.11). */
+	--input: #7f8f79;
+	--ring: #3d6b4f;
 }

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+	<title>Statistiques : Capy à lunettes et son graphique</title>
+	<ellipse cx="116" cy="204" rx="104" ry="9.454545454545455" fill="#1f2a22" opacity=".08"/>
+	<rect x="138" y="62" width="94" height="112" rx="10" fill="#fdfefb" stroke="#e3ecdc" stroke-width="4"/>
+	<path d="M152 156h66" stroke="#57655b" stroke-width="2.5" stroke-linecap="round"/>
+	<rect x="156" y="126" width="12" height="30" rx="3" fill="#a9c79f"/>
+	<rect x="174" y="108" width="12" height="48" rx="3" fill="#6b9b72"/>
+	<rect x="192" y="92" width="12" height="64" rx="3" fill="#3d6b4f"/>
+	<rect x="210" y="78" width="12" height="78" rx="3" fill="#e3a008"/>
+	<g transform="translate(4 92) scale(0.98)">
+	<rect x="98" y="58" width="11" height="54" rx="5.5" fill="#7d5536"/>
+	<path d="M18 112C6 106 6 80 14 62 24 40 42 26 62 22c18-3 34 4 40 18 6 14 2 32-4 46l-4 26z" fill="#9a6a45"/>
+	<ellipse cx="38" cy="89" rx="23" ry="20" fill="#91623f"/>
+	<path d="M68 21h46c0 13-6 23-14 29l-22-8z" fill="#9a6a45"/>
+	<rect x="30" y="104" width="42" height="8" rx="4" fill="#7d5536"/>
+	
+	
+	<g transform="translate(62 -26) rotate(-4) scale(1.05)">
+		<ellipse cx="14.5" cy="21" rx="4.6" ry="3.9" transform="rotate(-25 14.5 21)" fill="#6b4630"/>
+		<path d="M5 46V40c0-12 7-21 17-23 5-1 9 .5 12 2.3 2.5 1.5 4.5 2.2 7 2.2H52c4.5 0 7.6 3.4 7.6 8v10c0 4.4-3.6 8-8 8H18C10 50.8 5 50 5 46z" fill="#9a6a45"/>
+		<path d="M23.5 28h8a4 4 0 0 1-8 0z" fill="#1f2a22"/>
+		<rect x="52.5" y="25.5" width="5" height="3.4" rx="1.7" fill="#3b2618"/>
+		<g fill="none" stroke="#1f2a22" stroke-width="2"><circle cx="27.5" cy="28.5" r="6.2"/><path d="M21.3 27.5L13 24.5"/></g>
+	</g>
+	<rect x="-6" y="-46" width="12" height="50" rx="6" transform="translate(94 60) rotate(68)" fill="#9a6a45"/></g>
+</svg>

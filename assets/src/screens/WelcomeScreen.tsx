@@ -14,10 +14,13 @@ import { __, sprintf } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { DataTable, DataTableColumnHeader } from '@/components/DataTable';
+import { Illustration } from '@/components/brand/Illustration';
+import { ScreenTitle } from '@/components/brand/ScreenTitle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -124,9 +127,7 @@ export function WelcomeScreen() {
 	return (
 		<div className="sc:flex sc:max-w-4xl sc:flex-col sc:gap-6 sc:py-4">
 			<header className="sc:flex sc:items-center sc:gap-3">
-				<h1 className="sc:text-2xl sc:font-semibold sc:tracking-tight">
-					{ __( 'SortCapy', 'sortcapy' ) }
-				</h1>
+				<ScreenTitle>{ __( 'SortCapy', 'sortcapy' ) }</ScreenTitle>
 				{ state.status === 'success' && (
 					<Badge variant="secondary" data-testid="sortcapy-version">
 						{ sprintf(
@@ -150,6 +151,12 @@ export function WelcomeScreen() {
 							'sortcapy'
 						) }
 					</CardDescription>
+					<CardAction>
+						<Illustration
+							name="welcome"
+							className="sc:-my-4 sc:size-28"
+						/>
+					</CardAction>
 				</CardHeader>
 				<CardContent className="sc:flex sc:flex-wrap sc:items-center sc:gap-2">
 					{ state.status === 'loading' && (

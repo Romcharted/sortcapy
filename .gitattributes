@@ -1,0 +1,14 @@
+# Keep LF line endings in every checkout, including Windows with
+# core.autocrlf=true: PHPCS, Prettier and the shell scripts run in the Linux
+# containers all expect "\n".
+* text=auto eol=lf
+
+# Binary files: never touch them.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.zip binary
+*.mo binary
