@@ -60,7 +60,9 @@ final class ReviewLinks {
 		if ( null !== $label ) {
 			$args['label'] = $label;
 		}
-		return wp_nonce_url( add_query_arg( $args, admin_url( 'admin-post.php' ) ), self::nonce_action( $decision_id ) );
+		// Not wp_nonce_url(), which HTML-escapes the URL: it is escaped where printed.
+		$args['_wpnonce'] = wp_create_nonce( self::nonce_action( $decision_id ) );
+		return add_query_arg( $args, admin_url( 'admin-post.php' ) );
 	}
 
 	/**

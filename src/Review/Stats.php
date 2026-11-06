@@ -103,7 +103,7 @@ final class Stats {
 			'errors'      => $this->stats->errors( $since ),
 			'queue'       => array(
 				'size'   => $queue['total'],
-				'oldest' => isset( $queue['rows'][0]['created_at'] ) ? mysql_to_rfc3339( (string) $queue['rows'][0]['created_at'] ) : null,
+				'oldest' => isset( $queue['rows'][0]['created_at'] ) ? DecisionPresenter::utc( (string) $queue['rows'][0]['created_at'] ) : null,
 			),
 		);
 	}
@@ -208,8 +208,8 @@ final class Stats {
 		for ( $band = 0; $band < 10; $band++ ) {
 			$data   = $bands[ $band ] ?? null;
 			$list[] = array(
-				'from'            => $band / 10,
-				'to'              => ( $band + 1 ) / 10,
+				'from'            => $band / 10.0,
+				'to'              => ( $band + 1 ) / 10.0,
 				'feedback'        => $data['feedback'] ?? 0,
 				'correct'         => $data['correct'] ?? 0,
 				'accuracy'        => null === $data ? null : self::ratio( $data['correct'], $data['feedback'] ),
