@@ -13,6 +13,7 @@ use InvalidArgumentException;
 use SortCapy\Capabilities;
 use SortCapy\Pipeline\RealtimeGate;
 use SortCapy\Sources\Category;
+use SortCapy\Sources\Field;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Requirement;
 use SortCapy\Sources\Source;
@@ -26,7 +27,7 @@ use WP_REST_Server;
 
 /**
  * - GET  /sortcapy/v1/sources             every Source, available or not
- * - POST /sortcapy/v1/sources/{id}        partial update (enabled, thresholds, categories)
+ * - POST /sortcapy/v1/sources/{id}        partial update (enabled, thresholds, categories, options)
  * - POST /sortcapy/v1/sources/{id}/reset  restores the default thresholds and categories
  *
  * Every route requires manage_sortcapy.
@@ -157,7 +158,7 @@ final class SourcesController extends WP_REST_Controller {
 		}
 
 		$changes = array();
-		foreach ( array( 'enabled', 'auto_threshold', 'review_floor', 'categories' ) as $name ) {
+		foreach ( array( 'enabled', 'auto_threshold', 'review_floor', 'categories', 'options' ) as $name ) {
 			if ( null !== $request->get_param( $name ) ) {
 				$changes[ $name ] = $request->get_param( $name );
 			}
@@ -214,24 +215,27 @@ final class SourcesController extends WP_REST_Controller {
 			'auto_threshold' => $s->auto_threshold,
 			'review_floor'   => $s->review_floor,
 			'categories'     => array_map( static fn ( Category $category ): array => $category->to_array(), $s->categories ),
+			'options'        => (object) $s->options,
 		);
 
 		return array(
-			'id'          => $source->id(),
-			'label'       => $source->label(),
-			'description' => $source->description(),
-			'available'   => $this->registry->is_available( $source ),
-			'missing'     => array_map(
+			'id'                  => $source->id(),
+			'label'               => $source->label(),
+			'description'         => $source->description(),
+			'available'           => $this->registry->is_available( $source ),
+			'missing'             => array_map(
 				static fn ( Requirement $requirement ): array => array(
 					'plugin'  => $requirement->label,
 					'message' => $requirement->message(),
 				),
 				$this->registry->missing( $source )
 			),
-			'enabled'     => $settings->enabled,
-			'settings'    => $values( $settings ),
-			'defaults'    => $values( $source->default_settings() ),
-			'outcomes'    => $outcomes,
+			'enabled'             => $settings->enabled,
+			'settings'            => $values( $settings ),
+			'defaults'            => $values( $source->default_settings() ),
+			'outcomes'            => $outcomes,
+			'fields'              => array_map( static fn ( Field $field ): array => $field->to_array(), $source->settings_fields() ),
+			'categories_editable' => null === $source->derived_categories( $settings ),
 		);
 	}
 
@@ -272,6 +276,11 @@ final class SourcesController extends WP_REST_Controller {
 				'minItems'    => SourceSettings::MIN_CATEGORIES,
 				'maxItems'    => SourceSettings::MAX_CATEGORIES,
 				'items'       => self::category_schema(),
+			),
+			'options'        => array(
+				'description'          => __( 'Values of the source\'s own settings, checked against its fields.', 'sortcapy' ),
+				'type'                 => 'object',
+				'additionalProperties' => array( 'type' => array( 'boolean', 'string', 'array' ) ),
 			),
 		);
 	}
@@ -325,6 +334,7 @@ final class SourcesController extends WP_REST_Controller {
 					'type'  => 'array',
 					'items' => self::category_schema(),
 				),
+				'options'        => array( 'type' => 'object' ),
 			),
 		);
 
@@ -333,25 +343,25 @@ final class SourcesController extends WP_REST_Controller {
 			'title'      => 'sortcapy-source',
 			'type'       => 'object',
 			'properties' => array(
-				'id'          => array(
+				'id'                  => array(
 					'description' => __( 'Source identifier.', 'sortcapy' ),
 					'type'        => 'string',
 					'readonly'    => true,
 				),
-				'label'       => array(
+				'label'               => array(
 					'type'     => 'string',
 					'readonly' => true,
 				),
-				'description' => array(
+				'description'         => array(
 					'type'     => 'string',
 					'readonly' => true,
 				),
-				'available'   => array(
+				'available'           => array(
 					'description' => __( 'Whether every plugin the source needs is active.', 'sortcapy' ),
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
-				'missing'     => array(
+				'missing'             => array(
 					'type'     => 'array',
 					'readonly' => true,
 					'items'    => array(
@@ -362,10 +372,35 @@ final class SourcesController extends WP_REST_Controller {
 						),
 					),
 				),
-				'enabled'     => array( 'type' => 'boolean' ),
-				'settings'    => $values,
-				'defaults'    => $values + array( 'readonly' => true ),
-				'outcomes'    => array(
+				'enabled'             => array( 'type' => 'boolean' ),
+				'fields'              => array(
+					'description' => __( 'Settings of the source besides its thresholds and categories.', 'sortcapy' ),
+					'type'        => 'array',
+					'readonly'    => true,
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'id'          => array( 'type' => 'string' ),
+							'type'        => array(
+								'type' => 'string',
+								'enum' => array( Field::SELECT, Field::MULTISELECT, Field::TOGGLE ),
+							),
+							'label'       => array( 'type' => 'string' ),
+							'description' => array( 'type' => 'string' ),
+							'default'     => array( 'type' => array( 'boolean', 'string', 'array' ) ),
+							'choices'     => array( 'type' => 'array' ),
+							'depends_on'  => array( 'type' => array( 'string', 'null' ) ),
+						),
+					),
+				),
+				'categories_editable' => array(
+					'description' => __( 'False when the categories are computed from the settings (the terms of a taxonomy).', 'sortcapy' ),
+					'type'        => 'boolean',
+					'readonly'    => true,
+				),
+				'settings'            => $values,
+				'defaults'            => $values + array( 'readonly' => true ),
+				'outcomes'            => array(
 					'type'     => 'array',
 					'readonly' => true,
 					'items'    => array(

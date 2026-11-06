@@ -32,11 +32,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { errorMessage } from '@/lib/errors';
 import { CategoryEditor, type DraftCategory } from './CategoryEditor';
+import { SourceFields, type Options } from './SourceFields';
 
 type Draft = {
 	auto: string;
 	floor: string;
 	categories: DraftCategory[];
+	options: Options;
 };
 
 function draftFrom( values: SourceValues ): Draft {
@@ -48,12 +50,15 @@ function draftFrom( values: SourceValues ): Draft {
 			key: category.id,
 			isNew: false,
 		} ) ),
+		options: { ...values.options },
 	};
 }
 
 /**
- * Thresholds and categories of one Source. The server validates everything
- * again and its message is shown as is.
+ * Thresholds, own settings (Source API 1.2) and categories of one Source.
+ * Categories computed by the Source (the terms of a taxonomy) are listed
+ * read-only. The server validates everything again and its message is shown
+ * as is.
  *
  * @param props         Props.
  * @param props.source  Source being edited.
@@ -110,14 +115,21 @@ export function SourceSettingsDialog( {
 			updateSource( source.id, {
 				auto_threshold: auto,
 				review_floor: floor,
-				categories: draft.categories.map(
-					( { id, label, description, action } ) => ( {
-						id,
-						label,
-						description,
-						action,
-					} )
-				),
+				...( source.fields.length > 0
+					? { options: draft.options }
+					: {} ),
+				...( source.categories_editable
+					? {
+							categories: draft.categories.map(
+								( { id, label, description, action } ) => ( {
+									id,
+									label,
+									description,
+									action,
+								} )
+							),
+						}
+					: {} ),
 			} )
 		);
 
@@ -225,16 +237,31 @@ export function SourceSettingsDialog( {
 						</p>
 					) }
 
-					<CategoryEditor
-						categories={ draft.categories }
-						outcomes={ source.outcomes }
-						onChange={ ( categories ) =>
+					<SourceFields
+						fields={ source.fields }
+						options={ draft.options }
+						onChange={ ( options ) =>
 							setDraft( ( current ) => ( {
 								...current,
-								categories,
+								options,
 							} ) )
 						}
 					/>
+
+					{ source.categories_editable ? (
+						<CategoryEditor
+							categories={ draft.categories }
+							outcomes={ source.outcomes }
+							onChange={ ( categories ) =>
+								setDraft( ( current ) => ( {
+									...current,
+									categories,
+								} ) )
+							}
+						/>
+					) : (
+						<DerivedCategories source={ source } />
+					) }
 
 					{ error && (
 						<Alert variant="destructive">
@@ -288,5 +315,54 @@ export function SourceSettingsDialog( {
 				</form>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+/**
+ * Categories the Source computes (the terms of the chosen taxonomies), shown
+ * read-only with the action they trigger.
+ *
+ * @param props        Props.
+ * @param props.source Source.
+ */
+function DerivedCategories( { source }: { source: SourceInfo } ) {
+	const actions = new Map(
+		source.outcomes.map( ( outcome ) => [ outcome.id, outcome.label ] )
+	);
+	return (
+		<section
+			className="sc:flex sc:flex-col sc:gap-2"
+			aria-labelledby="sortcapy-derived-categories"
+			data-testid="sortcapy-derived-categories"
+		>
+			<h3
+				id="sortcapy-derived-categories"
+				className="sc:text-sm sc:font-medium"
+			>
+				{ __( 'Options sent to Jev', 'sortcapy' ) }
+			</h3>
+			<p className="sc:text-sm sc:text-muted-foreground">
+				{ __(
+					'The terms of the chosen taxonomies, edited in WordPress. Adding or renaming a term changes the questions: accuracy is then measured for the new version. Save to refresh the list.',
+					'sortcapy'
+				) }
+			</p>
+			<ul className="sc:flex sc:flex-wrap sc:gap-2">
+				{ source.settings.categories.map( ( category ) => (
+					<li
+						key={ category.id }
+						className="sc:rounded-md sc:border sc:px-2 sc:py-1 sc:text-sm"
+						title={ category.description }
+					>
+						{ category.label }
+						<span className="sc:text-muted-foreground">
+							{ ' · ' }
+							{ actions.get( category.action ) ??
+								category.action }
+						</span>
+					</li>
+				) ) }
+			</ul>
+		</section>
 	);
 }

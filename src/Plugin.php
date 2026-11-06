@@ -25,12 +25,20 @@ use SortCapy\Rest\SettingsController;
 use SortCapy\Rest\SourcesController;
 use SortCapy\Rest\StatsController;
 use SortCapy\Review\CommentsListTable;
+use SortCapy\Review\PostsListTable;
+use SortCapy\Review\ReviewGuard;
 use SortCapy\Review\ReviewLinks;
+use SortCapy\Review\UsersListTable;
 use SortCapy\Sources\Comments\CommentFeedback;
 use SortCapy\Sources\Comments\CommentNotifications;
 use SortCapy\Sources\Comments\CommentsSource;
 use SortCapy\Sources\Comments\ReviewsSource;
 use SortCapy\Sources\Hook;
+use SortCapy\Sources\Posts\PostFeedback;
+use SortCapy\Sources\Posts\PostsSource;
+use SortCapy\Sources\Registrations\AccountGate;
+use SortCapy\Sources\Registrations\RegistrationsSource;
+use SortCapy\Sources\Registrations\UserFeedback;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Source;
 
@@ -147,6 +155,36 @@ final class Plugin {
 		);
 
 		add_action(
+			'set_object_terms',
+			function ( $object_id = 0, $terms = array(), $tt_ids = array(), $taxonomy = '', $append = false, $old_tt_ids = array() ): void {
+				$this->container->get( PostFeedback::class )->on_set_terms( $object_id, $terms, $tt_ids, $taxonomy, $append, $old_tt_ids );
+			},
+			10,
+			6
+		);
+		add_action(
+			'set_user_role',
+			function ( $user_id = 0, $role = '', $old_roles = array() ): void {
+				$this->container->get( UserFeedback::class )->on_set_role( $user_id, $role, $old_roles );
+			},
+			10,
+			3
+		);
+
+		// Accounts held for approval or blocked cannot log in.
+		add_filter(
+			'wp_authenticate_user',
+			fn ( $user = null ) => $this->container->get( AccountGate::class )->authenticate( $user ),
+			30
+		);
+		add_filter(
+			'woocommerce_registration_auth_new_customer',
+			fn ( $authenticate = true, $customer_id = 0 ) => $this->container->get( AccountGate::class )->wc_auth_new_customer( $authenticate, $customer_id ),
+			10,
+			2
+		);
+
+		add_action(
 			'rest_api_init',
 			function (): void {
 				$this->container->get( HealthController::class )->register_routes();
@@ -209,22 +247,47 @@ final class Plugin {
 				'removable_query_args',
 				fn ( $args = array() ) => $this->container->get( ReviewLinks::class )->removable_args( $args )
 			);
-			// The Comments screen: column, filters and bulk actions.
+			// The Comments, posts and Users screens: column, filters and bulk actions.
 			add_action(
 				'load-edit-comments.php',
 				function (): void {
 					$this->container->get( CommentsListTable::class )->register();
-					add_action(
-						'admin_enqueue_scripts',
-						static function (): void {
-							wp_register_style( 'sortcapy-list-table', false, array(), SORTCAPY_VERSION );
-							wp_enqueue_style( 'sortcapy-list-table' );
-							wp_add_inline_style( 'sortcapy-list-table', ReviewLinks::inline_styles() );
-						}
-					);
+					self::list_table_styles();
+				}
+			);
+			add_action(
+				'load-edit.php',
+				function (): void {
+					global $typenow;
+					$table = $this->container->get( PostsListTable::class );
+					if ( is_string( $typenow ) && $table->handles( $typenow ) ) {
+						$table->register();
+						self::list_table_styles();
+					}
+				}
+			);
+			add_action(
+				'load-users.php',
+				function (): void {
+					$this->container->get( UsersListTable::class )->register();
+					self::list_table_styles();
 				}
 			);
 		}//end if
+	}
+
+	/**
+	 * The few styles of the SortCapy column, inline, on a list table screen.
+	 */
+	private static function list_table_styles(): void {
+		add_action(
+			'admin_enqueue_scripts',
+			static function (): void {
+				wp_register_style( 'sortcapy-list-table', false, array(), SORTCAPY_VERSION );
+				wp_enqueue_style( 'sortcapy-list-table' );
+				wp_add_inline_style( 'sortcapy-list-table', ReviewLinks::inline_styles() );
+			}
+		);
 	}
 
 	/**
@@ -237,8 +300,12 @@ final class Plugin {
 		}
 		$registry = $this->container->get( Registry::class );
 		$this->container->bind( Registry::class, $registry );
+		// The Sources keep the guard they were built with: share that one.
+		$this->container->bind( ReviewGuard::class, $this->container->get( ReviewGuard::class ) );
 		$registry->add( $this->container->get( CommentsSource::class ) );
 		$registry->add( $this->container->get( ReviewsSource::class ) );
+		$registry->add( $this->container->get( PostsSource::class ) );
+		$registry->add( $this->container->get( RegistrationsSource::class ) );
 
 		/**
 		 * Fires once so that other plugins can add their Sources.

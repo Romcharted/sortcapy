@@ -32,6 +32,11 @@ final class UninstallTest extends TestCase {
 		update_option( 'sortcapy_settings', array( 'provider' => 'openrouter' ) );
 		update_option( 'sortcapy_api_keys', array( 'openrouter' => array( 'ciphertext' => 'sc1:x' ) ), false );
 		update_option( 'sortcapy_api_down_until', time() + 60, false );
+		$user = self::factory()->user->create();
+		update_user_meta( $user, '_sortcapy_account', 'awaiting_approval' );
+		update_user_meta( $user, '_sortcapy_registration', array( 'form' => 'wp-login' ) );
+		$post = self::factory()->post->create();
+		update_post_meta( $post, '_sortcapy_held', '1' );
 
 		$this->assertTrue( uninstall_plugin( 'sortcapy/sortcapy.php' ) );
 
@@ -44,5 +49,8 @@ final class UninstallTest extends TestCase {
 		foreach ( array( 'sortcapy_settings', 'sortcapy_api_keys', 'sortcapy_api_down_until' ) as $option ) {
 			$this->assertFalse( get_option( $option ), "$option was not removed" );
 		}
+		$this->assertSame( '', get_user_meta( $user, '_sortcapy_account', true ) );
+		$this->assertSame( '', get_user_meta( $user, '_sortcapy_registration', true ) );
+		$this->assertSame( '', get_post_meta( $post, '_sortcapy_held', true ) );
 	}
 }

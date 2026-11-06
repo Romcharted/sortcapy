@@ -1,13 +1,14 @@
 # Writing a Source
 
-A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.1** (`SORTCAPY_API_VERSION`).
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.2** (`SORTCAPY_API_VERSION`).
 
 | Version | Added |
 | --- | --- |
 | 1 | The contract below, without the review methods. |
 | 1.1 | `apply_review()`, `can_review()` and `preview()`, each with a default: a Source written for version 1 keeps working (its objects can be confirmed and corrected, which records feedback, but nothing is applied to them). Return `'1.1'` from `min_core_version()` if your Source needs the new methods to behave correctly. |
+| 1.2 | `settings_fields()`, `derived_categories()`, `after_store()` and `apply_category()`, each with a default. The Posts and Registrations Sources need them and return `'1.2'`. |
 
-The two built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `src/Sources/Comments/ReviewsSource.php`.
+The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/PostsSource.php` (taxonomy terms, settings fields, derived categories) and `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions).
 
 ## Lifecycle
 
@@ -27,6 +28,7 @@ A visitor submits something (pre stage, a filter)
 The object is stored (post stage, an action)
   └─ Source::extract( 'post', $args )     → Item with object_id and the same correlation key
   └─ the core writes the decisions row and the meta mirror
+  └─ Source::after_store( $decision, $item, $action )   (1.2: act on the new object)
   └─ decision is an error? → the object is marked pending and an Action Scheduler action is queued
 
 Later (Action Scheduler, group "sortcapy", priority 5)
@@ -61,6 +63,10 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 | `apply_review( $action, $object_id )` | `?string` | **1.1.** A reviewer confirmed or corrected a decision: apply the chosen category's action (one of `outcomes()`) as is, and return it. Default: `null`, nothing applied. |
 | `can_review( $object_id )` | `bool` | **1.1.** Whether the current user may see and review this object. The core already requires `review_sortcapy`; add the object's own capability. Default: `review_sortcapy` only. Comments add `edit_comment`. |
 | `preview( $object_id )` | `?Preview` | **1.1.** What the Review page shows: `new Preview( $title, $excerpt, $author, $edit_url, $state )`, plain text, shown in wp-admin only (never sent to Jev), and only to users for whom `can_review()` is true. Default: `null`, the page shows the object ID. |
+| `settings_fields()` | `list<Field>` | **1.2.** Settings besides the thresholds and categories: `new Field( $id, Field::SELECT \| Field::MULTISELECT \| Field::TOGGLE, $label, $description, $default, $choices, $depends_on )`. A choice may list the `parents` (values of the `depends_on` field) it applies to. The core validates and stores the values; read them with `$settings->option_string()`, `option_list()` or `option_bool()`. Default: none. |
+| `derived_categories( $settings )` | `?list<Category>` | **1.2.** Categories computed from the settings (the Posts Source offers the terms of the chosen taxonomies). They replace the stored ones, are never saved and are shown read-only. Default: `null`, the owner edits the categories. |
+| `after_store( $decision, $item, $action )` | `void` | **1.2.** Post stage, once the object exists and the decision is recorded: act on it when the pre stage could only return a value (add a term to a new post, hold a new account). `$action` is what `apply()` returned. `ReviewGuard` is raised meanwhile. Default: nothing. |
+| `apply_category( $category, $object_id )` | `?string` | **1.2.** Review with the whole category, for Sources whose action depends on the category itself (the Posts Source adds the chosen term). Default: `apply_review( $category->action, $object_id )`. |
 
 ### Item
 
@@ -85,7 +91,7 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 
 Reviewers confirm or correct decisions from the Comments screen, SortCapy > Review or `POST /sortcapy/v1/review`. For each one the core checks `review_sortcapy`, the request nonce and `can_review()`, refuses a decision that is not the latest of its object, calls `apply_review()` with the chosen category's action, writes a `confirmed` or `corrected` feedback row and marks the decision reviewed. "Reclassify" queues a new attempt through the same path as an outage recheck (`load()`, then `apply_later()`).
 
-While `apply_review()` runs, `SortCapy\Review\ReviewGuard::active()` is true: if your Source records implicit feedback from status changes (as `CommentFeedback` does), skip it then, or the explicit row would be counted twice.
+While `apply_review()` / `apply_category()` and `after_store()` run, `SortCapy\Review\ReviewGuard::active()` is true: if your Source records implicit feedback from status changes (as `CommentFeedback`, `PostFeedback` and `UserFeedback` do), skip it then, or SortCapy's own change would be counted as a human's.
 
 ### Registering
 
@@ -183,6 +189,20 @@ final class Guestbook_Source extends \SortCapy\Sources\Source {
   Since schema version 2, `reviewed_at` and `reviewed_by` record the reviewer.
 - `{prefix}sortcapy_feedback`: one row per human signal (`decision_id`, `predicted`, `label`, `is_correct`, `feedback_type`, `user_id`), no text. `feedback_type` is `confirmed` or `corrected` for a review, `implicit_status_change` when a moderator approves or spams a classified comment in WordPress itself.
 - Object meta (a mirror of the latest row, so list tables can filter without a JOIN): `_sortcapy_label`, `_sortcapy_confidence`, `_sortcapy_status`, `_sortcapy_decision_id`, `_sortcapy_action`, and `_sortcapy_pending` / `_sortcapy_attempts` while an item waits for a decision.
+
+## Hooks used by the Posts Source (checked in WordPress 7.1.4)
+
+- `wp_insert_post_data` (filter, `wp_insert_post()`, `wp-includes/post.php` l. 4978), priority 20: the data is slashed. Only the first publication of the chosen post type is classified (the stored status is not already published, scheduled or private, and no decision exists). The block editor saves through the REST controller, which calls `wp_insert_post()` too.
+- `wp_after_insert_post` (action, `wp_after_insert_post()`, post.php l. 6021): fires after the terms and meta are saved, including from the REST controller (`class-wp-rest-posts-controller.php` l. 874 and 1050). The correlation key is `post:{ID}` for an update and a hash of type, title and author for a post created directly as published.
+- `set_object_terms` (action, `wp_set_object_terms()`, `taxonomy.php` l. 3007): with `$append`, core passes the appended terms and no old ones (l. 2866-2877).
+
+## Hooks used by the Registrations Source (checked in WordPress 7.1.4 and WooCommerce 11.2.2)
+
+- `registration_errors` (filter, `register_new_user()`, `wp-includes/user.php` l. 3624), priority 20: adding an error refuses the registration; an error already present means WordPress refuses it, so no call is made.
+- `woocommerce_registration_errors` (filter, `wc_create_new_customer()`, `includes/wc-user-functions.php` l. 134). The same function creates accounts at checkout (`class-wc-checkout.php` l. 1256, the Store API checkout and the order confirmation block): only the "My account" form (`WC_Form_Handler::process_registration()` on `wp_loaded` priority 20, with `$_POST['register']`) is classified. With the default "generate username", the username is derived from the e-mail address and is not sent.
+- `user_register` (action, `wp_insert_user()`, user.php l. 2711), for both forms; `set_role()` runs before it (l. 2660), so the creation itself is not implicit feedback.
+- `wp_authenticate_user` (filter, user.php l. 203 and 285) and `woocommerce_registration_auth_new_customer` (`class-wc-form-handler.php` l. 1387) keep held accounts out.
+- `set_user_role` (action, `WP_User::set_role()`, `class-wp-user.php` l. 666).
 
 ## Hooks used by the Comments Source (checked in WordPress 7.1.4 and WooCommerce 11.2.2)
 

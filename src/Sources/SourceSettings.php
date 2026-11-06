@@ -15,7 +15,8 @@ use InvalidArgumentException;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
 /**
- * Whether the Source is on, its two thresholds and its categories.
+ * Whether the Source is on, its two thresholds, its categories and the values
+ * of its own fields (Source API 1.2, Source::settings_fields()).
  *
  * - auto_threshold (default 0.85): at or above, the category's action is
  *   applied silently.
@@ -37,15 +38,59 @@ final class SourceSettings {
 	 * @param float      $auto_threshold Confidence for automatic action.
 	 * @param float      $review_floor   Confidence below which items are held.
 	 * @param Category[] $categories     Categories, in display order.
+	 * @param array      $options        Values of the Source's own fields.
 	 *
 	 * @phpstan-param list<Category> $categories
+	 * @phpstan-param array<string, bool|string|list<string>> $options
 	 */
 	public function __construct(
 		public readonly bool $enabled,
 		public readonly float $auto_threshold,
 		public readonly float $review_floor,
 		public readonly array $categories,
+		public readonly array $options = array(),
 	) {
+	}
+
+	/**
+	 * A string option ('' when missing or not a string).
+	 *
+	 * @param string $id Field identifier.
+	 */
+	public function option_string( string $id ): string {
+		$value = $this->options[ $id ] ?? '';
+		return is_string( $value ) ? $value : '';
+	}
+
+	/**
+	 * A list option (empty when missing).
+	 *
+	 * @param string $id Field identifier.
+	 * @return list<string>
+	 */
+	public function option_list( string $id ): array {
+		$value = $this->options[ $id ] ?? array();
+		return is_array( $value ) ? $value : array();
+	}
+
+	/**
+	 * A boolean option (false when missing).
+	 *
+	 * @param string $id Field identifier.
+	 */
+	public function option_bool( string $id ): bool {
+		return true === ( $this->options[ $id ] ?? false );
+	}
+
+	/**
+	 * Copy with other categories (derived categories, Source API 1.2).
+	 *
+	 * @param Category[] $categories Categories.
+	 *
+	 * @phpstan-param list<Category> $categories
+	 */
+	public function with_categories( array $categories ): self {
+		return new self( $this->enabled, $this->auto_threshold, $this->review_floor, $categories, $this->options );
 	}
 
 	/**
@@ -82,13 +127,13 @@ final class SourceSettings {
 	 * @param bool $enabled Enabled.
 	 */
 	public function with_enabled( bool $enabled ): self {
-		return new self( $enabled, $this->auto_threshold, $this->review_floor, $this->categories );
+		return new self( $enabled, $this->auto_threshold, $this->review_floor, $this->categories, $this->options );
 	}
 
 	/**
 	 * Plain array (option storage, REST).
 	 *
-	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string}>}
+	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string}>, options: array<string, bool|string|list<string>>}
 	 */
 	public function to_array(): array {
 		return array(
@@ -96,6 +141,7 @@ final class SourceSettings {
 			'auto_threshold' => $this->auto_threshold,
 			'review_floor'   => $this->review_floor,
 			'categories'     => array_map( static fn ( Category $category ): array => $category->to_array(), $this->categories ),
+			'options'        => $this->options,
 		);
 	}
 
@@ -106,9 +152,12 @@ final class SourceSettings {
 	 * @param array<mixed>          $data     Input (REST body or stored option).
 	 * @param SourceSettings        $base     Values for missing keys.
 	 * @param array<string, string> $outcomes Allowed actions: id => label.
+	 * @param Field[]               $fields   The Source's own fields.
 	 * @throws InvalidArgumentException With a translated message when a value is invalid.
+	 *
+	 * @phpstan-param list<Field> $fields
 	 */
-	public static function from_array( array $data, SourceSettings $base, array $outcomes ): self {
+	public static function from_array( array $data, SourceSettings $base, array $outcomes, array $fields = array() ): self {
 		$enabled = array_key_exists( 'enabled', $data ) ? (bool) $data['enabled'] : $base->enabled;
 		$auto    = array_key_exists( 'auto_threshold', $data ) ? self::threshold( $data['auto_threshold'] ) : $base->auto_threshold;
 		$floor   = array_key_exists( 'review_floor', $data ) ? self::threshold( $data['review_floor'] ) : $base->review_floor;
@@ -122,7 +171,55 @@ final class SourceSettings {
 			$categories = self::categories( $data['categories'], $outcomes );
 		}
 
-		return new self( $enabled, $auto, $floor, $categories );
+		$options = self::options( isset( $data['options'] ) && is_array( $data['options'] ) ? $data['options'] : array(), $base->options, $fields );
+
+		return new self( $enabled, $auto, $floor, $categories, $options );
+	}
+
+	/**
+	 * Validated field values. A value given in $input must be valid; a value
+	 * kept from $base that no longer is (its parent changed, a taxonomy was
+	 * unregistered) falls back to the default, then to the first choice.
+	 *
+	 * @param array<mixed> $input  Values to change.
+	 * @param array<mixed> $base   Current values.
+	 * @param Field[]      $fields Fields, parents before their dependents.
+	 * @return array<string, bool|string|list<string>>
+	 * @throws InvalidArgumentException When a given value is invalid.
+	 *
+	 * @phpstan-param list<Field> $fields
+	 */
+	private static function options( array $input, array $base, array $fields ): array {
+		$options = array();
+		foreach ( $fields as $field ) {
+			$parent = null;
+			if ( null !== $field->depends_on && is_string( $options[ $field->depends_on ] ?? null ) ) {
+				$parent = $options[ $field->depends_on ];
+			}
+
+			if ( array_key_exists( $field->id, $input ) ) {
+				$options[ $field->id ] = $field->sanitize( $input[ $field->id ], $parent );
+				continue;
+			}
+
+			$fallbacks = array( $base[ $field->id ] ?? null, $field->initial );
+			$allowed   = $field->allowed( $parent );
+			if ( array() !== $allowed ) {
+				$fallbacks[] = Field::MULTISELECT === $field->type ? array( $allowed[0] ) : $allowed[0];
+			}
+			foreach ( $fallbacks as $candidate ) {
+				if ( null === $candidate ) {
+					continue;
+				}
+				try {
+					$options[ $field->id ] = $field->sanitize( $candidate, $parent );
+					break;
+				} catch ( InvalidArgumentException ) {
+					continue;
+				}
+			}
+		}//end foreach
+		return $options;
 	}
 
 	/**

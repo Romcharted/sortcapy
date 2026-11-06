@@ -8,7 +8,7 @@
 It asks [Jev](https://typesafe.ai), a bounded decision model by TypeSafe AI, typed questions about each item (spam or not, category, tone) and acts on confident answers.
 Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
 
-> **Status: early development.** Lots 1 to 5 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency).
+> **Status: early development.** Lots 1 to 6 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency). Lot 6 adds two Sources that prove the contract holds beyond comments: posts and custom post types filed in the terms of any taxonomy, and registrations from WordPress and WooCommerce (bots refused, suspicious accounts held for approval), each with its column on the native list table.
 
 ## Stack
 
@@ -75,7 +75,7 @@ sortcapy/
 │   ├── Plugin.php  Container.php  Capabilities.php
 │   ├── Jev/                # Jev client: providers, questions, answers, retries, circuit breaker
 │   ├── Settings/           # Settings option, encrypted API keys
-│   ├── Sources/            # Source contract, Registry, settings; Comments/ (comments, WooCommerce reviews)
+│   ├── Sources/            # Source contract, Registry, settings; Comments/, Posts/, Registrations/
 │   ├── Pipeline/           # Real-time gate, thresholds, background queue, reclassification
 │   ├── Db/                 # Decisions and feedback tables, migrations, meta mirror, statistics queries
 │   ├── Review/             # Confirm / correct / reclassify, list table column and bulk actions, stats report

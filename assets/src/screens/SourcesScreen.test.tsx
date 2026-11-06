@@ -19,9 +19,10 @@ const outcomes = [
 	{ id: 'trash', label: 'Move to trash' },
 ];
 
-const values = {
+const values: SourceInfo[ 'settings' ] = {
 	auto_threshold: 0.85,
 	review_floor: 0.6,
+	options: {},
 	categories: [
 		{
 			id: 'ham',
@@ -55,6 +56,8 @@ function source( overrides: Partial< SourceInfo > = {} ): SourceInfo {
 		settings: values,
 		defaults: values,
 		outcomes,
+		fields: [],
+		categories_editable: true,
 		...overrides,
 	};
 }
