@@ -137,7 +137,7 @@ abstract class ListTable {
 
 		$html = '<div class="sortcapy-cell" data-sortcapy-status="' . esc_attr( $mirror['status'] ) . '">';
 		if ( null !== $label ) {
-			$html .= '<strong class="sortcapy-label">' . esc_html( $categories[ $label ] ?? $label ) . '</strong> ';
+			$html .= '<strong class="sortcapy-label">' . esc_html( $categories[ $label ] ?? $this->missing_label( $label ) ) . '</strong> ';
 		}
 		if ( null !== $mirror['confidence'] && ! $reviewed ) {
 			$html .= self::pill( $mirror['confidence'] );
@@ -174,6 +174,16 @@ abstract class ListTable {
 
 		$html .= '<div class="sortcapy-actions">' . implode( ' ', $links ) . '</div></div>';
 		return $html;
+	}
+
+	/**
+	 * Name shown for a label that is no longer a category (a category removed
+	 * since): the identifier by default.
+	 *
+	 * @param string $label Label stored with the decision.
+	 */
+	protected function missing_label( string $label ): string {
+		return $label;
 	}
 
 	/**

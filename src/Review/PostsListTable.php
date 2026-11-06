@@ -87,6 +87,18 @@ final class PostsListTable extends ListTable {
 	}
 
 	/**
+	 * A term offered when the post was classified but not any more: its
+	 * current name, or "Deleted term".
+	 *
+	 * @param string $label Label stored with the decision (t{term_id}).
+	 */
+	protected function missing_label( string $label ): string {
+		$source = $this->registry->get( 'posts' );
+		$term   = $source instanceof PostsSource ? $source->term_of( $label ) : null;
+		return null === $term ? __( 'Deleted term', 'sortcapy' ) : $term->name;
+	}
+
+	/**
 	 * Whether this request is the list of the classified post type.
 	 *
 	 * @param string $typenow Post type of the screen.
