@@ -22,6 +22,17 @@ final class FeedbackRepository {
 	public const IMPLICIT_STATUS_CHANGE = 'implicit_status_change';
 
 	/**
+	 * A reviewer agreed with the label (SortCapy > Review, the Comments
+	 * screen, REST or WP-CLI).
+	 */
+	public const CONFIRMED = 'confirmed';
+
+	/**
+	 * A reviewer chose another label.
+	 */
+	public const CORRECTED = 'corrected';
+
+	/**
 	 * Records a signal about a decision row.
 	 *
 	 * @param array<string, mixed> $decision      Decision row (from DecisionRepository).

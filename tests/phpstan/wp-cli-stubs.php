@@ -9,6 +9,8 @@
 
 // phpcs:ignoreFile -- Static analysis stub, never loaded at runtime.
 
+namespace {
+
 /**
  * WP-CLI entry point.
  */
@@ -48,5 +50,17 @@ class WP_CLI {
 	 */
 	public static function error( $message, $exit = true ) {
 		exit( 1 );
+	}
+}
+}
+
+namespace WP_CLI\Utils {
+
+	/**
+	 * @param string                           $format Output format (table, json, csv, yaml, ids, count).
+	 * @param array<int, array<string, mixed>> $items  Rows.
+	 * @param string[]|string                  $fields Fields to show.
+	 */
+	function format_items( $format, $items, $fields ): void {
 	}
 }

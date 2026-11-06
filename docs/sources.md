@@ -1,6 +1,11 @@
 # Writing a Source
 
-A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries). This page is the contract of Source API version **1** (`SORTCAPY_API_VERSION`).
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.1** (`SORTCAPY_API_VERSION`).
+
+| Version | Added |
+| --- | --- |
+| 1 | The contract below, without the review methods. |
+| 1.1 | `apply_review()`, `can_review()` and `preview()`, each with a default: a Source written for version 1 keeps working (its objects can be confirmed and corrected, which records feedback, but nothing is applied to them). Return `'1.1'` from `min_core_version()` if your Source needs the new methods to behave correctly. |
 
 The two built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `src/Sources/Comments/ReviewsSource.php`.
 
@@ -53,6 +58,9 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 | `load( $object_id )` | `?Item` | Rebuilds the item from a stored object, `null` if it no longer exists. |
 | `apply( $decision, $item, $args )` | `Applied` | Pre stage: the filter's return value and the name of the action it stands for. |
 | `apply_later( $decision, $item )` | `?string` | Asynchronous stage: acts on the stored object and returns the action applied, or `null` if nothing was done. |
+| `apply_review( $action, $object_id )` | `?string` | **1.1.** A reviewer confirmed or corrected a decision: apply the chosen category's action (one of `outcomes()`) as is, and return it. Default: `null`, nothing applied. |
+| `can_review( $object_id )` | `bool` | **1.1.** Whether the current user may see and review this object. The core already requires `review_sortcapy`; add the object's own capability. Default: `review_sortcapy` only. Comments add `edit_comment`. |
+| `preview( $object_id )` | `?Preview` | **1.1.** What the Review page shows: `new Preview( $title, $excerpt, $author, $edit_url, $state )`, plain text, shown in wp-admin only (never sent to Jev), and only to users for whom `can_review()` is true. Default: `null`, the page shows the object ID. |
 
 ### Item
 
@@ -71,6 +79,13 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 2. **`suggested` is cautious.** Destructive actions (spam, trash, reject) become a hold.
 3. **`pending_review` holds** for a human.
 4. **Never override a human.** In `apply_later()`, act only if the object is still in the state your fallback left it in.
+5. **A reviewer is a human.** `apply_review()` is the opposite case: a moderator chose the category, so apply its action without the cautious rules (a confirmed spam goes to spam, a corrected legitimate item is published).
+
+### Review
+
+Reviewers confirm or correct decisions from the Comments screen, SortCapy > Review or `POST /sortcapy/v1/review`. For each one the core checks `review_sortcapy`, the request nonce and `can_review()`, refuses a decision that is not the latest of its object, calls `apply_review()` with the chosen category's action, writes a `confirmed` or `corrected` feedback row and marks the decision reviewed. "Reclassify" queues a new attempt through the same path as an outage recheck (`load()`, then `apply_later()`).
+
+While `apply_review()` runs, `SortCapy\Review\ReviewGuard::active()` is true: if your Source records implicit feedback from status changes (as `CommentFeedback` does), skip it then, or the explicit row would be counted twice.
 
 ### Registering
 
@@ -144,13 +159,29 @@ final class Guestbook_Source extends \SortCapy\Sources\Source {
 		wp_update_post( array( 'ID' => $item->object_id, 'post_status' => $applied->value ) );
 		return $applied->action;
 	}
+
+	// Source API 1.1: optional, for the review tools.
+	public function apply_review( string $action, int $object_id ): ?string {
+		wp_update_post( array( 'ID' => $object_id, 'post_status' => 'publish' === $action ? 'publish' : 'pending' ) );
+		return $action;
+	}
+
+	public function can_review( int $object_id ): bool {
+		return parent::can_review( $object_id ) && current_user_can( 'edit_post', $object_id );
+	}
+
+	public function preview( int $object_id ): ?\SortCapy\Sources\Preview {
+		$post = get_post( $object_id );
+		return $post ? new \SortCapy\Sources\Preview( 'Guestbook', \SortCapy\Sources\Preview::excerpt( wp_strip_all_tags( $post->post_content ) ), get_the_author_meta( 'display_name', (int) $post->post_author ), (string) get_edit_post_link( $post, 'raw' ), $post->post_status ) : null;
+	}
 }
 ```
 
 ## What the core stores
 
 - `{prefix}sortcapy_decisions`: one row per attempt (`source`, `object_type`, `object_id`, `object_hash`, `context` realtime or recheck, `prompt_version`, raw `answers`, `label`, `confidence`, `provider`, `model` that answered, tokens, `cost_nanos`, `latency_ms`, `status`, `error_code`, `applied_action`, `created_at`).
-- `{prefix}sortcapy_feedback`: one row per human signal (`decision_id`, `predicted`, `label`, `is_correct`, `feedback_type`, `user_id`), no text. For comments, a moderator approving or spamming a classified comment writes an `implicit_status_change` row.
+  Since schema version 2, `reviewed_at` and `reviewed_by` record the reviewer.
+- `{prefix}sortcapy_feedback`: one row per human signal (`decision_id`, `predicted`, `label`, `is_correct`, `feedback_type`, `user_id`), no text. `feedback_type` is `confirmed` or `corrected` for a review, `implicit_status_change` when a moderator approves or spams a classified comment in WordPress itself.
 - Object meta (a mirror of the latest row, so list tables can filter without a JOIN): `_sortcapy_label`, `_sortcapy_confidence`, `_sortcapy_status`, `_sortcapy_decision_id`, `_sortcapy_action`, and `_sortcapy_pending` / `_sortcapy_attempts` while an item waits for a decision.
 
 ## Hooks used by the Comments Source (checked in WordPress 7.1.4 and WooCommerce 11.2.2)

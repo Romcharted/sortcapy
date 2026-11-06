@@ -99,6 +99,7 @@ test.describe( 'wp-admin isolation', () => {
 		const cardRadius = () =>
 			page
 				.locator( '[data-slot="card"]' )
+				.first()
 				.evaluate(
 					( element ) =>
 						getComputedStyle( element ).borderTopLeftRadius
@@ -163,6 +164,7 @@ test.describe( 'wp-admin isolation', () => {
 
 		for ( const slug of [
 			'sortcapy',
+			'sortcapy-review',
 			'sortcapy-sources',
 			'sortcapy-settings',
 		] ) {
@@ -176,7 +178,49 @@ test.describe( 'wp-admin isolation', () => {
 		}
 	} );
 
-	for ( const screen of [ 'settings', 'sources' ] ) {
+	test( 'the Comments screen looks the same with and without SortCapy', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const elements = { ...ELEMENTS };
+		delete ( elements as Partial< typeof ELEMENTS > ).notice;
+		delete ( elements as Partial< typeof ELEMENTS > ).noticeText;
+		// The list table itself gains a column and longer bulk actions, which
+		// changes widths: the comparison covers the rest of wp-admin, plus the
+		// typography of the table header.
+		const comments = {
+			...elements,
+			listHeader: 'table.wp-list-table thead th.column-author',
+		};
+
+		await admin.visitAdminPage( 'edit-comments.php' );
+		// The column is styled by a small inline stylesheet, never by the app.
+		await expect( page.locator( 'link#sortcapy-admin-css' ) ).toHaveCount(
+			0
+		);
+		await expect( page.locator( 'thead th.column-sortcapy' ) ).toHaveCount(
+			1
+		);
+		const active = await snapshot( page, comments );
+		delete active.listHeader?.width;
+
+		await requestUtils.deactivatePlugin( 'sortcapy' );
+		try {
+			await admin.visitAdminPage( 'edit-comments.php' );
+			await expect( page.locator( 'th.column-sortcapy' ) ).toHaveCount(
+				0
+			);
+			const inactive = await snapshot( page, comments );
+			delete inactive.listHeader?.width;
+			expect( active.listHeader ).not.toBeNull();
+			expect( inactive ).toEqual( active );
+		} finally {
+			await requestUtils.activatePlugin( 'sortcapy' );
+		}
+	} );
+
+	for ( const screen of [ 'settings', 'sources', 'review' ] ) {
 		test( `the ${ screen } screen leaves the menu, the admin bar and notices untouched`, async ( {
 			admin,
 			page,
@@ -186,7 +230,7 @@ test.describe( 'wp-admin isolation', () => {
 				`page=sortcapy-${ screen }&sortcapy-e2e-notice=1`
 			);
 			await expect(
-				page.locator( '#sortcapy-root [data-slot="card"]' ).first()
+				page.locator( '#sortcapy-root h1' ).first()
 			).toBeVisible();
 
 			const elements = ELEMENTS;

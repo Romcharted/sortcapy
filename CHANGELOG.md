@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Review on the Comments screen: a SortCapy column (label, confidence, status, Confirm, Correct), label and status filters on the meta mirror, and bulk actions (Confirm, Change label, Reclassify), protected by the list table nonce and `review_sortcapy`. Built on an abstract `Review\ListTable` that lot 6 extends for posts and users.
+- Explicit feedback (`confirmed`, `corrected`): a correction applies the action of the new category; decisions record `reviewed_at` and `reviewed_by` (schema version 2).
+- SortCapy > Review: the latest decision of every object waiting for a human (low confidence or no answer), every Source, server-side pagination and filters, bulk actions and a correction dialog.
+- SortCapy > Dashboard replaces the lot 1 welcome screen: decisions per day and per status, accuracy per Source broken down by model and prompt version, calibration by confidence band, cost, latency p50 / p95, errors and the oldest item waiting for review.
+- REST (`review_sortcapy`): `GET /sortcapy/v1/decisions`, `GET /sortcapy/v1/decisions/{id}`, `GET|POST /sortcapy/v1/review`, `GET /sortcapy/v1/stats`.
+- WP-CLI: `wp sortcapy classify <source> [<id>...] [--pending]` and `wp sortcapy decisions list`.
+- Source API 1.1: `apply_review()`, `can_review()` and `preview()`, with defaults.
+- Moderation e-mails are held back while a comment waits for a recheck, then sent if it still needs moderation (as Akismet does).
+
 - Brand (lot 2): Capy the capybara, the « Bain » logo symbol and the SortCapy wordmark (colour, dark and one-colour, horizontal and stacked), the Matcha admin theme in `tokens.css` (WCAG AA), a Capy menu icon, the logo in every screen title and seven state illustrations (Capy waves on the welcome card, Capy with an unplugged cable when there is no key or a request fails). wordpress.org icons and banners, GitHub social image, avatar and README logos are rendered from the SVGs by `npm run brand:export`. Style guide: `docs/brand.md`.
 - Source contract (`SortCapy\Sources\Source`), registry (`sortcapy/register_sources`, requirement and Source API version checks) and per-Source settings (thresholds and categories), documented in `docs/sources.md`.
 - Real-time pipeline: one Jev call per item (2.5 s), thresholds (`auto_threshold` 0.85, `review_floor` 0.6), conservative fallback (hold) on any failure, asynchronous reclassification through Action Scheduler with backoff, a recheck sweep and a WP-Cron fallback.

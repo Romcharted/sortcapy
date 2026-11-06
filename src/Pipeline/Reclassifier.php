@@ -34,6 +34,8 @@ final class Reclassifier {
 
 	public const SWEEP_BATCH = 100;
 
+	public const RESOLVED_ACTION = 'sortcapy/pending_resolved';
+
 	/**
 	 * Items whose attempt is younger than this are not re-queued by the sweep:
 	 * their first attempt is probably still in the queue.
@@ -84,6 +86,7 @@ final class Reclassifier {
 		if ( time() - $since > self::MAX_AGE ) {
 			// Left on hold for a human; no more retries.
 			$this->meta->clear_pending( $type, $id );
+			$this->resolved( $source->id(), $id );
 			return;
 		}
 
@@ -102,7 +105,10 @@ final class Reclassifier {
 		}
 
 		if ( $decision->is_deferred() ) {
-			$this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, null );
+			// The mirror follows the latest row, so the review queue and the
+			// list table agree on which decision a reviewer acts on.
+			$failed_id = $this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, null );
+			$this->meta->write( $type, $id, $failed_id, $decision, null );
 			$attempts = $this->meta->add_attempt( $type, $id );
 			$wait     = max( (int) ceil( $this->breaker->remaining() ), self::backoff( $attempts ) );
 			$this->scheduler->enqueue( $source->id(), $id, $wait, true );
@@ -113,6 +119,25 @@ final class Reclassifier {
 		$decision_id = $this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, $action );
 		$this->meta->write( $type, $id, $decision_id, $decision, $action );
 		$this->meta->clear_pending( $type, $id );
+		$this->resolved( $source->id(), $id );
+	}
+
+	/**
+	 * Announces that an item no longer waits for a background decision
+	 * (classified, or left on hold after MAX_AGE). The Comments Source sends
+	 * the moderation e-mail it held back during the outage.
+	 *
+	 * @param string $source_id Source identifier.
+	 * @param int    $object_id Object identifier.
+	 */
+	private function resolved( string $source_id, int $object_id ): void {
+		/**
+		 * Fires when an item held during an outage stops waiting for SortCapy.
+		 *
+		 * @param string $source_id Source identifier.
+		 * @param int    $object_id Object identifier.
+		 */
+		do_action( 'sortcapy/pending_resolved', $source_id, $object_id );
 	}
 
 	/**

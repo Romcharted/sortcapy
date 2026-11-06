@@ -13,6 +13,7 @@ use SortCapy\Db\DecisionRepository;
 use SortCapy\Db\FeedbackRepository;
 use SortCapy\Db\MetaMirror;
 use SortCapy\Pipeline\Scheduler;
+use SortCapy\Review\ReviewGuard;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\SourceSettingsStore;
 use WP_Comment;
@@ -25,8 +26,12 @@ use WP_Comment;
  * action is "approve", spam for the one whose action is "spam"; other moves
  * (hold, trash) say nothing about the category and are ignored.
  *
- * Changes made by SortCapy itself (asynchronous classification) or without a
- * logged-in moderator (cron, imports) are not feedback.
+ * Approving, spamming or trashing also takes the comment out of the review
+ * queue: a moderator handled it.
+ *
+ * Changes made by SortCapy itself (asynchronous classification), by a review
+ * (the explicit feedback row already records it) or without a logged-in
+ * moderator (cron, imports) are not feedback.
  */
 final class CommentFeedback {
 
@@ -37,12 +42,14 @@ final class CommentFeedback {
 	 * @param SourceSettingsStore $settings  Source settings.
 	 * @param DecisionRepository  $decisions Decisions table.
 	 * @param FeedbackRepository  $feedback  Feedback table.
+	 * @param ReviewGuard         $guard     Raised while a review is applied.
 	 */
 	public function __construct(
 		private Registry $registry,
 		private SourceSettingsStore $settings,
 		private DecisionRepository $decisions,
 		private FeedbackRepository $feedback,
+		private ReviewGuard $guard,
 	) {
 	}
 
@@ -55,7 +62,7 @@ final class CommentFeedback {
 	 * @param mixed $comment    Comment.
 	 */
 	public function on_transition( mixed $new_status, mixed $old_status, mixed $comment ): void {
-		if ( ! $comment instanceof WP_Comment || $new_status === $old_status || doing_action( Scheduler::CLASSIFY_HOOK ) ) {
+		if ( ! $comment instanceof WP_Comment || $new_status === $old_status || doing_action( Scheduler::CLASSIFY_HOOK ) || $this->guard->active() ) {
 			return;
 		}
 		$user_id = get_current_user_id();
@@ -66,6 +73,7 @@ final class CommentFeedback {
 		$action = match ( $new_status ) {
 			'approved' => 'approve',
 			'spam'     => 'spam',
+			'trash'    => 'trash',
 			default    => null,
 		};
 		if ( null === $action ) {
@@ -79,8 +87,12 @@ final class CommentFeedback {
 			return;
 		}
 
+		if ( empty( $row['reviewed_at'] ) ) {
+			$this->decisions->mark_reviewed( $decision_id, $user_id );
+		}
+
 		$source = $this->registry->get( (string) $row['source'] );
-		if ( null === $source ) {
+		if ( null === $source || 'trash' === $action ) {
 			return;
 		}
 		$category = $this->settings->get( $source )->category_for_action( $action );

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace SortCapy\Sources;
 
+use SortCapy\Capabilities;
 use SortCapy\Jev\ChoiceQuestion;
 use SortCapy\Jev\QuestionSet;
 use SortCapy\Pipeline\Decision;
@@ -151,4 +152,41 @@ abstract class Source {
 	 * @param Item     $item     Item from load().
 	 */
 	abstract public function apply_later( Decision $decision, Item $item ): ?string;
+
+	/**
+	 * Review (Source API 1.1): applies the action of the category a human
+	 * chose, by confirming or correcting a decision, to the stored object.
+	 * Returns the action applied, or null when nothing was done. A human
+	 * decides here, so the action is applied as is, without the cautious
+	 * rules of apply(). The default does nothing: the feedback is still
+	 * recorded.
+	 *
+	 * @param string $action    One of outcomes().
+	 * @param int    $object_id Object identifier.
+	 */
+	public function apply_review( string $action, int $object_id ): ?string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Default: nothing to apply.
+		return null;
+	}
+
+	/**
+	 * Review (Source API 1.1): whether the current user may see and review
+	 * this object. The core already requires review_sortcapy; add the object's
+	 * own capability (for comments, edit_comment).
+	 *
+	 * @param int $object_id Object identifier.
+	 */
+	public function can_review( int $object_id ): bool { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Default: the capability only.
+		return current_user_can( Capabilities::REVIEW );
+	}
+
+	/**
+	 * Review (Source API 1.1): what the review queue shows about an object,
+	 * or null when it no longer exists. Only shown in wp-admin, never sent to
+	 * Jev. The default shows the object identifier only.
+	 *
+	 * @param int $object_id Object identifier.
+	 */
+	public function preview( int $object_id ): ?Preview { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Default: no preview.
+		return null;
+	}
 }

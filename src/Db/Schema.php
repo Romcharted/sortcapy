@@ -101,4 +101,26 @@ final class Schema {
 ) {$collate};",
 		);
 	}
+
+	/**
+	 * Schema version 2 (lot 5): who reviewed a decision, and when. dbDelta()
+	 * compares this statement with the existing table and only adds the two
+	 * columns and the index, keeping every row.
+	 *
+	 * @return list<string>
+	 */
+	public function version_2(): array {
+		$decisions = str_replace(
+			array(
+				"  created_at datetime NOT NULL,\n  PRIMARY KEY  (id),",
+				"  KEY model_created (model,created_at)\n",
+			),
+			array(
+				"  created_at datetime NOT NULL,\n  reviewed_at datetime NULL,\n  reviewed_by bigint(20) unsigned NULL,\n  PRIMARY KEY  (id),",
+				"  KEY model_created (model,created_at),\n  KEY status_reviewed (status,reviewed_at)\n",
+			),
+			$this->version_1()[0]
+		);
+		return array( $decisions );
+	}
 }

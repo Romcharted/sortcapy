@@ -154,4 +154,27 @@ test.describe( 'Screenshot tour', () => {
 			} );
 		}
 	} );
+
+	test( 'review queue', async ( { admin, page } ) => {
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
+		const root = page.locator( '#sortcapy-root' );
+		// Either the queue (comments held by earlier tests) or Capy's empty state.
+		await expect(
+			root
+				.getByRole( 'table', { name: 'Review queue' } )
+				.or( root.getByTestId( 'sortcapy-review-empty' ) )
+		).toBeVisible();
+		await screenshot( page, '07-review' );
+	} );
+
+	test( 'dashboard figures', async ( { admin, page } ) => {
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
+		const root = page.locator( '#sortcapy-root' );
+		await expect(
+			root
+				.getByTestId( 'sortcapy-stat-decisions' )
+				.or( root.getByTestId( 'sortcapy-stats-empty' ) )
+		).toBeVisible();
+		await screenshot( page, '08-dashboard-figures' );
+	} );
 } );

@@ -8,7 +8,7 @@
 It asks [Jev](https://typesafe.ai), a bounded decision model by TypeSafe AI, typed questions about each item (spam or not, category, tone) and acts on confident answers.
 Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
 
-> **Status: early development.** Lots 1 to 4 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), and the engine with its first Sources: comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background.
+> **Status: early development.** Lots 1 to 5 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency).
 
 ## Stack
 
@@ -77,9 +77,10 @@ sortcapy/
 │   ├── Settings/           # Settings option, encrypted API keys
 │   ├── Sources/            # Source contract, Registry, settings; Comments/ (comments, WooCommerce reviews)
 │   ├── Pipeline/           # Real-time gate, thresholds, background queue, reclassification
-│   ├── Db/                 # Decisions and feedback tables, migrations, meta mirror
-│   ├── Rest/               # /sortcapy/v1/health, /settings, /sources
-│   ├── Cli/                # wp sortcapy key test|set|delete
+│   ├── Db/                 # Decisions and feedback tables, migrations, meta mirror, statistics queries
+│   ├── Review/             # Confirm / correct / reclassify, list table column and bulk actions, stats report
+│   ├── Rest/               # /sortcapy/v1/health, /settings, /sources, /decisions, /review, /stats
+│   ├── Cli/                # wp sortcapy key, classify, decisions list
 │   └── Admin/              # Menu, Assets, Notices
 ├── assets/src/             # Admin app (React + TypeScript)
 │   ├── components/ui/      # shadcn/ui components (copied by the shadcn CLI)
@@ -100,6 +101,7 @@ sortcapy/
 - **Action Scheduler is required, never prefixed.** It is loaded from `vendor/` before `plugins_loaded`, so it negotiates versions with the copy bundled by WooCommerce (the newest one wins).
 - **One Jev request shape, three providers.** TypeSafe, OpenRouter and Vercel AI Gateway all accept `POST /v1/systemone` with `{model, state, questions}`; several questions share one billed state. Typed errors, SDK-style retries and a global circuit breaker.
 - **Sources declare, the core acts.** A Source (comments, product reviews…) declares its hooks, questions and categories; the core calls Jev in real time (2.5 s), applies per-Source confidence thresholds, holds the item on any failure and classifies it again through Action Scheduler. The contract fits in one file: [docs/sources.md](docs/sources.md).
+- **Every correction is a measurement.** Confirming or correcting a decision (Comments screen, Review page, REST) applies the category's action and writes a `feedback` row; moderating a classified comment does too. The dashboard computes accuracy per Source, model and prompt version, and calibration by confidence band, from the tables themselves.
 - **The API key is never shown back.** A `wp-config.php` constant wins; otherwise the key is encrypted with libsodium before it is saved, and the UI and REST only ever show a fingerprint.
 - **The admin UI is isolated from wp-admin.** No Tailwind Preflight, an `sc:` class prefix, every rule and CSS variable scoped to `#sortcapy-root`, and Radix portals rendered inside that root. An E2E test checks that the admin menu, admin bar and notices keep the same computed styles.
 

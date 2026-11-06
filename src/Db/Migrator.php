@@ -28,7 +28,7 @@ final class Migrator {
 	/**
 	 * Schema version this code expects.
 	 */
-	public const VERSION = 1;
+	public const VERSION = 2;
 
 	/**
 	 * A lock older than this is considered abandoned (fatal error mid-step).
@@ -101,7 +101,23 @@ final class Migrator {
 	public function steps(): array {
 		return array(
 			1 => fn (): bool => $this->create_tables( $this->schema->version_1() ),
+			2 => fn (): bool => $this->create_tables( $this->schema->version_2() ) && $this->has_column( Schema::decisions_table(), 'reviewed_by' ),
 		);
+	}
+
+	/**
+	 * Whether a table has a column.
+	 *
+	 * @param string $table  Table name.
+	 * @param string $column Column name.
+	 */
+	public function has_column( string $table, string $column ): bool {
+		global $wpdb;
+		$suppress = $wpdb->suppress_errors( true );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Schema check on the plugin's own table name.
+		$columns = $wpdb->get_col( 'SHOW COLUMNS FROM `' . esc_sql( $table ) . '`' );
+		$wpdb->suppress_errors( $suppress );
+		return in_array( $column, $columns, true );
 	}
 
 	/**

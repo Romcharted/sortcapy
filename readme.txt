@@ -12,7 +12,7 @@ AI sorting for comments, form submissions, registrations and posts, powered by t
 
 == Description ==
 
-**Early development.** This version classifies comments and WooCommerce product reviews in real time. The review queue, statistics and other Sources come in later versions.
+**Early development.** This version classifies comments and WooCommerce product reviews in real time, and lets moderators confirm or correct every decision (Comments screen and SortCapy > Review) and measure the results (SortCapy > Dashboard). Other Sources come in later versions.
 
 SortCapy adds an AI classification engine to WordPress. Sources (comments, contact forms, registrations, posts…) send each new item to Jev, a bounded decision model by TypeSafe AI, which answers typed questions (spam or not, category, tone) with a confidence score. Confident decisions are applied automatically; the others wait in a review queue, and every correction is kept to calibrate the thresholds.
 
@@ -27,7 +27,7 @@ SortCapy relies on Jev, a decision model by TypeSafe AI, reached through one pro
 Data is sent in two cases:
 
 * When you click "Test connection" in the settings or run `wp sortcapy key test`: a fixed test sentence and one yes/no question, no content of your site.
-* When a source is turned on in SortCapy > Sources (all are off by default) and someone who is not a moderator posts a comment or a product review: the text of the comment (without markup, at most 4,000 characters), whether it is a reply, the number of links it contains, the title, type and categories of the post or product, the star rating of a review, the site language, and the source's categories and their descriptions. If the provider cannot be reached, the same data is sent again later, when the comment is classified again.
+* When a source is turned on in SortCapy > Sources (all are off by default) and someone who is not a moderator posts a comment or a product review: the text of the comment (without markup, at most 4,000 characters), whether it is a reply, the number of links it contains, the title, type and categories of the post or product, the star rating of a review, the site language, and the source's categories and their descriptions. If the provider cannot be reached, the same data is sent again later, when the comment is classified again. The same data is also sent when a moderator asks SortCapy to classify a comment again ("Reclassify" on the Comments screen or the Review page, or `wp sortcapy classify`).
 
 SortCapy never sends the author's name, e-mail address, website, IP address or user agent. It stores the answer, a SHA-256 fingerprint of what was sent (not the text), the model, the cost and the time taken in its own database tables.
 
@@ -63,6 +63,11 @@ If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libs
 == Changelog ==
 
 = Unreleased =
+* Review: a SortCapy column, filters and bulk actions on the Comments screen, and a Review page for every item waiting for a human.
+* Every confirmation or correction is recorded as feedback and applies the chosen category's action.
+* Dashboard: volume, accuracy per source and prompt version, calibration, cost and latency.
+* Moderation e-mails wait while a comment is classified again after an outage.
+* WP-CLI: wp sortcapy classify and wp sortcapy decisions list.
 * Real-time classification of comments and WooCommerce product reviews, with per-source thresholds and categories.
 * Outages hold comments and classify them again in the background (Action Scheduler).
 * Decisions and feedback tables; moderators' approvals and spam marks are recorded as feedback.

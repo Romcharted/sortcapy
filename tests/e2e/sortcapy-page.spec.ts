@@ -1,5 +1,7 @@
 /**
- * The SortCapy admin page: welcome screen, dialog, status table.
+ * The SortCapy menu and dashboard: menu entries, statistics, status table,
+ * and the dialog animation (on the Sources screen, now that the dashboard
+ * has no demo dialog).
  */
 import { test, expect } from './fixtures';
 
@@ -7,18 +9,26 @@ interface Health {
 	plugin_version: string;
 }
 
-test.describe( 'SortCapy admin page', () => {
+test.describe( 'SortCapy dashboard', () => {
 	test.beforeEach( async ( { admin, page } ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
 		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
 	} );
 
-	test( 'is reachable from its menu entry', async ( { page } ) => {
+	test( 'is reachable from its menu entry, with the Review sub-page', async ( {
+		page,
+	} ) => {
 		const item = page.locator( '#adminmenu #toplevel_page_sortcapy' );
 		await expect( item ).toHaveClass( /current/ );
 		await expect( item.getByRole( 'link' ).first() ).toHaveText(
 			'SortCapy'
 		);
+		await expect( item.locator( '.wp-submenu a' ) ).toHaveText( [
+			'Dashboard',
+			'Review',
+			'Sources',
+			'Settings',
+		] );
 	} );
 
 	test( 'shows Capy in the menu and the page title', async ( { page } ) => {
@@ -45,7 +55,7 @@ test.describe( 'SortCapy admin page', () => {
 		).toBeGreaterThan( 0 );
 	} );
 
-	test( 'shows the welcome screen and the plugin version', async ( {
+	test( 'shows the version, the statistics and the system status', async ( {
 		page,
 		requestUtils,
 	} ) => {
@@ -57,10 +67,17 @@ test.describe( 'SortCapy admin page', () => {
 		await expect(
 			root.getByRole( 'heading', { level: 1, name: 'SortCapy' } )
 		).toBeVisible();
-		await expect( root.getByText( 'SortCapy is ready' ) ).toBeVisible();
 		await expect( root.getByTestId( 'sortcapy-version' ) ).toHaveText(
 			`Version ${ health.plugin_version }`
 		);
+		await expect(
+			root.getByRole( 'group', { name: 'Period' } )
+		).toBeVisible();
+		await expect(
+			root
+				.getByTestId( 'sortcapy-stats-empty' )
+				.or( root.getByTestId( 'sortcapy-stat-decisions' ) )
+		).toBeVisible();
 		await expect( root.getByText( 'Requirements met' ) ).toBeVisible();
 		await expect(
 			root.getByText( 'Action Scheduler ready' )
@@ -70,80 +87,6 @@ test.describe( 'SortCapy admin page', () => {
 		await expect( table.locator( 'tbody tr' ) ).toHaveCount( 6 );
 	} );
 
-	test( 'opens a styled dialog inside #sortcapy-root', async ( { page } ) => {
-		await page.getByRole( 'button', { name: 'Open demo dialog' } ).click();
-
-		const dialog = page.getByRole( 'dialog', {
-			name: 'Dialogs stay styled',
-		} );
-		await expect( dialog ).toBeVisible();
-
-		// The portal lives inside the plugin root, not in <body>.
-		expect(
-			await dialog.evaluate(
-				( element ) => element.closest( '#sortcapy-root' ) !== null
-			)
-		).toBe( true );
-		await expect( page.locator( 'body > [role="dialog"]' ) ).toHaveCount(
-			0
-		);
-
-		// shadcn/ui styles are applied to the portalled content. The radius and
-		// padding follow the design tokens (rounded-lg is --radius, p-6 is six
-		// --density units), so they are measured rather than hard-coded.
-		const styles = await dialog.evaluate( ( element ) => {
-			const computed = getComputedStyle( element );
-			const probe = document.createElement( 'div' );
-			probe.style.cssText =
-				'position:absolute;visibility:hidden;width:var(--radius);height:calc(var(--density) * 6)';
-			element.closest( '#sortcapy-root' )?.appendChild( probe );
-			const tokens = getComputedStyle( probe );
-			const expected = { radius: tokens.width, padding: tokens.height };
-			probe.remove();
-			return {
-				expected,
-				position: computed.position,
-				backgroundColor: computed.backgroundColor,
-				borderRadius: computed.borderTopLeftRadius,
-				borderStyle: computed.borderTopStyle,
-				boxShadow: computed.boxShadow,
-				paddingTop: computed.paddingTop,
-				zIndex: computed.zIndex,
-			};
-		} );
-		expect( styles ).toMatchObject( {
-			position: 'fixed',
-			borderRadius: styles.expected.radius,
-			borderStyle: 'solid',
-			zIndex: '100001',
-		} );
-		// Layout rounds the probe's height to 1/64 px: compare as numbers.
-		expect( parseFloat( styles.paddingTop ) ).toBeCloseTo(
-			parseFloat( styles.expected.padding ),
-			1
-		);
-		expect( styles.borderRadius ).not.toBe( '0px' );
-		expect( styles.backgroundColor ).not.toBe( 'rgba(0, 0, 0, 0)' );
-		expect( styles.boxShadow ).not.toBe( 'none' );
-
-		// The overlay is dimmed and covers the admin bar.
-		const overlay = page.locator( '[data-slot="dialog-overlay"]' );
-		expect(
-			await overlay.evaluate(
-				( element ) => getComputedStyle( element ).backgroundColor
-			)
-		).not.toBe( 'rgba(0, 0, 0, 0)' );
-		expect(
-			await page.evaluate( () => {
-				const element = document.elementFromPoint( 400, 10 );
-				return element?.getAttribute( 'data-slot' );
-			} )
-		).toBe( 'dialog-overlay' );
-
-		await dialog.getByRole( 'button', { name: 'Got it' } ).click();
-		await expect( dialog ).toBeHidden();
-	} );
-
 	test( 'sorts the status table', async ( { page } ) => {
 		const table = page.getByRole( 'table', { name: 'System status' } );
 		const header = table.getByRole( 'columnheader', { name: 'Name' } );
@@ -151,7 +94,7 @@ test.describe( 'SortCapy admin page', () => {
 			.locator( 'tbody tr' )
 			.first()
 			.locator( 'td' )
-			.nth( 1 );
+			.first();
 
 		await expect( header ).toHaveAttribute( 'aria-sort', 'none' );
 		await expect( firstName ).toHaveText( 'SortCapy version' );
@@ -176,8 +119,9 @@ test.describe( 'Dialog animation', () => {
 	} );
 
 	test( 'plays the open animation', async ( { admin, page } ) => {
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
-		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
+		const comments = page.getByTestId( 'sortcapy-source-comments' );
+		await expect( comments ).toBeVisible();
 
 		await page.evaluate( () => {
 			const events: Array< {
@@ -205,10 +149,8 @@ test.describe( 'Dialog animation', () => {
 			}
 		} );
 
-		await page.getByRole( 'button', { name: 'Open demo dialog' } ).click();
-		const dialog = page.getByRole( 'dialog', {
-			name: 'Dialogs stay styled',
-		} );
+		await comments.getByRole( 'button', { name: 'Configure' } ).click();
+		const dialog = page.getByRole( 'dialog' );
 
 		// tw-animate-css "enter" keyframes, unprefixed and unscoped, run on
 		// both the overlay and the content, for 200 ms on the content.
