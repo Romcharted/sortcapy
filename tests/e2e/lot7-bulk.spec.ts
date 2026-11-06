@@ -84,7 +84,7 @@ test.describe( 'Lot 7 bulk jobs', () => {
 								? `Notes from the week ${ i }`
 								: `${ term.name } notebook ${ i }`,
 						content: 'A few words about the season. '.repeat(
-							1 + ( i * 5 ) % 9
+							1 + ( ( i * 5 ) % 9 )
 						),
 						status: 'publish',
 						date: `${ DAY }T10:${ String( i ).padStart( 2, '0' ) }:00`,
@@ -188,7 +188,9 @@ test.describe( 'Lot 7 bulk jobs', () => {
 				terms[ 0 ]!.name.toLowerCase().replace( ' ', '-' )
 			) }`
 		);
-		await expect( page.locator( '.column-sortcapy' ).first() ).toBeVisible();
+		await expect(
+			page.locator( '.column-sortcapy' ).first()
+		).toBeVisible();
 		await screenshot( page, '04-posts-list' );
 	} );
 
