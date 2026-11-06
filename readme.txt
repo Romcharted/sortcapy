@@ -31,6 +31,8 @@ Data is sent in two cases:
 * When the "Posts and custom post types" source is on and content of the chosen type is published or scheduled for the first time: the content type, the site language, the title, the text (the excerpt then the content, without markup, at most 2,000 characters), the names of the terms the content already has in the chosen taxonomies, and the names and descriptions of the terms Jev chooses from. The author is never sent.
 * When the "Registrations" source is on and someone registers on wp-login.php or on the WooCommerce "My account" page: the form used, the site name and language, the username the visitor typed (not sent when WooCommerce builds it from the e-mail address) with its length and its numbers of digits, symbols and consecutive consonants, the domain of the e-mail address (for example "example.org", never the address itself), the host of the website if the form asks for one, and the source's categories and their descriptions. Accounts created at checkout are not classified.
 
+* When you estimate or run a bulk job in SortCapy > Bulk (or with `wp sortcapy bulk`): for each selected comment, post or account, exactly the fields listed above for its source. Estimating sends at most 25 of the selected items, whose answers are not kept.
+
 SortCapy never sends the author's or the visitor's full e-mail address, IP address or user agent, nor a comment author's name or website. It stores the answer, a SHA-256 fingerprint of what was sent (not the text), the model, the cost and the time taken in its own database tables.
 
 The API key travels only in the Authorization header over HTTPS. The request's user agent is "SortCapy/<version>", without your site's address.
@@ -58,6 +60,10 @@ Only to the provider you chose, and only for the sources you turn on: see Extern
 
 Comments are held for moderation, never approved, and classified again automatically once the provider answers. A moderator's own comments are never held. Registrations are accepted and marked for review, never refused, and classified again in the background. Posts are published as usual (or saved as "Pending" if you turned on "Hold for review") and get their term once the provider answers.
 
+= Can SortCapy classify the content I already have? =
+
+Yes, in SortCapy > Bulk: choose a source, a status and a period, and SortCapy counts the items and measures the cost on a sample of them before you start. The job runs in the background, even once you close the page, and can be paused, resumed or cancelled. Only comments waiting for moderation change status; posts get their term in "Add" mode; existing accounts only get a label.
+
 = Where is my API key stored? =
 
 If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libsodium) with a key derived from your site's security keys before being saved, and it is never displayed again: SortCapy only shows a short fingerprint.
@@ -65,6 +71,9 @@ If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libs
 == Changelog ==
 
 = Unreleased =
+* Bulk: classify existing comments, reviews, posts and accounts, with the cost estimated on a sample before you start, progress, pause, resume and cancel; rate limits are respected and an interrupted job carries on without classifying anything twice.
+* WP-CLI: wp sortcapy bulk start|status|pause|resume|cancel|run, with --estimate-only.
+* Settings: the unit price used for estimates.
 * Posts and custom post types: new content is filed in the terms of the taxonomies you choose (suggested, or added automatically), with an optional "Pending" review for authors and contributors.
 * Registrations: bots are refused on the WordPress registration form and the WooCommerce "My account" page, suspicious accounts wait for your approval and cannot log in until then.
 * SortCapy column, filters and bulk actions on the list of posts and on the Users screen, with an "Approve" link for accounts waiting for approval.

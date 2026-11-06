@@ -48,7 +48,7 @@ Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container
 
 ### Bootstrap
 
-`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.1'` since lot 5, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
+`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.3'` since lot 7, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
 
 ### Action Scheduler
 
@@ -254,7 +254,7 @@ Two Sources that are not comments, to prove the contract: one for content (`post
 
 ### Source API 1.2
 
-The posts and registrations Sources needed four things the contract did not have; each is a method with a default, so Sources written for 1.1 keep working (`SORTCAPY_API_VERSION` is `1.2`).
+The posts and registrations Sources needed four things the contract did not have; each is a method with a default, so Sources written for 1.1 keep working (`SORTCAPY_API_VERSION` was `1.2`; lot 7 adds the bulk methods of 1.3).
 
 | Method | Why |
 | --- | --- |
@@ -295,6 +295,44 @@ Each term of the chosen taxonomies becomes a category `t{term_id}` (term ids are
 | An administrator removes every role | the category whose action is `no_role`, if any |
 
 Each signal also marks the decision reviewed and stops background attempts. Changes made by SortCapy (guard, `sortcapy_classify`), saves that change nothing, and users without `edit_post` / `promote_user` are ignored; the same appended term twice counts once. `can_review()` is `edit_post` for content, `edit_user` and `promote_user` for accounts; previews show the e-mail domain, never the address.
+
+## Lot 7 building blocks: bulk processing and cost estimate
+
+### One action per batch
+
+The WooCommerce `BatchProcessingController` pattern, with the state in a table rather than options because the owner starts any number of jobs: `sortcapy_jobs` (schema version 3) keeps the selection, the counters, the cursor `last_id` (`CURSOR` is reserved in MySQL), `batch_size`, `next_allowed_at`, `consecutive_failures`, the estimate and the cost spent, and a lock (`lock_token`, `locked_until`). `sortcapy_decisions.job_id` links a decision to its job (index `job_object`).
+
+`Jobs\BulkScheduler` schedules one Action Scheduler action `sortcapy_bulk_batch` (group `sortcapy-bulk`, priority 20, the job id as only argument) per batch. `Jobs\BulkRunner::run()` takes the lock (an `UPDATE … WHERE locked_until < now`), reads at most `batch_size` identifiers after the cursor (`Source::bulk_ids()`), and for each object: skips it if this job already stored a decision for it, otherwise `load()`, one request (10 s, no retry inside the request), `DecisionPolicy`, `apply_bulk()` under `ReviewGuard`, the decision row and the meta mirror, then moves the cursor and the counters with `UPDATE … SET n = n + 1`. It stops starting new objects after 15 s (the runner allows 30 s) or 5 s for a tick, and reads the status between two objects, so pause and cancel take effect at once. The scheduler then queues the next batch while the job runs (unique actions are not used: Action Scheduler 4.2 refuses a unique action while the same one is running, which is exactly when the next batch is queued).
+
+| Event | Effect |
+| --- | --- |
+| 429, 529, or the circuit breaker open | `next_allowed_at` from Retry-After (60 s by default), batch halved (at least 5), the next action scheduled at that time; a batch without error doubles it again up to 50 |
+| 401, 402, 403, 404, no key or an unreadable key | the job stops (`failed`) with the error; Resume restarts it where it stopped |
+| 5xx, timeout, network | wait 60 s; the object is tried again, nothing is lost |
+| 400, 422, unreadable answer, empty state | the object counts as failed and the job moves on |
+| five errors in a row | the job stops |
+
+A recurring watchdog (`sortcapy_bulk_watchdog`, every 10 minutes) re-queues a running job without a pending or running batch (a batch killed by a fatal error, or the plugin reactivated: deactivation removes the `sortcapy-bulk` actions and keeps the jobs). One job at a time per Source.
+
+### The browser speeds it up
+
+Action Scheduler's async runner only starts on admin requests, so the Bulk screen calls `POST /sortcapy/v1/jobs/{id}/tick` every 2 s while it is open (the Yoast indexing pattern): a short batch under the same lock, then the next action is made sure. Closing the tab leaves the job to Action Scheduler. A running job without progress for two minutes, outside a rate-limit wait, is shown as stalled, with `wp action-scheduler run --group=sortcapy-bulk`. SortCapy never changes Action Scheduler's global filters (time limit, retention), which WooCommerce shares.
+
+### Estimate
+
+No provider publishes a tokenizer for Jev. `Jobs\Estimator` counts the selection (`bulk_count()`), sends a sample of at most 25 objects spread evenly over it (every k-th identifier, deterministic so an estimate can be checked; nothing is stored), and multiplies the mean input tokens by the count and the unit price (setting `price`, 0.042 USD per million input tokens by default, editable in Settings and used for the cost of any request whose answer carries no cost). The range is ±25 %, wider when the sample varies (two standard errors of the mean, at most ±100 %). On the test site, 1 000 seeded posts of very different lengths were estimated at $0.0087 to $0.0144 and cost $0.0130 with the mock, billed by length.
+
+### What changes on the site
+
+| Source | `apply_bulk()` |
+| --- | --- |
+| Comments, product reviews | the asynchronous treatment, only for comments still waiting for moderation; approved ones keep their status |
+| Posts | the term in Add mode at or above the automatic threshold; a status never changes (nothing held, nothing published) |
+| Registrations | nothing: the label only; an existing account is never locked out by a job |
+
+### REST, WP-CLI and screen
+
+`GET /sortcapy/v1/jobs` (latest jobs, Sources with their bulk statuses, unit price), `POST /jobs/estimate`, `POST /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/tick|pause|resume|cancel`, all with `manage_sortcapy` (a job spends the site's credit). `wp sortcapy bulk start <source> [--status] [--after] [--before] [--include-classified] [--estimate-only] [--yes]`, `status`, `pause`, `resume`, `cancel` and `run` (processes a job in the terminal). SortCapy > Bulk: selection, estimate, start, then a panel per job (progress, time left, cost against the estimate, waits, errors, pause, resume, cancel) and the latest jobs in a `DataTable`.
 
 ## Admin UI
 

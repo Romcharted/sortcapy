@@ -1,12 +1,13 @@
 # Writing a Source
 
-A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.2** (`SORTCAPY_API_VERSION`).
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.3** (`SORTCAPY_API_VERSION`).
 
 | Version | Added |
 | --- | --- |
 | 1 | The contract below, without the review methods. |
 | 1.1 | `apply_review()`, `can_review()` and `preview()`, each with a default: a Source written for version 1 keeps working (its objects can be confirmed and corrected, which records feedback, but nothing is applied to them). Return `'1.1'` from `min_core_version()` if your Source needs the new methods to behave correctly. |
 | 1.2 | `settings_fields()`, `derived_categories()`, `after_store()` and `apply_category()`, each with a default. The Posts and Registrations Sources need them and return `'1.2'`. |
+| 1.3 | `bulk_statuses()`, `bulk_ids()`, `bulk_count()` and `apply_bulk()`, each with a default: a Source without bulk statuses simply does not appear on SortCapy > Bulk. |
 
 The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/PostsSource.php` (taxonomy terms, settings fields, derived categories) and `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions).
 
@@ -67,6 +68,10 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 | `derived_categories( $settings )` | `?list<Category>` | **1.2.** Categories computed from the settings (the Posts Source offers the terms of the chosen taxonomies). They replace the stored ones, are never saved and are shown read-only. Default: `null`, the owner edits the categories. |
 | `after_store( $decision, $item, $action )` | `void` | **1.2.** Post stage, once the object exists and the decision is recorded: act on it when the pre stage could only return a value (add a term to a new post, hold a new account). `$action` is what `apply()` returned. `ReviewGuard` is raised meanwhile. Default: nothing. |
 | `apply_category( $category, $object_id )` | `?string` | **1.2.** Review with the whole category, for Sources whose action depends on the category itself (the Posts Source adds the chosen term). Default: `apply_review( $category->action, $object_id )`. |
+| `bulk_statuses()` | `array<string, string>` | **1.3.** What a bulk job can select, value => label, the default first (comments: waiting, approved, both; posts: published, every status but trash; registrations: all accounts). Default: none, no bulk. |
+| `bulk_ids( $selection, $after_id, $limit )` | `list<int>` | **1.3.** Identifiers of the selected objects after `$after_id`, ascending (keyset pagination: objects added during a job never shift the cursor). `BulkSelection` holds the status, an optional period (`date_sql( $column )`) and whether to skip what this Source already classified (`unclassified_sql( $source_id, $object_type, $id_column )`). |
+| `bulk_count( $selection )` | `int` | **1.3.** Number of selected objects, with the same conditions. |
+| `apply_bulk( $decision, $item )` | `?string` | **1.3.** Acts on an existing object after a bulk decision and returns the action applied. Default: `null`, the label is only recorded (shown in the list tables and the review queue). `ReviewGuard` is raised meanwhile. Comments act only on comments waiting for moderation; posts add the term in Add mode and never change a status; registrations keep the default. |
 
 ### Item
 
