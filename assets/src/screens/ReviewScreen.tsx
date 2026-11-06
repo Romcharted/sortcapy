@@ -31,11 +31,17 @@ import {
 } from '@/api/review';
 import { ConfidencePill } from '@/components/ConfidencePill';
 import { DataTable } from '@/components/DataTable';
+import {
+	Illustration,
+	WithIllustration,
+} from '@/components/brand/Illustration';
+import { ScreenTitle } from '@/components/brand/ScreenTitle';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
 	Card,
+	CardAction,
 	CardDescription,
 	CardHeader,
 	CardTitle,
@@ -403,9 +409,7 @@ export function ReviewScreen() {
 	return (
 		<div className="sc:flex sc:max-w-6xl sc:flex-col sc:gap-6 sc:py-4">
 			<header className="sc:flex sc:flex-col sc:gap-1">
-				<h1 className="sc:text-2xl sc:font-semibold sc:tracking-tight">
-					{ __( 'Review', 'sortcapy' ) }
-				</h1>
+				<ScreenTitle>{ __( 'Review', 'sortcapy' ) }</ScreenTitle>
 				<p className="sc:text-sm sc:text-muted-foreground">
 					{ __(
 						'Items SortCapy could not sort on its own, from every source: Jev was not confident enough, or could not be reached. Confirm or correct them: the action of the category is applied, and every answer is recorded to measure the model.',
@@ -415,48 +419,58 @@ export function ReviewScreen() {
 			</header>
 
 			{ notice && (
-				<Alert
-					variant={
-						notice.kind === 'error' ? 'destructive' : 'default'
-					}
-					data-testid="sortcapy-review-notice"
+				<WithIllustration
+					name={ notice.kind === 'error' ? 'api-error' : 'success' }
 				>
-					{ notice.kind === 'error' ? (
-						<CircleAlert aria-hidden="true" />
-					) : (
-						<CircleCheck aria-hidden="true" />
-					) }
-					<AlertTitle>{ notice.text }</AlertTitle>
-					{ notice.detail && (
-						<AlertDescription>{ notice.detail }</AlertDescription>
-					) }
-				</Alert>
+					<Alert
+						variant={
+							notice.kind === 'error' ? 'destructive' : 'default'
+						}
+						data-testid="sortcapy-review-notice"
+					>
+						{ notice.kind === 'error' ? (
+							<CircleAlert aria-hidden="true" />
+						) : (
+							<CircleCheck aria-hidden="true" />
+						) }
+						<AlertTitle>{ notice.text }</AlertTitle>
+						{ notice.detail && (
+							<AlertDescription>
+								{ notice.detail }
+							</AlertDescription>
+						) }
+					</Alert>
+				</WithIllustration>
 			) }
 
 			{ state.status === 'error' && (
-				<Alert variant="destructive">
-					<CircleAlert aria-hidden="true" />
-					<AlertTitle>
-						{ __( 'The queue could not be loaded', 'sortcapy' ) }
-					</AlertTitle>
-					<AlertDescription>
-						<p>{ state.message }</p>
-						<Button size="sm" variant="outline" onClick={ reload }>
-							{ __( 'Try again', 'sortcapy' ) }
-						</Button>
-					</AlertDescription>
-				</Alert>
+				<WithIllustration name="api-error">
+					<Alert variant="destructive">
+						<CircleAlert aria-hidden="true" />
+						<AlertTitle>
+							{ __(
+								'The queue could not be loaded',
+								'sortcapy'
+							) }
+						</AlertTitle>
+						<AlertDescription>
+							<p>{ state.message }</p>
+							<Button
+								size="sm"
+								variant="outline"
+								onClick={ reload }
+							>
+								{ __( 'Try again', 'sortcapy' ) }
+							</Button>
+						</AlertDescription>
+					</Alert>
+				</WithIllustration>
 			) }
 
 			{ empty ? (
-				// After lot 2 is merged: <WithIllustration name="review-empty">.
 				<Card data-testid="sortcapy-review-empty">
 					<CardHeader>
-						<CardTitle className="sc:flex sc:items-center sc:gap-2 sc:text-lg">
-							<CircleCheck
-								className="sc:size-5 sc:text-success"
-								aria-hidden="true"
-							/>
+						<CardTitle className="sc:text-lg">
 							{ __( 'Nothing to review', 'sortcapy' ) }
 						</CardTitle>
 						<CardDescription>
@@ -465,6 +479,12 @@ export function ReviewScreen() {
 								'sortcapy'
 							) }
 						</CardDescription>
+						<CardAction>
+							<Illustration
+								name="review-empty"
+								className="sc:-my-4 sc:size-28"
+							/>
+						</CardAction>
 					</CardHeader>
 				</Card>
 			) : (

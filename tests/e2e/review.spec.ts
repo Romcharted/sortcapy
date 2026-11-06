@@ -363,21 +363,40 @@ test.describe( 'Review', () => {
 			0
 		);
 
+		// The radius and padding follow the design tokens (rounded-lg is
+		// --radius, p-6 is six --density units): measured, not hard-coded.
 		const styles = await dialog.evaluate( ( element ) => {
 			const computed = getComputedStyle( element );
+			const probe = document.createElement( 'div' );
+			probe.style.cssText =
+				'position:absolute;visibility:hidden;width:var(--radius);height:calc(var(--density) * 6)';
+			element.closest( '#sortcapy-root' )?.appendChild( probe );
+			const tokens = getComputedStyle( probe );
+			const expected = { radius: tokens.width, padding: tokens.height };
+			probe.remove();
 			return {
+				expected,
 				position: computed.position,
 				backgroundColor: computed.backgroundColor,
+				borderRadius: computed.borderTopLeftRadius,
 				borderStyle: computed.borderTopStyle,
 				boxShadow: computed.boxShadow,
+				paddingTop: computed.paddingTop,
 				zIndex: computed.zIndex,
 			};
 		} );
 		expect( styles ).toMatchObject( {
 			position: 'fixed',
+			borderRadius: styles.expected.radius,
 			borderStyle: 'solid',
 			zIndex: '100001',
 		} );
+		expect( styles.borderRadius ).not.toBe( '0px' );
+		// Layout rounds the probe's height to 1/64 px: compare as numbers.
+		expect( parseFloat( styles.paddingTop ) ).toBeCloseTo(
+			parseFloat( styles.expected.padding ),
+			1
+		);
 		expect( styles.backgroundColor ).not.toBe( 'rgba(0, 0, 0, 0)' );
 		expect( styles.boxShadow ).not.toBe( 'none' );
 		// The overlay covers the admin bar.

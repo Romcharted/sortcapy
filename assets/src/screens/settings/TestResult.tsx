@@ -13,29 +13,32 @@ import { __, sprintf } from '@wordpress/i18n';
  */
 import type { KeyTestResult } from '@/api/settings';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { WithIllustration } from '@/components/brand/Illustration';
 
 export function TestResult( { result }: { result: KeyTestResult } ) {
 	if ( ! result.ok ) {
 		return (
-			<Alert variant="destructive" data-testid="sortcapy-test-result">
-				<CircleAlert aria-hidden="true" />
-				<AlertTitle>
-					{ __( 'Connection failed', 'sortcapy' ) }
-				</AlertTitle>
-				<AlertDescription>
-					<p>{ result.error?.message }</p>
-					{ result.error && result.error.upstream_status > 0 && (
-						<p className="sc:text-xs">
-							{ sprintf(
-								/* translators: 1: error code, 2: HTTP status. */
-								__( 'Code: %1$s (HTTP %2$d)', 'sortcapy' ),
-								result.error.code,
-								result.error.upstream_status
-							) }
-						</p>
-					) }
-				</AlertDescription>
-			</Alert>
+			<WithIllustration name="api-error">
+				<Alert variant="destructive" data-testid="sortcapy-test-result">
+					<CircleAlert aria-hidden="true" />
+					<AlertTitle>
+						{ __( 'Connection failed', 'sortcapy' ) }
+					</AlertTitle>
+					<AlertDescription>
+						<p>{ result.error?.message }</p>
+						{ result.error && result.error.upstream_status > 0 && (
+							<p className="sc:text-xs">
+								{ sprintf(
+									/* translators: 1: error code, 2: HTTP status. */
+									__( 'Code: %1$s (HTTP %2$d)', 'sortcapy' ),
+									result.error.code,
+									result.error.upstream_status
+								) }
+							</p>
+						) }
+					</AlertDescription>
+				</Alert>
+			</WithIllustration>
 		);
 	}
 

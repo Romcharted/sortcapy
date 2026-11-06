@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 249.17 150">
+	<title>SortCapy, stacked, bold, black</title>
+	<svg x="86.58" y="0" width="76" height="76" viewBox="0 0 64 64">
+	<defs>
+		<clipPath id="capy-bold-black-s-clip"><circle cx="32" cy="32" r="26.5"/></clipPath>
+		<mask id="capy-bold-black-s-mask">
+			<rect width="64" height="64" fill="#fff"/>
+			<path d="M23.5 28h8a4 4 0 0 1-8 0z" fill="#000"/>
+			<rect x="52.5" y="25.5" width="5" height="3.4" rx="1.7" fill="#000"/>
+			<path d="M0 35c5.3-3 10.7-3 16 0s10.7 3 16 0 10.7-3 16 0 10.7 3 16 0V64H0z" fill="#000"/>
+		</mask>
+	</defs>
+	<circle cx="32" cy="32" r="30" fill="none" stroke="#000" stroke-width="3.5"/>
+	<g clip-path="url(#capy-bold-black-s-clip)">
+		<g mask="url(#capy-bold-black-s-mask)" fill="#000">
+			<ellipse cx="14.5" cy="21" rx="4.6" ry="3.9" transform="rotate(-25 14.5 21)"/>
+			<path d="M5 64V40c0-12 7-21 17-23 5-1 9 .5 12 2.3 2.5 1.5 4.5 2.2 7 2.2H52c4.5 0 7.6 3.4 7.6 8V64z"/>
+		</g>
+		<path d="M0 39.5c5.3-3 10.7-3 16 0s10.7 3 16 0 10.7-3 16 0 10.7 3 16 0M0 47c5.3-3 10.7-3 16 0s10.7 3 16 0 10.7-3 16 0 10.7 3 16 0M0 54.5c5.3-3 10.7-3 16 0s10.7 3 16 0 10.7-3 16 0 10.7 3 16 0" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round"/>
+	</g>
+	</svg>
+	<g transform="translate(0 76)">
+	<path d="M23.2 16.67A8.5 8.25 0 1 0 16.5 30A9.5 8.25 0 1 1 9.01 43.33M37.5 36a10.5 10.5 0 1 0 21 0a10.5 10.5 0 1 0 -21 0M70 25.5V46.5M70 34.5a9 9 0 0 1 9 -9h1.5M98 13V39.5a7 7 0 0 0 7 7h1M92 25.5h14" stroke="#000" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+	<path d="M146.67 18.33A16.5 16.5 0 1 0 146.67 41.67M158.17 36a10.5 10.5 0 1 0 21 0a10.5 10.5 0 1 0 -21 0M179.17 25.5V46.5M190.67 36a10.5 10.5 0 1 0 21 0a10.5 10.5 0 1 0 -21 0M190.67 25.5V60.5M223.17 25.5L232.57 46.5M242.17 25.5L226.17 60.5" stroke="#000" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+	</g>
+</svg>

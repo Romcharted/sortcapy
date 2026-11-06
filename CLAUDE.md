@@ -32,7 +32,7 @@ npm run env:seed                  # articles et commentaires de démo
 npm run check                     # TOUTES les vérifications, à lancer avant de dire « fini »
 ```
 
-Détail : `composer lint` (PHPCS), `composer analyse` (PHPStan niveau 8), `composer test:unit`, `npm run lint`, `npm run typecheck`, `npm run test:unit` (Vitest), `npm run test:integration` (PHPUnit sur :8889), `npm run test:e2e` (Playwright sur :8889), `npm run plugin-check` (sur le paquet distribuable), `npm run i18n:pot`, `npm run zip`, `npm run env:reset`, `npm run env:cli -- wp …`.
+Détail : `composer lint` (PHPCS), `composer analyse` (PHPStan niveau 8), `composer test:unit`, `npm run lint`, `npm run typecheck`, `npm run test:unit` (Vitest), `npm run test:integration` (PHPUnit sur :8889), `npm run test:e2e` (Playwright sur :8889), `npm run plugin-check` (sur le paquet distribuable), `npm run i18n:pot`, `npm run zip`, `npm run env:reset`, `npm run env:cli -- wp …`, `npm run screenshots` (captures des écrans), `npm run contrast` (WCAG des tokens), `npm run brand:export` (kit de marque et PNG, voir `docs/brand.md`).
 
 ## Conventions PHP
 

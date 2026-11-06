@@ -276,7 +276,11 @@ shadcn/ui's current components target React 19, where `ref` is a regular prop. W
 
 ### Design tokens
 
-The shadcn theme variables (colours, radius, fonts) live in `assets/src/styles/tokens.css` with neutral placeholder values. The art direction (lot 2) only changes that file and the images. `index.css` maps the tokens to Tailwind theme values.
+The shadcn theme variables (colours, radius, fonts) live in `assets/src/styles/tokens.css`: since lot 2, the Matcha palette (see `docs/brand.md`), checked against WCAG AA by `npm run contrast`. Besides the shadcn variables it defines `--density` (the spacing unit: Tailwind's `--spacing` points to it), `--elevation-xs` to `--elevation-lg` (the `shadow-*` utilities) and `--canvas` / `--canvas-padding` (the backdrop of the screens, transparent so wp-admin's grey page shows). `index.css` maps the tokens to Tailwind theme values.
+
+### Brand components
+
+`ScreenTitle` (`assets/src/components/brand/`) leads every screen title with the logo symbol. `Illustration` and `WithIllustration` show Capy's state illustrations (`welcome`, `api-error`, `review-empty`, `success`, `bulk`, `demo`, `stats`). The SVGs live in `assets/brand/` and are bundled as data URIs (`@svgr/webpack` + `url-loader` in `@wordpress/scripts`), so they cost no request and the images are decorative (`alt=""`). The admin menu icon is a base64 SVG data URI in `AdminMenu::ICON`, painted by WordPress like a dashicon.
 
 ### Tables
 

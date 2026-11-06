@@ -12,6 +12,8 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { WithIllustration } from '@/components/brand/Illustration';
+import { ScreenTitle } from '@/components/brand/ScreenTitle';
 import { useSources } from '@/hooks/useSources';
 import { SourceCard } from './sources/SourceCard';
 
@@ -34,10 +36,12 @@ export function SourcesScreen() {
 
 	if ( state.status === 'error' ) {
 		return (
-			<Alert variant="destructive" className="sc:my-4 sc:max-w-2xl">
-				<CircleAlert aria-hidden="true" />
-				<AlertDescription>{ state.message }</AlertDescription>
-			</Alert>
+			<WithIllustration name="api-error" className="sc:my-4 sc:max-w-2xl">
+				<Alert variant="destructive">
+					<CircleAlert aria-hidden="true" />
+					<AlertDescription>{ state.message }</AlertDescription>
+				</Alert>
+			</WithIllustration>
 		);
 	}
 
@@ -46,9 +50,7 @@ export function SourcesScreen() {
 	return (
 		<div className="sc:flex sc:max-w-4xl sc:flex-col sc:gap-6 sc:py-4">
 			<header className="sc:flex sc:flex-col sc:gap-1">
-				<h1 className="sc:text-2xl sc:font-semibold sc:tracking-tight">
-					{ __( 'Sources', 'sortcapy' ) }
-				</h1>
+				<ScreenTitle>{ __( 'Sources', 'sortcapy' ) }</ScreenTitle>
 				<p className="sc:text-muted-foreground">
 					{ __(
 						'A source sorts one kind of content as it arrives. Each one has its own categories, actions and confidence thresholds.',
@@ -58,26 +60,31 @@ export function SourcesScreen() {
 			</header>
 
 			{ ! data.has_key && (
-				<Alert data-testid="sortcapy-sources-no-key">
-					<KeyRound aria-hidden="true" />
-					<AlertTitle>
-						{ __( 'No API key yet', 'sortcapy' ) }
-					</AlertTitle>
-					<AlertDescription>
-						<p>
-							{ __(
-								'Sources do nothing until an API key is saved: WordPress keeps moderating as usual.',
-								'sortcapy'
-							) }{ ' ' }
-							<a
-								href={ SETTINGS_URL }
-								className="sc:font-medium sc:underline"
-							>
-								{ __( 'Add a key in Settings', 'sortcapy' ) }
-							</a>
-						</p>
-					</AlertDescription>
-				</Alert>
+				<WithIllustration name="api-error">
+					<Alert data-testid="sortcapy-sources-no-key">
+						<KeyRound aria-hidden="true" />
+						<AlertTitle>
+							{ __( 'No API key yet', 'sortcapy' ) }
+						</AlertTitle>
+						<AlertDescription>
+							<p>
+								{ __(
+									'Sources do nothing until an API key is saved: WordPress keeps moderating as usual.',
+									'sortcapy'
+								) }{ ' ' }
+								<a
+									href={ SETTINGS_URL }
+									className="sc:font-medium sc:underline"
+								>
+									{ __(
+										'Add a key in Settings',
+										'sortcapy'
+									) }
+								</a>
+							</p>
+						</AlertDescription>
+					</Alert>
+				</WithIllustration>
 			) }
 
 			{ data.rejected.length > 0 && (

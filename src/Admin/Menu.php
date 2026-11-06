@@ -30,6 +30,14 @@ final class Menu {
 	public const SOURCES_SLUG = 'sortcapy-sources';
 
 	/**
+	 * Menu icon: Capy's head above two waves, a one-colour 20 x 20 SVG that
+	 * WordPress recolours itself (it rewrites every fill). Built from
+	 * assets/brand/menu-icon.svg by `npm run brand:export`; a unit test keeps
+	 * the two in step.
+	 */
+	public const ICON = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCI+PHRpdGxlPlNvcnRDYXB5PC90aXRsZT48cGF0aCBmaWxsPSJibGFjayIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTEuNyAtMi42KSBzY2FsZSgxLjE3KSIgZD0iTTIgMTJ2LTJjMC0zLjUgMi40LTUuNSA1LjUtNS43IDEuNS0uMSAyLjUuNSAzLjUgMSAuNy40IDEuNC42IDIuMi42SDE2YzEuNCAwIDIuNCAxLjEgMi40IDIuNVYxMmMtMS40LjgtMi44LjgtNC4xIDBzLTIuOC0uOC00LjEgMC0yLjguOC00LjEgMC0yLjgtLjgtNC4xIDB6TTkuMSA4LjJINi41YTEuMyAxLjMgMCAwIDAgMi42IDB6TTEuOSA0LjlhMiAyIDAgMSAxIDQgMCAyIDIgMCAxIDEtNCAweiIvPjxwYXRoIGZpbGw9ImJsYWNrIiBkPSJNMSAxNC4yYzEuNS0uOSAzLS45IDQuNSAwczMgLjkgNC41IDAgMy0uOSA0LjUgMCAzIC45IDQuNSAwdjEuNmMtMS41LjktMyAuOS00LjUgMHMtMy0uOS00LjUgMC0zIC45LTQuNSAwLTMtLjktNC41IDB6TTMgMTcuNmMxLjE3LS43NSAyLjMzLS43NSAzLjUgMHMyLjMzLjc1IDMuNSAwIDIuMzMtLjc1IDMuNSAwIDIuMzMuNzUgMy41IDB2MS41Yy0xLjE3Ljc1LTIuMzMuNzUtMy41IDBzLTIuMzMtLjc1LTMuNSAwLTIuMzMuNzUtMy41IDAtMi4zMy0uNzUtMy41IDB6Ii8+PC9zdmc+Cg==';
+
+	/**
 	 * Hook suffix WordPress gives the top-level page.
 	 */
 	public const HOOK_SUFFIX = 'toplevel_page_sortcapy';
@@ -53,7 +61,7 @@ final class Menu {
 			Capabilities::REVIEW,
 			self::SLUG,
 			fn () => $this->render( 'home' ),
-			'dashicons-filter',
+			self::ICON,
 			80
 		);
 

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+	<title>A « Face »: front view, tall head, matcha leaf</title>
+	<!-- Small ears at the top corners, behind the head. -->
+	<circle cx="17.5" cy="12" r="4.5" fill="#6b4630"/>
+	<circle cx="46.5" cy="12" r="4.5" fill="#6b4630"/>
+	<!-- Head: tall and boxy, much longer than wide. -->
+	<rect x="13" y="9" width="38" height="52" rx="15" fill="#9a6a45"/>
+	<!-- Leaf on the head (the Matcha accent). -->
+	<path d="M32.5 9.5c-1.4-4.8 1.6-8.6 7.6-9 0.8 5.6-2.5 9.2-7.6 9z" fill="#3d6b4f"/>
+	<!-- Half-closed eyes, high and wide apart; the flat top is the eyelid. -->
+	<path d="M16.5 23h8.5a4.25 4.25 0 0 1-8.5 0z" fill="#1f2a22"/>
+	<path d="M39 23h8.5a4.25 4.25 0 0 1-8.5 0z" fill="#1f2a22"/>
+	<!-- Long, blunt cream snout with two wide nostrils. -->
+	<rect x="17" y="33" width="30" height="25" rx="10" fill="#f1e3c8"/>
+	<rect x="22.5" y="37" width="7.5" height="5" rx="2.5" fill="#3b2618"/>
+	<rect x="34" y="37" width="7.5" height="5" rx="2.5" fill="#3b2618"/>
+	<path d="M28.5 51.5q3.5 2 7 0" fill="none" stroke="#3b2618" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

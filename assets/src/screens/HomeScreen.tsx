@@ -3,7 +3,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowRight, BarChart3, CircleAlert, KeyRound } from 'lucide-react';
+import { ArrowRight, CircleAlert } from 'lucide-react';
 
 /**
  * WordPress dependencies
@@ -15,11 +15,17 @@ import { __, _n, sprintf } from '@wordpress/i18n';
  */
 import type { StatsReport } from '@/api/stats';
 import { DataTable } from '@/components/DataTable';
+import {
+	Illustration,
+	WithIllustration,
+} from '@/components/brand/Illustration';
+import { ScreenTitle } from '@/components/brand/ScreenTitle';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -392,9 +398,7 @@ function HomeContent( {
 	return (
 		<div className="sc:flex sc:max-w-6xl sc:flex-col sc:gap-6 sc:py-4">
 			<header className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
-				<h1 className="sc:text-2xl sc:font-semibold sc:tracking-tight">
-					{ __( 'SortCapy', 'sortcapy' ) }
-				</h1>
+				<ScreenTitle>{ __( 'SortCapy', 'sortcapy' ) }</ScreenTitle>
 				{ health?.status === 'success' && (
 					<Badge variant="secondary" data-testid="sortcapy-version">
 						{ sprintf(
@@ -424,14 +428,9 @@ function HomeContent( {
 			</header>
 
 			{ shown && ! shown.has_key && (
-				// After lot 2 is merged: <WithIllustration name="welcome">.
 				<Card data-testid="sortcapy-welcome">
 					<CardHeader>
-						<CardTitle className="sc:flex sc:items-center sc:gap-2 sc:text-lg">
-							<KeyRound
-								className="sc:size-5"
-								aria-hidden="true"
-							/>
+						<CardTitle className="sc:text-lg">
 							{ __( 'Welcome to SortCapy', 'sortcapy' ) }
 						</CardTitle>
 						<CardDescription>
@@ -445,6 +444,12 @@ function HomeContent( {
 										'sortcapy'
 									) }
 						</CardDescription>
+						<CardAction>
+							<Illustration
+								name="welcome"
+								className="sc:-my-4 sc:size-28"
+							/>
+						</CardAction>
 					</CardHeader>
 					{ canManage && (
 						<CardContent>
@@ -459,22 +464,27 @@ function HomeContent( {
 			) }
 
 			{ state.status === 'error' && (
-				// After lot 2 is merged: <WithIllustration name="api-error">.
-				<Alert variant="destructive">
-					<CircleAlert aria-hidden="true" />
-					<AlertTitle>
-						{ __(
-							'The statistics could not be loaded',
-							'sortcapy'
-						) }
-					</AlertTitle>
-					<AlertDescription>
-						<p>{ state.message }</p>
-						<Button size="sm" variant="outline" onClick={ reload }>
-							{ __( 'Try again', 'sortcapy' ) }
-						</Button>
-					</AlertDescription>
-				</Alert>
+				<WithIllustration name="api-error">
+					<Alert variant="destructive">
+						<CircleAlert aria-hidden="true" />
+						<AlertTitle>
+							{ __(
+								'The statistics could not be loaded',
+								'sortcapy'
+							) }
+						</AlertTitle>
+						<AlertDescription>
+							<p>{ state.message }</p>
+							<Button
+								size="sm"
+								variant="outline"
+								onClick={ reload }
+							>
+								{ __( 'Try again', 'sortcapy' ) }
+							</Button>
+						</AlertDescription>
+					</Alert>
+				</WithIllustration>
 			) }
 
 			{ state.status === 'loading' && ! shown && (
@@ -484,14 +494,9 @@ function HomeContent( {
 			) }
 
 			{ shown && shown.totals.decisions === 0 && (
-				// After lot 2 is merged: <WithIllustration name="stats">.
 				<Card data-testid="sortcapy-stats-empty">
 					<CardHeader>
-						<CardTitle className="sc:flex sc:items-center sc:gap-2 sc:text-lg">
-							<BarChart3
-								className="sc:size-5"
-								aria-hidden="true"
-							/>
+						<CardTitle className="sc:text-lg">
 							{ __( 'No decisions in this period', 'sortcapy' ) }
 						</CardTitle>
 						<CardDescription>
@@ -500,6 +505,12 @@ function HomeContent( {
 								'sortcapy'
 							) }
 						</CardDescription>
+						<CardAction>
+							<Illustration
+								name="stats"
+								className="sc:-my-4 sc:size-28"
+							/>
+						</CardAction>
 					</CardHeader>
 					{ shown.queue.size > 0 && (
 						<CardContent>

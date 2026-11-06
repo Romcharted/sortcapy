@@ -23,6 +23,8 @@ import {
 	type SettingsUpdate,
 } from '@/api/settings';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { WithIllustration } from '@/components/brand/Illustration';
+import { ScreenTitle } from '@/components/brand/ScreenTitle';
 import { Button } from '@/components/ui/button';
 import {
 	Card,
@@ -102,10 +104,12 @@ export function SettingsScreen() {
 
 	if ( state.status === 'error' ) {
 		return (
-			<Alert variant="destructive" className="sc:my-4 sc:max-w-2xl">
-				<CircleAlert aria-hidden="true" />
-				<AlertDescription>{ state.message }</AlertDescription>
-			</Alert>
+			<WithIllustration name="api-error" className="sc:my-4 sc:max-w-2xl">
+				<Alert variant="destructive">
+					<CircleAlert aria-hidden="true" />
+					<AlertDescription>{ state.message }</AlertDescription>
+				</Alert>
+			</WithIllustration>
 		);
 	}
 
@@ -240,9 +244,7 @@ function SettingsForm( {
 			aria-busy={ busy !== null }
 		>
 			<header className="sc:flex sc:flex-col sc:gap-1">
-				<h1 className="sc:text-2xl sc:font-semibold sc:tracking-tight">
-					{ __( 'Settings', 'sortcapy' ) }
-				</h1>
+				<ScreenTitle>{ __( 'Settings', 'sortcapy' ) }</ScreenTitle>
 				<p className="sc:text-muted-foreground">
 					{ __(
 						'Connect SortCapy to Jev, the decision model that sorts your content. You bring your own API key.',

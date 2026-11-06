@@ -172,6 +172,9 @@ test.describe( 'SortCapy sources', () => {
 		const alert = page.getByTestId( 'sortcapy-sources-no-key' );
 		await expect( alert ).toContainText( 'No API key yet' );
 		await expect(
+			page.locator( '#sortcapy-root [data-illustration="api-error"]' )
+		).toBeVisible();
+		await expect(
 			alert.getByRole( 'link', { name: 'Add a key in Settings' } )
 		).toHaveAttribute( 'href', 'admin.php?page=sortcapy-settings' );
 	} );
