@@ -13,10 +13,17 @@ use SortCapy\Capabilities;
 
 /**
  * Adds the SortCapy menu and renders the React mount point of each screen.
+ *
+ * The Dashboard (statistics) and Review screens need review_sortcapy; Sources
+ * and Settings need manage_sortcapy. A user with neither sees no menu, and
+ * WordPress refuses the pages ("Sorry, you are not allowed to access this
+ * page").
  */
 final class Menu {
 
 	public const SLUG = 'sortcapy';
+
+	public const REVIEW_SLUG = 'sortcapy-review';
 
 	public const SETTINGS_SLUG = 'sortcapy-settings';
 
@@ -28,8 +35,8 @@ final class Menu {
 	public const HOOK_SUFFIX = 'toplevel_page_sortcapy';
 
 	/**
-	 * Hook suffixes returned by WordPress, keyed by screen name. The settings
-	 * suffix depends on the translated menu title, so it is read from
+	 * Hook suffixes returned by WordPress, keyed by screen name. Sub-page
+	 * suffixes depend on the translated menu title, so they are read from
 	 * add_submenu_page() rather than hard-coded.
 	 *
 	 * @var array<string, string>
@@ -43,7 +50,7 @@ final class Menu {
 		$home = add_menu_page(
 			__( 'SortCapy', 'sortcapy' ),
 			__( 'SortCapy', 'sortcapy' ),
-			Capabilities::MANAGE,
+			Capabilities::REVIEW,
 			self::SLUG,
 			fn () => $this->render( 'home' ),
 			'dashicons-filter',
@@ -57,8 +64,17 @@ final class Menu {
 			self::SLUG,
 			__( 'SortCapy', 'sortcapy' ),
 			__( 'Dashboard', 'sortcapy' ),
-			Capabilities::MANAGE,
+			Capabilities::REVIEW,
 			self::SLUG
+		);
+
+		$review = add_submenu_page(
+			self::SLUG,
+			__( 'SortCapy review', 'sortcapy' ),
+			__( 'Review', 'sortcapy' ),
+			Capabilities::REVIEW,
+			self::REVIEW_SLUG,
+			fn () => $this->render( 'review' )
 		);
 
 		$sources = add_submenu_page(
@@ -82,6 +98,7 @@ final class Menu {
 		$this->hook_suffixes = array_filter(
 			array(
 				'home'     => is_string( $home ) ? $home : self::HOOK_SUFFIX,
+				'review'   => is_string( $review ) ? $review : '',
 				'sources'  => is_string( $sources ) ? $sources : '',
 				'settings' => is_string( $settings ) ? $settings : '',
 			)
@@ -109,6 +126,8 @@ final class Menu {
 	/**
 	 * Prints the page shell. The `wp-header-end` marker makes WordPress place
 	 * admin notices before the React root, so they keep wp-admin's styles.
+	 * `data-can-manage` only decides what the app offers (links to Settings,
+	 * system status); the REST routes check the capabilities themselves.
 	 *
 	 * @param string $screen Screen rendered by the React app.
 	 */
@@ -116,7 +135,7 @@ final class Menu {
 		?>
 		<div class="wrap sortcapy-wrap">
 			<hr class="wp-header-end" />
-			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>">
+			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>" data-can-manage="<?php echo current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>">
 				<p class="sortcapy-loading"><?php esc_html_e( 'Loading SortCapy…', 'sortcapy' ); ?></p>
 				<noscript><?php esc_html_e( 'SortCapy needs JavaScript to display this page.', 'sortcapy' ); ?></noscript>
 			</div>

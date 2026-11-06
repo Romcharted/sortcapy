@@ -12,15 +12,22 @@ namespace SortCapy;
 use SortCapy\Admin\Assets;
 use SortCapy\Admin\Menu;
 use SortCapy\Admin\Notices;
+use SortCapy\Cli\ClassifyCommand;
+use SortCapy\Cli\DecisionsCommand;
 use SortCapy\Cli\KeyCommand;
 use SortCapy\Db\Migrator;
 use SortCapy\Pipeline\Pipeline;
 use SortCapy\Pipeline\Reclassifier;
 use SortCapy\Pipeline\Scheduler;
 use SortCapy\Rest\HealthController;
+use SortCapy\Rest\ReviewController;
 use SortCapy\Rest\SettingsController;
 use SortCapy\Rest\SourcesController;
+use SortCapy\Rest\StatsController;
+use SortCapy\Review\CommentsListTable;
+use SortCapy\Review\ReviewLinks;
 use SortCapy\Sources\Comments\CommentFeedback;
+use SortCapy\Sources\Comments\CommentNotifications;
 use SortCapy\Sources\Comments\CommentsSource;
 use SortCapy\Sources\Comments\ReviewsSource;
 use SortCapy\Sources\Hook;
@@ -145,11 +152,31 @@ final class Plugin {
 				$this->container->get( HealthController::class )->register_routes();
 				$this->container->get( SettingsController::class )->register_routes();
 				$this->container->get( SourcesController::class )->register_routes();
+				$this->container->get( ReviewController::class )->register_routes();
+				$this->container->get( StatsController::class )->register_routes();
 			}
+		);
+
+		// Moderation e-mails are held back while a comment waits for a recheck.
+		add_filter(
+			'notify_moderator',
+			fn ( $maybe_notify = false, $comment_id = 0 ) => $this->container->get( CommentNotifications::class )->hold_back( $maybe_notify, $comment_id ),
+			20,
+			2
+		);
+		add_action(
+			Reclassifier::RESOLVED_ACTION,
+			function ( $source_id = null, $object_id = null ): void {
+				$this->container->get( CommentNotifications::class )->release( $source_id, $object_id );
+			},
+			10,
+			2
 		);
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'sortcapy key', $this->container->get( KeyCommand::class ) );
+			\WP_CLI::add_command( 'sortcapy classify', $this->container->get( ClassifyCommand::class ) );
+			\WP_CLI::add_command( 'sortcapy decisions', $this->container->get( DecisionsCommand::class ) );
 		}
 
 		if ( is_admin() ) {
@@ -169,9 +196,35 @@ final class Plugin {
 				'admin_notices',
 				function (): void {
 					$this->container->get( Notices::class )->undecryptable_key();
+					$this->container->get( ReviewLinks::class )->notice();
 				}
 			);
-		}
+			add_action(
+				'admin_post_' . ReviewLinks::ADMIN_POST_ACTION,
+				function (): void {
+					$this->container->get( ReviewLinks::class )->handle();
+				}
+			);
+			add_filter(
+				'removable_query_args',
+				fn ( $args = array() ) => $this->container->get( ReviewLinks::class )->removable_args( $args )
+			);
+			// The Comments screen: column, filters and bulk actions.
+			add_action(
+				'load-edit-comments.php',
+				function (): void {
+					$this->container->get( CommentsListTable::class )->register();
+					add_action(
+						'admin_enqueue_scripts',
+						static function (): void {
+							wp_register_style( 'sortcapy-list-table', false, array(), SORTCAPY_VERSION );
+							wp_enqueue_style( 'sortcapy-list-table' );
+							wp_add_inline_style( 'sortcapy-list-table', ReviewLinks::inline_styles() );
+						}
+					);
+				}
+			);
+		}//end if
 	}
 
 	/**
