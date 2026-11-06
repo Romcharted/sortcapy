@@ -12,14 +12,17 @@ namespace SortCapy;
 use SortCapy\Admin\Assets;
 use SortCapy\Admin\Menu;
 use SortCapy\Admin\Notices;
+use SortCapy\Cli\BulkCommand;
 use SortCapy\Cli\ClassifyCommand;
 use SortCapy\Cli\DecisionsCommand;
 use SortCapy\Cli\KeyCommand;
 use SortCapy\Db\Migrator;
+use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Pipeline\Pipeline;
 use SortCapy\Pipeline\Reclassifier;
 use SortCapy\Pipeline\Scheduler;
 use SortCapy\Rest\HealthController;
+use SortCapy\Rest\JobsController;
 use SortCapy\Rest\ReviewController;
 use SortCapy\Rest\SettingsController;
 use SortCapy\Rest\SourcesController;
@@ -143,6 +146,19 @@ final class Plugin {
 			'action_scheduler_init',
 			function (): void {
 				$this->container->get( Scheduler::class )->ensure_sweep();
+				$this->container->get( BulkScheduler::class )->ensure_watchdog();
+			}
+		);
+		add_action(
+			BulkScheduler::HOOK,
+			function ( $job_id = null ): void {
+				$this->container->get( BulkScheduler::class )->run_batch( $job_id );
+			}
+		);
+		add_action(
+			BulkScheduler::WATCHDOG_HOOK,
+			function (): void {
+				$this->container->get( BulkScheduler::class )->watchdog();
 			}
 		);
 		add_action(
@@ -192,6 +208,7 @@ final class Plugin {
 				$this->container->get( SourcesController::class )->register_routes();
 				$this->container->get( ReviewController::class )->register_routes();
 				$this->container->get( StatsController::class )->register_routes();
+				$this->container->get( JobsController::class )->register_routes();
 			}
 		);
 
@@ -215,6 +232,7 @@ final class Plugin {
 			\WP_CLI::add_command( 'sortcapy key', $this->container->get( KeyCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy classify', $this->container->get( ClassifyCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy decisions', $this->container->get( DecisionsCommand::class ) );
+			\WP_CLI::add_command( 'sortcapy bulk', $this->container->get( BulkCommand::class ) );
 		}
 
 		if ( is_admin() ) {
@@ -365,5 +383,6 @@ final class Plugin {
 	 */
 	public function deactivate(): void {
 		$this->container->get( Scheduler::class )->clear();
+		$this->container->get( BulkScheduler::class )->clear();
 	}
 }

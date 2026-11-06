@@ -155,6 +155,7 @@ final class SettingsController extends WP_REST_Controller {
 		$provider = $this->request_provider( $request );
 		$model    = $request->get_param( 'model' );
 		$privacy  = $request->get_param( 'privacy' );
+		$price    = $request->get_param( 'price' );
 		$api_key  = $request->get_param( 'api_key' );
 
 		$target = $provider ?? $this->settings->provider();
@@ -173,10 +174,11 @@ final class SettingsController extends WP_REST_Controller {
 			$this->settings->update(
 				$provider,
 				is_string( $model ) ? $model : null,
-				is_array( $privacy ) ? array_map( 'boolval', $privacy ) : null
+				is_array( $privacy ) ? array_map( 'boolval', $privacy ) : null,
+				is_numeric( $price ) ? (float) $price : null
 			);
 		} catch ( \InvalidArgumentException $error ) {
-			return new WP_Error( 'sortcapy_invalid_model', $error->getMessage(), array( 'status' => 400 ) );
+			return new WP_Error( is_numeric( $price ) ? 'sortcapy_invalid_settings' : 'sortcapy_invalid_model', $error->getMessage(), array( 'status' => 400 ) );
 		}
 
 		if ( is_string( $api_key ) && '' !== $api_key ) {
@@ -273,6 +275,7 @@ final class SettingsController extends WP_REST_Controller {
 			'provider'  => $provider->value,
 			'model'     => $this->settings->model( $provider ),
 			'privacy'   => $this->settings->privacy()->to_array(),
+			'price'     => $this->settings->price(),
 			'key'       => $this->keys->describe( $provider ),
 			'providers' => $providers,
 		);
@@ -319,6 +322,12 @@ final class SettingsController extends WP_REST_Controller {
 				'type'                 => 'object',
 				'properties'           => $privacy,
 				'additionalProperties' => false,
+			),
+			'price'    => array(
+				'description' => __( 'Unit price used for estimates and when the provider returns no cost, in USD per million input tokens.', 'sortcapy' ),
+				'type'        => 'number',
+				'minimum'     => 0,
+				'maximum'     => Settings::MAX_PRICE,
 			),
 			'api_key'  => $this->api_key_arg(),
 		);
@@ -401,6 +410,11 @@ final class SettingsController extends WP_REST_Controller {
 					'description' => __( 'Privacy options sent with each request.', 'sortcapy' ),
 					'type'        => 'object',
 					'properties'  => $privacy,
+					'context'     => array( 'view', 'edit' ),
+				),
+				'price'     => array(
+					'description' => __( 'Unit price used for estimates and when the provider returns no cost, in USD per million input tokens.', 'sortcapy' ),
+					'type'        => 'number',
 					'context'     => array( 'view', 'edit' ),
 				),
 				'key'       => self::key_schema(),
