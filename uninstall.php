@@ -32,8 +32,9 @@ $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_decisions" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_feedback" );
 // phpcs:enable
 
-// Mirror of the latest decision on comments, posts and users.
-$sortcapy_meta_keys = array( '_sortcapy_label', '_sortcapy_confidence', '_sortcapy_status', '_sortcapy_decision_id', '_sortcapy_action', '_sortcapy_pending', '_sortcapy_attempts', '_sortcapy_notify_held' );
+// Mirror of the latest decision on comments, posts and users, and the state
+// SortCapy keeps on held posts and accounts.
+$sortcapy_meta_keys = array( '_sortcapy_label', '_sortcapy_confidence', '_sortcapy_status', '_sortcapy_decision_id', '_sortcapy_action', '_sortcapy_pending', '_sortcapy_attempts', '_sortcapy_notify_held', '_sortcapy_held', '_sortcapy_account', '_sortcapy_roles_before', '_sortcapy_registration' );
 foreach ( array( 'comment', 'post', 'user' ) as $sortcapy_meta_type ) {
 	foreach ( $sortcapy_meta_keys as $sortcapy_meta_key ) {
 		delete_metadata( $sortcapy_meta_type, 0, $sortcapy_meta_key, '', true );
