@@ -87,6 +87,7 @@ function settings( providers: ProviderInfo[] = [] ): Settings {
 			vercel_disallow_prompt_training: true,
 			vercel_zero_data_retention: false,
 		},
+		price: 0.042,
 		key: list[ 0 ]!.key,
 		providers: list,
 	};
@@ -193,6 +194,40 @@ describe( 'SettingsScreen', () => {
 		const data = calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data;
 		expect( data ).not.toHaveProperty( 'api_key' );
 		expect( data?.privacy ).toMatchObject( { openrouter_zdr: false } );
+	} );
+
+	it( 'saves the unit price and refuses an invalid one', async () => {
+		const user = userEvent.setup();
+		routeApi( {
+			'GET /sortcapy/v1/settings': () =>
+				settings( [ provider( 'openrouter', { key: savedKey } ) ] ),
+			'POST /sortcapy/v1/settings': () => ( {
+				...settings( [ provider( 'openrouter', { key: savedKey } ) ] ),
+				price: 0.05,
+			} ),
+		} );
+		render( <App screen="settings" /> );
+
+		const field = await screen.findByLabelText(
+			'Price per million input tokens (USD)'
+		);
+		expect( field ).toHaveValue( 0.042 );
+		const save = screen.getByRole( 'button', { name: 'Save settings' } );
+
+		await user.clear( field );
+		await user.type( field, '500' );
+		expect(
+			screen.getByText( 'Enter a number between 0 and 100.' )
+		).toBeVisible();
+
+		await user.clear( field );
+		await user.type( field, '0.05' );
+		await user.click( save );
+
+		await screen.findByText( 'Settings saved.' );
+		expect(
+			calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data
+		).toMatchObject( { price: 0.05 } );
 	} );
 
 	it( 'makes the field read-only when the key is defined in wp-config.php', async () => {
