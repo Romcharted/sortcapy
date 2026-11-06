@@ -42,13 +42,13 @@ sortcapy/
 └── .github/workflows/
 ```
 
-Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
+Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
 
 ## Lot 1 building blocks
 
 ### Bootstrap
 
-`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1'`, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
+`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.1'` since lot 5, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
 
 ### Action Scheduler
 
@@ -157,7 +157,7 @@ The text is stripped of markup and cut at 4,000 characters; `link_count` is comp
 
 ### Tables and meta
 
-- `sortcapy_decisions` (one row per attempt) and `sortcapy_feedback` (one row per human signal, no text), from the research report's schema with three changes: `cost_nanos` instead of `cost_micros` (a call costs about 12 micro-dollars), a `context` column (`realtime` or `recheck`), and no `job_id`, `reviewed_at` or `reviewed_by` yet (lots 7 and 5 add them with a migration).
+- `sortcapy_decisions` (one row per attempt) and `sortcapy_feedback` (one row per human signal, no text), from the research report's schema with three changes: `cost_nanos` instead of `cost_micros` (a call costs about 12 micro-dollars), a `context` column (`realtime` or `recheck`), and no `job_id` yet (lot 7). Lot 5's migration 2 added `reviewed_at` and `reviewed_by`.
 - `Migrator`: schema version in `sortcapy_db_version`, numbered steps run in order by `dbDelta()` on activation and on `plugins_loaded` (the activation hook does not run on updates), the version moves only after a step succeeds, and a lock option prevents concurrent runs.
 - Meta mirror on the object (`_sortcapy_label`, `_sortcapy_confidence`, `_sortcapy_status`, `_sortcapy_decision_id`, `_sortcapy_action`, `_sortcapy_pending`, `_sortcapy_attempts`): the table stays the source of truth.
 - **Implicit feedback**: when a moderator approves or spams a comment SortCapy classified, a `feedback` row records the prediction and the human's label (approve stands for the category whose action is approve, spam for the spam one). Changes made by SortCapy itself are ignored.
@@ -178,6 +178,75 @@ The Sources screen (`admin.php?page=sortcapy-sources`) lists every Source as a c
 ### Container binding
 
 The Source registry is filled once, on `plugins_loaded`. `Container::bind()` keeps that instance across `reset_all_resolved()` and `reset_replacements()` (used by tests), and the hooks of every Source resolve the `Pipeline` when they run, like every other service.
+
+## Lot 5 building blocks: review, feedback and statistics
+
+### One reviewer, every screen
+
+`Review\Reviewer` is the only place where a human acts on a decision; the Comments screen, SortCapy > Review, REST and WP-CLI all go through it.
+
+| Action | What happens |
+| --- | --- |
+| `confirm` | The label is right: `Source::apply_review()` applies the category's action (a held spam goes to spam), a `confirmed` feedback row is written, the decision gets `reviewed_at` / `reviewed_by`, the mirror says `confirmed`, and pending rechecks stop. |
+| `correct` | Another category is right: same, with the new category's action and a `corrected` row (`confirmed` if it is the same label). |
+| `reclassify` | The object is marked pending and queued (`sortcapy_classify`, the outage recheck path): `apply_later()` acts only if the object still waits for moderation. Only the selected objects; bulk processing is lot 7. |
+
+- Only the **latest** decision of an object can be confirmed or corrected (`409` otherwise): an older one would apply an outdated label. Since a failed recheck now updates the mirror too, the mirror always points to the latest row.
+- Checks: `review_sortcapy`, the request nonce (REST nonce, the list table's `bulk-comments`, or one nonce per decision for the row links), then `Source::can_review()` per object (comments: `edit_comment`). A reviewer who cannot edit an item sees no text and cannot act on it.
+- `Review\ReviewGuard` is raised while the reviewer's choice is applied, so `CommentFeedback` does not record the same status change as implicit feedback.
+- Implicit feedback (`implicit_status_change`) still comes from moderation in WordPress; approving, spamming or trashing a classified comment also marks its decision reviewed, which takes it out of the queue.
+
+### The review queue
+
+`DecisionRepository::search()` runs one fixed, fully prepared query (every filter is a placeholder that an empty value turns off). The queue is the latest decision of each object (an anti-join on the `object` index) whose status is `pending_review` or `error` and which nobody reviewed, oldest first. Migration 2 adds `reviewed_at`, `reviewed_by` and an index on `(status, reviewed_at)`.
+
+### Comments screen
+
+`Review\ListTable` holds what every core list table shares; `Review\CommentsListTable` adds the Comments hooks; lot 6 adds posts and users the same way. Hooks checked in WordPress 7.1.4:
+
+| Hook | Where (7.1.4) | Use |
+| --- | --- | --- |
+| `manage_edit-comments_columns` | `get_column_headers()`, `wp-admin/includes/screen.php` | the SortCapy column, before "In response to" |
+| `manage_comments_custom_column` | `WP_Comments_List_Table::column_default()` | label, confidence pill, status, Confirm, Correct (a `<details>` list of links, no JavaScript) |
+| `restrict_manage_comments` | `WP_Comments_List_Table::extra_tablenav()`, top only | label and status filters |
+| `comments_list_table_query_args` | `WP_Comments_List_Table::prepare_items()` (since 5.1) | `meta_query` on `_sortcapy_label` / `_sortcapy_status` |
+| `bulk_actions-edit-comments` | `WP_List_Table::bulk_actions()`; an array value is an optgroup (since 5.6) | Confirm, Reclassify, "Change SortCapy label to" |
+| `handle_bulk_actions-edit-comments` | `wp-admin/edit-comments.php`, after `check_admin_referer( 'bulk-comments' )`, for actions core does not know | runs the reviewer, redirects with the result |
+| `admin_post_sortcapy_review` | `wp-admin/admin-post.php` | the Confirm / Correct links of each row |
+
+The column's few styles are inline and only on that screen (`.sortcapy-*` classes, wp-admin colours): the React app and Tailwind never load there.
+
+### Statistics
+
+`Db\StatsRepository` aggregates the two tables, `Review\Stats` assembles the report; nothing is counted elsewhere. Over the chosen period (7, 30 or 90 days, in the site's time zone):
+
+- volume per Source and per day (empty days included), and per status;
+- accuracy = `SUM(is_correct) / COUNT(*)` over the **latest feedback row of each decision** (a reviewer who changes their mind counts once), per Source and broken down by model and `prompt_version`; feedback about failed attempts has no prediction and is left out. The version the Source sends today is flagged, because editing a category description changes the questions (lot 4 open point);
+- calibration: the same rows grouped by confidence band of 0.1 (1.0 falls in the 0.9 band), with the mean confidence, to compare with the accuracy;
+- cost (`cost_nanos`), latency p50 / p95 by nearest rank over answered calls, errors per code, and the size and oldest item of the queue.
+
+### Moderation e-mails during an outage
+
+Settled (lot 4 open point), as Akismet does (`akismet_delay_moderation_email`): while a comment is marked pending because Jev could not be reached, the `notify_moderator` filter holds the e-mail back and records it (`_sortcapy_notify_held`). When the recheck classifies the comment, or gives up after 15 days, `sortcapy/pending_resolved` fires and the e-mail is sent if the comment still waits for moderation: a spam caught by the recheck sends nothing, and a manual reclassification never e-mails twice.
+
+### REST and WP-CLI
+
+All routes require `review_sortcapy`; none returns the raw answers or the object hash.
+
+| Route | Body / query | Response |
+| --- | --- | --- |
+| `GET /sortcapy/v1/decisions` | `source`, `status`, `label`, `object_type`, `object_id`, `latest`, `page`, `per_page` | decisions, newest first; `X-WP-Total`, `X-WP-TotalPages` |
+| `GET /sortcapy/v1/decisions/{id}` | | the decision and its `feedback[]` |
+| `GET /sortcapy/v1/review` | `source`, `status` (`pending_review` or `error`), `page`, `per_page` | `items[]` (with `object` preview and `can_review`), `total`, `total_pages`, `sources[]` with their categories |
+| `POST /sortcapy/v1/review` | `action` (`confirm`, `correct`, `reclassify`), `ids` (1 to 100), `label?` | `done`, `failed`, `results[]` (each item succeeds or fails on its own) |
+| `GET /sortcapy/v1/stats` | `days` (1 to 365) | `has_key`, `period`, `totals`, `by_status`, `by_day`, `sources[]` with `versions[]`, `calibration[]`, `latency`, `errors`, `queue` |
+
+- `wp sortcapy classify <source> [<id>...] [--pending] [--limit=<n>]` classifies now, through the recheck path (a human's choice is never overridden; a failure is retried in the background).
+- `wp sortcapy decisions list [--source] [--status] [--label] [--object-id] [--queue] [--per-page] [--page] [--fields] [--format]`.
+
+### Admin screens and capabilities
+
+SortCapy > Dashboard and SortCapy > Review need `review_sortcapy`; Sources and Settings still need `manage_sortcapy`. The page shell passes `data-can-manage`, so the dashboard only asks for the system status (`manage_sortcapy`) when the user may see it. The Review page uses `DataTable` in server mode (pagination, filters, selection reset on every page change) and a correction Dialog in the portal container. Charts are plain CSS bars in the theme's colours (no chart library), each with a hover tooltip and the same figures in a table for screen readers.
 
 ## Admin UI
 
@@ -230,5 +299,5 @@ Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wor
 - Direct sign-ups at TypeSafe were paused at the end of September 2026: OpenRouter and Vercel are first-class paths (OpenRouter is the default).
 - Vercel's `providerOptions.gateway` privacy fields on the `/typesafe/v1/systemone` path are documented by Vercel for its gateway in general and shown on that path for decision fallbacks; they still have to be confirmed with a real Vercel key.
 - Forminator, Ninja Forms and WPForms hooks against the real plugin versions.
-- Moderation e-mails during an outage: Akismet delays them until the recheck; SortCapy lets WordPress send them (a held comment is announced like any other).
-- Return keys of the GDPR eraser and list table column hook names, to re-read in the handbook when the code is written.
+- Return keys of the GDPR eraser, to re-read in the handbook when the code is written. (The list table hooks were checked in WordPress 7.1.4 for lot 5; posts and users keep theirs to check in lot 6.)
+- WooCommerce shows product reviews on its own screen (Products > Reviews), whose list table hooks differ: reviews are reviewed on SortCapy > Review for now.
