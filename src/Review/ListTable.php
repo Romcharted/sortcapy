@@ -18,8 +18,8 @@ use SortCapy\Sources\SourceSettingsStore;
 /**
  * The review tools added to a core list table, for one meta type: a column
  * (label, confidence, status, Confirm / Correct), filters on the meta mirror,
- * and bulk actions. Lot 5 ships the Comments screen; lot 6 adds posts and
- * users by extending this class with their hook names.
+ * and bulk actions. CommentsListTable, PostsListTable and UsersListTable add
+ * their screens' hook names.
  *
  * Hooks shared by every core list table (wp-admin/includes/class-wp-list-table.php,
  * WordPress 7.1.4):
@@ -143,6 +143,7 @@ abstract class ListTable {
 			$html .= self::pill( $mirror['confidence'] );
 		}
 		$html .= '<br /><span class="sortcapy-status">' . esc_html( self::status_label( $mirror['status'] ) ) . '</span>';
+		$html .= $this->extra( $object_id );
 
 		$links = array();
 		if ( null !== $label && ! $reviewed ) {
@@ -173,6 +174,16 @@ abstract class ListTable {
 
 		$html .= '<div class="sortcapy-actions">' . implode( ' ', $links ) . '</div></div>';
 		return $html;
+	}
+
+	/**
+	 * More about the object under the status (escaped HTML, '' by default):
+	 * the Users screen shows whether the account waits for approval.
+	 *
+	 * @param int $object_id Object identifier.
+	 */
+	protected function extra( int $object_id ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Default: nothing more.
+		return '';
 	}
 
 	/**
