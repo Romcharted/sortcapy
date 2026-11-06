@@ -178,47 +178,53 @@ test.describe( 'wp-admin isolation', () => {
 		}
 	} );
 
-	test( 'the Comments screen looks the same with and without SortCapy', async ( {
-		admin,
-		page,
-		requestUtils,
-	} ) => {
-		const elements = { ...ELEMENTS };
-		delete ( elements as Partial< typeof ELEMENTS > ).notice;
-		delete ( elements as Partial< typeof ELEMENTS > ).noticeText;
-		// The list table itself gains a column and longer bulk actions, which
-		// changes widths: the comparison covers the rest of wp-admin, plus the
-		// typography of the table header.
-		const comments = {
-			...elements,
-			listHeader: 'table.wp-list-table thead th.column-author',
-		};
+	for ( const list of [
+		{ name: 'Comments', path: 'edit-comments.php', header: 'author' },
+		{ name: 'posts', path: 'edit.php', header: 'title' },
+		{ name: 'Users', path: 'users.php', header: 'username' },
+	] ) {
+		test( `the ${ list.name } screen looks the same with and without SortCapy`, async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			const elements = { ...ELEMENTS };
+			delete ( elements as Partial< typeof ELEMENTS > ).notice;
+			delete ( elements as Partial< typeof ELEMENTS > ).noticeText;
+			// The list table itself gains a column and longer bulk actions, which
+			// changes widths: the comparison covers the rest of wp-admin, plus the
+			// typography of the table header.
+			const screen = {
+				...elements,
+				listHeader: `table.wp-list-table thead th.column-${ list.header }`,
+			};
 
-		await admin.visitAdminPage( 'edit-comments.php' );
-		// The column is styled by a small inline stylesheet, never by the app.
-		await expect( page.locator( 'link#sortcapy-admin-css' ) ).toHaveCount(
-			0
-		);
-		await expect( page.locator( 'thead th.column-sortcapy' ) ).toHaveCount(
-			1
-		);
-		const active = await snapshot( page, comments );
-		delete active.listHeader?.width;
+			await admin.visitAdminPage( list.path );
+			// The column is styled by a small inline stylesheet, never by the app.
+			await expect(
+				page.locator( 'link#sortcapy-admin-css' )
+			).toHaveCount( 0 );
+			await expect(
+				page.locator( 'thead th.column-sortcapy' )
+			).toHaveCount( 1 );
+			const active = await snapshot( page, screen );
+			delete active.listHeader?.width;
 
-		await requestUtils.deactivatePlugin( 'sortcapy' );
-		try {
-			await admin.visitAdminPage( 'edit-comments.php' );
-			await expect( page.locator( 'th.column-sortcapy' ) ).toHaveCount(
-				0
-			);
-			const inactive = await snapshot( page, comments );
-			delete inactive.listHeader?.width;
-			expect( active.listHeader ).not.toBeNull();
-			expect( inactive ).toEqual( active );
-		} finally {
-			await requestUtils.activatePlugin( 'sortcapy' );
-		}
-	} );
+			await requestUtils.deactivatePlugin( 'sortcapy' );
+			try {
+				await admin.visitAdminPage( list.path );
+				await expect(
+					page.locator( 'th.column-sortcapy' )
+				).toHaveCount( 0 );
+				const inactive = await snapshot( page, screen );
+				delete inactive.listHeader?.width;
+				expect( active.listHeader ).not.toBeNull();
+				expect( inactive ).toEqual( active );
+			} finally {
+				await requestUtils.activatePlugin( 'sortcapy' );
+			}
+		} );
+	}
 
 	for ( const screen of [ 'settings', 'sources', 'review' ] ) {
 		test( `the ${ screen } screen leaves the menu, the admin bar and notices untouched`, async ( {

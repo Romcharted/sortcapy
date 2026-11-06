@@ -107,6 +107,19 @@ test.describe( 'Screenshot tour', () => {
 		} );
 	} );
 
+	test( 'configure dialog of the posts source', async ( { admin, page } ) => {
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
+		await page
+			.getByTestId( 'sortcapy-source-posts' )
+			.getByRole( 'button', { name: 'Configure' } )
+			.click();
+		const dialog = page.getByRole( 'dialog' );
+		await expect(
+			dialog.getByTestId( 'sortcapy-derived-categories' )
+		).toBeVisible();
+		await screenshot( page, '03b-configure-posts' );
+	} );
+
 	test( 'settings, key saved and tested', async ( { admin, page } ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
 		const root = page.locator( '#sortcapy-root' );

@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E Jev mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". Noul questions get 0.97. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". Noul questions get 0.97. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy
@@ -101,6 +101,10 @@ add_filter(
 					if ( 1 === preg_match( '/mailinator|tempmail|guerrilla|casino|viagra|seo-?links|xxbot/', $all_text ) ) {
 						$choice = 'bot';
 						$score  = 0.96;
+					} elseif ( str_contains( $all_text, 'sortcapy-e2e-suspicious' ) ) {
+						// Suggested band: held for approval.
+						$choice = 'bot';
+						$score  = 0.7;
 					} elseif ( str_contains( $all_text, 'sortcapy-e2e-unsure' ) ) {
 						$score = 0.4;
 					}
