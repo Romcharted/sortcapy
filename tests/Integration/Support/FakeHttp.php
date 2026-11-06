@@ -25,13 +25,21 @@ final class FakeHttp {
 
 	private ?\Closure $filter = null;
 
+	private ?\Closure $responder = null;
+
 	public function install(): self {
 		$this->filter = function ( $preempt, array $args, string $url ) {
 			$this->requests[] = array(
 				'url'  => $url,
 				'args' => $args,
 			);
-			return array() === $this->queue ? new WP_Error( 'http_request_failed', 'No scripted response left.' ) : array_shift( $this->queue );
+			if ( array() !== $this->queue ) {
+				return array_shift( $this->queue );
+			}
+			if ( null !== $this->responder ) {
+				return ( $this->responder )( $args, $url );
+			}
+			return new WP_Error( 'http_request_failed', 'No scripted response left.' );
 		};
 		add_filter( 'pre_http_request', $this->filter, 100, 3 );
 		return $this;
@@ -47,7 +55,28 @@ final class FakeHttp {
 	 * @param array<string, string> $headers Response headers.
 	 */
 	public function respond( int $status, string $body, array $headers = array() ): self {
-		$this->queue[] = array(
+		$this->queue[] = self::response( $status, $body, $headers );
+		return $this;
+	}
+
+	/**
+	 * Answers every request once the queue is empty (bulk tests).
+	 *
+	 * @param \Closure $responder fn( array $args, string $url ): array|WP_Error.
+	 */
+	public function respond_with( \Closure $responder ): self {
+		$this->responder = $responder;
+		return $this;
+	}
+
+	/**
+	 * A response array as wp_remote_post() returns it.
+	 *
+	 * @param array<string, string> $headers Response headers.
+	 * @return array<string, mixed>
+	 */
+	public static function response( int $status, string $body, array $headers = array() ): array {
+		return array(
 			'headers'  => $headers,
 			'body'     => $body,
 			'response' => array(
@@ -57,7 +86,6 @@ final class FakeHttp {
 			'cookies'  => array(),
 			'filename' => null,
 		);
-		return $this;
 	}
 
 	public function fail( string $message ): self {
