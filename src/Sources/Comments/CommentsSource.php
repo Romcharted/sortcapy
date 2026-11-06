@@ -11,6 +11,7 @@ namespace SortCapy\Sources\Comments;
 
 use SortCapy\Pipeline\Decision;
 use SortCapy\Sources\Applied;
+use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Category;
 use SortCapy\Sources\Hook;
 use SortCapy\Sources\Item;
@@ -139,7 +140,87 @@ class CommentsSource extends Source {
 	 * @param string $type Comment type ('' is a comment).
 	 */
 	protected function handles_type( string $type ): bool {
-		return 'comment' === $type || '' === $type;
+		return in_array( $type, $this->comment_types(), true );
+	}
+
+	/**
+	 * The comment types handles_type() accepts, for bulk queries.
+	 *
+	 * @return list<string>
+	 */
+	protected function comment_types(): array {
+		return array( 'comment', '' );
+	}
+
+	/**
+	 * Bulk: comments waiting for moderation (the only ones a job changes),
+	 * approved ones (their label is recorded), or both. Spam and trash are
+	 * never selected.
+	 *
+	 * @return array<string, string>
+	 */
+	public function bulk_statuses(): array {
+		return array(
+			'pending'  => __( 'Waiting for moderation', 'sortcapy' ),
+			'approved' => __( 'Approved (label only)', 'sortcapy' ),
+			'all'      => __( 'Waiting and approved', 'sortcapy' ),
+		);
+	}
+
+	/**
+	 * Bulk: selected comment identifiers after $after_id.
+	 *
+	 * @param BulkSelection $selection Selection.
+	 * @param int           $after_id  Last identifier handled.
+	 * @param int           $limit     Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function bulk_ids( BulkSelection $selection, int $after_id, int $limit ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Keyset pagination; bulk_where() is built with prepare().
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT c.comment_ID FROM {$wpdb->comments} c WHERE c.comment_ID > %d", $after_id ) . $this->bulk_where( $selection ) . $wpdb->prepare( ' ORDER BY c.comment_ID ASC LIMIT %d', max( 1, $limit ) ) );
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Bulk: number of selected comments.
+	 *
+	 * @param BulkSelection $selection Selection.
+	 */
+	public function bulk_count( BulkSelection $selection ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- bulk_where() is built with prepare().
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->comments} c WHERE 1 = 1" . $this->bulk_where( $selection ) );
+	}
+
+	/**
+	 * Bulk: a comment still waiting for moderation gets the same treatment
+	 * as an asynchronous decision; any other comment keeps its status and
+	 * only its label is recorded.
+	 *
+	 * @param Decision $decision Decision.
+	 * @param Item     $item     Item from load().
+	 */
+	public function apply_bulk( Decision $decision, Item $item ): ?string {
+		return $this->apply_later( $decision, $item );
+	}
+
+	/**
+	 * Conditions shared by bulk_ids() and bulk_count().
+	 *
+	 * @param BulkSelection $selection Selection.
+	 */
+	private function bulk_where( BulkSelection $selection ): string {
+		global $wpdb;
+		$types    = $this->comment_types();
+		$statuses = match ( $selection->status ) {
+			'approved' => array( '1' ),
+			'all'      => array( '0', '1' ),
+			default    => array( '0' ),
+		};
+		$sql  = $wpdb->prepare( ' AND c.comment_type IN ( ' . implode( ', ', array_fill( 0, count( $types ), '%s' ) ) . ' )', ...$types );
+		$sql .= $wpdb->prepare( ' AND c.comment_approved IN ( ' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ' )', ...$statuses );
+		return $sql . $selection->date_sql( 'c.comment_date' ) . $selection->unclassified_sql( $this->id(), 'comment', 'c.comment_ID' );
 	}
 
 	/**

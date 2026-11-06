@@ -11,6 +11,7 @@ namespace SortCapy\Sources\Registrations;
 
 use SortCapy\Pipeline\Decision;
 use SortCapy\Sources\Applied;
+use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Category;
 use SortCapy\Sources\Comments\CommentsSource;
 use SortCapy\Sources\Hook;
@@ -308,6 +309,54 @@ class RegistrationsSource extends Source {
 	 */
 	public function apply_review( string $action, int $object_id ): ?string {
 		return $this->apply_account( $object_id, $action ) ? $action : null;
+	}
+
+	/**
+	 * Bulk: every existing account. A bulk job only records the label (the
+	 * default apply_bulk()): an account that already exists is never locked
+	 * out by a job; the owner acts from the Users screen.
+	 *
+	 * @return array<string, string>
+	 */
+	public function bulk_statuses(): array {
+		return array(
+			'all' => __( 'All accounts (label only)', 'sortcapy' ),
+		);
+	}
+
+	/**
+	 * Bulk: selected user identifiers after $after_id.
+	 *
+	 * @param BulkSelection $selection Selection.
+	 * @param int           $after_id  Last identifier handled.
+	 * @param int           $limit     Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function bulk_ids( BulkSelection $selection, int $after_id, int $limit ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Keyset pagination; bulk_where() is built with prepare().
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT u.ID FROM {$wpdb->users} u WHERE u.ID > %d", $after_id ) . $this->bulk_where( $selection ) . $wpdb->prepare( ' ORDER BY u.ID ASC LIMIT %d', max( 1, $limit ) ) );
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Bulk: number of selected accounts.
+	 *
+	 * @param BulkSelection $selection Selection.
+	 */
+	public function bulk_count( BulkSelection $selection ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- bulk_where() is built with prepare().
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->users} u WHERE 1 = 1" . $this->bulk_where( $selection ) );
+	}
+
+	/**
+	 * Conditions shared by bulk_ids() and bulk_count().
+	 *
+	 * @param BulkSelection $selection Selection.
+	 */
+	private function bulk_where( BulkSelection $selection ): string {
+		return $selection->date_sql( 'u.user_registered' ) . $selection->unclassified_sql( $this->id(), 'user', 'u.ID' );
 	}
 
 	/**

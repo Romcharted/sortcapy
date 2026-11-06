@@ -28,6 +28,8 @@ use SortCapy\Pipeline\Decision;
  *    decision and, if none could be made, queues a new attempt.
  * 5. Asynchronously: load() rebuilds the Item from the stored object and
  *    apply_later() acts on it.
+ * 6. In bulk (API 1.3): bulk_ids() walks existing objects, load() builds
+ *    each Item and apply_bulk() decides what, if anything, changes.
  *
  * An abstract class rather than an interface, so that later versions can add
  * methods with defaults without breaking third-party Sources. See
@@ -240,5 +242,53 @@ abstract class Source {
 	 */
 	public function apply_category( Category $category, int $object_id ): ?string {
 		return $this->apply_review( $category->action, $object_id );
+	}
+
+	/**
+	 * Source API 1.3, bulk: statuses a bulk job can select, value => label,
+	 * the default first. An empty array (the default) means the Source cannot
+	 * be classified in bulk.
+	 *
+	 * @return array<string, string>
+	 */
+	public function bulk_statuses(): array {
+		return array();
+	}
+
+	/**
+	 * Source API 1.3, bulk: identifiers of the selected objects after
+	 * $after_id, in ascending order (keyset pagination, so objects added
+	 * during the job never shift the cursor).
+	 *
+	 * @param BulkSelection $selection Selection.
+	 * @param int           $after_id  Last identifier handled (0 to start).
+	 * @param int           $limit     Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function bulk_ids( BulkSelection $selection, int $after_id, int $limit ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Default: no bulk.
+		return array();
+	}
+
+	/**
+	 * Source API 1.3, bulk: number of selected objects.
+	 *
+	 * @param BulkSelection $selection Selection.
+	 */
+	public function bulk_count( BulkSelection $selection ): int { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Default: no bulk.
+		return 0;
+	}
+
+	/**
+	 * Source API 1.3, bulk: acts on an existing object after a bulk decision,
+	 * and returns what was done (stored as the applied action). The default
+	 * changes nothing: the label is recorded, shown in the list tables and the
+	 * review queue, and a human decides. SortCapy\Review\ReviewGuard is raised
+	 * meanwhile, so a change is not recorded as implicit feedback.
+	 *
+	 * @param Decision $decision Decision.
+	 * @param Item     $item     Item from load().
+	 */
+	public function apply_bulk( Decision $decision, Item $item ): ?string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Default: record only.
+		return null;
 	}
 }
