@@ -361,7 +361,7 @@ final class PostsSourceTest extends SourceTestCase {
 
 		get_role( 'administrator' )->add_cap( Capabilities::REVIEW );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$other = self::factory()->category->create( array( 'name' => 'Desserts' ) );
+		$other   = self::factory()->category->create( array( 'name' => 'Desserts' ) );
 		$outcome = $this->container_get( Reviewer::class )->review( (int) $this->rows( $id )[0]['id'], Reviewer::CORRECT, 't' . $other, get_current_user_id() );
 
 		$this->assertIsArray( $outcome );
@@ -388,10 +388,10 @@ final class PostsSourceTest extends SourceTestCase {
 	}
 
 	public function test_a_new_term_changes_the_questions_and_the_prompt_version(): void {
-		$source  = $this->source();
-		$store   = $this->container_get( SourceSettingsStore::class );
-		$before  = RealtimeGate::prompt_version( $source->questions( $store->get( $source ) ) );
-		$count   = count( $store->get( $source )->categories );
+		$source = $this->source();
+		$store  = $this->container_get( SourceSettingsStore::class );
+		$before = RealtimeGate::prompt_version( $source->questions( $store->get( $source ) ) );
+		$count  = count( $store->get( $source )->categories );
 		self::factory()->category->create( array( 'name' => 'Gardening' ) );
 
 		$after = $store->get( $source );

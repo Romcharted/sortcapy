@@ -148,7 +148,7 @@ final class PostsUsersListTableTest extends SourceTestCase {
 		$this->classified_post( 0.95 );
 		$_GET[ ListTable::FILTER_STATUS ] = Decision::SUGGESTED;
 
-		$query = new WP_Query();
+		$query                   = new WP_Query();
 		$GLOBALS['wp_the_query'] = $query; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The list's main query.
 		set_current_screen( 'edit-post' );
 		add_action( 'pre_get_posts', array( $this->posts_table(), 'query' ) );

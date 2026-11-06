@@ -201,8 +201,8 @@ final class RegistrationsSourceTest extends SourceTestCase {
 	}
 
 	public function test_without_a_role(): void {
-		$source     = $this->source();
-		$categories = array_map( static fn ( $category ) => $category->to_array(), $source->default_settings()->categories );
+		$source                  = $this->source();
+		$categories              = array_map( static fn ( $category ) => $category->to_array(), $source->default_settings()->categories );
 		$categories[1]['action'] = 'no_role';
 		$this->enable( 'registrations', array( 'categories' => $categories ) );
 		$this->http->respond( 200, FakeHttp::choice_body( 'suspicious', 0.95 ) );

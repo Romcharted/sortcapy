@@ -343,25 +343,25 @@ final class SourcesController extends WP_REST_Controller {
 			'title'      => 'sortcapy-source',
 			'type'       => 'object',
 			'properties' => array(
-				'id'          => array(
+				'id'                  => array(
 					'description' => __( 'Source identifier.', 'sortcapy' ),
 					'type'        => 'string',
 					'readonly'    => true,
 				),
-				'label'       => array(
+				'label'               => array(
 					'type'     => 'string',
 					'readonly' => true,
 				),
-				'description' => array(
+				'description'         => array(
 					'type'     => 'string',
 					'readonly' => true,
 				),
-				'available'   => array(
+				'available'           => array(
 					'description' => __( 'Whether every plugin the source needs is active.', 'sortcapy' ),
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
-				'missing'     => array(
+				'missing'             => array(
 					'type'     => 'array',
 					'readonly' => true,
 					'items'    => array(
@@ -372,8 +372,8 @@ final class SourcesController extends WP_REST_Controller {
 						),
 					),
 				),
-				'enabled'     => array( 'type' => 'boolean' ),
-				'fields'      => array(
+				'enabled'             => array( 'type' => 'boolean' ),
+				'fields'              => array(
 					'description' => __( 'Settings of the source besides its thresholds and categories.', 'sortcapy' ),
 					'type'        => 'array',
 					'readonly'    => true,
@@ -398,9 +398,9 @@ final class SourcesController extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'readonly'    => true,
 				),
-				'settings'    => $values,
-				'defaults'    => $values + array( 'readonly' => true ),
-				'outcomes'    => array(
+				'settings'            => $values,
+				'defaults'            => $values + array( 'readonly' => true ),
+				'outcomes'            => array(
 					'type'     => 'array',
 					'readonly' => true,
 					'items'    => array(
