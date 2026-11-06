@@ -154,15 +154,19 @@ add_filter(
 			);
 		}
 
+		$tokens = 120 + intdiv( strlen( (string) wp_json_encode( is_array( $body ) ? ( $body['state'] ?? '' ) : '' ) ), 4 );
+
 		return $respond(
 			200,
 			array(
 				'model'   => 'openrouter.ai' === $host ? $model . '-20261014' : $model,
 				'answers' => $answers,
+				// Billed by length, like the real model: the bulk estimate
+				// has something to measure (0.042 USD per million tokens).
 				'usage'   => array(
-					'input_tokens'  => 290,
+					'input_tokens'  => $tokens,
 					'output_tokens' => 21,
-					'cost'          => 0.00001218,
+					'cost'          => round( $tokens * 0.042 / 1e6, 12 ),
 				),
 			)
 		);
