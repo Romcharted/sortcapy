@@ -483,9 +483,11 @@ test.describe( 'Without review_sortcapy', () => {
 		// The REST routes refuse a logged-in editor with a valid REST nonce.
 		const nonce = await (
 			await page.request.get(
-				'/wp-admin/admin-ajax.php?action=rest-nonce'
+				'/wp-admin/admin-ajax.php?action=rest-nonce',
+				{ timeout: 30_000 }
 			)
 		).text();
+		expect( nonce ).toMatch( /^[0-9a-f]{10}$/ );
 		for ( const path of [ 'review', 'decisions', 'stats' ] ) {
 			const response = await page.request.get(
 				`/wp-json/sortcapy/v1/${ path }`,
