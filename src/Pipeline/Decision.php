@@ -32,6 +32,7 @@ final class Decision {
 
 	public const CONTEXT_REALTIME = 'realtime';
 	public const CONTEXT_RECHECK  = 'recheck';
+	public const CONTEXT_BULK     = 'bulk';
 
 	/**
 	 * Builds a decision.

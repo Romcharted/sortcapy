@@ -34,6 +34,16 @@ final class Settings {
 	public const DEFAULT_PROVIDER = ProviderId::OpenRouter;
 
 	/**
+	 * Jev's list price, in USD per million input tokens (output is free).
+	 */
+	public const DEFAULT_PRICE = 0.042;
+
+	/**
+	 * Highest price accepted, in USD per million input tokens.
+	 */
+	public const MAX_PRICE = 100.0;
+
+	/**
 	 * Builds the settings.
 	 *
 	 * @param ProviderProfiles $profiles Providers.
@@ -75,17 +85,41 @@ final class Settings {
 	}
 
 	/**
+	 * Unit price used for estimates, and for the cost of a request when the
+	 * provider does not return one: USD per million input tokens.
+	 */
+	public function price(): float {
+		return self::stored_price( $this->stored() );
+	}
+
+	/**
+	 * Unit price in nanodollars per input token (0.042 $/M = 42).
+	 */
+	public static function nanos_per_token(): float {
+		$stored = get_option( self::OPTION, array() );
+		return self::stored_price( is_array( $stored ) ? $stored : array() ) * 1000;
+	}
+
+	/**
 	 * Applies a partial update. Values are validated before anything is
 	 * written.
 	 *
 	 * @param ProviderId|null          $provider New provider.
 	 * @param string|null              $model    New model for that provider.
 	 * @param array<string, bool>|null $privacy  Privacy options to change.
-	 * @throws \InvalidArgumentException When the model is not offered by the provider.
+	 * @param float|null               $price    New unit price, USD per million input tokens.
+	 * @throws \InvalidArgumentException When the model is not offered by the provider, or the price is out of range.
 	 */
-	public function update( ?ProviderId $provider = null, ?string $model = null, ?array $privacy = null ): void {
+	public function update( ?ProviderId $provider = null, ?string $model = null, ?array $privacy = null, ?float $price = null ): void {
 		$stored   = $this->stored();
 		$provider = $provider ?? $this->provider();
+
+		if ( null !== $price ) {
+			if ( ! is_finite( $price ) || $price < 0 || $price > self::MAX_PRICE ) {
+				throw new \InvalidArgumentException( __( 'The price must be a number between 0 and 100 dollars per million tokens.', 'sortcapy' ) );
+			}
+			$stored['price'] = round( $price, 6 );
+		}
 
 		$models = array();
 		foreach ( ProviderId::cases() as $id ) {
@@ -149,6 +183,16 @@ final class Settings {
 	 */
 	public function connection_profile( ?ProviderId $provider = null ): ProviderProfile {
 		return $this->profiles->get( $provider ?? $this->provider() );
+	}
+
+	/**
+	 * The stored unit price, or the list price.
+	 *
+	 * @param array<mixed> $stored Stored settings.
+	 */
+	private static function stored_price( array $stored ): float {
+		$price = $stored['price'] ?? null;
+		return is_numeric( $price ) && (float) $price >= 0 && (float) $price <= self::MAX_PRICE ? (float) $price : self::DEFAULT_PRICE;
 	}
 
 	/**

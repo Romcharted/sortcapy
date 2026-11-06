@@ -25,6 +25,11 @@ final class Schema {
 	public const FEEDBACK  = 'sortcapy_feedback';
 
 	/**
+	 * Bulk jobs table name, without the prefix.
+	 */
+	public const JOBS = 'sortcapy_jobs';
+
+	/**
 	 * Full name of the decisions table.
 	 */
 	public static function decisions_table(): string {
@@ -122,5 +127,71 @@ final class Schema {
 			$this->version_1()[0]
 		);
 		return array( $decisions );
+	}
+
+	/**
+	 * Schema version 3 (lot 7): bulk jobs, and the job a decision belongs to.
+	 *
+	 * The cursor column is `last_id` (CURSOR is a reserved word in MySQL).
+	 * Times SortCapy compares in PHP (`next_allowed_at`, `locked_until`) are
+	 * Unix timestamps; the others are UTC datetimes like the decisions table.
+	 *
+	 * @return list<string>
+	 */
+	public function version_3(): array {
+		global $wpdb;
+		$collate   = $wpdb->get_charset_collate();
+		$jobs      = self::jobs_table();
+		$decisions = str_replace(
+			array(
+				"  applied_action varchar(40) NULL,\n",
+				"  KEY status_reviewed (status,reviewed_at)\n",
+			),
+			array(
+				"  applied_action varchar(40) NULL,\n  job_id bigint(20) unsigned NULL,\n",
+				"  KEY status_reviewed (status,reviewed_at),\n  KEY job_object (job_id,object_id)\n",
+			),
+			$this->version_2()[0]
+		);
+
+		return array(
+			$decisions,
+			"CREATE TABLE {$jobs} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  source varchar(32) NOT NULL,
+  status varchar(16) NOT NULL,
+  selection longtext NULL,
+  total int(10) unsigned NOT NULL DEFAULT 0,
+  processed int(10) unsigned NOT NULL DEFAULT 0,
+  skipped int(10) unsigned NOT NULL DEFAULT 0,
+  failed int(10) unsigned NOT NULL DEFAULT 0,
+  last_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  batch_size smallint(5) unsigned NOT NULL DEFAULT 50,
+  next_allowed_at bigint(20) unsigned NOT NULL DEFAULT 0,
+  consecutive_failures tinyint(3) unsigned NOT NULL DEFAULT 0,
+  estimate_low_nanos bigint(20) unsigned NULL,
+  estimate_high_nanos bigint(20) unsigned NULL,
+  spent_tokens bigint(20) unsigned NOT NULL DEFAULT 0,
+  spent_nanos bigint(20) unsigned NOT NULL DEFAULT 0,
+  last_error varchar(40) NULL,
+  lock_token char(32) NULL,
+  locked_until bigint(20) unsigned NOT NULL DEFAULT 0,
+  user_id bigint(20) unsigned NULL,
+  created_at datetime NOT NULL,
+  updated_at datetime NOT NULL,
+  finished_at datetime NULL,
+  PRIMARY KEY  (id),
+  KEY status_updated (status,updated_at),
+  KEY source_status (source,status)
+) {$collate};",
+		);
+	}
+
+	/**
+	 * Name of the jobs table.
+	 */
+	public static function jobs_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . self::JOBS;
 	}
 }
