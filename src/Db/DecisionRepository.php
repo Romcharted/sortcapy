@@ -100,6 +100,142 @@ final class DecisionRepository {
 	}
 
 	/**
+	 * Records who reviewed a decision, and when.
+	 *
+	 * @param int $id      Row identifier.
+	 * @param int $user_id Reviewer.
+	 */
+	public function mark_reviewed( int $id, int $user_id ): bool {
+		global $wpdb;
+		$ok = $wpdb->update(
+			Schema::decisions_table(),
+			array(
+				'reviewed_at' => current_time( 'mysql', true ),
+				'reviewed_by' => $user_id > 0 ? $user_id : null,
+			),
+			array( 'id' => $id ),
+			array( '%s', '%d' ),
+			array( '%d' )
+		);
+		return false !== $ok;
+	}
+
+	/**
+	 * Rows matching a filter, with the total count for pagination.
+	 *
+	 * The SQL is fixed: every filter is a placeholder, and an empty value
+	 * ('' or 0) turns it off. With `latest`, only the newest row of each
+	 * object is kept (an anti-join on the object index): an item held
+	 * during an outage and classified later leaves the queue.
+	 *
+	 * @param DecisionQuery $query Filter.
+	 * @return array{rows: list<array<string, mixed>>, total: int}
+	 */
+	public function search( DecisionQuery $query ): array {
+		global $wpdb;
+
+		$latest     = $query->latest ? 1 : 0;
+		$unreviewed = $query->unreviewed ? 1 : 0;
+		$offset     = ( $query->page - 1 ) * $query->per_page;
+
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$wpdb->prefix}sortcapy_decisions d
+				LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
+				WHERE n.id IS NULL
+				AND ( %s = '' OR d.source = %s )
+				AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) )
+				AND ( %s = '' OR d.label = %s )
+				AND ( %s = '' OR d.object_type = %s )
+				AND ( %d = 0 OR d.object_id = %d )
+				AND ( %d = 0 OR d.reviewed_at IS NULL )",
+				$latest,
+				$query->source,
+				$query->source,
+				$query->status,
+				$query->status,
+				$query->status,
+				$query->label,
+				$query->label,
+				$query->object_type,
+				$query->object_type,
+				$query->object_id,
+				$query->object_id,
+				$unreviewed
+			)
+		);
+
+		if ( DecisionQuery::OLDEST_FIRST === $query->order ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT d.* FROM {$wpdb->prefix}sortcapy_decisions d
+					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
+					WHERE n.id IS NULL
+					AND ( %s = '' OR d.source = %s )
+					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) )
+					AND ( %s = '' OR d.label = %s )
+					AND ( %s = '' OR d.object_type = %s )
+					AND ( %d = 0 OR d.object_id = %d )
+					AND ( %d = 0 OR d.reviewed_at IS NULL )
+					ORDER BY d.id ASC LIMIT %d OFFSET %d",
+					$latest,
+					$query->source,
+					$query->source,
+					$query->status,
+					$query->status,
+					$query->status,
+					$query->label,
+					$query->label,
+					$query->object_type,
+					$query->object_type,
+					$query->object_id,
+					$query->object_id,
+					$unreviewed,
+					$query->per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT d.* FROM {$wpdb->prefix}sortcapy_decisions d
+					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
+					WHERE n.id IS NULL
+					AND ( %s = '' OR d.source = %s )
+					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) )
+					AND ( %s = '' OR d.label = %s )
+					AND ( %s = '' OR d.object_type = %s )
+					AND ( %d = 0 OR d.object_id = %d )
+					AND ( %d = 0 OR d.reviewed_at IS NULL )
+					ORDER BY d.id DESC LIMIT %d OFFSET %d",
+					$latest,
+					$query->source,
+					$query->source,
+					$query->status,
+					$query->status,
+					$query->status,
+					$query->label,
+					$query->label,
+					$query->object_type,
+					$query->object_type,
+					$query->object_id,
+					$query->object_id,
+					$unreviewed,
+					$query->per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+		}//end if
+
+		return array(
+			'rows'  => is_array( $rows ) ? array_values( $rows ) : array(),
+			'total' => $total,
+		);
+	}
+
+	/**
 	 * Cost in nano-dollars: the provider's figure when it returns one
 	 * (OpenRouter, Vercel), otherwise Jev's list price of $0.042 per million
 	 * input tokens (output is free).

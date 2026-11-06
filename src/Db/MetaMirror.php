@@ -68,6 +68,25 @@ final class MetaMirror {
 	}
 
 	/**
+	 * Mirrors a reviewer's choice: the label becomes the human's, the status
+	 * `confirmed` or `corrected`; the model's confidence and the decision
+	 * identifier are kept.
+	 *
+	 * @param string      $type      Meta type.
+	 * @param int         $object_id Object identifier.
+	 * @param string      $label     Category chosen by the reviewer.
+	 * @param string      $status    confirmed or corrected.
+	 * @param string|null $applied   Action applied, if any.
+	 */
+	public function write_review( string $type, int $object_id, string $label, string $status, ?string $applied ): void {
+		update_metadata( $type, $object_id, self::LABEL, $label );
+		update_metadata( $type, $object_id, self::STATUS, $status );
+		if ( null !== $applied ) {
+			update_metadata( $type, $object_id, self::ACTION, $applied );
+		}
+	}
+
+	/**
 	 * The mirrored decision of an object.
 	 *
 	 * @param string $type      Meta type.
