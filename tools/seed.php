@@ -7,8 +7,8 @@
  * expected label in the `_sortcapy_demo_label` meta (ham, spam or toxic) so
  * later lots can measure the classifier against it.
  *
- * Idempotent: run it again and nothing is duplicated. Pass `--reset` to delete
- * the demo content first: npm run env:seed -- --reset
+ * Idempotent: run it again and nothing is duplicated. Pass `reset` to delete
+ * the demo content first: npm run env:seed -- reset
  *
  * Pass `posts=1000` to also create that many demo posts for bulk jobs (lot
  * 7): npm run env:seed -- posts=1000 (a positional argument: `wp eval-file`
@@ -29,7 +29,9 @@ if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) ) {
 
 $sortcapy_meta = '_sortcapy_demo';
 
-if ( in_array( '--reset', (array) ( $args ?? array() ), true ) ) {
+// `reset` or `--reset`: `wp eval-file` refuses unknown --options, so
+// `npm run env:seed -- reset` is the form that works.
+if ( array_intersect( array( 'reset', '--reset' ), (array) ( $args ?? array() ) ) ) {
 	$sortcapy_old = get_posts(
 		array(
 			'post_type'   => 'post',

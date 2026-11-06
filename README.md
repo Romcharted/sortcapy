@@ -8,7 +8,7 @@
 It asks [Jev](https://typesafe.ai), a bounded decision model by TypeSafe AI, typed questions about each item (spam or not, category, tone) and acts on confident answers.
 Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
 
-> **Status: early development.** Lots 1 to 6 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency). Lot 6 adds two Sources that prove the contract holds beyond comments: posts and custom post types filed in the terms of any taxonomy, and registrations from WordPress and WooCommerce (bots refused, suspicious accounts held for approval), each with its column on the native list table.
+> **Status: early development.** Lots 1 to 7 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency). Lot 6 adds two Sources that prove the contract holds beyond comments: posts and custom post types filed in the terms of any taxonomy, and registrations from WordPress and WooCommerce (bots refused, suspicious accounts held for approval), each with its column on the native list table. Lot 7 classifies the content a site already has, in bulk: the cost is estimated on a sample before starting, and jobs run in the background with pause, resume, cancel and rate limits respected.
 
 ## Stack
 
@@ -49,7 +49,7 @@ Then open <http://localhost:8888/wp-admin> (user `admin`, password `password`) a
 | `npm run env:reset` | Destroy both sites and recreate them from scratch |
 | `npm run env:logs` | Follow the dev site's container logs |
 | `npm run env:cli -- <command>` | Run a command in the WP-CLI container, e.g. `npm run env:cli -- wp plugin list` |
-| `npm run env:seed` | Create demo posts and comments (idempotent; `-- --reset` to recreate them) |
+| `npm run env:seed` | Create demo posts and comments (idempotent; `-- reset` to recreate them, `-- posts=1000` to add posts for bulk jobs) |
 | `npm run build` / `start` | Build the admin app / rebuild on change |
 | `npm run lint` | ESLint and Stylelint |
 | `npm run typecheck` | TypeScript in strict mode |
@@ -115,9 +115,9 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 2 | Art direction, logo and the Capy mascot | V1 |
 | 3 | **Jev client, providers (TypeSafe, OpenRouter, Vercel) and settings** (done) | V1 |
 | 4 | **Engine and comments Source (real time)** (done) | V1 |
-| 5 | Review queue, feedback and statistics | V1 |
-| 6 | Posts / custom post types / taxonomies and registrations Sources | V1 |
-| 7 | Bulk processing with cost estimate | V1 |
+| 5 | **Review queue, feedback and statistics** (done) | V1 |
+| 6 | **Posts / custom post types / taxonomies and registrations Sources** (done) | V1 |
+| 7 | **Bulk processing with cost estimate** (done) | V1 |
 | 8 | Forms (1): Contact Form 7, WPForms, Fluent Forms | V1 |
 | 9 | Forms (2): Forminator and Ninja Forms | V1 |
 | 10 | Onboarding, demo mode, privacy, French translation | V1 |
