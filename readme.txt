@@ -12,7 +12,7 @@ AI sorting for comments, form submissions, registrations and posts, powered by t
 
 == Description ==
 
-**Early development.** This version classifies comments and WooCommerce product reviews in real time, and lets moderators confirm or correct every decision (Comments screen and SortCapy > Review) and measure the results (SortCapy > Dashboard). Other Sources come in later versions.
+**Early development.** This version classifies comments, WooCommerce product reviews, posts, registrations and the messages of Contact Form 7, WPForms and Fluent Forms in real time, routes each form message to the right inbox, and lets moderators confirm or correct every decision (Comments screen and SortCapy > Review) and measure the results (SortCapy > Dashboard). Other Sources come in later versions.
 
 SortCapy adds an AI classification engine to WordPress. Sources (comments, contact forms, registrations, posts…) send each new item to Jev, a bounded decision model by TypeSafe AI, which answers typed questions (spam or not, category, tone) with a confidence score. Confident decisions are applied automatically; the others wait in a review queue, and every correction is kept to calibrate the thresholds.
 
@@ -30,6 +30,7 @@ Data is sent in two cases:
 * When a source is turned on in SortCapy > Sources (all are off by default) and someone who is not a moderator posts a comment or a product review: the text of the comment (without markup, at most 4,000 characters by default, a setting of the source), whether it is a reply, the number of links it contains, the title, type and categories of the post or product, the star rating of a review, the site language, and the source's categories and their descriptions. If the provider cannot be reached, the same data is sent again later, when the comment is classified again. The same data is also sent when a moderator asks SortCapy to classify a comment again ("Reclassify" on the Comments screen or the Review page, or `wp sortcapy classify`).
 * When the "Posts and custom post types" source is on and content of the chosen type is published or scheduled for the first time: the content type, the site language, the title, the text (the excerpt then the content, without markup, at most 2,000 characters by default, a setting of the source), the names of the terms the content already has in the chosen taxonomies, and the names and descriptions of the terms Jev chooses from. The author is never sent.
 * When the "Registrations" source is on and someone registers on wp-login.php or on the WooCommerce "My account" page: the form used, the site name and language, the username the visitor typed (not sent when WooCommerce builds it from the e-mail address) with its length and its numbers of digits, symbols and consecutive consonants, the domain of the e-mail address (for example "example.org", never the address itself), the host of the website if the form asks for one, and the source's categories and their descriptions. Accounts created at checkout are not classified.
+* When the "Contact Form 7", "WPForms" or "Fluent Forms" source is on and someone sends one of the chosen forms: the form title, the site name and language, and the submitted fields (labels or names and values, without markup, at most 4,000 characters in all by default, a setting of the source), with every personal field replaced by "[provided]": e-mail addresses, phone numbers, names, postal addresses, websites, birth dates, uploaded files and identifiers, recognised by their type, name or label. Hidden fields, anti-spam tokens and consent boxes are not sent. If the provider cannot be reached, the message is delivered as usual; Fluent Forms entries and Contact Form 7 messages kept by Flamingo can be classified again later from SortCapy > Review.
 
 * When you estimate or run a bulk job in SortCapy > Bulk (or with `wp sortcapy bulk`): for each selected comment, post or account, exactly the fields listed above for its source. Estimating sends at most 25 of the selected items, whose answers are not kept. With "Items per request" above 1, several items go in the same request, each still with only those fields.
 
@@ -40,6 +41,8 @@ The API key travels only in the Authorization header over HTTPS. The request's u
 * TypeSafe AI (https://typesafe.ai), endpoint https://api.typesafe.ai — Privacy policy: https://typesafe.ai/legal/privacy-policy — Data processing agreement: https://typesafe.ai/legal/data-processing — Terms: https://typesafe.ai/legal/mca
 * OpenRouter (https://openrouter.ai), endpoint https://openrouter.ai/api — Privacy policy: https://openrouter.ai/privacy — Terms: https://openrouter.ai/terms — Data collection: https://openrouter.ai/docs/guides/privacy/data-collection . By default SortCapy asks OpenRouter for zero data retention endpoints and denies data collection.
 * Vercel AI Gateway (https://vercel.com/ai-gateway), endpoint https://ai-gateway.vercel.sh — Privacy policy: https://vercel.com/legal/privacy-policy — Terms: https://vercel.com/legal/terms — Zero data retention: https://vercel.com/docs/ai-gateway/security-and-compliance/zdr . By default SortCapy disallows prompt training.
+
+If you give a form category a webhook address, SortCapy calls that address (your own service, never a third party chosen by SortCapy) after the message is delivered, with the source, the form, the entry number, the category, the confidence and the status, never the submitted fields. The request is signed with a secret kept on your site (`wp sortcapy webhook secret`).
 
 SortCapy sends no usage or tracking data to its author.
 
@@ -58,7 +61,11 @@ Only to the provider you chose, and only for the sources you turn on: see Extern
 
 = What happens when the provider is down? =
 
-Comments are held for moderation, never approved, and classified again automatically once the provider answers. A moderator's own comments are never held. Registrations are accepted and marked for review, never refused, and classified again in the background. Posts are published as usual (or saved as "Pending" if you turned on "Hold for review") and get their term once the provider answers.
+Comments are held for moderation, never approved, and classified again automatically once the provider answers. A moderator's own comments are never held. Registrations are accepted and marked for review, never refused, and classified again in the background. Posts are published as usual (or saved as "Pending" if you turned on "Hold for review") and get their term once the provider answers. Form messages are delivered to the form's usual address, unchanged, and the outage is logged: no message is lost.
+
+= Can a genuine form message be blocked as spam? =
+
+Only when the model is at least 85 % sure (the automatic threshold of the source). Below that, the message is delivered with "[Spam?]" or "[To review]" at the start of the subject. Contact Form 7 messages blocked as spam stay in Flamingo's spam folder if Flamingo is active, and Fluent Forms keeps them in its Spam tab, so a reviewer can restore them; WPForms Lite keeps no entries, and the visitor reads a neutral message asking to try again or write another way.
 
 = Can SortCapy classify the content I already have? =
 
@@ -71,6 +78,9 @@ If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libs
 == Changelog ==
 
 = Unreleased =
+* Forms: Contact Form 7 (with Flamingo), WPForms and Fluent Forms messages are sorted as they arrive (quote, support, job application, spam, other): confident spam is blocked, each category can go to its own addresses and call a signed webhook, unsure messages are delivered with "[To review]".
+* Personal form fields are sent as "[provided]".
+* WP-CLI: wp sortcapy webhook secret.
 * Bulk: classify existing comments, reviews, posts and accounts, with the cost estimated on a sample before you start, progress, pause, resume and cancel; rate limits are respected and an interrupted job carries on without classifying anything twice.
 * WP-CLI: wp sortcapy bulk start|status|pause|resume|cancel|run, with --estimate-only and --per-request.
 * Bulk: several items per request (5 by default) for about 40 % fewer tokens.

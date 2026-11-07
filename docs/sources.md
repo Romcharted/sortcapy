@@ -1,6 +1,6 @@
 # Writing a Source
 
-A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.3** (`SORTCAPY_API_VERSION`).
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.4** (`SORTCAPY_API_VERSION`).
 
 | Version | Added |
 | --- | --- |
@@ -8,8 +8,9 @@ A **Source** plugs one kind of content into SortCapy's engine: comments, product
 | 1.1 | `apply_review()`, `can_review()` and `preview()`, each with a default: a Source written for version 1 keeps working (its objects can be confirmed and corrected, which records feedback, but nothing is applied to them). Return `'1.1'` from `min_core_version()` if your Source needs the new methods to behave correctly. |
 | 1.2 | `settings_fields()`, `derived_categories()`, `after_store()` and `apply_category()`, each with a default. The Posts and Registrations Sources need them and return `'1.2'`. |
 | 1.3 | `bulk_statuses()`, `bulk_ids()`, `bulk_count()` and `apply_bulk()`, each with a default: a Source without bulk statuses simply does not appear on SortCapy > Bulk. `Field::NUMBER` and `Field::text_length()`, read with `option_int()`. |
+| 1.4 | `category_fields()` (`Field::EMAIL`, `Field::URL`, values in `Category::$options`), `boot()`, `Applied::$is_final`, post-stage items about object 0 and object types without a WordPress meta table, each with a default or backward compatible. The form Sources need them and return `'1.4'`. |
 
-The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/PostsSource.php` (taxonomy terms, settings fields, derived categories) and `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions).
+The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/PostsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all).
 
 ## Lifecycle
 
@@ -50,21 +51,23 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 | `id()` | `string` | 1 to 32 lowercase letters, digits or underscores. Stored in every decision row. |
 | `label()`, `description()` | `string` | Shown on SortCapy > Sources (translatable). |
 | `min_core_version()` | `string` | Lowest Source API version you need (default `'1'`). A newer value than the site's is refused with a message. |
-| `object_type()` | `string` | Meta type of your objects: `comment`, `post` or `user` (default `comment`). |
+| `object_type()` | `string` | Meta type of your objects: `comment`, `post` or `user` (default `comment`). **1.4:** another identifier (at most 20 characters, e.g. `fluentform`) for objects stored outside WordPress' tables: decisions are recorded without a meta mirror or automatic new attempt, and reviewed on SortCapy > Review (a reviewer's "Reclassify" makes one attempt). |
 | `requires()` | `list<Requirement>` | Classes, functions or constants that must exist, with the plugin's name. Missing ones grey the Source out. |
 | `hooks()` | `list<Hook>` | `new Hook( $name, Hook::PRE \| Hook::POST, $priority, $accepted_args )`. The core calls `add_filter()` / `add_action()`. |
 | `outcomes()` | `array<string, string>` | Actions a category can trigger, id => label (for comments: approve, hold, spam, trash). |
 | `default_settings()` | `SourceSettings` | Disabled, thresholds (0.85 / 0.6) and default categories. The owner can edit them. |
 | `instructions()` | `string` | The instruction of the Choice question, in English. |
 | `questions( $settings )` | `QuestionSet` | Default: one Choice question, `category`, whose options are the categories. Override only if you need more. |
-| `extract( $stage, $args )` | `?Item` | Builds the item from the hook arguments, or `null` when the call is not for you. |
+| `extract( $stage, $args )` | `?Item` | Builds the item from the hook arguments, or `null` when the call is not for you. **1.4:** a post-stage item whose `object_id` is 0 means the object was not stored (CF7 without Flamingo, WPForms Lite): the decision is recorded as a log row, never waits for review and is never classified again. |
 | `load( $object_id )` | `?Item` | Rebuilds the item from a stored object, `null` if it no longer exists. |
-| `apply( $decision, $item, $args )` | `Applied` | Pre stage: the filter's return value and the name of the action it stands for. |
+| `apply( $decision, $item, $args )` | `Applied` | Pre stage: the filter's return value and the name of the action it stands for. **1.4:** `new Applied( $value, $action, true )` (`is_final`) when no post stage will follow (WPForms stops a refused submission at once): the core records the decision immediately, about object 0. |
 | `apply_later( $decision, $item )` | `?string` | Asynchronous stage: acts on the stored object and returns the action applied, or `null` if nothing was done. |
 | `apply_review( $action, $object_id )` | `?string` | **1.1.** A reviewer confirmed or corrected a decision: apply the chosen category's action (one of `outcomes()`) as is, and return it. Default: `null`, nothing applied. |
 | `can_review( $object_id )` | `bool` | **1.1.** Whether the current user may see and review this object. The core already requires `review_sortcapy`; add the object's own capability. Default: `review_sortcapy` only. Comments add `edit_comment`. |
 | `preview( $object_id )` | `?Preview` | **1.1.** What the Review page shows: `new Preview( $title, $excerpt, $author, $edit_url, $state )`, plain text, shown in wp-admin only (never sent to Jev), and only to users for whom `can_review()` is true. Default: `null`, the page shows the object ID. |
 | `settings_fields()` | `list<Field>` | **1.2.** Settings besides the thresholds and categories: `new Field( $id, Field::SELECT \| Field::MULTISELECT \| Field::TOGGLE \| Field::NUMBER, $label, $description, $default, $choices, $depends_on, $min, $max )`. A choice may list the `parents` (values of the `depends_on` field) it applies to; a number is a whole number between `$min` and `$max` (1.3). `Field::text_length( $default )` is the "Maximum text length" setting the built-in Sources use. The core validates and stores the values; read them with `$settings->option_string()`, `option_list()`, `option_bool()` or `option_int( $id, $fallback )`. Default: none. |
+| `category_fields()` | `list<Field>` | **1.4.** Fields every category carries, `Field::EMAIL` (one or more addresses checked with `is_email()`, commas between them, no line break can get through) or `Field::URL` (https, or http on a `local` or `development` site), both optional. The core validates them with the categories and the Configure dialog shows them under each category; read them with `$category->option( $id )` (`''` when empty). Default: none. |
+| `boot()` | `void` | **1.4.** Called once when the Source is available, after the core added its `hooks()`: add the hooks the pipeline does not run (the form Sources filter the notification e-mails sent after the decision). Check that the Source is enabled when they run. Default: nothing. |
 | `derived_categories( $settings )` | `?list<Category>` | **1.2.** Categories computed from the settings (the Posts Source offers the terms of the chosen taxonomies). They replace the stored ones, are never saved and are shown read-only. Default: `null`, the owner edits the categories. |
 | `after_store( $decision, $item, $action )` | `void` | **1.2.** Post stage, once the object exists and the decision is recorded: act on it when the pre stage could only return a value (add a term to a new post, hold a new account). `$action` is what `apply()` returned. `ReviewGuard` is raised meanwhile. Default: nothing. |
 | `apply_category( $category, $object_id )` | `?string` | **1.2.** Review with the whole category, for Sources whose action depends on the category itself (the Posts Source adds the chosen term). Default: `apply_review( $category->action, $object_id )`. |
@@ -214,4 +217,46 @@ final class Guestbook_Source extends \SortCapy\Sources\Source {
 - `pre_comment_approved` (filter, `wp_check_comment_data()`), priority 20. Core applies it **twice** for one comment posted from the site: from `wp_allow_comment()`, then again after `wp_filter_comment()` in `wp_new_comment()`. The gate memoises the decision, so one comment costs one call. The REST controller (`WP_REST_Comments_Controller::create_item()`) applies it once through `wp_allow_comment()`, with unslashed data (`wp_new_comment()` passes slashed data). Notes (`note`, block editor) skip it.
 - `wp_insert_comment` (action), which fires on both paths; `comment_post` does not fire for REST comments.
 - WooCommerce: `WC_Comments::update_comment_type()` on `preprocess_comment` priority 1 sets `comment_type` to `review` on products before the filter; the rating is stored on `comment_post` priority 1, after it, so the pre stage reads the submitted value. Its REST route for reviews also calls `wp_allow_comment()`.
-- Action Scheduler 4.2: `as_enqueue_async_action()` returns 0 until `ActionScheduler::is_initialized()`, set on `init` priority 1 just before `action_scheduler_init`. The queue therefore checks `did_action( 'action_scheduler_init' )` and falls back to WP-Cron.
+- Action Scheduler 4.2 (every Source): `as_enqueue_async_action()` returns 0 until `ActionScheduler::is_initialized()`, set on `init` priority 1 just before `action_scheduler_init`. The queue therefore checks `did_action( 'action_scheduler_init' )` and falls back to WP-Cron.
+
+## The form Sources (checked in Contact Form 7 6.2.4.1, Flamingo 2.6.4, WPForms Lite 2.0.4 and Fluent Forms 6.2.17)
+
+wp-env installs these versions (`.wp-env.json`, `.wp-env.test.json`) and the integration tests load them, so a new release of a form plugin is a change of those pins and a green test run.
+
+What they share (`src/Sources/Forms/FormSource.php`):
+
+| Decision | Spam category | Other category |
+| --- | --- | --- |
+| `auto` (≥ 0.85) | blocked, no notification | sent to the category's addresses, "[Category]" in the subject, webhook queued |
+| `suggested` | delivered, "[Spam?]" | as `auto` |
+| `pending_review` | delivered to the form's own address, "[To review]" | same |
+| `error` (outage) | delivered unchanged, the error is logged | same |
+
+- Only the notification meant for the site is rerouted, never the copy sent to the visitor (CF7 "Mail (2)", a WPForms or Fluent Forms notification whose recipient is a field).
+- Subjects are kept on one line (`Routing::subject()`) and addresses are checked again with `is_email()` when the e-mail is built.
+- State: `type`, `form` (title), `site_name`, `site_language` and `fields` (label or name => value). Personal fields become `[provided]`: types (`email`, `tel`, `name`, `address`, `file`…), then names and labels matching `PersonalData::PATTERNS` (English and French words), then the filters `sortcapy/forms/personal_types`, `sortcapy/forms/personal_patterns` and `sortcapy/forms/is_personal`. Hidden fields, names starting with `_`, captchas, consent boxes and layout elements are left out.
+- Webhook (`Webhook`): queued with Action Scheduler (`sortcapy_form_webhook`) after delivery, with decisions only (Source, form, entry number, category, confidence, status, action), never a submitted value. Headers `X-SortCapy-Event`, `X-SortCapy-Timestamp` and `X-SortCapy-Signature: sha256=` + HMAC-SHA256 of `"{timestamp}.{body}"`; the receiver should refuse a timestamp older than a few minutes. `wp_safe_remote_post()` refuses private and loopback addresses (on a development site, `add_filter( 'http_request_host_is_external', '__return_true' )` allows a local receiver), redirects are not followed, 5 s timeout, at most 3 attempts (now, 1 min, 5 min) on transport errors, 408, 429 and 5xx, then `do_action( 'sortcapy/webhook_failed', $url, $payload, $error )`. The secret is generated on first use, encrypted like the API keys (option `sortcapy_webhook_secret`), never returned by REST: `wp sortcapy webhook secret [--rotate]`.
+- Latency: like every Source, a watched submission waits for one model call (2.5 s timeout, 3 s in all) before the plugin carries on; an outage never makes it wait longer. Nothing else is added: the webhook runs in another request, and Fluent Forms' e-mails are routed wherever they are sent (see below), so SortCapy never makes them synchronous.
+
+### Contact Form 7
+
+- `wpcf7_spam` (filter, `includes/submission.php` l. 666), priority 20: after validation and the acceptance check, before `wpcf7_before_send_mail` (l. 715) and any e-mail. A submission another check already flagged (`$spam` true: nonce, user agent, Akismet, reCAPTCHA, Turnstile, disallowed list) is not sent to the model. Blocking returns true and adds `add_spam_log( [ 'agent' => 'sortcapy', 'reason' => … ] )`: CF7 sets the status `spam`, shows its spam message and sends nothing.
+- `wpcf7_mail_components` (filter, `includes/mail.php` l. 241), priority 20: `recipient` and `subject` of the template named `mail` only (`WPCF7_Mail::name()`), never `mail_2`.
+- `wpcf7_after_flamingo` (action, `modules/flamingo.php` l. 183): Flamingo stores spam, sent and failed messages (`wpcf7_flamingo_submit_if`) on `wpcf7_submit` priority 10 and passes `flamingo_inbound_id`, the reviewed object (a `flamingo_inbound` post, spam folder = status `flamingo-spam`). Review uses `Flamingo_Inbound_Message::spam()` / `unspam()` and the capability `flamingo_edit_inbound_message` (mapped to `edit_users`).
+- `wpcf7_submit` (action, `includes/contact-form.php` l. 1091), priority 20: without Flamingo, records the decision as a log row (object 0). `WPCF7_Submission` is a singleton per request; the correlation key is the form ID and `get_posted_data_hash()`.
+
+### WPForms
+
+- `wpforms_process` (action, `includes/class-process.php` l. 586), priority 20: after WPForms' own anti-spam and validation; a form that already has an error is left alone. Blocking sets `wpforms()->obj( 'process' )->errors[ $form_id ]['header']`: the check at l. ~611 returns before `entry_save()` and `entry_email()`. WPForms Lite does the same for its own spam (spam entries are stored only with `store_spam_entries`, a Pro feature, l. 278). The visitor reads `WpFormsSource::refusal()`, which names neither spam nor AI; the decision is recorded at once (`Applied::$is_final`).
+- `wpforms_entry_email_atts` (filter, l. 2035): `address` (a list) and `subject`, for notifications whose "Send To" has no `{field_id`. WPForms Lite sends one notification per form.
+- `wpforms_process_complete` (action, l. 1041), priority 20: after the e-mails; `$entry_id` is 0 in Lite, which keeps no entries, so the decision is a log row (object 0).
+- Not used: `wpforms_process_honeypot` (`src/Forms/Honeypot.php` l. 82, WPForms' own honeypot verdict) and `wpforms_process_before_send_emails`, which 2.0.4 does not have.
+
+### Fluent Forms
+
+Only the `fluentform/…` hooks: the `fluentform_…` ones are deprecated (`apply_filters_deprecated` since `FLUENTFORM_FRAMEWORK_UPGRADE` 4.3.22).
+
+- `fluentform/filter_insert_data` (filter, `app/Services/Form/SubmissionHandlerService.php` l. 235), priority 20: the row about to be inserted (`form_id`, `response` JSON, `status`). A row Akismet or CleanTalk already set to `spam` is left alone. Blocking sets `status` to `spam`: `isSpamAndSkipProcessing()` (l. 492) inserts it and, as no `spam_from` source asks to skip, Fluent Forms goes on; `fluentform/global_notification_active_types` (`app/Hooks/Handlers/GlobalNotificationHandler.php`, in `globalNotify()`) then returns no feed for it, so no e-mail and no integration runs. `fluentform/validation_errors` is not used: a refused message would be lost.
+- `fluentform/submission_inserted` (action, l. 270), priority 5: the entry ID, before `GlobalNotificationHandler::globalNotify()` (priority 10, `app/Hooks/actions.php` l. 1007) sends or queues the notifications, so the decision row exists by then.
+- E-mails: 6.2.17 sends them during the submission (`add_filter( 'fluentform/notifying_async_email_notifications', '__return_false', 9 )`, `EmailNotificationActions.php` l. 24); a site can queue them for a later request. `fluentform/email_to` (`EmailNotification.php` l. 185) and `fluentform/email_subject` (l. 97) receive no entry ID, so `fluentform/integration_notify_notifications` (priority 5, before `EmailNotificationActions::notify()` at 10, same arguments on both paths: `$feed, $formData, $entry, $form`) notes the entry and the decision is read back from the decisions table. Only notifications with `sendTo.type` `email` are rerouted, never `field` or `routing`.
+- Entries live in `{prefix}fluentform_submissions` (statuses `unread`, `read`, `spam`, `trashed`), which has no WordPress meta table: object type `fluentform`, no meta mirror. Review sets the status (`spam`, or `unread` to restore) and requires `fluentform_entries_viewer` or `manage_options`.

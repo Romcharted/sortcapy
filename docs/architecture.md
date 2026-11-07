@@ -357,6 +357,36 @@ No provider publishes a tokenizer for Jev. `Jobs\Estimator` counts the selection
 
 `GET /sortcapy/v1/jobs` (latest jobs, Sources with their bulk statuses, unit price), `POST /jobs/estimate`, `POST /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/tick|pause|resume|cancel`, all with `manage_sortcapy` (a job spends the site's credit). `wp sortcapy bulk start <source> [--status] [--after] [--before] [--include-classified] [--per-request] [--estimate-only] [--yes]`, `status`, `pause`, `resume`, `cancel` and `run` (processes a job in the terminal). SortCapy > Bulk: selection, estimate, start, then a panel per job (progress, time left, cost against the estimate, waits, errors, pause, resume, cancel) and the latest jobs in a `DataTable`.
 
+## Lot 9 building blocks: form messages
+
+Three Sources (`src/Sources/Forms/`), one per form plugin, on a shared `FormSource`. The rule set by the project: losing a genuine message costs more than letting a spam through, so the fallback is "deliver and log", the opposite of comments (hold).
+
+### Decide, then route
+
+The pre stage classifies the submission before the plugin stores or sends anything (`wpcf7_spam`, `wpforms_process`, `fluentform/filter_insert_data`). A spam is blocked only at or above the automatic threshold; everything else is delivered, and the decision becomes a `Routing`: the category's addresses, a subject prefix ("[Quote request]", "[Spam?]", "[To review]") and its webhook. The plugin's own notification filters then apply it, on the notification meant for the site only. CF7 and WPForms send their e-mails in the same request, so the routing of the request is kept in memory; Fluent Forms may send them in a later request and its e-mail filters get no entry ID, so it reads the decision back by entry, noted by `fluentform/integration_notify_notifications`.
+
+### Where the entry lives
+
+| Plugin | Object | Review | Recheck after an outage |
+| --- | --- | --- | --- |
+| Contact Form 7 + Flamingo | `flamingo_inbound` post (meta mirror) | spam folder in or out | yes: a confident spam moves to Flamingo's spam folder |
+| Contact Form 7 alone, WPForms Lite | none: a log row about object 0 | not in the queue | no: the e-mail is gone |
+| Fluent Forms | `fluentform_submissions` row, no meta table | Spam tab in or out | on a reviewer's "Reclassify" |
+
+This needed Source API 1.4, every change backward compatible: post-stage items about object 0, `Applied::$is_final` for WPForms (which stops a refused submission before any post-stage hook), object types without a WordPress meta table (`MetaMirror::supports()`), `category_fields()` with `Field::EMAIL` / `Field::URL` and `Source::boot()`.
+
+### Personal data
+
+The state holds the form title, the site name and language and the fields; personal values become `[provided]` (`PersonalData`, by type, then by name or label, then three filters), hidden fields and tokens are left out. The webhook carries decisions only and waits in Action Scheduler, so no submitted value is stored by SortCapy.
+
+### Webhooks
+
+Signed (HMAC-SHA256 over the timestamp and the body, a secret encrypted at rest and shown by WP-CLI only), `wp_safe_remote_post()` (no private or loopback address, no redirect), https outside development sites, 3 attempts, then `sortcapy/webhook_failed`.
+
+### Development
+
+`.wp-env.json` and `.wp-env.test.json` pin CF7 6.2.4.1, Flamingo 2.6.4, WPForms Lite 2.0.4 and Fluent Forms 6.2.17 (`after-start.php slug@version`), and the integration bootstrap loads them. `tools/wp-env/sortcapy-dev-mailbox.php` keeps every e-mail of both sites under Tools > Mailbox (dev); PHPUnit keeps its own MockPHPMailer.
+
 ## Admin UI
 
 The admin is a React app mounted in `<div id="sortcapy-root">` on the SortCapy page. It uses shadcn/ui components (Radix primitives copied into `assets/src/components/ui/` by the shadcn CLI) and Tailwind CSS v4. Both are designed for a page they own; wp-admin is not such a page, so the stylesheet is isolated in both directions.
@@ -411,6 +441,6 @@ Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wor
 
 - Direct sign-ups at TypeSafe were paused at the end of September 2026: OpenRouter and Vercel are first-class paths (OpenRouter is the default).
 - Vercel's `providerOptions.gateway` privacy fields on the `/typesafe/v1/systemone` path are documented by Vercel for its gateway in general and shown on that path for decision fallbacks; they still have to be confirmed with a real Vercel key.
-- Forminator, Ninja Forms and WPForms hooks against the real plugin versions.
+- Forminator and Ninja Forms hooks against the real plugin versions (the WPForms, Contact Form 7 and Fluent Forms ones were checked in lot 9, see docs/sources.md).
 - Return keys of the GDPR eraser, to re-read in the handbook when the code is written. (The list table hooks of comments, posts and users were checked in WordPress 7.1.4 in lots 5 and 6.)
 - WooCommerce shows product reviews on its own screen (Products > Reviews), whose list table hooks differ: reviews are reviewed on SortCapy > Review for now.
