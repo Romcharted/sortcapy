@@ -91,6 +91,12 @@ final class Pipeline {
 
 		$applied = $source->apply( $decision, $item, $args );
 
+		if ( $applied->is_final ) {
+			// Nothing follows (Source API 1.4): the row is a log of object 0.
+			$this->decisions->insert( $source->id(), $source->object_type(), 0, $item->hash(), $decision, $applied->action );
+			return $applied->value;
+		}
+
 		// Core runs the filter twice for one comment: keep one waiting entry.
 		$key   = $source->id() . '|' . $item->correlation;
 		$queue = $this->waiting[ $key ] ?? array();

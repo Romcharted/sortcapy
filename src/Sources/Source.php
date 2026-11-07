@@ -211,6 +211,16 @@ abstract class Source {
 	}
 
 	/**
+	 * Source API 1.4: called once when the Source is available, after the
+	 * core added its hooks(). Add here the hooks the pipeline does not run:
+	 * the form Sources filter the notification e-mails sent after the
+	 * decision. Check that the Source is enabled when they run. Default:
+	 * nothing.
+	 */
+	public function boot(): void {
+	}
+
+	/**
 	 * Source API 1.4: fields every category carries, e-mail or URL, all
 	 * optional (the form Sources route a category to an address and a
 	 * webhook). The core validates them with the categories and renders them

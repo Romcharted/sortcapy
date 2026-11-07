@@ -16,6 +16,7 @@ use SortCapy\Cli\BulkCommand;
 use SortCapy\Cli\ClassifyCommand;
 use SortCapy\Cli\DecisionsCommand;
 use SortCapy\Cli\KeyCommand;
+use SortCapy\Cli\WebhookCommand;
 use SortCapy\Db\Migrator;
 use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Pipeline\Pipeline;
@@ -36,6 +37,10 @@ use SortCapy\Sources\Comments\CommentFeedback;
 use SortCapy\Sources\Comments\CommentNotifications;
 use SortCapy\Sources\Comments\CommentsSource;
 use SortCapy\Sources\Comments\ReviewsSource;
+use SortCapy\Sources\Forms\ContactForm7Source;
+use SortCapy\Sources\Forms\FluentFormsSource;
+use SortCapy\Sources\Forms\Webhook;
+use SortCapy\Sources\Forms\WpFormsSource;
 use SortCapy\Sources\Hook;
 use SortCapy\Sources\Posts\PostFeedback;
 use SortCapy\Sources\Posts\PostsSource;
@@ -162,6 +167,12 @@ final class Plugin {
 			}
 		);
 		add_action(
+			Webhook::HOOK,
+			function ( $job = null ): void {
+				$this->container->get( Webhook::class )->run( $job );
+			}
+		);
+		add_action(
 			'transition_comment_status',
 			function ( $new_status = null, $old_status = null, $comment = null ): void {
 				$this->container->get( CommentFeedback::class )->on_transition( $new_status, $old_status, $comment );
@@ -233,6 +244,7 @@ final class Plugin {
 			\WP_CLI::add_command( 'sortcapy classify', $this->container->get( ClassifyCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy decisions', $this->container->get( DecisionsCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy bulk', $this->container->get( BulkCommand::class ) );
+			\WP_CLI::add_command( 'sortcapy webhook', $this->container->get( WebhookCommand::class ) );
 		}
 
 		if ( is_admin() ) {
@@ -324,6 +336,9 @@ final class Plugin {
 		$registry->add( $this->container->get( ReviewsSource::class ) );
 		$registry->add( $this->container->get( PostsSource::class ) );
 		$registry->add( $this->container->get( RegistrationsSource::class ) );
+		$registry->add( $this->container->get( ContactForm7Source::class ) );
+		$registry->add( $this->container->get( WpFormsSource::class ) );
+		$registry->add( $this->container->get( FluentFormsSource::class ) );
 
 		/**
 		 * Fires once so that other plugins can add their Sources.
@@ -335,6 +350,7 @@ final class Plugin {
 		foreach ( $registry->all() as $source ) {
 			if ( $registry->is_available( $source ) ) {
 				$this->add_source_hooks( $source );
+				$source->boot();
 			}
 		}
 	}

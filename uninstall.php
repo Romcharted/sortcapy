@@ -22,7 +22,7 @@ foreach ( wp_roles()->role_objects as $sortcapy_role ) {
 	$sortcapy_role->remove_cap( 'review_sortcapy' );
 }
 
-foreach ( array( 'sortcapy_version', 'sortcapy_settings', 'sortcapy_api_keys', 'sortcapy_api_down_until', 'sortcapy_sources', 'sortcapy_db_version', 'sortcapy_db_migrating' ) as $sortcapy_option ) {
+foreach ( array( 'sortcapy_version', 'sortcapy_settings', 'sortcapy_api_keys', 'sortcapy_api_down_until', 'sortcapy_sources', 'sortcapy_db_version', 'sortcapy_db_migrating', 'sortcapy_webhook_secret' ) as $sortcapy_option ) {
 	delete_option( $sortcapy_option );
 }
 
@@ -35,7 +35,7 @@ $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_jobs" );
 
 // Mirror of the latest decision on comments, posts and users, and the state
 // SortCapy keeps on held posts and accounts.
-$sortcapy_meta_keys = array( '_sortcapy_label', '_sortcapy_confidence', '_sortcapy_status', '_sortcapy_decision_id', '_sortcapy_action', '_sortcapy_pending', '_sortcapy_attempts', '_sortcapy_notify_held', '_sortcapy_held', '_sortcapy_account', '_sortcapy_roles_before', '_sortcapy_registration' );
+$sortcapy_meta_keys = array( '_sortcapy_label', '_sortcapy_confidence', '_sortcapy_status', '_sortcapy_decision_id', '_sortcapy_action', '_sortcapy_pending', '_sortcapy_attempts', '_sortcapy_notify_held', '_sortcapy_held', '_sortcapy_account', '_sortcapy_roles_before', '_sortcapy_registration', '_sortcapy_form_id' );
 foreach ( array( 'comment', 'post', 'user' ) as $sortcapy_meta_type ) {
 	foreach ( $sortcapy_meta_keys as $sortcapy_meta_key ) {
 		delete_metadata( $sortcapy_meta_type, 0, $sortcapy_meta_key, '', true );

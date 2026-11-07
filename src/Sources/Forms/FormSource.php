@@ -1,0 +1,368 @@
+<?php
+/**
+ * What the form Sources share.
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+namespace SortCapy\Sources\Forms;
+
+use SortCapy\Pipeline\Decision;
+use SortCapy\Sources\Category;
+use SortCapy\Sources\Field;
+use SortCapy\Sources\Item;
+use SortCapy\Sources\Preview;
+use SortCapy\Sources\Source;
+use SortCapy\Sources\SourceSettings;
+use SortCapy\Sources\SourceSettingsStore;
+
+/**
+ * A form Source sorts the messages sent through one form plugin and routes
+ * them (Source API 1.4). Losing a genuine message costs more than letting a
+ * spam through, so the rules lean towards delivery:
+ *
+ * | Decision        | Spam category                 | Other category                                    |
+ * | --------------- | ----------------------------- | ------------------------------------------------- |
+ * | auto (≥ 0.85)   | blocked, no notification      | sent to its addresses, "[Category]", webhook       |
+ * | suggested       | delivered, "[Spam?]"          | sent to its addresses, "[Category]", webhook       |
+ * | pending_review  | delivered, "[To review]"      | delivered, "[To review]"                           |
+ * | error (outage)  | delivered unchanged, logged   | delivered unchanged, logged                        |
+ *
+ * - Only the notification meant for the site is rerouted: never the copy
+ *   sent to the visitor (CF7 "Mail (2)", a WPForms or Fluent Forms
+ *   notification sent to an address the visitor typed).
+ * - Subject prefixes follow the "Add the category to the e-mail subject"
+ *   setting.
+ * - The webhook is called after delivery, outside the visitor's request.
+ * - Sent to the model: the form title, the site's name and language, and the
+ *   fields, personal ones replaced by "[provided]" (PersonalData).
+ */
+abstract class FormSource extends Source {
+
+	/**
+	 * Default characters of all field values together (about 1,000 tokens).
+	 */
+	public const TEXT_MAX = 4000;
+
+	public const FORMS         = 'forms';
+	public const ALL_FORMS     = 'all';
+	public const SUBJECT_LABEL = 'subject_label';
+	public const ROUTE_TO      = 'route_to';
+	public const WEBHOOK       = 'webhook';
+
+	public const DELIVER = 'deliver';
+	public const SPAM    = 'spam';
+
+	/**
+	 * Routing of the entries submitted during this request, by form.
+	 *
+	 * @var array<string, Routing>
+	 */
+	private array $current = array();
+
+	/**
+	 * Builds the Source.
+	 *
+	 * @param SourceSettingsStore $settings Source settings.
+	 * @param PersonalData        $personal Personal fields.
+	 * @param Webhook             $webhook  Webhook queue.
+	 */
+	public function __construct(
+		protected SourceSettingsStore $settings,
+		protected PersonalData $personal,
+		protected Webhook $webhook,
+	) {
+	}
+
+	/**
+	 * The forms of the plugin: identifier => title.
+	 *
+	 * @return array<int|string, string>
+	 */
+	abstract protected function list_forms(): array;
+
+	/**
+	 * Needs category fields, logged entries and boot() (Source API 1.4).
+	 */
+	public function min_core_version(): string {
+		return '1.4';
+	}
+
+	/**
+	 * Actions.
+	 *
+	 * @return array<string, string>
+	 */
+	public function outcomes(): array {
+		return array(
+			self::DELIVER => __( 'Deliver', 'sortcapy' ),
+			self::SPAM    => __( 'Block as spam', 'sortcapy' ),
+		);
+	}
+
+	/**
+	 * Defaults: disabled until the site owner turns the Source on.
+	 */
+	public function default_settings(): SourceSettings {
+		return new SourceSettings(
+			false,
+			SourceSettings::DEFAULT_AUTO_THRESHOLD,
+			SourceSettings::DEFAULT_REVIEW_FLOOR,
+			array(
+				new Category( 'quote', __( 'Quote request', 'sortcapy' ), 'The sender asks for a price, a quote, an estimate or wants to buy or order something.', self::DELIVER ),
+				new Category( 'support', __( 'Support', 'sortcapy' ), 'The sender is a customer or user who needs help: a problem, a bug, a question about an order, a delivery, an account or how something works.', self::DELIVER ),
+				new Category( 'job', __( 'Job application', 'sortcapy' ), 'The sender applies for a job or an internship, or offers to work for the company.', self::DELIVER ),
+				new Category( 'spam', __( 'Spam', 'sortcapy' ), 'Unsolicited advertising, SEO, marketing or link offers, scams, phishing, crypto, adult content, gibberish or automatically generated text.', self::SPAM ),
+				new Category( 'other', __( 'Other', 'sortcapy' ), 'Any other genuine message: a general question, feedback, a partnership or press request, or a message that fits no other category.', self::DELIVER ),
+			)
+		);
+	}
+
+	/**
+	 * Instructions of the Choice question.
+	 */
+	public function instructions(): string {
+		return 'Classify this message sent through a contact form on a website.';
+	}
+
+	/**
+	 * Watched forms, subject label and text length.
+	 *
+	 * @return list<Field>
+	 */
+	public function settings_fields(): array {
+		$choices = array(
+			array(
+				'value' => self::ALL_FORMS,
+				'label' => __( 'All forms', 'sortcapy' ),
+			),
+		);
+		foreach ( $this->forms() as $id => $title ) {
+			$choices[] = array(
+				'value' => (string) $id,
+				'label' => '' === $title ? sprintf( /* translators: %s: form identifier. */ __( 'Form #%s', 'sortcapy' ), $id ) : $title,
+			);
+		}
+
+		return array(
+			new Field(
+				self::FORMS,
+				Field::MULTISELECT,
+				__( 'Forms', 'sortcapy' ),
+				__( 'Messages of these forms are sorted; the others are left alone.', 'sortcapy' ),
+				array( self::ALL_FORMS ),
+				$choices
+			),
+			new Field(
+				self::SUBJECT_LABEL,
+				Field::TOGGLE,
+				__( 'Add the category to the e-mail subject', 'sortcapy' ),
+				__( 'The notification subject starts with the category, for example "[Quote request]", or "[To review]" when the model is unsure.', 'sortcapy' ),
+				true
+			),
+			Field::text_length( self::TEXT_MAX ),
+		);
+	}
+
+	/**
+	 * Routing address and webhook of each category.
+	 *
+	 * @return list<Field>
+	 */
+	public function category_fields(): array {
+		return array(
+			new Field(
+				self::ROUTE_TO,
+				Field::EMAIL,
+				__( 'Send to', 'sortcapy' ),
+				__( 'Addresses that receive the notification instead of the form\'s own, separated by commas. Leave empty to keep the form\'s.', 'sortcapy' ),
+				''
+			),
+			new Field(
+				self::WEBHOOK,
+				Field::URL,
+				__( 'Webhook', 'sortcapy' ),
+				__( 'An https:// address called after the message is delivered, with the category and the entry number (never the message itself), signed with the site\'s webhook secret.', 'sortcapy' ),
+				''
+			),
+		);
+	}
+
+	/**
+	 * What happens to an entry the model classified.
+	 *
+	 * @param string      $status Decision status.
+	 * @param string|null $label  Category chosen, null when none.
+	 */
+	public function routing( string $status, ?string $label ): Routing {
+		$settings = $this->settings->get( $this );
+		$prefixed = $settings->option_bool( self::SUBJECT_LABEL );
+
+		if ( Decision::PENDING_REVIEW === $status ) {
+			return new Routing( false, '', $prefixed ? __( '[To review]', 'sortcapy' ) : '' );
+		}
+
+		$category = null === $label ? null : $settings->category( $label );
+		if ( null === $category || ! in_array( $status, array( Decision::AUTO, Decision::SUGGESTED ), true ) ) {
+			// An outage, or a category that no longer exists: delivered as is.
+			return new Routing();
+		}
+
+		if ( self::SPAM === $category->action ) {
+			return Decision::AUTO === $status
+				? new Routing( true, '', '', '', $category->id )
+				: new Routing( false, '', $prefixed ? __( '[Spam?]', 'sortcapy' ) : '' );
+		}
+
+		return new Routing(
+			false,
+			$category->option( self::ROUTE_TO ),
+			/* translators: %s: category name, e.g. Quote request. */
+			$prefixed ? sprintf( __( '[%s]', 'sortcapy' ), $category->label ) : '',
+			$category->option( self::WEBHOOK ),
+			$category->id
+		);
+	}
+
+	/**
+	 * Post stage: calls the category's webhook once the entry was delivered.
+	 *
+	 * @param Decision    $decision Decision.
+	 * @param Item        $target   Post-stage item (form_id, form_title in its context).
+	 * @param string|null $action   What the pre stage applied.
+	 */
+	public function after_store( Decision $decision, Item $target, ?string $action ): void {
+		$routing = $this->routing( $decision->status, $decision->label );
+		if ( $routing->block || '' === $routing->webhook || null === $routing->category ) {
+			return;
+		}
+		$category = $this->settings->get( $this )->category( $routing->category );
+
+		$this->webhook->queue(
+			$routing->webhook,
+			array(
+				'event'      => Webhook::EVENT,
+				'source'     => $this->id(),
+				'site'       => home_url( '/' ),
+				'form'       => array(
+					'id'    => is_scalar( $target->context['form_id'] ?? null ) ? (string) $target->context['form_id'] : '',
+					'title' => is_string( $target->context['form_title'] ?? null ) ? $target->context['form_title'] : '',
+				),
+				'entry_id'   => $target->object_id,
+				'category'   => array(
+					'id'    => $routing->category,
+					'label' => null === $category ? '' : $category->label,
+				),
+				'confidence' => $decision->confidence,
+				'status'     => $decision->status,
+				'action'     => $action,
+				'created_at' => gmdate( 'c' ),
+			)
+		);
+	}
+
+	/**
+	 * The forms. Not memoised: a form created during the request (an
+	 * import, a test) must be selectable at once; the list is one small query.
+	 *
+	 * @return array<int|string, string>
+	 */
+	protected function forms(): array {
+		return $this->list_forms();
+	}
+
+	/**
+	 * Whether entries of this form are sorted.
+	 *
+	 * @param string $form_id Form identifier.
+	 */
+	protected function watches( string $form_id ): bool {
+		$forms = $this->settings->get( $this )->option_list( self::FORMS );
+		return in_array( self::ALL_FORMS, $forms, true ) || in_array( $form_id, $forms, true );
+	}
+
+	/**
+	 * The state sent to the model. Empty when no field says anything.
+	 *
+	 * @param string      $form_title Form title.
+	 * @param FormField[] $fields     Submitted fields.
+	 * @return array<string, mixed>
+	 *
+	 * @phpstan-param list<FormField> $fields
+	 */
+	protected function state( string $form_title, array $fields ): array {
+		$max    = $this->settings->get( $this )->option_int( Field::TEXT_LENGTH, self::TEXT_MAX );
+		$values = $this->personal->state_fields( $fields, $this->id(), $max );
+		if ( array() === array_diff( $values, array( PersonalData::PROVIDED ) ) ) {
+			return array();
+		}
+
+		return array_filter(
+			array(
+				'type'          => 'contact form message',
+				'form'          => FormField::text( $form_title ),
+				'site_name'     => FormField::text( get_bloginfo( 'name' ) ),
+				'site_language' => str_replace( '_', '-', get_locale() ),
+				'fields'        => $values,
+			),
+			static fn ( $value ): bool => '' !== $value
+		);
+	}
+
+	/**
+	 * Remembers what was decided for a form during this request, for the
+	 * notification filters that run afterwards.
+	 *
+	 * @param string  $form_id Form identifier.
+	 * @param Routing $routing Routing.
+	 */
+	protected function remember( string $form_id, Routing $routing ): void {
+		$this->current[ $form_id ] = $routing;
+	}
+
+	/**
+	 * What was decided for a form during this request, if anything.
+	 *
+	 * @param string $form_id Form identifier.
+	 */
+	protected function current( string $form_id ): ?Routing {
+		return $this->current[ $form_id ] ?? null;
+	}
+
+	/**
+	 * Whether the Source sorts anything now (the notification filters check
+	 * it, as the core only checks it for the pre stage).
+	 */
+	protected function is_enabled(): bool {
+		return $this->settings->get( $this )->enabled;
+	}
+
+	/**
+	 * Review excerpt: the fields that are not personal.
+	 *
+	 * @param FormField[] $fields Fields.
+	 *
+	 * @phpstan-param list<FormField> $fields
+	 */
+	protected function excerpt( array $fields ): string {
+		$parts = array();
+		foreach ( $fields as $field ) {
+			if ( '' === $field->value || $this->personal->is_dropped( $field ) || $this->personal->is_personal( $field, $this->id() ) ) {
+				continue;
+			}
+			$parts[] = $field->value;
+		}
+		return Preview::excerpt( trim( (string) preg_replace( '/\s+/u', ' ', implode( ' — ', $parts ) ) ) );
+	}
+
+	/**
+	 * Applied action recorded for a routing.
+	 *
+	 * @param Routing $routing Routing.
+	 */
+	protected static function action_of( Routing $routing ): string {
+		return $routing->block ? self::SPAM : self::DELIVER;
+	}
+}
