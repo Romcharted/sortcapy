@@ -45,6 +45,7 @@ import {
 import { useSettings } from '@/hooks/useSettings';
 import { errorMessage } from '@/lib/errors';
 import { ApiKeyField } from './settings/ApiKeyField';
+import { DataSettings } from './settings/DataSettings';
 import { PrivacyOptions } from './settings/PrivacyOptions';
 import { ProviderPicker } from './settings/ProviderPicker';
 import { TestResult } from './settings/TestResult';
@@ -135,7 +136,12 @@ export function SettingsScreen() {
 		);
 	}
 
-	return <SettingsForm settings={ state.settings } onSaved={ replace } />;
+	return (
+		<>
+			<SettingsForm settings={ state.settings } onSaved={ replace } />
+			<DataSettings settings={ state.settings } onSaved={ replace } />
+		</>
+	);
 }
 
 function SettingsForm( {

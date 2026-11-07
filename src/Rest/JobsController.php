@@ -46,12 +46,14 @@ final class JobsController extends WP_REST_Controller {
 	 * @param JobRepository $repo      Jobs table.
 	 * @param Estimator     $estimator Cost estimate.
 	 * @param Settings      $settings  Provider settings.
+	 * @param DemoGuard     $demo      Refuses changes in demo mode.
 	 */
 	public function __construct(
 		private BulkJobs $jobs,
 		private JobRepository $repo,
 		private Estimator $estimator,
 		private Settings $settings,
+		private DemoGuard $demo,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'jobs';
@@ -240,6 +242,10 @@ final class JobsController extends WP_REST_Controller {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function create_item( $request ) {
+		$refusal = $this->demo->refusal();
+		if ( null !== $refusal ) {
+			return $refusal;
+		}
 		$source = $this->source( $request );
 		if ( $source instanceof WP_Error ) {
 			return $source;
@@ -270,6 +276,10 @@ final class JobsController extends WP_REST_Controller {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function operate( WP_REST_Request $request ) {
+		$refusal = $this->demo->refusal();
+		if ( null !== $refusal ) {
+			return $refusal;
+		}
 		$id     = (int) $request['id'];
 		$result = match ( (string) $request['operation'] ) {
 			'tick'   => $this->jobs->tick( $id ),

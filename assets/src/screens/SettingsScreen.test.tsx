@@ -90,6 +90,10 @@ function settings( providers: ProviderInfo[] = [] ): Settings {
 		price: 0.042,
 		key: list[ 0 ]!.key,
 		providers: list,
+		retention: { raw_days: 15, decision_days: 90, feedback_days: 0 },
+		demo: false,
+		demo_available: true,
+		erase_on_uninstall: true,
 	};
 }
 
@@ -418,7 +422,11 @@ describe( 'SettingsScreen', () => {
 		).not.toBeChecked();
 
 		await user.click( screen.getByRole( 'radio', { name: /TypeSafe/ } ) );
-		expect( screen.queryByRole( 'switch' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'switch', {
+				name: /data collection|prompt training|Zero data retention/,
+			} )
+		).not.toBeInTheDocument();
 		await waitFor( () =>
 			expect(
 				screen.getByText( /data processing agreement/ )
@@ -437,6 +445,82 @@ describe( 'SettingsScreen', () => {
 			await screen.findByText(
 				'Sorry, you are not allowed to manage SortCapy.'
 			)
+		).toBeInTheDocument();
+	} );
+} );
+
+describe( 'Data settings', () => {
+	beforeEach( () => {
+		mockedApiFetch.mockReset();
+	} );
+
+	it( 'saves the retention periods and the uninstall choice', async () => {
+		const user = userEvent.setup();
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => settings(),
+			'POST /sortcapy/v1/settings': ( call ) => ( {
+				...settings(),
+				retention: {
+					raw_days: 15,
+					decision_days: Number(
+						( call.data?.retention as Record< string, unknown > )
+							.decision_days
+					),
+					feedback_days: 0,
+				},
+				erase_on_uninstall: call.data?.erase_on_uninstall as boolean,
+			} ),
+		} );
+		render( <App screen="settings" /> );
+
+		const card = await screen.findByTestId( 'sortcapy-data-card' );
+		const decisions = within( card ).getByLabelText( 'Decisions (days)' );
+		await user.clear( decisions );
+		await user.type( decisions, '0' );
+		expect(
+			within( card ).getByTestId( 'sortcapy-data-save' )
+		).toBeDisabled();
+		await user.clear( decisions );
+		await user.type( decisions, '30' );
+		await user.click(
+			within( card ).getByRole( 'switch', {
+				name: /Delete all SortCapy data/,
+			} )
+		);
+		await user.click( within( card ).getByTestId( 'sortcapy-data-save' ) );
+
+		await waitFor( () =>
+			expect(
+				calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data
+			).toEqual( {
+				retention: {
+					raw_days: 15,
+					decision_days: 30,
+					feedback_days: 0,
+				},
+				erase_on_uninstall: false,
+			} )
+		);
+		expect(
+			await screen.findByTestId( 'sortcapy-data-notice' )
+		).toHaveTextContent( 'Data settings saved.' );
+	} );
+
+	it( 'locks the demo switch while a key exists', async () => {
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => ( {
+				...settings( [ provider( 'openrouter', { key: savedKey } ) ] ),
+				demo_available: false,
+			} ),
+		} );
+		render( <App screen="settings" /> );
+
+		const card = await screen.findByTestId( 'sortcapy-demo-card' );
+		expect(
+			within( card ).getByRole( 'switch', { name: 'Show sample data' } )
+		).toBeDisabled();
+		expect(
+			within( card ).getByText( /an API key is set/ )
 		).toBeInTheDocument();
 	} );
 } );

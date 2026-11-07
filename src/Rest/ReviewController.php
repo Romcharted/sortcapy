@@ -42,11 +42,13 @@ final class ReviewController extends WP_REST_Controller {
 	 * @param DecisionRepository $decisions Decisions table.
 	 * @param DecisionPresenter  $presenter Row formatting.
 	 * @param Reviewer           $reviewer  Review actions.
+	 * @param DemoGuard          $demo      Refuses changes in demo mode.
 	 */
 	public function __construct(
 		private DecisionRepository $decisions,
 		private DecisionPresenter $presenter,
 		private Reviewer $reviewer,
+		private DemoGuard $demo,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'decisions';
@@ -203,11 +205,15 @@ final class ReviewController extends WP_REST_Controller {
 	 * fails on its own; the response lists both.
 	 *
 	 * @param WP_REST_Request $request Request.
-	 * @return WP_REST_Response
+	 * @return WP_REST_Response|WP_Error
 	 *
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function post_review( $request ) {
+		$refusal = $this->demo->refusal();
+		if ( null !== $refusal ) {
+			return $refusal;
+		}
 		$action = (string) $request['action'];
 		$label  = is_string( $request['label'] ) && '' !== $request['label'] ? $request['label'] : null;
 		$ids    = array_values( array_unique( array_map( 'intval', (array) $request['ids'] ) ) );

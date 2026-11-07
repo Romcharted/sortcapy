@@ -43,6 +43,20 @@ export interface Settings {
 	price: number;
 	key: KeyDescription;
 	providers: ProviderInfo[];
+	/** Retention periods in days (feedback_days 0 = without limit). */
+	retention: Retention;
+	/** Whether the admin shows sample data and simulated results. */
+	demo: boolean;
+	/** Whether the demo can be turned on: no API key exists. */
+	demo_available: boolean;
+	/** Whether deleting the plugin erases everything it stored. */
+	erase_on_uninstall: boolean;
+}
+
+export interface Retention {
+	raw_days: number;
+	decision_days: number;
+	feedback_days: number;
 }
 
 export interface SettingsUpdate {
@@ -52,6 +66,9 @@ export interface SettingsUpdate {
 	price?: number;
 	/** Write-only: sent once, never returned. */
 	api_key?: string;
+	retention?: Partial< Retention >;
+	demo?: boolean;
+	erase_on_uninstall?: boolean;
 }
 
 /** Response of POST /sortcapy/v1/settings/test-key. */
