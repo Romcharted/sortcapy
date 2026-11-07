@@ -1,0 +1,80 @@
+<?php
+/**
+ * WP-CLI: wp sortcapy purge.
+ *
+ * @package SortCapy
+ */
+
+declare(strict_types=1);
+
+namespace SortCapy\Cli;
+
+use SortCapy\Privacy\Purge;
+use SortCapy\Settings\Settings;
+
+/**
+ * Applies the retention periods now, as the daily action does.
+ */
+final class PurgeCommand {
+
+	/**
+	 * Builds the command.
+	 *
+	 * @param Purge    $purge    Purge.
+	 * @param Settings $settings Settings (retention).
+	 */
+	public function __construct( private Purge $purge, private Settings $settings ) {
+	}
+
+	/**
+	 * Deletes what is older than the retention periods.
+	 *
+	 * Raw answers older than the raw answer period are emptied; decisions and
+	 * finished bulk jobs older than the decision period are deleted, except
+	 * decisions still waiting for a review; feedback is deleted only when its
+	 * period is not 0 (unlimited).
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp sortcapy purge
+	 *
+	 * @param array<int, string>    $args       Positional arguments.
+	 * @param array<string, string> $assoc_args Named arguments.
+	 */
+	public function __invoke( array $args, array $assoc_args ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- WP-CLI signature.
+		$retention = $this->settings->retention();
+		\WP_CLI::log(
+			sprintf(
+				/* translators: 1: days for raw answers, 2: days for decisions, 3: days for feedback or "unlimited". */
+				__( 'Retention: raw answers %1$d days, decisions %2$d days, feedback %3$s.', 'sortcapy' ),
+				$retention->raw_days,
+				$retention->decision_days,
+				0 === $retention->feedback_days ? __( 'unlimited', 'sortcapy' ) : (string) $retention->feedback_days
+			)
+		);
+
+		$totals = array(
+			'answers'   => 0,
+			'decisions' => 0,
+			'jobs'      => 0,
+			'feedback'  => 0,
+		);
+		do {
+			$counts = $this->purge->purge_once( Purge::BATCH );
+			foreach ( array_keys( $totals ) as $key ) {
+				$totals[ $key ] += $counts[ $key ];
+			}
+		} while ( $counts['more'] );
+
+		\WP_CLI::success(
+			sprintf(
+				/* translators: 1: raw answers emptied, 2: decisions deleted, 3: jobs deleted, 4: feedback rows deleted. */
+				__( 'Purged: %1$d raw answers, %2$d decisions, %3$d jobs, %4$d feedback rows.', 'sortcapy' ),
+				$totals['answers'],
+				$totals['decisions'],
+				$totals['jobs'],
+				$totals['feedback']
+			)
+		);
+	}
+}

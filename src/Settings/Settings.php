@@ -16,6 +16,7 @@ use SortCapy\Jev\Privacy;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Jev\ProviderProfile;
 use SortCapy\Jev\ProviderProfiles;
+use SortCapy\Privacy\Retention;
 
 // Exception messages are translated plain text, escaped where rendered.
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
@@ -42,6 +43,11 @@ final class Settings {
 	 * Highest price accepted, in USD per million input tokens.
 	 */
 	public const MAX_PRICE = 100.0;
+
+	/**
+	 * Key of the uninstall choice in the option (read by uninstall.php).
+	 */
+	public const ERASE_ON_UNINSTALL = 'erase_on_uninstall';
 
 	/**
 	 * Builds the settings.
@@ -143,6 +149,68 @@ final class Settings {
 		$stored['models']   = $models;
 		$stored['privacy']  = $current;
 		update_option( self::OPTION, $stored, true );
+	}
+
+	/**
+	 * Retention periods of the stored data.
+	 */
+	public function retention(): Retention {
+		$retention = $this->stored()['retention'] ?? array();
+		return Retention::from_array( is_array( $retention ) ? $retention : array() );
+	}
+
+	/**
+	 * Whether the admin shows simulated data. Never true while a key exists,
+	 * even if the option says so (a constant added in wp-config.php later).
+	 */
+	public function demo(): bool {
+		return true === ( $this->stored()['demo'] ?? false ) && ! $this->keys->any();
+	}
+
+	/**
+	 * Whether deleting the plugin erases everything it stored (the default).
+	 * uninstall.php reads the same key without loading this class.
+	 */
+	public function erase_on_uninstall(): bool {
+		return false !== ( $this->stored()[ self::ERASE_ON_UNINSTALL ] ?? true );
+	}
+
+	/**
+	 * Applies a partial update of the data settings: retention, demo mode and
+	 * uninstall behaviour. Values are validated before anything is written;
+	 * an out-of-range period raises InvalidArgumentException (Retention).
+	 *
+	 * @param array<mixed>|null $retention Retention periods to change (raw_days, decision_days, feedback_days).
+	 * @param bool|null         $demo      Turn the demo mode on or off.
+	 * @param bool|null         $erase     Erase everything when the plugin is deleted.
+	 * @throws DemoRefusedException When the demo mode is turned on while a key exists.
+	 */
+	public function update_data( ?array $retention = null, ?bool $demo = null, ?bool $erase = null ): void {
+		$stored = $this->stored();
+		if ( null !== $retention ) {
+			$stored['retention'] = Retention::from_input( $retention, $this->retention() )->to_array();
+		}
+		if ( true === $demo && $this->keys->any() ) {
+			throw new DemoRefusedException( __( 'The demo mode is only available while no API key is set. Delete the key first, or keep using SortCapy with real results.', 'sortcapy' ) );
+		}
+		if ( null !== $demo ) {
+			$stored['demo'] = $demo;
+		}
+		if ( null !== $erase ) {
+			$stored[ self::ERASE_ON_UNINSTALL ] = $erase;
+		}
+		update_option( self::OPTION, $stored, true );
+	}
+
+	/**
+	 * Turns the demo mode off: called when a key is saved.
+	 */
+	public function leave_demo(): void {
+		$stored = $this->stored();
+		if ( ! empty( $stored['demo'] ) ) {
+			$stored['demo'] = false;
+			update_option( self::OPTION, $stored, true );
+		}
 	}
 
 	/**

@@ -15,7 +15,9 @@ use SortCapy\Jev\JevException;
 use SortCapy\Jev\Privacy;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Jev\ProviderProfiles;
+use SortCapy\Privacy\Retention;
 use SortCapy\Settings\ApiKeyStore;
+use SortCapy\Settings\DemoRefusedException;
 use SortCapy\Settings\InvalidKeyException;
 use SortCapy\Settings\Settings;
 use WP_Error;
@@ -170,6 +172,16 @@ final class SettingsController extends WP_REST_Controller {
 			}
 		}
 
+		$retention = $request->get_param( 'retention' );
+		$demo      = $request->get_param( 'demo' );
+		$erase     = $request->get_param( 'erase_on_uninstall' );
+		$has_key   = is_string( $api_key ) && '' !== $api_key;
+
+		// The demo mode never coexists with a key, existing or sent now.
+		if ( true === $demo && ( $has_key || $this->keys->any() ) ) {
+			return new WP_Error( 'sortcapy_demo_refused', __( 'The demo mode is only available while no API key is set. Delete the key first, or keep using SortCapy with real results.', 'sortcapy' ), array( 'status' => 409 ) );
+		}
+
 		try {
 			$this->settings->update(
 				$provider,
@@ -177,16 +189,24 @@ final class SettingsController extends WP_REST_Controller {
 				is_array( $privacy ) ? array_map( 'boolval', $privacy ) : null,
 				is_numeric( $price ) ? (float) $price : null
 			);
+			$this->settings->update_data(
+				is_array( $retention ) ? $retention : null,
+				is_bool( $demo ) ? $demo : null,
+				is_bool( $erase ) ? $erase : null
+			);
+		} catch ( DemoRefusedException $error ) {
+			return new WP_Error( 'sortcapy_demo_refused', $error->getMessage(), array( 'status' => 409 ) );
 		} catch ( \InvalidArgumentException $error ) {
-			return new WP_Error( is_numeric( $price ) ? 'sortcapy_invalid_settings' : 'sortcapy_invalid_model', $error->getMessage(), array( 'status' => 400 ) );
+			return new WP_Error( is_numeric( $price ) || is_array( $retention ) ? 'sortcapy_invalid_settings' : 'sortcapy_invalid_model', $error->getMessage(), array( 'status' => 400 ) );
 		}
 
-		if ( is_string( $api_key ) && '' !== $api_key ) {
+		if ( $has_key ) {
 			try {
 				$this->keys->save( $target, $api_key );
 			} catch ( InvalidKeyException $error ) {
 				return $this->key_error( $error );
 			}
+			$this->settings->leave_demo();
 		}
 
 		return new WP_REST_Response( $this->payload(), 200 );
@@ -272,12 +292,16 @@ final class SettingsController extends WP_REST_Controller {
 		}
 
 		return array(
-			'provider'  => $provider->value,
-			'model'     => $this->settings->model( $provider ),
-			'privacy'   => $this->settings->privacy()->to_array(),
-			'price'     => $this->settings->price(),
-			'key'       => $this->keys->describe( $provider ),
-			'providers' => $providers,
+			'provider'           => $provider->value,
+			'model'              => $this->settings->model( $provider ),
+			'privacy'            => $this->settings->privacy()->to_array(),
+			'price'              => $this->settings->price(),
+			'key'                => $this->keys->describe( $provider ),
+			'providers'          => $providers,
+			'retention'          => $this->settings->retention()->to_array(),
+			'demo'               => $this->settings->demo(),
+			'demo_available'     => ! $this->keys->any(),
+			'erase_on_uninstall' => $this->settings->erase_on_uninstall(),
 		);
 	}
 
@@ -315,21 +339,60 @@ final class SettingsController extends WP_REST_Controller {
 		}
 
 		return array(
-			'provider' => $this->provider_arg( false ),
-			'model'    => $this->model_arg(),
-			'privacy'  => array(
+			'provider'           => $this->provider_arg( false ),
+			'model'              => $this->model_arg(),
+			'privacy'            => array(
 				'description'          => __( 'Privacy options sent with each request.', 'sortcapy' ),
 				'type'                 => 'object',
 				'properties'           => $privacy,
 				'additionalProperties' => false,
 			),
-			'price'    => array(
+			'price'              => array(
 				'description' => __( 'Unit price used for estimates and when the provider returns no cost, in USD per million input tokens.', 'sortcapy' ),
 				'type'        => 'number',
 				'minimum'     => 0,
 				'maximum'     => Settings::MAX_PRICE,
 			),
-			'api_key'  => $this->api_key_arg(),
+			'api_key'            => $this->api_key_arg(),
+			'retention'          => array(
+				'description'          => __( 'Retention periods in days. feedback_days 0 keeps the feedback without limit.', 'sortcapy' ),
+				'type'                 => 'object',
+				'properties'           => self::retention_properties(),
+				'additionalProperties' => false,
+			),
+			'demo'               => array(
+				'description' => __( 'Show sample data and simulated results. Refused while an API key exists.', 'sortcapy' ),
+				'type'        => 'boolean',
+			),
+			'erase_on_uninstall' => array(
+				'description' => __( 'Erase everything SortCapy stored when the plugin is deleted.', 'sortcapy' ),
+				'type'        => 'boolean',
+			),
+		);
+	}
+
+	/**
+	 * Properties of the retention object.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function retention_properties(): array {
+		return array(
+			'raw_days'      => array(
+				'type'    => 'integer',
+				'minimum' => 1,
+				'maximum' => Retention::MAX_DAYS,
+			),
+			'decision_days' => array(
+				'type'    => 'integer',
+				'minimum' => 1,
+				'maximum' => Retention::MAX_DAYS,
+			),
+			'feedback_days' => array(
+				'type'    => 'integer',
+				'minimum' => 0,
+				'maximum' => Retention::MAX_DAYS,
+			),
 		);
 	}
 
@@ -395,30 +458,30 @@ final class SettingsController extends WP_REST_Controller {
 			'title'      => 'sortcapy-settings',
 			'type'       => 'object',
 			'properties' => array(
-				'provider'  => array(
+				'provider'           => array(
 					'description' => __( 'Selected provider.', 'sortcapy' ),
 					'type'        => 'string',
 					'enum'        => ProviderId::values(),
 					'context'     => array( 'view', 'edit' ),
 				),
-				'model'     => array(
+				'model'              => array(
 					'description' => __( 'Model of the selected provider.', 'sortcapy' ),
 					'type'        => 'string',
 					'context'     => array( 'view', 'edit' ),
 				),
-				'privacy'   => array(
+				'privacy'            => array(
 					'description' => __( 'Privacy options sent with each request.', 'sortcapy' ),
 					'type'        => 'object',
 					'properties'  => $privacy,
 					'context'     => array( 'view', 'edit' ),
 				),
-				'price'     => array(
+				'price'              => array(
 					'description' => __( 'Unit price used for estimates and when the provider returns no cost, in USD per million input tokens.', 'sortcapy' ),
 					'type'        => 'number',
 					'context'     => array( 'view', 'edit' ),
 				),
-				'key'       => self::key_schema(),
-				'providers' => array(
+				'key'                => self::key_schema(),
+				'providers'          => array(
 					'description' => __( 'Supported providers.', 'sortcapy' ),
 					'type'        => 'array',
 					'readonly'    => true,
@@ -445,6 +508,28 @@ final class SettingsController extends WP_REST_Controller {
 							'key'           => self::key_schema(),
 						),
 					),
+				),
+				'retention'          => array(
+					'description' => __( 'Retention periods in days. feedback_days 0 keeps the feedback without limit.', 'sortcapy' ),
+					'type'        => 'object',
+					'properties'  => self::retention_properties(),
+					'context'     => array( 'view', 'edit' ),
+				),
+				'demo'               => array(
+					'description' => __( 'Whether the admin shows sample data and simulated results.', 'sortcapy' ),
+					'type'        => 'boolean',
+					'context'     => array( 'view', 'edit' ),
+				),
+				'demo_available'     => array(
+					'description' => __( 'Whether the demo mode can be turned on (no API key exists).', 'sortcapy' ),
+					'type'        => 'boolean',
+					'readonly'    => true,
+					'context'     => array( 'view', 'edit' ),
+				),
+				'erase_on_uninstall' => array(
+					'description' => __( 'Erase everything SortCapy stored when the plugin is deleted.', 'sortcapy' ),
+					'type'        => 'boolean',
+					'context'     => array( 'view', 'edit' ),
 				),
 			),
 		);

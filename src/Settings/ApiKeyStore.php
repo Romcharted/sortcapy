@@ -75,6 +75,19 @@ final class ApiKeyStore {
 	}
 
 	/**
+	 * Whether any provider has a key, stored or from a constant. The demo
+	 * mode is refused as soon as one exists.
+	 */
+	public function any(): bool {
+		foreach ( ProviderId::cases() as $id ) {
+			if ( KeySource::None !== $this->source( $id ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * The plaintext key, for the HTTP client only.
 	 *
 	 * @param ProviderId $id Provider.
