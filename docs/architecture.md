@@ -402,6 +402,30 @@ Two more Sources on `FormSource`, with the lot 9 rules unchanged. What differs i
 - **Two Forminator paths.** AJAX submissions end with `forminator_form_after_save_entry`, the others with `forminator_form_after_handle_submit`: the post stage listens to both.
 - **Development**: with WooCommerce and six form plugins, PHP's 128 MB limit is reached while WordPress loads, including in the WP-CLI commands wp-env runs: `tools/wp-env/sortcapy-dev-memory.php` raises it before the plugins load (WP_MEMORY_LIMIT in wp-config.php comes too late there).
 
+## Lot 11 building blocks: onboarding, demo mode, privacy, French
+
+### Setup assistant
+
+`screens/onboarding/SetupAssistant.tsx` replaces the home screen while `Admin\Onboarding::needed()` (status `pending` in `sortcapy_onboarding` and no key, stored or constant) for a `manage_sortcapy` user, or with `?setup=1`. Six steps in the page, not in a dialog: the reading order is the keyboard order, and each step moves the focus to its heading (`Stepper` marks the current one with `aria-current="step"`). The key is tested with the typed value first and saved only if the provider accepted it. The monthly cost (`GET sortcapy/v1/onboarding/estimate`) multiplies what each available Source received over 30 days (`Source::recent_count()`, API 1.5) by the mean input tokens of the stored decisions (350 until there are some) and the unit price, ±50 %, one item per request. No redirect on activation (discouraged on wordpress.org): `Admin\Notices::setup()` shows a notice on the Plugins screen and the Dashboard instead, dismissed per user (user meta, nonce); setting the assistant back to `pending` shows it again.
+
+### Demo mode
+
+`settings.demo` is honoured only while `ApiKeyStore::any()` is false, `POST /settings` refuses it with a key (409) and saving a key turns it off. `#sortcapy-root` carries `data-demo`; `index.tsx` then installs `api/demo/middleware.ts` before the first render. It answers `GET stats`, `GET|POST review`, `GET jobs` and `POST jobs…` from `api/demo/fixtures.ts` (translatable, obviously fictional, a store per page load, JSON copies), so those requests never reach the server; settings, sources, health and onboarding stay real (configuration only). Server-side safety net: `Rest\DemoGuard` makes review and job writes answer 409 in demo mode. `DemoBanner` labels every screen; leaving the demo reloads the page.
+
+### Privacy
+
+| Piece | Where | What |
+| --- | --- | --- |
+| Exporter / eraser | `Privacy\Exporter`, `Privacy\Eraser`, `Privacy\PersonalObjects` | For an e-mail address, every Source (available, or with decisions left) lists its objects (`personal_objects()`, page N of 50); their decisions are exported, or deleted with their meta mirror. Feedback rows of an erased decision are kept but detached (`decision_id = 0`); an account is removed from feedback, `reviewed_by` and jobs. Paging is WordPress' (`page`, `done`). Form entries: Flamingo `_from_email`, Fluent Forms response (quoted value), Forminator and Ninja Forms field values. |
+| Policy text | `Privacy\PolicyText` | `wp_add_privacy_policy_content()`: what is sent, to the selected provider (its privacy page), and the retention periods. |
+| Site Health | `Admin\SiteHealth` | Direct tests `sortcapy_key`, `sortcapy_queue` (pending SortCapy actions late by more than an hour), `sortcapy_provider` (circuit breaker); a `debug_information` section without the key. |
+| Retention | `Privacy\Retention`, `Privacy\Purge`, `Db\PrivacyRepository` | Raw answers 15 days (`answers` set to NULL), decisions 90 days except those still waiting for a review, finished jobs 90 days, feedback without limit (0) or N days. A recurring Action Scheduler action (`sortcapy_purge`, daily, WP-Cron without Action Scheduler) works in batches of 1,000 per table and queues `sortcapy_purge_continue` when a batch was full; `wp sortcapy purge`. |
+| Uninstall | `uninstall.php` | Always removes the scheduled work. With `erase_on_uninstall` (default): capabilities, every `sortcapy_` option and transient, the three tables, every `_sortcapy_`/`sortcapy_` meta key, and the Action Scheduler rows of the `sortcapy` group. |
+
+### French
+
+`languages/sortcapy-fr_FR.po` with its `.mo`, `.l10n.php` (WordPress 6.5+) and `sortcapy-fr_FR-<md5("build/index.js")>.json`, the name `load_script_textdomain()` looks for. No `load_plugin_textdomain()`: since WordPress 6.7, `wp-settings.php` registers the `Domain Path` of every active plugin (`WP_Textdomain_Registry::set_custom_path()`) and just-in-time loading uses it (checked in WordPress 7.1.4), so Plugin Check has nothing to warn about. A pack from translate.wordpress.org in `wp-content/languages/plugins` still wins. Workflow and glossary: `docs/translation.md`.
+
 ## Admin UI
 
 The admin is a React app mounted in `<div id="sortcapy-root">` on the SortCapy page. It uses shadcn/ui components (Radix primitives copied into `assets/src/components/ui/` by the shadcn CLI) and Tailwind CSS v4. Both are designed for a page they own; wp-admin is not such a page, so the stylesheet is isolated in both directions.
@@ -446,7 +470,7 @@ Every table uses `DataTable` (`assets/src/components/DataTable.tsx`), built on T
 
 ## Internationalisation
 
-Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wordpress/i18n`, and the script is registered with `wp_set_script_translations()`. `npm run i18n:pot` builds the app then runs `wp i18n make-pot` in wp-env: WP-CLI cannot parse TypeScript, so JS strings are extracted from `build/index.js`, which is also the file whose path WordPress uses to find the JS translations.
+Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wordpress/i18n`, and the script is registered with `wp_set_script_translations()`. `npm run i18n:pot` builds the app then runs `wp i18n make-pot` in wp-env: WP-CLI cannot parse TypeScript, so JS strings are extracted from `build/index.js`, which is also the file whose path WordPress uses to find the JS translations. The French translation ships in `languages/` (lot 11, see `docs/translation.md`).
 
 ## Packaging
 
@@ -457,5 +481,5 @@ Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wor
 - Direct sign-ups at TypeSafe were paused at the end of September 2026: OpenRouter and Vercel are first-class paths (OpenRouter is the default).
 - Vercel's `providerOptions.gateway` privacy fields on the `/typesafe/v1/systemone` path are documented by Vercel for its gateway in general and shown on that path for decision fallbacks; they still have to be confirmed with a real Vercel key.
 - Form plugin hooks were checked against the installed versions in lots 9 and 10 (docs/sources.md); a new release is checked by changing its pin in the wp-env files and running the tests.
-- Return keys of the GDPR eraser, to re-read in the handbook when the code is written. (The list table hooks of comments, posts and users were checked in WordPress 7.1.4 in lots 5 and 6.)
+- The GDPR exporter and eraser follow the keys of WordPress 7.1.4 (`data`/`done`; `items_removed`, `items_retained`, `messages`, `done`), checked in lot 11. (The list table hooks of comments, posts and users were checked in WordPress 7.1.4 in lots 5 and 6.)
 - WooCommerce shows product reviews on its own screen (Products > Reviews), whose list table hooks differ: reviews are reviewed on SortCapy > Review for now.

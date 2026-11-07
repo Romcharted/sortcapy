@@ -58,6 +58,7 @@ Then open <http://localhost:8888/wp-admin> (user `admin`, password `password`) a
 | `npm run test:e2e` | Playwright end-to-end tests on the :8889 site |
 | `npm run plugin-check` | Plugin Check on the distributable build |
 | `npm run i18n:pot` | Regenerate `languages/sortcapy.pot` |
+| `npm run i18n:update` / `i18n:compile` / `i18n:check` | Merge the POT into the `.po` files / build the `.mo`, `.l10n.php` and JSON files / check that every string is translated (see `docs/translation.md`) |
 | `npm run zip` | Build `sortcapy.zip`, installable from Plugins > Add New |
 | `npm run env:zip:start` / `env:zip:destroy` | Start / destroy a blank WordPress on :8890 to try `sortcapy.zip` (the dev site mounts the repository: uploading or deleting the plugin there would overwrite or delete your working copy) |
 | `npm run check` | Everything above that checks quality, in sequence, with a summary |
@@ -120,7 +121,7 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 7 | **Bulk processing with cost estimate** (done) | V1 |
 | 8 | **Forms (1): Contact Form 7, WPForms, Fluent Forms** (done) | V1 |
 | 9 | **Forms (2): Forminator and Ninja Forms** (done) | V1 |
-| 10 | Onboarding, demo mode, privacy, French translation | V1 |
+| 10 | **Onboarding, demo mode, privacy, French translation** (done) | V1 |
 | 11 | V1 release (GitHub and wordpress.org) | V1 |
 | 12 | WooCommerce orders and products, Gravity Forms | V2 |
 | 13 | Communities: bbPress and BuddyPress | V2 |

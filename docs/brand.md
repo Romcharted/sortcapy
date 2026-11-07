@@ -108,12 +108,12 @@ Capy.
 
 | Name | State | Used in |
 | --- | --- | --- |
-| `welcome` | Capy waves | Welcome card (dashboard) |
+| `welcome` | Capy waves | Welcome card (dashboard), first step of the setup assistant |
 | `api-error` | Capy puzzled, cable unplugged | Sources without a key, failed key test, screens that cannot load |
 | `review-empty` | Capy rests in the pond, a bird on his head | Empty review queue (lot 5) |
-| `success` | Capy next to full cubbies | Successful bulk run (lot 5) |
+| `success` | Capy next to full cubbies | Last step of the setup assistant |
 | `bulk` | Capy sorts a basket into marked bins | Bulk processing (lot 5) |
-| `demo` | Capy next to a small sign | Demo mode |
+| `demo` | Capy next to a small sign | Demo mode banner and the Demo mode card of Settings |
 | `stats` | Capy with glasses and a bar chart | Statistics (lot 5) |
 
 In the admin, use `Illustration` or `WithIllustration`

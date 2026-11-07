@@ -1,6 +1,6 @@
 # Writing a Source
 
-A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.4** (`SORTCAPY_API_VERSION`).
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.5** (`SORTCAPY_API_VERSION`).
 
 | Version | Added |
 | --- | --- |
@@ -9,6 +9,7 @@ A **Source** plugs one kind of content into SortCapy's engine: comments, product
 | 1.2 | `settings_fields()`, `derived_categories()`, `after_store()` and `apply_category()`, each with a default. The Posts and Registrations Sources need them and return `'1.2'`. |
 | 1.3 | `bulk_statuses()`, `bulk_ids()`, `bulk_count()` and `apply_bulk()`, each with a default: a Source without bulk statuses simply does not appear on SortCapy > Bulk. `Field::NUMBER` and `Field::text_length()`, read with `option_int()`. |
 | 1.4 | `category_fields()` (`Field::EMAIL`, `Field::URL`, values in `Category::$options`), `boot()`, `Applied::$is_final`, post-stage items about object 0 and object types without a WordPress meta table, each with a default or backward compatible. The form Sources need them and return `'1.4'`. |
+| 1.5 | `personal_objects()` (WordPress personal data exporter and eraser) and `recent_count()` (monthly cost estimate of the setup assistant), each with a default: a Source without them simply has no personal data to export and is "not counted". |
 
 The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/PostsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all).
 
@@ -74,6 +75,8 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 | `bulk_statuses()` | `array<string, string>` | **1.3.** What a bulk job can select, value => label, the default first (comments: waiting, approved, both; posts: published, every status but trash; registrations: all accounts). Default: none, no bulk. |
 | `bulk_ids( $selection, $after_id, $limit )` | `list<int>` | **1.3.** Identifiers of the selected objects after `$after_id`, ascending (keyset pagination: objects added during a job never shift the cursor). `BulkSelection` holds the status, an optional period (`date_sql( $column )`) and whether to skip what this Source already classified (`unclassified_sql( $source_id, $object_type, $id_column )`). |
 | `bulk_count( $selection )` | `int` | **1.3.** Number of selected objects, with the same conditions. |
+| `personal_objects( $email, $page, $per_page )` | `list<int>` | **1.5.** Identifiers of your objects (of `object_type()`) that belong to the person with this e-mail address, page `$page` (from 1) of at most `$per_page`; a shorter page is the last. The privacy tools export, or delete, the decisions about them and their meta mirror; the objects themselves are left to their owner's eraser. Comments match `comment_author_email`, posts and accounts the user with that address, form entries a field equal to it. Default: none. |
+| `recent_count( $days )` | `?int` | **1.5.** How many objects you would have classified over the last `$days` days, for the monthly estimate. Default: `bulk_count()` of the "all" status (or the first one) since then for a Source with bulk statuses, otherwise `null` ("not counted"). |
 | `apply_bulk( $decision, $item )` | `?string` | **1.3.** A bulk job may ask about several objects in one request (`Jobs\Pack`); the Source sees one `Result` per object as usual, so nothing changes for it. Acts on an existing object after a bulk decision and returns the action applied. Default: `null`, the label is only recorded (shown in the list tables and the review queue). `ReviewGuard` is raised meanwhile. Comments act only on comments waiting for moderation; posts add the term in Add mode and never change a status; registrations keep the default. |
 
 ### Item
@@ -196,6 +199,7 @@ final class Guestbook_Source extends \SortCapy\Sources\Source {
 - `{prefix}sortcapy_decisions`: one row per attempt (`source`, `object_type`, `object_id`, `object_hash`, `context` realtime or recheck, `prompt_version`, raw `answers`, `label`, `confidence`, `provider`, `model` that answered, tokens, `cost_nanos`, `latency_ms`, `status`, `error_code`, `applied_action`, `created_at`).
   Since schema version 2, `reviewed_at` and `reviewed_by` record the reviewer.
 - `{prefix}sortcapy_feedback`: one row per human signal (`decision_id`, `predicted`, `label`, `is_correct`, `feedback_type`, `user_id`), no text. `feedback_type` is `confirmed` or `corrected` for a review, `implicit_status_change` when a moderator approves or spams a classified comment in WordPress itself.
+- Retention (lot 11, Settings > Data and privacy): raw `answers` are emptied after 15 days, decisions are deleted after 90 days unless they still wait for a review, feedback is kept without limit by default; a daily purge applies it.
 - Object meta (a mirror of the latest row, so list tables can filter without a JOIN): `_sortcapy_label`, `_sortcapy_confidence`, `_sortcapy_status`, `_sortcapy_decision_id`, `_sortcapy_action`, and `_sortcapy_pending` / `_sortcapy_attempts` while an item waits for a decision.
 
 ## Hooks used by the Posts Source (checked in WordPress 7.1.4)

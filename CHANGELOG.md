@@ -7,6 +7,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- First-run setup assistant (lot 11), in the home screen: what SortCapy does in two sentences, the provider, a step-by-step guide to get a key (official links only), a real key test before the key is saved, the monthly cost for this site from the last 30 days (`GET sortcapy/v1/onboarding/estimate`, no provider call, one item per request assumed), done. Keyboard-friendly (`Stepper`, focus on each step's heading). A dismissible notice on the Plugins screen and the Dashboard, for `manage_sortcapy`, until it is finished or skipped; "Run the setup assistant again" in Settings.
+- Demo mode without a key: an `apiFetch` middleware answers the dashboard, review and bulk routes with pre-computed, translatable sample data, so those requests never leave the browser; a banner on every screen. The server refuses it while a key exists (constant or stored), saving a key turns it off, and review and job writes answer 409 while it is on (`Rest\DemoGuard`).
+- Privacy: personal data exporter and eraser for an e-mail address (decisions about the person's comments, posts, account and form entries, the reviews and bulk jobs of an account), following the WordPress paging; suggested privacy policy text; Site Health tests (provider key, background queue, provider availability) and a SortCapy section in the Info tab.
+- Retention: raw answers 15 days, decisions and finished jobs 90 days, feedback without limit by default, configurable in Settings > Data and privacy; a daily Action Scheduler purge in bounded batches (WP-Cron fallback) and `wp sortcapy purge`.
+- Uninstall: "Delete all SortCapy data when the plugin is deleted" (on by default) removes every option, table, meta key and Action Scheduler row of the plugin; off, only scheduled work is removed.
+- Source API 1.5: `personal_objects()` (privacy tools) and `recent_count()` (monthly estimate), implemented by every built-in Source.
+- French translation (`languages/sortcapy-fr_FR.*`: .po, .mo, .l10n.php and the JSON of the admin app), loaded through the plugin's Domain Path; `npm run i18n:update`, `i18n:compile` and `i18n:check` (part of `npm run check`: every string translated, placeholders kept, compiled files in step).
+
+### Fixed
+
+- `npm run i18n:pot` no longer scans `dist/`, the copy of the plugin built for Plugin Check.
+
 - Forminator and Ninja Forms Sources (lot 10), checked against Forminator 1.58.4 and Ninja Forms 3.16.0 (pinned in wp-env), with the lot 9 routing, webhook and personal data rules. A "When a message is spam" setting: keep it without notification (default; Forminator's own spam status, a labelled Ninja Forms submission) or refuse it with the neutral message. Ninja Forms is classified by a SortCapy action in the "normal" timing, added to the watched forms without any builder setup.
 - SortCapy > Review: a "Blocked as spam" reason (`status=blocked`) lists the spam blocked with confidence for every Source, reachable from an empty queue.
 - Development: `tools/wp-env/sortcapy-dev-memory.php` raises PHP's memory limit on the wp-env sites, which WooCommerce and six form plugins exceed while loading.
