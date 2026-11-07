@@ -77,7 +77,7 @@ class CommentsSource extends Source {
 	 * Characters of the comment sent to Jev.
 	 */
 	protected function text_length(): int {
-		return null === $this->settings ? self::TEXT_MAX : $this->settings->get( $this )->option_int( Field::TEXT_LENGTH, self::TEXT_MAX );
+		return null === $this->settings ? self::TEXT_MAX : $this->settings->get( $this )->text_length( self::TEXT_MAX );
 	}
 
 	/**

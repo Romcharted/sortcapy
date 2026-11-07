@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Sources;
 
 use InvalidArgumentException;
+use SortCapy\Settings\Settings;
 
 // Exception messages are translated plain text, escaped where rendered.
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
@@ -82,6 +83,16 @@ final class SourceSettings {
 	public function option_int( string $id, int $fallback ): int {
 		$value = $this->options[ $id ] ?? null;
 		return is_int( $value ) ? $value : $fallback;
+	}
+
+	/**
+	 * Characters of text to send: the "Maximum text length" setting
+	 * (Field::text_length()), never more than the selected model reads.
+	 *
+	 * @param int $fallback Length when the setting is missing.
+	 */
+	public function text_length( int $fallback ): int {
+		return min( $this->option_int( Field::TEXT_LENGTH, $fallback ), Settings::text_limit() );
 	}
 
 	/**

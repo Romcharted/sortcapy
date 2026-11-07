@@ -122,7 +122,130 @@ final class SettingsRouteTest extends TestCase {
 		$this->assertSame( 'SORTCAPY_OPENROUTER_API_KEY', $data['key']['constant_name'] );
 		$this->assertTrue( $data['privacy']['openrouter_zdr'] );
 		$this->assertFalse( $data['privacy']['vercel_zero_data_retention'] );
-		$this->assertSame( array( 'openrouter', 'typesafe', 'vercel' ), array_column( $data['providers'], 'id' ) );
+		$this->assertSame( array( 'openrouter', 'typesafe', 'vercel', 'cloudflare' ), array_column( $data['providers'], 'id' ) );
+		$this->assertSame( 0.042, $data['price'] );
+		$this->assertSame( 30000, $data['text_limit'] );
+		$this->assertTrue( $data['privacy']['cloudflare_skip_payload_logs'] );
+
+		$cloudflare = $data['providers'][3];
+		$this->assertSame( 'SORTCAPY_CLOUDFLARE_API_TOKEN', $cloudflare['key']['constant_name'] );
+		$this->assertTrue( $cloudflare['account']['required'] );
+		$this->assertNull( $cloudflare['account']['account_id'] );
+		$this->assertSame( 'SORTCAPY_CLOUDFLARE_ACCOUNT_ID', $cloudflare['account']['constant_name'] );
+		$this->assertFalse( $data['providers'][0]['account']['required'] );
+		$this->assertSame( array( 'typesafe/jev-1.14.0', '@cf/cloudflare/clef-flash', '@cf/cloudflare/clef', '@cf/cloudflare/clef-omni' ), array_column( $cloudflare['models'], 'id' ) );
+		$this->assertSame( array( 0.042, 0.038, 0.24, 0.15 ), array_column( $cloudflare['models'], 'price' ) );
+		$this->assertSame( array( 30000, 22000, 58000, 58000 ), array_column( $cloudflare['models'], 'text_limit' ) );
+	}
+
+	public function test_the_cloudflare_account_id_is_validated_saved_and_removed(): void {
+		foreach ( array( 'not-an-account', 'evil.example.com/0123456789abcdef', str_repeat( 'g', 32 ) ) as $invalid ) {
+			$response = $this->request(
+				'POST',
+				'/settings',
+				array(
+					'provider'   => 'cloudflare',
+					'account_id' => $invalid,
+				)
+			);
+			$this->assertSame( 400, $response->get_status(), $invalid );
+			$this->assertSame( 'sortcapy_invalid_settings', $response->get_data()['code'] );
+		}
+		$this->assertFalse( get_option( Settings::OPTION ), 'Nothing is written when a value is refused.' );
+
+		$data = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'provider'   => 'cloudflare',
+				'model'      => '@cf/cloudflare/clef',
+				'account_id' => ' 0123456789ABCDEF0123456789ABCDEF ',
+			)
+		)->get_data();
+
+		$this->assertSame( 'cloudflare', $data['provider'] );
+		$this->assertSame( '@cf/cloudflare/clef', $data['model'] );
+		$this->assertSame( 0.24, $data['price'], 'The price of the selected model.' );
+		$this->assertSame( 58000, $data['text_limit'] );
+		$this->assertSame( '0123456789abcdef0123456789abcdef', $data['providers'][3]['account']['account_id'], 'Trimmed and lower-cased.' );
+		$this->assertSame( 'database', $data['providers'][3]['account']['source'] );
+
+		$data = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'provider'   => 'cloudflare',
+				'account_id' => '',
+			)
+		)->get_data();
+		$this->assertNull( $data['providers'][3]['account']['account_id'] );
+
+		$refused = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'provider'   => 'openrouter',
+				'account_id' => '0123456789abcdef0123456789abcdef',
+			)
+		);
+		$this->assertSame( 400, $refused->get_status(), 'OpenRouter has no account ID.' );
+	}
+
+	public function test_a_cloudflare_test_without_account_says_so_and_sends_nothing(): void {
+		$this->request(
+			'POST',
+			'/settings',
+			array(
+				'provider' => 'cloudflare',
+				'api_key'  => 'cf-token-route-test-3333333333333333333333',
+			)
+		);
+
+		$data = $this->request( 'POST', '/settings/test-key', array( 'provider' => 'cloudflare' ) )->get_data();
+
+		$this->assertFalse( $data['ok'] );
+		$this->assertSame( 'not_configured', $data['error']['code'] );
+		$this->assertSame( 'No Cloudflare account ID is set.', $data['error']['message'] );
+		$this->assertCount( 0, $this->http->requests );
+
+		// A typed account ID is used for the test without being saved.
+		$this->http->respond( 200, FakeHttp::noul_body( 'is_test', 0.97, 'jev-1.14.0' ) );
+		$data = $this->request(
+			'POST',
+			'/settings/test-key',
+			array(
+				'provider'   => 'cloudflare',
+				'account_id' => 'fedcba9876543210fedcba9876543210',
+			)
+		)->get_data();
+
+		$this->assertTrue( $data['ok'] );
+		$this->assertSame( 'https://api.cloudflare.com/client/v4/accounts/fedcba9876543210fedcba9876543210/ai/run', $this->http->requests[0]['url'] );
+		$this->assertNull( $this->request( 'GET', '/settings' )->get_data()['providers'][3]['account']['account_id'] );
+	}
+
+	public function test_prices_are_per_model_and_the_old_single_price_still_applies_to_jev(): void {
+		// A site that set the single price of earlier versions.
+		update_option( Settings::OPTION, array( 'price' => 0.05 ) );
+
+		$data = $this->request( 'GET', '/settings' )->get_data();
+		$this->assertSame( 0.05, $data['price'] );
+		$this->assertSame( array( 0.05, 0.038, 0.24, 0.15 ), array_column( $data['providers'][3]['models'], 'price' ), 'Only Jev models take the old price.' );
+
+		$data = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'provider' => 'cloudflare',
+				'model'    => '@cf/cloudflare/clef-flash',
+				'price'    => 0.04,
+			)
+		)->get_data();
+
+		$this->assertSame( 0.04, $data['price'] );
+		$this->assertSame( array( 0.05, 0.04, 0.24, 0.15 ), array_column( $data['providers'][3]['models'], 'price' ) );
+		$this->assertEqualsWithDelta( 40.0, Settings::nanos_per_token(), 0.0001, 'Decisions use the selected model\'s price.' );
+		$this->assertSame( 22000, Settings::text_limit() );
 	}
 
 	public function test_saving_a_key_stores_it_encrypted_and_returns_only_its_fingerprint(): void {

@@ -182,26 +182,52 @@ final class FieldTest extends TestCase {
 
 	public function test_a_number_field_accepts_whole_numbers_in_its_range(): void {
 		Functions\when( 'number_format_i18n' )->alias( static fn ( $number ): string => number_format( (float) $number ) );
+		Functions\when( 'get_option' )->justReturn( array() );
 		$field = Field::text_length( 2000 );
 
-		$this->assertSame( array( Field::TEXT_LENGTH, Field::NUMBER, 2000, 200, 30000 ), array( $field->id, $field->type, $field->initial, $field->min, $field->max ) );
+		$this->assertSame( array( Field::TEXT_LENGTH, Field::NUMBER, 2000, 200, 58000 ), array( $field->id, $field->type, $field->initial, $field->min, $field->max ) );
+		$this->assertStringContainsString( 'reads at most 30,000', $field->description, 'The limit of the selected model (Jev by default).' );
 		$this->assertSame( 500, $field->sanitize( 500 ) );
-		$this->assertSame( 30000, $field->sanitize( '30000' ), 'A number sent as text.' );
-		foreach ( array( 199, 30001, '12.5', 12.5, 'abc', '', true, array( 500 ) ) as $invalid ) {
+		$this->assertSame( 58000, $field->sanitize( '58000' ), 'A number sent as text.' );
+		foreach ( array( 199, 58001, '12.5', 12.5, 'abc', '', true, array( 500 ) ) as $invalid ) {
 			try {
 				$field->sanitize( $invalid );
 				$this->fail( 'Refused: ' . var_export( $invalid, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
 			} catch ( InvalidArgumentException $error ) {
-				$this->assertSame( 'Enter a whole number between 200 and 30,000 for "Maximum text length".', $error->getMessage() );
+				$this->assertSame( 'Enter a whole number between 200 and 58,000 for "Maximum text length".', $error->getMessage() );
 			}
 		}
-		$this->assertSame( array( 200, 30000 ), array( $field->to_array()['min'], $field->to_array()['max'] ) );
+		$this->assertSame( array( 200, 58000 ), array( $field->to_array()['min'], $field->to_array()['max'] ) );
 
 		$settings = SourceSettings::from_array( array( 'options' => array( Field::TEXT_LENGTH => 800 ) ), new SourceSettings( true, 0.85, 0.6, array() ), array(), array( $field ) );
 		$this->assertSame( 800, $settings->option_int( Field::TEXT_LENGTH, 2000 ) );
+		$this->assertSame( 800, $settings->text_length( 2000 ) );
 		$this->assertSame( 2000, ( new SourceSettings( true, 0.85, 0.6, array() ) )->option_int( Field::TEXT_LENGTH, 2000 ), 'Missing: the fallback.' );
 		$defaults = SourceSettings::from_array( array(), new SourceSettings( true, 0.85, 0.6, array() ), array(), array( $field ) );
 		$this->assertSame( 2000, $defaults->options[ Field::TEXT_LENGTH ], 'The initial value is stored.' );
+	}
+
+	public function test_the_text_length_never_exceeds_what_the_selected_model_reads(): void {
+		$long = SourceSettings::from_array( array( 'options' => array( Field::TEXT_LENGTH => 50000 ) ), new SourceSettings( true, 0.85, 0.6, array() ), array(), array( new Field( Field::TEXT_LENGTH, Field::NUMBER, 'Length', '', 2000, array(), null, 200, 58000 ) ) );
+
+		Functions\when( 'get_option' )->justReturn( array() );
+		$this->assertSame( 30000, $long->text_length( 2000 ), 'Jev on OpenRouter by default: 30,000.' );
+
+		Functions\when( 'get_option' )->justReturn(
+			array(
+				'provider' => 'cloudflare',
+				'models'   => array( 'cloudflare' => '@cf/cloudflare/clef' ),
+			)
+		);
+		$this->assertSame( 50000, $long->text_length( 2000 ), 'Clef reads 58,000.' );
+
+		Functions\when( 'get_option' )->justReturn(
+			array(
+				'provider' => 'cloudflare',
+				'models'   => array( 'cloudflare' => '@cf/cloudflare/clef-flash' ),
+			)
+		);
+		$this->assertSame( 22000, $long->text_length( 2000 ), 'Clef Flash reads 22,000.' );
 	}
 
 	public function test_a_number_field_needs_min_below_max(): void {

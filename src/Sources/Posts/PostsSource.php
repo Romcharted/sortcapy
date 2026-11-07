@@ -567,7 +567,7 @@ class PostsSource extends Source {
 			'site_language' => str_replace( '_', '-', get_locale() ),
 			'title'         => self::text( $title ),
 			'current_terms' => array() === $terms ? null : $terms,
-			'text'          => mb_substr( $text, 0, $settings->option_int( Field::TEXT_LENGTH, self::TEXT_MAX ) ),
+			'text'          => mb_substr( $text, 0, $settings->text_length( self::TEXT_MAX ) ),
 		);
 		return array_filter( $state, static fn ( $value ): bool => null !== $value && '' !== $value );
 	}
