@@ -128,6 +128,7 @@ test.describe( 'Lot 8 providers', () => {
 				name: 'Clef Flash · @cf/cloudflare/clef-flash',
 			} )
 			.click();
+		await expect( listbox ).toHaveCount( 0 );
 		await expect( root.getByTestId( 'sortcapy-model-facts' ) ).toHaveText(
 			'Reads 24,576 tokens; SortCapy sends at most 22,000 characters of text per object. List price: $0.038 per million input tokens, output free.'
 		);
