@@ -154,7 +154,7 @@ final class DecisionRepository {
 				LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
 				WHERE n.id IS NULL
 				AND ( %s = '' OR d.source = %s )
-				AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) )
+				AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) OR ( %s = 'blocked' AND d.status = 'auto' AND d.applied_action = 'spam' ) )
 				AND ( %s = '' OR d.label = %s )
 				AND ( %s = '' OR d.object_type = %s )
 				AND ( %d = 0 OR d.object_id = %d )
@@ -162,6 +162,7 @@ final class DecisionRepository {
 				$latest,
 				$query->source,
 				$query->source,
+				$query->status,
 				$query->status,
 				$query->status,
 				$query->status,
@@ -182,7 +183,7 @@ final class DecisionRepository {
 					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
 					WHERE n.id IS NULL
 					AND ( %s = '' OR d.source = %s )
-					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) )
+					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) OR ( %s = 'blocked' AND d.status = 'auto' AND d.applied_action = 'spam' ) )
 					AND ( %s = '' OR d.label = %s )
 					AND ( %s = '' OR d.object_type = %s )
 					AND ( %d = 0 OR d.object_id = %d )
@@ -191,6 +192,7 @@ final class DecisionRepository {
 					$latest,
 					$query->source,
 					$query->source,
+					$query->status,
 					$query->status,
 					$query->status,
 					$query->status,
@@ -213,7 +215,7 @@ final class DecisionRepository {
 					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
 					WHERE n.id IS NULL
 					AND ( %s = '' OR d.source = %s )
-					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) )
+					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) OR ( %s = 'blocked' AND d.status = 'auto' AND d.applied_action = 'spam' ) )
 					AND ( %s = '' OR d.label = %s )
 					AND ( %s = '' OR d.object_type = %s )
 					AND ( %d = 0 OR d.object_id = %d )
@@ -222,6 +224,7 @@ final class DecisionRepository {
 					$latest,
 					$query->source,
 					$query->source,
+					$query->status,
 					$query->status,
 					$query->status,
 					$query->status,

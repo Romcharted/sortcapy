@@ -23,6 +23,13 @@ final class DecisionQuery {
 	 */
 	public const QUEUE = 'queue';
 
+	/**
+	 * Pseudo-status: blocked as spam with confidence (status auto, action
+	 * spam), so that a reviewer can check what never reached anyone (lot 10:
+	 * kept spam of the form plugins without a spam folder).
+	 */
+	public const BLOCKED = 'blocked';
+
 	public const MAX_PER_PAGE = 100;
 
 	/**
@@ -58,7 +65,7 @@ final class DecisionQuery {
 	 * human (pending_review or error) and not reviewed yet, oldest first.
 	 *
 	 * @param string $source   Source identifier, '' for every Source.
-	 * @param string $status   pending_review, error, or '' for both.
+	 * @param string $status   pending_review, error, '' for both, or BLOCKED (spam blocked with confidence).
 	 * @param int    $page     Page.
 	 * @param int    $per_page Rows per page.
 	 */

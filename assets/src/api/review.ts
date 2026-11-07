@@ -85,7 +85,8 @@ export interface QueueQuery {
 	page: number;
 	per_page: number;
 	source?: string;
-	status?: '' | 'pending_review' | 'error';
+	/** blocked: spam blocked with confidence, to check what reached no one. */
+	status?: '' | 'pending_review' | 'error' | 'blocked';
 }
 
 export type ReviewAction = 'confirm' | 'correct' | 'reclassify';

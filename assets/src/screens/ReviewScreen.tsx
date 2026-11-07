@@ -62,7 +62,7 @@ import { CorrectDialog } from './review/CorrectDialog';
 const ALL = 'all';
 const PAGE_SIZE = 20;
 
-type StatusFilter = typeof ALL | 'pending_review' | 'error';
+type StatusFilter = typeof ALL | 'pending_review' | 'error' | 'blocked';
 
 type Notice =
 	| { kind: 'success'; text: string; detail?: string }
@@ -147,6 +147,13 @@ function statusBadge( item: DecisionItem ) {
 			<Badge variant="destructive" data-status="error">
 				<CircleAlert aria-hidden="true" />
 				{ __( 'No answer', 'sortcapy' ) }
+			</Badge>
+		);
+	}
+	if ( item.status === 'auto' ) {
+		return (
+			<Badge variant="outline" data-status="auto">
+				{ __( 'Blocked as spam', 'sortcapy' ) }
 			</Badge>
 		);
 	}
@@ -560,6 +567,9 @@ export function ReviewScreen() {
 									</SelectItem>
 									<SelectItem value="error">
 										{ __( 'No answer', 'sortcapy' ) }
+									</SelectItem>
+									<SelectItem value="blocked">
+										{ __( 'Blocked as spam', 'sortcapy' ) }
 									</SelectItem>
 								</SelectContent>
 							</Select>

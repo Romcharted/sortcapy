@@ -312,10 +312,10 @@ final class ReviewController extends WP_REST_Controller {
 	private function queue_params(): array {
 		$params           = $this->get_collection_params();
 		$params['status'] = array(
-			'description' => __( 'pending_review (low confidence) or error (no answer); both by default.', 'sortcapy' ),
+			'description' => __( 'pending_review (low confidence) or error (no answer), both by default; blocked lists the spam blocked with confidence instead.', 'sortcapy' ),
 			'type'        => 'string',
 			'default'     => '',
-			'enum'        => array( '', Decision::PENDING_REVIEW, Decision::ERROR ),
+			'enum'        => array( '', Decision::PENDING_REVIEW, Decision::ERROR, DecisionQuery::BLOCKED ),
 		);
 		unset( $params['label'], $params['object_type'], $params['object_id'], $params['latest'] );
 		return $params;
