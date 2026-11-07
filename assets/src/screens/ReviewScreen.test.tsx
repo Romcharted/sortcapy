@@ -289,6 +289,18 @@ describe( 'ReviewScreen', () => {
 		expect(
 			await screen.findByText( 'Nothing to review' )
 		).toBeInTheDocument();
+
+		// Spam blocked with confidence is not in the queue: one click away.
+		await userEvent.click(
+			screen.getByRole( 'button', {
+				name: 'See the spam blocked with confidence',
+			} )
+		);
+		await waitFor( () =>
+			expect( mockedApiFetch ).toHaveBeenCalledWith( {
+				path: '/sortcapy/v1/review?page=1&per_page=20&status=blocked',
+			} )
+		);
 	} );
 
 	it( 'describes partial failures', () => {

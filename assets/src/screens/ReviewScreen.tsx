@@ -486,6 +486,18 @@ export function ReviewScreen() {
 								'sortcapy'
 							) }
 						</CardDescription>
+						<div className="sc:pt-2">
+							<Button
+								size="sm"
+								variant="outline"
+								onClick={ () => setStatus( 'blocked' ) }
+							>
+								{ __(
+									'See the spam blocked with confidence',
+									'sortcapy'
+								) }
+							</Button>
+						</div>
 						<CardAction>
 							<Illustration
 								name="review-empty"
