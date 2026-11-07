@@ -39,6 +39,8 @@ use SortCapy\Sources\Comments\CommentsSource;
 use SortCapy\Sources\Comments\ReviewsSource;
 use SortCapy\Sources\Forms\ContactForm7Source;
 use SortCapy\Sources\Forms\FluentFormsSource;
+use SortCapy\Sources\Forms\ForminatorSource;
+use SortCapy\Sources\Forms\NinjaFormsSource;
 use SortCapy\Sources\Forms\Webhook;
 use SortCapy\Sources\Forms\WpFormsSource;
 use SortCapy\Sources\Hook;
@@ -122,6 +124,11 @@ final class Plugin {
 			},
 			5
 		);
+
+		// Ninja Forms builds its action types on plugins_loaded priority 10,
+		// before the Sources are registered: declare the SortCapy one now. It
+		// only runs on the forms the Ninja Forms Source watches.
+		add_filter( 'ninja_forms_register_actions', array( NinjaFormsSource::class, 'register_action' ) );
 
 		// After most plugins have defined their classes, as the Source
 		// requirements are evaluated against them.
@@ -339,6 +346,8 @@ final class Plugin {
 		$registry->add( $this->container->get( ContactForm7Source::class ) );
 		$registry->add( $this->container->get( WpFormsSource::class ) );
 		$registry->add( $this->container->get( FluentFormsSource::class ) );
+		$registry->add( $this->container->get( ForminatorSource::class ) );
+		$registry->add( $this->container->get( NinjaFormsSource::class ) );
 
 		/**
 		 * Fires once so that other plugins can add their Sources.

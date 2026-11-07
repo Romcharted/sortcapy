@@ -59,6 +59,15 @@ final class PersonalData {
 		'input_password',
 		'signature',
 		'ip',
+		// Ninja Forms.
+		'firstname',
+		'lastname',
+		'city',
+		'zip',
+		'liststate',
+		'listcountry',
+		// Forminator: its other personal types are listed above.
+		'upload',
 	);
 
 	/**
@@ -102,6 +111,18 @@ final class PersonalData {
 		'payment',
 		'payment-single',
 		'payment-total',
+		// Ninja Forms: the anti-spam question, layout, consent.
+		'spam',
+		'hr',
+		'confirm',
+		'recaptcha_v3',
+		// Forminator.
+		'gdprcheckbox',
+		'consent',
+		'section',
+		'page-break',
+		'stripe',
+		'paypal',
 	);
 
 	/**

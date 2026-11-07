@@ -1,6 +1,6 @@
 <?php
 /**
- * PHPStan stubs: the parts of Contact Form 7 6.2.4.1, Flamingo 2.6.4 and
+ * PHPStan stubs: the parts of Contact Form 7 6.2.4.1, Flamingo 2.6.4, Ninja Forms 3.16.0 and
  * WPForms Lite 2.0.4 the form Sources use, copied from their signatures.
  * Fluent Forms is read through its tables and hooks only.
  *
@@ -78,6 +78,28 @@ namespace {
 	}
 
 	function wpforms(): \WPForms\WPForms {}
+
+	// Ninja Forms 3.16.0, includes/Abstracts/Action.php.
+	abstract class NF_Abstracts_Action {
+		/** @var string */
+		protected $_name = '';
+		/** @var string */
+		protected $_nicename = '';
+		/** @var string */
+		protected $_section = 'installed';
+		/** @var string */
+		protected $_timing = 'normal';
+		/** @var string */
+		protected $_priority = '10';
+		public function __construct() {}
+		/**
+		 * @param mixed $action_id
+		 * @param mixed $form_id
+		 * @param mixed $data
+		 * @return mixed
+		 */
+		abstract public function process( $action_id, $form_id, $data );
+	}
 }
 
 namespace WPForms {

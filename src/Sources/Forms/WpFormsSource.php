@@ -179,15 +179,6 @@ final class WpFormsSource extends FormSource {
 	}
 
 	/**
-	 * The message a refused visitor reads: neutral, so that a person wrongly
-	 * refused tries again or writes another way, and a spammer learns
-	 * nothing.
-	 */
-	public static function refusal(): string {
-		return __( 'Your message could not be sent. Please try again later or contact us another way.', 'sortcapy' );
-	}
-
-	/**
 	 * Nothing to act on later: WPForms Lite keeps no entries.
 	 *
 	 * @param Decision $decision Decision.

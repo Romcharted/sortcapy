@@ -56,6 +56,14 @@ abstract class FormSource extends Source {
 	public const SPAM    = 'spam';
 
 	/**
+	 * Setting of the Sources whose plugin has no reliable spam folder
+	 * (Forminator, Ninja Forms): what a confident spam becomes.
+	 */
+	public const SPAM_MODE = 'spam_mode';
+	public const KEEP      = 'keep';
+	public const REFUSE    = 'refuse';
+
+	/**
 	 * Routing of the entries submitted during this request, by form.
 	 *
 	 * @var array<string, Routing>
@@ -355,6 +363,47 @@ abstract class FormSource extends Source {
 			$parts[] = $field->value;
 		}
 		return Preview::excerpt( trim( (string) preg_replace( '/\s+/u', ' ', implode( ' — ', $parts ) ) ) );
+	}
+
+	/**
+	 * The "When a message is spam" setting (lot 10): keep it without
+	 * notification (the default: nothing is lost), or refuse it with the
+	 * neutral message.
+	 */
+	protected static function spam_mode_field(): Field {
+		return new Field(
+			self::SPAM_MODE,
+			Field::SELECT,
+			__( 'When a message is spam', 'sortcapy' ),
+			__( 'Only messages the model is sure about (the automatic threshold) are concerned. Kept messages stay in the form plugin, without notification, and can be restored by a reviewer; refused ones are not stored and the visitor reads a neutral message.', 'sortcapy' ),
+			self::KEEP,
+			array(
+				array(
+					'value' => self::KEEP,
+					'label' => __( 'Keep it, without notification', 'sortcapy' ),
+				),
+				array(
+					'value' => self::REFUSE,
+					'label' => __( 'Refuse it with a neutral message', 'sortcapy' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Whether a confident spam is refused rather than kept.
+	 */
+	protected function refuses_spam(): bool {
+		return self::REFUSE === $this->settings->get( $this )->option_string( self::SPAM_MODE );
+	}
+
+	/**
+	 * The message a refused visitor reads: neutral, so that a person wrongly
+	 * refused tries again or writes another way, and a spammer learns
+	 * nothing.
+	 */
+	public static function refusal(): string {
+		return __( 'Your message could not be sent. Please try again later or contact us another way.', 'sortcapy' );
 	}
 
 	/**
