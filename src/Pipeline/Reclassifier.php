@@ -78,12 +78,16 @@ final class Reclassifier {
 			return;
 		}
 
-		$type  = $source->object_type();
-		$since = $this->meta->pending_since( $type, $id );
-		if ( 0 === $since ) {
+		$type = $source->object_type();
+		// Objects without a meta table (Source API 1.4) are never marked
+		// pending: an attempt comes from a reviewer's "Reclassify" and is
+		// made once.
+		$mirrored = $this->meta->supports( $type );
+		$since    = $this->meta->pending_since( $type, $id );
+		if ( $mirrored && 0 === $since ) {
 			return;
 		}
-		if ( time() - $since > self::MAX_AGE ) {
+		if ( $mirrored && time() - $since > self::MAX_AGE ) {
 			// Left on hold for a human; no more retries.
 			$this->meta->clear_pending( $type, $id );
 			$this->resolved( $source->id(), $id );
@@ -108,6 +112,9 @@ final class Reclassifier {
 			// The mirror follows the latest row, so the review queue and the
 			// list table agree on which decision a reviewer acts on.
 			$failed_id = $this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, null );
+			if ( ! $mirrored ) {
+				return;
+			}
 			$this->meta->write( $type, $id, $failed_id, $decision, null );
 			$attempts = $this->meta->add_attempt( $type, $id );
 			$wait     = max( (int) ceil( $this->breaker->remaining() ), self::backoff( $attempts ) );

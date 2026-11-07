@@ -214,7 +214,10 @@ final class SourcesController extends WP_REST_Controller {
 		$values   = static fn ( SourceSettings $s ): array => array(
 			'auto_threshold' => $s->auto_threshold,
 			'review_floor'   => $s->review_floor,
-			'categories'     => array_map( static fn ( Category $category ): array => $category->to_array(), $s->categories ),
+			'categories'     => array_map(
+				static fn ( Category $category ): array => array( 'options' => (object) $category->options ) + $category->to_array(),
+				$s->categories
+			),
 			'options'        => (object) $s->options,
 		);
 
@@ -235,6 +238,7 @@ final class SourcesController extends WP_REST_Controller {
 			'defaults'            => $values( $source->default_settings() ),
 			'outcomes'            => $outcomes,
 			'fields'              => array_map( static fn ( Field $field ): array => $field->to_array(), $source->settings_fields() ),
+			'category_fields'     => array_map( static fn ( Field $field ): array => $field->to_array(), $source->category_fields() ),
 			'categories_editable' => null === $source->derived_categories( $settings ),
 		);
 	}
@@ -311,6 +315,11 @@ final class SourcesController extends WP_REST_Controller {
 					'maxLength' => Category::DESCRIPTION_MAX,
 				),
 				'action'      => array( 'type' => 'string' ),
+				'options'     => array(
+					'description'          => __( 'Values of the source\'s category fields (Source API 1.4), checked against them.', 'sortcapy' ),
+					'type'                 => 'object',
+					'additionalProperties' => array( 'type' => 'string' ),
+				),
 			),
 		);
 	}
@@ -383,13 +392,30 @@ final class SourcesController extends WP_REST_Controller {
 							'id'          => array( 'type' => 'string' ),
 							'type'        => array(
 								'type' => 'string',
-								'enum' => array( Field::SELECT, Field::MULTISELECT, Field::TOGGLE ),
+								'enum' => array( Field::SELECT, Field::MULTISELECT, Field::TOGGLE, Field::NUMBER ),
 							),
 							'label'       => array( 'type' => 'string' ),
 							'description' => array( 'type' => 'string' ),
-							'default'     => array( 'type' => array( 'boolean', 'string', 'array' ) ),
+							'default'     => array( 'type' => array( 'boolean', 'integer', 'string', 'array' ) ),
 							'choices'     => array( 'type' => 'array' ),
 							'depends_on'  => array( 'type' => array( 'string', 'null' ) ),
+						),
+					),
+				),
+				'category_fields'     => array(
+					'description' => __( 'Fields every category carries (Source API 1.4): an e-mail address or a URL, optional.', 'sortcapy' ),
+					'type'        => 'array',
+					'readonly'    => true,
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'id'          => array( 'type' => 'string' ),
+							'type'        => array(
+								'type' => 'string',
+								'enum' => array( Field::EMAIL, Field::URL ),
+							),
+							'label'       => array( 'type' => 'string' ),
+							'description' => array( 'type' => 'string' ),
 						),
 					),
 				),

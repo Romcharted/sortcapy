@@ -25,7 +25,9 @@ use SortCapy\Pipeline\Decision;
  *    asks Jev the questions(), turns the answer into a Decision with the
  *    Source's thresholds, and returns apply()'s value from the filter.
  * 4. Post stage: extract() identifies the stored object; the core records the
- *    decision and, if none could be made, queues a new attempt.
+ *    decision and, if none could be made, queues a new attempt. An Item
+ *    whose object_id is 0 (API 1.4) means nothing was stored (a form
+ *    plugin that keeps no entries): the decision is only logged.
  * 5. Asynchronously: load() rebuilds the Item from the stored object and
  *    apply_later() acts on it.
  * 6. In bulk (API 1.3): bulk_ids() walks existing objects, load() builds
@@ -65,7 +67,11 @@ abstract class Source {
 	}
 
 	/**
-	 * Meta type of the objects it classifies: comment, post or user.
+	 * Type of the objects it classifies: comment, post or user, whose meta
+	 * mirror the decisions, or another identifier (at most 20 characters)
+	 * for objects stored elsewhere (Fluent Forms entries): those are
+	 * reviewed from SortCapy > Review only, without a meta mirror and
+	 * without automatic new attempts (Source API 1.4).
 	 */
 	public function object_type(): string {
 		return 'comment';
@@ -201,6 +207,19 @@ abstract class Source {
 	 * @return list<Field>
 	 */
 	public function settings_fields(): array {
+		return array();
+	}
+
+	/**
+	 * Source API 1.4: fields every category carries, e-mail or URL, all
+	 * optional (the form Sources route a category to an address and a
+	 * webhook). The core validates them with the categories and renders them
+	 * in each category of the Configure dialog; read them with
+	 * Category::option().
+	 *
+	 * @return list<Field>
+	 */
+	public function category_fields(): array {
 		return array();
 	}
 

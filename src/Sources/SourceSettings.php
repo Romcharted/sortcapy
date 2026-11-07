@@ -144,7 +144,7 @@ final class SourceSettings {
 	/**
 	 * Plain array (option storage, REST).
 	 *
-	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string}>, options: array<string, bool|int|string|list<string>>}
+	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string, options: array<string, string>}>, options: array<string, bool|int|string|list<string>>}
 	 */
 	public function to_array(): array {
 		return array(
@@ -164,11 +164,13 @@ final class SourceSettings {
 	 * @param SourceSettings        $base     Values for missing keys.
 	 * @param array<string, string> $outcomes Allowed actions: id => label.
 	 * @param Field[]               $fields   The Source's own fields.
+	 * @param Field[]               $category_fields Fields of each category (Source API 1.4).
 	 * @throws InvalidArgumentException With a translated message when a value is invalid.
 	 *
 	 * @phpstan-param list<Field> $fields
+	 * @phpstan-param list<Field> $category_fields
 	 */
-	public static function from_array( array $data, SourceSettings $base, array $outcomes, array $fields = array() ): self {
+	public static function from_array( array $data, SourceSettings $base, array $outcomes, array $fields = array(), array $category_fields = array() ): self {
 		$enabled = array_key_exists( 'enabled', $data ) ? (bool) $data['enabled'] : $base->enabled;
 		$auto    = array_key_exists( 'auto_threshold', $data ) ? self::threshold( $data['auto_threshold'] ) : $base->auto_threshold;
 		$floor   = array_key_exists( 'review_floor', $data ) ? self::threshold( $data['review_floor'] ) : $base->review_floor;
@@ -179,7 +181,7 @@ final class SourceSettings {
 
 		$categories = $base->categories;
 		if ( array_key_exists( 'categories', $data ) ) {
-			$categories = self::categories( $data['categories'], $outcomes );
+			$categories = self::categories( $data['categories'], $outcomes, $category_fields );
 		}
 
 		$options = self::options( isset( $data['options'] ) && is_array( $data['options'] ) ? $data['options'] : array(), $base->options, $fields );
@@ -251,10 +253,13 @@ final class SourceSettings {
 	 *
 	 * @param mixed                 $value    Input.
 	 * @param array<string, string> $outcomes Allowed actions.
+	 * @param Field[]               $fields   Category fields (Source API 1.4).
 	 * @return list<Category>
 	 * @throws InvalidArgumentException When a category is invalid.
+	 *
+	 * @phpstan-param list<Field> $fields
 	 */
-	private static function categories( mixed $value, array $outcomes ): array {
+	private static function categories( mixed $value, array $outcomes, array $fields = array() ): array {
 		if ( ! is_array( $value ) || count( $value ) < self::MIN_CATEGORIES || count( $value ) > self::MAX_CATEGORIES ) {
 			throw new InvalidArgumentException(
 				sprintf(
@@ -297,8 +302,19 @@ final class SourceSettings {
 				throw new InvalidArgumentException( sprintf( __( 'Unknown action "%s" for this source.', 'sortcapy' ), $action ) );
 			}
 
+			// Category fields are optional strings (an address, a URL): only
+			// the declared ones are kept, an empty value is dropped.
+			$input   = isset( $item['options'] ) && is_array( $item['options'] ) ? $item['options'] : array();
+			$options = array();
+			foreach ( $fields as $field ) {
+				$option = $field->sanitize( $input[ $field->id ] ?? '' );
+				if ( is_string( $option ) && '' !== $option ) {
+					$options[ $field->id ] = $option;
+				}
+			}
+
 			$seen[ $id ]  = true;
-			$categories[] = new Category( $id, $label, $description, $action );
+			$categories[] = new Category( $id, $label, $description, $action, $options );
 		}//end foreach
 
 		return $categories;

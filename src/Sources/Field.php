@@ -22,7 +22,14 @@ use InvalidArgumentException;
  * - select:      one value among the choices;
  * - multiselect: one or more values among the choices;
  * - toggle:      true or false;
- * - number:      a whole number between `min` and `max` (Source API 1.3).
+ * - number:      a whole number between `min` and `max` (Source API 1.3);
+ * - email:       optional, one or more addresses separated by commas, each
+ *                checked with is_email() (Source API 1.4);
+ * - url:         optional, an https address, or http on a local or
+ *                development site (wp_get_environment_type()) (Source API 1.4).
+ *
+ * E-mail and URL fields describe a category (Source::category_fields()):
+ * routing addresses and webhooks of the form Sources.
  *
  * A choice may only apply to some values of another field (`depends_on`):
  * the taxonomies of the Posts Source depend on the chosen post type. Values
@@ -34,6 +41,13 @@ final class Field {
 	public const MULTISELECT = 'multiselect';
 	public const TOGGLE      = 'toggle';
 	public const NUMBER      = 'number';
+	public const EMAIL       = 'email';
+	public const URL         = 'url';
+
+	/**
+	 * Most addresses an e-mail field accepts.
+	 */
+	public const MAX_ADDRESSES = 10;
 
 	public const ID_PATTERN = '/^[a-z0-9_]{1,32}$/';
 
@@ -59,7 +73,7 @@ final class Field {
 	 * Builds a field.
 	 *
 	 * @param string      $id          Identifier (option key).
-	 * @param string      $type        select, multiselect, toggle or number.
+	 * @param string      $type        select, multiselect, toggle, number, email or url.
 	 * @param string      $label       Name shown in wp-admin.
 	 * @param string      $description Help text shown under it.
 	 * @param mixed       $initial     Value when nothing is stored.
@@ -85,7 +99,7 @@ final class Field {
 		if ( 1 !== preg_match( self::ID_PATTERN, $id ) ) {
 			throw new InvalidArgumentException( 'Field identifiers use 1 to 32 lowercase letters, digits or underscores.' );
 		}
-		if ( ! in_array( $type, array( self::SELECT, self::MULTISELECT, self::TOGGLE, self::NUMBER ), true ) ) {
+		if ( ! in_array( $type, array( self::SELECT, self::MULTISELECT, self::TOGGLE, self::NUMBER, self::EMAIL, self::URL ), true ) ) {
 			throw new InvalidArgumentException( 'Unknown field type.' );
 		}
 		if ( null !== $min && null !== $max && $min > $max ) {
@@ -129,6 +143,12 @@ final class Field {
 	 * @throws InvalidArgumentException With a translated message when invalid.
 	 */
 	public function sanitize( mixed $value, ?string $parent_value = null ): bool|int|string|array {
+		if ( self::EMAIL === $this->type ) {
+			return $this->sanitize_email( $value );
+		}
+		if ( self::URL === $this->type ) {
+			return $this->sanitize_url( $value );
+		}
 		if ( self::TOGGLE === $this->type ) {
 			return (bool) $value;
 		}
@@ -168,6 +188,76 @@ final class Field {
 			throw new InvalidArgumentException( sprintf( __( 'Choose one or more values for "%s".', 'sortcapy' ), $this->label ) );
 		}
 		return $values;
+	}
+
+	/**
+	 * E-mail field: '' or addresses separated by commas, each valid.
+	 *
+	 * @param mixed $value Input.
+	 * @throws InvalidArgumentException With a translated message when invalid.
+	 */
+	private function sanitize_email( mixed $value ): string {
+		if ( ! is_string( $value ) ) {
+			throw new InvalidArgumentException( $this->email_error() );
+		}
+		$addresses = array_values( array_filter( array_map( 'trim', explode( ',', $value ) ), static fn ( string $part ): bool => '' !== $part ) );
+		if ( count( $addresses ) > self::MAX_ADDRESSES ) {
+			throw new InvalidArgumentException( $this->email_error() );
+		}
+		foreach ( $addresses as $address ) {
+			// is_email() refuses line breaks, so no header can be injected.
+			if ( false === is_email( $address ) ) {
+				throw new InvalidArgumentException( $this->email_error() );
+			}
+		}
+		return implode( ', ', $addresses );
+	}
+
+	/**
+	 * Message of an invalid e-mail field.
+	 */
+	private function email_error(): string {
+		return sprintf(
+			/* translators: 1: setting name, 2: most addresses. */
+			__( 'Enter valid e-mail addresses for "%1$s", separated by commas (at most %2$d), or leave it empty.', 'sortcapy' ),
+			$this->label,
+			self::MAX_ADDRESSES
+		);
+	}
+
+	/**
+	 * URL field: '' or an https URL (http only on a local or development
+	 * site). Whether the host is public is checked when the request is sent
+	 * (wp_safe_remote_post()), since DNS can change.
+	 *
+	 * @param mixed $value Input.
+	 * @throws InvalidArgumentException With a translated message when invalid.
+	 */
+	private function sanitize_url( mixed $value ): string {
+		$value = is_string( $value ) ? trim( $value ) : null;
+		if ( '' === $value ) {
+			return '';
+		}
+		$schemes = self::insecure_urls_allowed() ? array( 'https', 'http' ) : array( 'https' );
+		$url     = null === $value ? '' : esc_url_raw( $value, $schemes );
+		$host    = '' === $url ? null : wp_parse_url( $url, PHP_URL_HOST );
+		if ( '' === $url || $url !== $value || ! is_string( $host ) || '' === $host || mb_strlen( $url ) > 2000 ) {
+			throw new InvalidArgumentException(
+				sprintf(
+					/* translators: %s: setting name. */
+					__( 'Enter a valid https:// address for "%s", or leave it empty.', 'sortcapy' ),
+					$this->label
+				)
+			);
+		}
+		return $url;
+	}
+
+	/**
+	 * Whether http:// URLs are accepted: only on local and development sites.
+	 */
+	public static function insecure_urls_allowed(): bool {
+		return in_array( wp_get_environment_type(), array( 'local', 'development' ), true );
 	}
 
 	/**

@@ -30,7 +30,9 @@ use SortCapy\Sources\SourceSettingsStore;
  *         pending and queues an asynchronous attempt.
  *
  * Objects created without going through the pre stage (imports, order notes)
- * are left alone.
+ * are left alone. A post-stage Item with object_id 0 (Source API 1.4: a form
+ * plugin that stores nothing) is recorded as a log row; objects without a
+ * meta table are recorded without mirror or new attempt.
  */
 final class Pipeline {
 
@@ -116,7 +118,7 @@ final class Pipeline {
 	 */
 	public function post( Source $source, array $args ): void {
 		$target = $source->extract( Hook::POST, $args );
-		if ( null === $target || $target->object_id <= 0 ) {
+		if ( null === $target || $target->object_id < 0 ) {
 			return;
 		}
 
@@ -129,10 +131,14 @@ final class Pipeline {
 		$type        = $source->object_type();
 		$decision    = $entry['decision'];
 		$decision_id = $this->decisions->insert( $source->id(), $type, $target->object_id, $entry['item']->hash(), $decision, $entry['action'] );
-		$this->meta->write( $type, $target->object_id, $decision_id, $decision, $entry['action'] );
+		// Object 0: nothing was stored (Source API 1.4), the row is a log.
+		$mirrored = $target->object_id > 0 && $this->meta->supports( $type );
+		if ( $mirrored ) {
+			$this->meta->write( $type, $target->object_id, $decision_id, $decision, $entry['action'] );
+		}
 		$this->guard->run( static fn () => $source->after_store( $decision, $target, $entry['action'] ) );
 
-		if ( $decision->is_deferred() ) {
+		if ( $mirrored && $decision->is_deferred() ) {
 			$this->meta->mark_pending( $type, $target->object_id, time() );
 			$this->scheduler->enqueue( $source->id(), $target->object_id, (int) ceil( $this->breaker->remaining() ) );
 		}

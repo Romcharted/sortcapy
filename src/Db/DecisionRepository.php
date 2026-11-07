@@ -133,7 +133,10 @@ final class DecisionRepository {
 	 * The SQL is fixed: every filter is a placeholder, and an empty value
 	 * ('' or 0) turns it off. With `latest`, only the newest row of each
 	 * object is kept (an anti-join on the object index): an item held
-	 * during an outage and classified later leaves the queue.
+	 * during an outage and classified later leaves the queue. Rows about
+	 * object 0 are logs of entries nothing stored (Source API 1.4): each is
+	 * its own latest row, and none waits for review (there is nothing to
+	 * act on).
 	 *
 	 * @param DecisionQuery $query Filter.
 	 * @return array{rows: list<array<string, mixed>>, total: int}
@@ -148,14 +151,14 @@ final class DecisionRepository {
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM {$wpdb->prefix}sortcapy_decisions d
-				LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
+				LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
 				WHERE n.id IS NULL
 				AND ( %s = '' OR d.source = %s )
 				AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) )
 				AND ( %s = '' OR d.label = %s )
 				AND ( %s = '' OR d.object_type = %s )
 				AND ( %d = 0 OR d.object_id = %d )
-				AND ( %d = 0 OR d.reviewed_at IS NULL )",
+				AND ( %d = 0 OR ( d.reviewed_at IS NULL AND d.object_id > 0 ) )",
 				$latest,
 				$query->source,
 				$query->source,
@@ -176,14 +179,14 @@ final class DecisionRepository {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT d.* FROM {$wpdb->prefix}sortcapy_decisions d
-					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
+					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
 					WHERE n.id IS NULL
 					AND ( %s = '' OR d.source = %s )
 					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) )
 					AND ( %s = '' OR d.label = %s )
 					AND ( %s = '' OR d.object_type = %s )
 					AND ( %d = 0 OR d.object_id = %d )
-					AND ( %d = 0 OR d.reviewed_at IS NULL )
+					AND ( %d = 0 OR ( d.reviewed_at IS NULL AND d.object_id > 0 ) )
 					ORDER BY d.id ASC LIMIT %d OFFSET %d",
 					$latest,
 					$query->source,
@@ -207,14 +210,14 @@ final class DecisionRepository {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT d.* FROM {$wpdb->prefix}sortcapy_decisions d
-					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
+					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
 					WHERE n.id IS NULL
 					AND ( %s = '' OR d.source = %s )
 					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND d.status IN ( 'pending_review', 'error' ) ) )
 					AND ( %s = '' OR d.label = %s )
 					AND ( %s = '' OR d.object_type = %s )
 					AND ( %d = 0 OR d.object_id = %d )
-					AND ( %d = 0 OR d.reviewed_at IS NULL )
+					AND ( %d = 0 OR ( d.reviewed_at IS NULL AND d.object_id > 0 ) )
 					ORDER BY d.id DESC LIMIT %d OFFSET %d",
 					$latest,
 					$query->source,

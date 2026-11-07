@@ -40,6 +40,17 @@ final class MetaMirror {
 	}
 
 	/**
+	 * Whether the type has a WordPress meta table (comment, post, user…).
+	 * Objects stored elsewhere (Fluent Forms entries, Source API 1.4) are not
+	 * mirrored: writes do nothing and read() takes the latest decision row.
+	 *
+	 * @param string $type Object type.
+	 */
+	public function supports( string $type ): bool {
+		return false !== _get_meta_table( $type );
+	}
+
+	/**
 	 * Mirrors a decision.
 	 *
 	 * @param string      $type           Meta type: comment, post, user.
@@ -49,6 +60,9 @@ final class MetaMirror {
 	 * @param string|null $applied_action What was applied.
 	 */
 	public function write( string $type, int $object_id, int $decision_id, Decision $decision, ?string $applied_action ): void {
+		if ( ! $this->supports( $type ) ) {
+			return;
+		}
 		update_metadata( $type, $object_id, self::STATUS, $decision->status );
 		update_metadata( $type, $object_id, self::DECISION_ID, $decision_id );
 
@@ -79,6 +93,9 @@ final class MetaMirror {
 	 * @param string|null $applied   Action applied, if any.
 	 */
 	public function write_review( string $type, int $object_id, string $label, string $status, ?string $applied ): void {
+		if ( ! $this->supports( $type ) ) {
+			return;
+		}
 		update_metadata( $type, $object_id, self::LABEL, $label );
 		update_metadata( $type, $object_id, self::STATUS, $status );
 		if ( null !== $applied ) {
@@ -94,6 +111,9 @@ final class MetaMirror {
 	 * @return array{status: string, label: string, confidence: float|null, decision_id: int, action: string, pending: int}
 	 */
 	public function read( string $type, int $object_id ): array {
+		if ( ! $this->supports( $type ) ) {
+			return self::latest_row( $type, $object_id );
+		}
 		$confidence = get_metadata( $type, $object_id, self::CONFIDENCE, true );
 		return array(
 			'status'      => (string) get_metadata( $type, $object_id, self::STATUS, true ),
@@ -113,6 +133,9 @@ final class MetaMirror {
 	 * @param int    $time      Unix time.
 	 */
 	public function mark_pending( string $type, int $object_id, int $time ): void {
+		if ( ! $this->supports( $type ) ) {
+			return;
+		}
 		if ( 0 === $this->pending_since( $type, $object_id ) ) {
 			update_metadata( $type, $object_id, self::PENDING, $time );
 		}
@@ -125,6 +148,9 @@ final class MetaMirror {
 	 * @param int    $object_id Object identifier.
 	 */
 	public function pending_since( string $type, int $object_id ): int {
+		if ( ! $this->supports( $type ) ) {
+			return 0;
+		}
 		$value = get_metadata( $type, $object_id, self::PENDING, true );
 		return is_numeric( $value ) ? (int) $value : 0;
 	}
@@ -136,6 +162,9 @@ final class MetaMirror {
 	 * @param int    $object_id Object identifier.
 	 */
 	public function clear_pending( string $type, int $object_id ): void {
+		if ( ! $this->supports( $type ) ) {
+			return;
+		}
 		delete_metadata( $type, $object_id, self::PENDING );
 		delete_metadata( $type, $object_id, self::ATTEMPTS );
 	}
@@ -147,6 +176,9 @@ final class MetaMirror {
 	 * @param int    $object_id Object identifier.
 	 */
 	public function add_attempt( string $type, int $object_id ): int {
+		if ( ! $this->supports( $type ) ) {
+			return 1;
+		}
 		$attempts = (int) get_metadata( $type, $object_id, self::ATTEMPTS, true ) + 1;
 		update_metadata( $type, $object_id, self::ATTEMPTS, $attempts );
 		return $attempts;
@@ -193,5 +225,27 @@ final class MetaMirror {
 		};
 
 		return is_array( $ids ) ? array_values( array_map( 'intval', $ids ) ) : array();
+	}
+
+	/**
+	 * The mirror of an object without a meta table: its latest decision row.
+	 *
+	 * @param string $type      Object type.
+	 * @param int    $object_id Object identifier.
+	 * @return array{status: string, label: string, confidence: float|null, decision_id: int, action: string, pending: int}
+	 */
+	private static function latest_row( string $type, int $object_id ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin table, one row by index.
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, label, confidence, status, applied_action FROM {$wpdb->prefix}sortcapy_decisions WHERE object_type = %s AND object_id = %d ORDER BY id DESC LIMIT 1", $type, $object_id ), ARRAY_A );
+		$row = is_array( $row ) ? $row : array();
+		return array(
+			'status'      => is_string( $row['status'] ?? null ) ? $row['status'] : '',
+			'label'       => is_string( $row['label'] ?? null ) ? $row['label'] : '',
+			'confidence'  => is_numeric( $row['confidence'] ?? null ) ? (float) $row['confidence'] : null,
+			'decision_id' => is_numeric( $row['id'] ?? null ) ? (int) $row['id'] : 0,
+			'action'      => is_string( $row['applied_action'] ?? null ) ? $row['applied_action'] : '',
+			'pending'     => 0,
+		);
 	}
 }

@@ -102,6 +102,10 @@ final class Reviewer {
 
 		$type      = (string) $row['object_type'];
 		$object_id = (int) $row['object_id'];
+		if ( $object_id <= 0 ) {
+			// A log of an entry nothing stored (Source API 1.4).
+			return new WP_Error( 'sortcapy_nothing_to_review', __( 'This entry was not stored by its form plugin: there is nothing to review.', 'sortcapy' ), array( 'status' => 409 ) );
+		}
 		if ( ! $source->can_review( $object_id ) ) {
 			return new WP_Error( 'sortcapy_review_forbidden', __( 'Sorry, you are not allowed to review this item.', 'sortcapy' ), array( 'status' => rest_authorization_required_code() ) );
 		}

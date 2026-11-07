@@ -85,7 +85,7 @@ final class SourceSettingsTest extends TestCase {
 		$this->assertSame( 'Promo', $settings->categories[1]->label );
 		$this->assertSame( 'promo', $settings->category_for_action( 'hold' )?->id );
 		$this->assertNull( $settings->category( 'spam' ) );
-		$this->assertSame( self::category( 'ham', 'approve' ), $settings->to_array()['categories'][0] );
+		$this->assertSame( self::category( 'ham', 'approve' ) + array( 'options' => array() ), $settings->to_array()['categories'][0] );
 	}
 
 	/**
