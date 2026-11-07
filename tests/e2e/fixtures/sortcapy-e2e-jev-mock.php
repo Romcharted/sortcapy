@@ -38,9 +38,9 @@ add_filter(
 		if ( $cloudflare && is_array( $body ) && isset( $body['input'] ) && is_array( $body['input'] ) ) {
 			$body = array( 'model' => $body['model'] ?? 'unknown' ) + $body['input'];
 		}
-		$model         = is_array( $body ) && isset( $body['model'] ) ? (string) $body['model'] : 'unknown';
-		$questions     = is_array( $body ) && isset( $body['questions'] ) && is_array( $body['questions'] ) ? $body['questions'] : array();
-		$text          = is_array( $body ) && isset( $body['state']['text'] ) && is_string( $body['state']['text'] ) ? $body['state']['text'] : '';
+		$model     = is_array( $body ) && isset( $body['model'] ) ? (string) $body['model'] : 'unknown';
+		$questions = is_array( $body ) && isset( $body['questions'] ) && is_array( $body['questions'] ) ? $body['questions'] : array();
+		$text      = is_array( $body ) && isset( $body['state']['text'] ) && is_string( $body['state']['text'] ) ? $body['state']['text'] : '';
 
 		$respond = static function ( int $code, array $data, array $headers = array() ): array {
 			return array(
