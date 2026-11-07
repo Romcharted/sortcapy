@@ -4,8 +4,10 @@
  *
  * Usage: wp eval-file after-start.php <wordpress.org plugin slug>...
  *
- * - Installs the given wordpress.org plugins (latest stable release) and
- *   activates them. WP-CLI is used instead of wp-env's "plugins" key because a
+ * - Installs the given wordpress.org plugins and activates them: `slug` for
+ *   the latest stable release, `slug@1.2.3` for a pinned version (the form
+ *   plugins are pinned, so that the hooks SortCapy uses are tested against
+ *   the versions docs/sources.md cites). WP-CLI is used instead of wp-env's "plugins" key because a
  *   zip URL names the plugin folder after the file (woocommerce.latest-stable/).
  * - Activates SortCapy.
  * - Silences WooCommerce's first-run onboarding so wp-admin and the E2E tests
@@ -23,11 +25,27 @@ if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) ) {
 
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
-foreach ( (array) ( $args ?? array() ) as $sortcapy_slug ) {
-	$sortcapy_slug = sanitize_key( (string) $sortcapy_slug );
-	$sortcapy_cmd  = is_dir( WP_PLUGIN_DIR . '/' . $sortcapy_slug ) ? 'plugin activate ' : 'plugin install --activate ';
-	WP_CLI::runcommand( $sortcapy_cmd . $sortcapy_slug, array( 'exit_error' => true ) );
-}
+foreach ( (array) ( $args ?? array() ) as $sortcapy_arg ) {
+	// "slug" installs the latest stable release, "slug@1.2.3" pins a version
+	// (reinstalled when another one is present).
+	$sortcapy_parts   = explode( '@', (string) $sortcapy_arg, 2 );
+	$sortcapy_slug    = sanitize_key( $sortcapy_parts[0] );
+	$sortcapy_version = isset( $sortcapy_parts[1] ) ? (string) preg_replace( '/[^0-9A-Za-z.\-]/', '', $sortcapy_parts[1] ) : '';
+	$sortcapy_present = '';
+	foreach ( get_plugins( '/' . $sortcapy_slug ) as $sortcapy_data ) {
+		$sortcapy_present = (string) $sortcapy_data['Version'];
+		break;
+	}
+
+	if ( '' === $sortcapy_present ) {
+		$sortcapy_cmd = 'plugin install --activate ' . $sortcapy_slug . ( '' === $sortcapy_version ? '' : ' --version=' . $sortcapy_version );
+	} elseif ( '' !== $sortcapy_version && $sortcapy_present !== $sortcapy_version ) {
+		$sortcapy_cmd = 'plugin install --force --activate ' . $sortcapy_slug . ' --version=' . $sortcapy_version;
+	} else {
+		$sortcapy_cmd = 'plugin activate ' . $sortcapy_slug;
+	}
+	WP_CLI::runcommand( $sortcapy_cmd, array( 'exit_error' => true ) );
+}//end foreach
 
 if ( ! is_plugin_active( 'sortcapy/sortcapy.php' ) ) {
 	WP_CLI::runcommand( 'plugin activate sortcapy', array( 'exit_error' => true ) );
@@ -40,5 +58,9 @@ if ( is_dir( WP_PLUGIN_DIR . '/woocommerce' ) ) {
 	update_option( 'woocommerce_show_marketplace_suggestions', 'no' );
 	delete_transient( '_wc_activation_redirect' );
 }
+
+// WPForms opens its welcome page after activation (class-welcome.php).
+delete_transient( 'wpforms_activation_redirect' );
+update_option( 'wpforms_activation_redirect', true );
 
 WP_CLI::success( 'Environment ready.' );

@@ -6,6 +6,7 @@
 	"testsEnvironment": false,
 	"mappings": {
 		"wp-content/plugins/sortcapy": ".",
+		"wp-content/mu-plugins/sortcapy-dev-mailbox.php": "./tools/wp-env/sortcapy-dev-mailbox.php",
 		"wp-content/mu-plugins/sortcapy-e2e-notice.php": "./tests/e2e/fixtures/sortcapy-e2e-notice.php",
 		"wp-content/mu-plugins/sortcapy-e2e-jev-mock.php": "./tests/e2e/fixtures/sortcapy-e2e-jev-mock.php",
 		"wp-content/mu-plugins/sortcapy-e2e-comments.php": "./tests/e2e/fixtures/sortcapy-e2e-comments.php"
@@ -17,6 +18,6 @@
 		"SCRIPT_DEBUG": true
 	},
 	"lifecycleScripts": {
-		"afterStart": "wp-env --config=.wp-env.test.json run cli wp eval-file wp-content/plugins/sortcapy/tools/wp-env/after-start.php woocommerce"
+		"afterStart": "wp-env --config=.wp-env.test.json run cli wp eval-file wp-content/plugins/sortcapy/tools/wp-env/after-start.php woocommerce contact-form-7@6.2.4.1 flamingo@2.6.4 wpforms-lite@2.0.4 fluentform@6.2.17"
 	}
 }

@@ -5,7 +5,8 @@
 	"port": 8888,
 	"testsEnvironment": false,
 	"mappings": {
-		"wp-content/plugins/sortcapy": "."
+		"wp-content/plugins/sortcapy": ".",
+		"wp-content/mu-plugins/sortcapy-dev-mailbox.php": "./tools/wp-env/sortcapy-dev-mailbox.php"
 	},
 	"config": {
 		"WP_DEBUG": true,
@@ -14,6 +15,6 @@
 		"SCRIPT_DEBUG": true
 	},
 	"lifecycleScripts": {
-		"afterStart": "wp-env run cli wp eval-file wp-content/plugins/sortcapy/tools/wp-env/after-start.php woocommerce contact-form-7 query-monitor plugin-check"
+		"afterStart": "wp-env run cli wp eval-file wp-content/plugins/sortcapy/tools/wp-env/after-start.php woocommerce contact-form-7@6.2.4.1 flamingo@2.6.4 wpforms-lite@2.0.4 fluentform@6.2.17 query-monitor plugin-check"
 	}
 }
