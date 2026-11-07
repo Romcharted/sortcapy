@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Admin;
 
 use SortCapy\Capabilities;
+use SortCapy\Settings\Settings;
 
 /**
  * Adds the SortCapy menu and renders the React mount point of each screen.
@@ -52,6 +53,15 @@ final class Menu {
 	 * @var array<string, string>
 	 */
 	private array $hook_suffixes = array();
+
+	/**
+	 * Builds the menu.
+	 *
+	 * @param Settings   $settings   Settings (demo mode, given to the app).
+	 * @param Onboarding $onboarding Setup assistant state.
+	 */
+	public function __construct( private Settings $settings, private Onboarding $onboarding ) {
+	}
 
 	/**
 	 * Registers the top-level page and its sub-pages.
@@ -155,7 +165,7 @@ final class Menu {
 		?>
 		<div class="wrap sortcapy-wrap">
 			<hr class="wp-header-end" />
-			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>" data-can-manage="<?php echo current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>">
+			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>" data-can-manage="<?php echo current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>" data-demo="<?php echo $this->settings->demo() ? '1' : '0'; ?>" data-onboarding="<?php echo $this->onboarding->needed() && current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>">
 				<p class="sortcapy-loading"><?php esc_html_e( 'Loading SortCapy…', 'sortcapy' ); ?></p>
 				<noscript><?php esc_html_e( 'SortCapy needs JavaScript to display this page.', 'sortcapy' ); ?></noscript>
 			</div>

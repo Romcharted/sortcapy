@@ -1,9 +1,16 @@
 /**
+ * External dependencies
+ */
+import { useState } from 'react';
+
+/**
  * Internal dependencies
  */
+import { DemoBanner } from '@/components/DemoBanner';
 import { PortalContainer } from '@/components/PortalContainer';
 import { BulkScreen } from '@/screens/BulkScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
+import { SetupAssistant } from '@/screens/onboarding/SetupAssistant';
 import { ReviewScreen } from '@/screens/ReviewScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { SourcesScreen } from '@/screens/SourcesScreen';
@@ -21,19 +28,31 @@ export const SCREENS: readonly Screen[] = [
 /**
  * The SortCapy admin app: one screen per wp-admin page.
  *
- * @param root0           Props.
- * @param root0.screen    Screen to render (data-screen of the root).
- * @param root0.canManage Whether the user has manage_sortcapy (data-can-manage).
+ * @param root0            Props.
+ * @param root0.screen     Screen to render (data-screen of the root).
+ * @param root0.canManage  Whether the user has manage_sortcapy (data-can-manage).
+ * @param root0.demo       Whether the demo mode is on (data-demo).
+ * @param root0.onboarding Whether to open the setup assistant on the home screen (data-onboarding, or ?setup=1).
  */
 export function App( {
 	screen = 'home',
 	canManage = true,
+	demo = false,
+	onboarding = false,
 }: {
 	screen?: Screen;
 	canManage?: boolean;
+	demo?: boolean;
+	onboarding?: boolean;
 } ) {
+	const [ assistant, setAssistant ] = useState(
+		screen === 'home' && canManage && onboarding && ! demo
+	);
+
 	let current = <HomeScreen canManage={ canManage } />;
-	if ( screen === 'review' ) {
+	if ( assistant ) {
+		current = <SetupAssistant onClose={ () => setAssistant( false ) } />;
+	} else if ( screen === 'review' ) {
 		current = <ReviewScreen />;
 	} else if ( screen === 'sources' ) {
 		current = <SourcesScreen />;
@@ -42,5 +61,10 @@ export function App( {
 	} else if ( screen === 'settings' ) {
 		current = <SettingsScreen />;
 	}
-	return <PortalContainer>{ current }</PortalContainer>;
+	return (
+		<PortalContainer>
+			{ demo && <DemoBanner canManage={ canManage } /> }
+			{ current }
+		</PortalContainer>
+	);
 }

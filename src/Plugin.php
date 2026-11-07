@@ -12,18 +12,25 @@ namespace SortCapy;
 use SortCapy\Admin\Assets;
 use SortCapy\Admin\Menu;
 use SortCapy\Admin\Notices;
+use SortCapy\Admin\SiteHealth;
 use SortCapy\Cli\BulkCommand;
 use SortCapy\Cli\ClassifyCommand;
 use SortCapy\Cli\DecisionsCommand;
 use SortCapy\Cli\KeyCommand;
+use SortCapy\Cli\PurgeCommand;
 use SortCapy\Cli\WebhookCommand;
 use SortCapy\Db\Migrator;
 use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Pipeline\Pipeline;
 use SortCapy\Pipeline\Reclassifier;
 use SortCapy\Pipeline\Scheduler;
+use SortCapy\Privacy\Eraser;
+use SortCapy\Privacy\Exporter;
+use SortCapy\Privacy\PolicyText;
+use SortCapy\Privacy\Purge;
 use SortCapy\Rest\HealthController;
 use SortCapy\Rest\JobsController;
+use SortCapy\Rest\OnboardingController;
 use SortCapy\Rest\ReviewController;
 use SortCapy\Rest\SettingsController;
 use SortCapy\Rest\SourcesController;
@@ -159,7 +166,43 @@ final class Plugin {
 			function (): void {
 				$this->container->get( Scheduler::class )->ensure_sweep();
 				$this->container->get( BulkScheduler::class )->ensure_watchdog();
+				$this->container->get( Purge::class )->ensure_scheduled();
 			}
+		);
+		// Without Action Scheduler, the daily purge falls back to WP-Cron.
+		add_action(
+			'init',
+			function (): void {
+				if ( ! function_exists( 'as_schedule_recurring_action' ) ) {
+					$this->container->get( Purge::class )->ensure_scheduled();
+				}
+			}
+		);
+		foreach ( array( Purge::HOOK, Purge::CONTINUE_HOOK ) as $purge_hook ) {
+			add_action(
+				$purge_hook,
+				function (): void {
+					$this->container->get( Purge::class )->run();
+				}
+			);
+		}
+
+		// Privacy: personal data tools, policy text, Site Health.
+		add_filter(
+			'wp_privacy_personal_data_exporters',
+			fn ( $exporters = array() ) => $this->container->get( Exporter::class )->register( $exporters )
+		);
+		add_filter(
+			'wp_privacy_personal_data_erasers',
+			fn ( $erasers = array() ) => $this->container->get( Eraser::class )->register( $erasers )
+		);
+		add_filter(
+			'site_status_tests',
+			fn ( $tests = array() ) => $this->container->get( SiteHealth::class )->tests( $tests )
+		);
+		add_filter(
+			'debug_information',
+			fn ( $info = array() ) => $this->container->get( SiteHealth::class )->info( $info )
 		);
 		add_action(
 			BulkScheduler::HOOK,
@@ -227,6 +270,7 @@ final class Plugin {
 				$this->container->get( ReviewController::class )->register_routes();
 				$this->container->get( StatsController::class )->register_routes();
 				$this->container->get( JobsController::class )->register_routes();
+				$this->container->get( OnboardingController::class )->register_routes();
 			}
 		);
 
@@ -252,6 +296,7 @@ final class Plugin {
 			\WP_CLI::add_command( 'sortcapy decisions', $this->container->get( DecisionsCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy bulk', $this->container->get( BulkCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy webhook', $this->container->get( WebhookCommand::class ) );
+			\WP_CLI::add_command( 'sortcapy purge', $this->container->get( PurgeCommand::class ) );
 		}
 
 		if ( is_admin() ) {
@@ -271,7 +316,20 @@ final class Plugin {
 				'admin_notices',
 				function (): void {
 					$this->container->get( Notices::class )->undecryptable_key();
+					$this->container->get( Notices::class )->setup();
 					$this->container->get( ReviewLinks::class )->notice();
+				}
+			);
+			add_action(
+				'admin_init',
+				function (): void {
+					$this->container->get( PolicyText::class )->register();
+				}
+			);
+			add_action(
+				'admin_post_' . Notices::DISMISS_ACTION,
+				function (): void {
+					$this->container->get( Notices::class )->dismiss_setup();
 				}
 			);
 			add_action(
@@ -409,5 +467,6 @@ final class Plugin {
 	public function deactivate(): void {
 		$this->container->get( Scheduler::class )->clear();
 		$this->container->get( BulkScheduler::class )->clear();
+		Purge::unschedule();
 	}
 }

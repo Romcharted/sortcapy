@@ -1,0 +1,577 @@
+/**
+ * External dependencies
+ */
+import { useEffect, useRef, useState } from 'react';
+import { CircleAlert, ExternalLink, Loader2 } from 'lucide-react';
+
+/**
+ * WordPress dependencies
+ */
+import { __ } from '@wordpress/i18n';
+
+/**
+ * Internal dependencies
+ */
+import { finishOnboarding } from '@/api/onboarding';
+import {
+	deleteKey,
+	saveSettings,
+	testKey,
+	type KeyTestResult,
+	type ProviderId,
+	type Settings,
+} from '@/api/settings';
+import { Illustration } from '@/components/brand/Illustration';
+import { ScreenTitle } from '@/components/brand/ScreenTitle';
+import { Stepper } from '@/components/Stepper';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { useSettings } from '@/hooks/useSettings';
+import { errorMessage } from '@/lib/errors';
+import { page } from '@/lib/page';
+import { ApiKeyField } from '../settings/ApiKeyField';
+import { ProviderPicker } from '../settings/ProviderPicker';
+import { TestResult } from '../settings/TestResult';
+import { CostStep } from './CostStep';
+import { keyGuide } from './keyGuide';
+
+const SOURCES_URL = 'admin.php?page=sortcapy-sources';
+
+type Step = 'welcome' | 'provider' | 'guide' | 'key' | 'cost' | 'done';
+const STEPS: Step[] = [ 'welcome', 'provider', 'guide', 'key', 'cost', 'done' ];
+
+function stepNames(): string[] {
+	return [
+		__( 'Welcome', 'sortcapy' ),
+		__( 'Provider', 'sortcapy' ),
+		__( 'Get a key', 'sortcapy' ),
+		__( 'Test the key', 'sortcapy' ),
+		__( 'Monthly cost', 'sortcapy' ),
+		__( 'Done', 'sortcapy' ),
+	];
+}
+
+/**
+ * The first-run setup assistant: what SortCapy does, a provider, how to get
+ * a key, a real test of that key, the monthly cost for this site, done. It
+ * lives in the page (no dialog), so the keyboard order is the reading
+ * order; each step moves the focus to its heading.
+ *
+ * @param root0         Props.
+ * @param root0.onClose Called when the assistant ends (finished or skipped).
+ */
+export function SetupAssistant( {
+	onClose,
+}: {
+	onClose: ( status: 'done' | 'skipped' ) => void;
+} ) {
+	const { state, replace } = useSettings();
+	const [ index, setIndex ] = useState( 0 );
+	const heading = useRef< HTMLHeadingElement >( null );
+	const first = useRef( true );
+	const step = STEPS[ index ];
+
+	useEffect( () => {
+		// Not on the first render: the page has just loaded.
+		if ( first.current ) {
+			first.current = false;
+			return;
+		}
+		heading.current?.focus();
+	}, [ index ] );
+
+	const go = ( next: Step ) => setIndex( STEPS.indexOf( next ) );
+
+	return (
+		<section
+			className="sc:flex sc:max-w-3xl sc:flex-col sc:gap-6 sc:py-4"
+			aria-labelledby="sortcapy-setup-title"
+			data-testid="sortcapy-setup"
+		>
+			<header className="sc:flex sc:flex-col sc:gap-3">
+				<ScreenTitle>
+					<span id="sortcapy-setup-title">
+						{ __( 'Set up SortCapy', 'sortcapy' ) }
+					</span>
+				</ScreenTitle>
+				<Stepper
+					steps={ stepNames() }
+					current={ index }
+					label={ __( 'Setup steps', 'sortcapy' ) }
+				/>
+			</header>
+
+			<Card>
+				<CardContent className="sc:flex sc:flex-col sc:gap-5 sc:pt-6">
+					<h2
+						ref={ heading }
+						tabIndex={ -1 }
+						className="sc:text-lg sc:font-semibold sc:outline-none sc:focus-visible:ring-2 sc:focus-visible:ring-ring"
+						data-testid="sortcapy-setup-heading"
+					>
+						{ stepNames()[ index ] }
+					</h2>
+
+					{ step === 'welcome' && (
+						<WelcomeStep
+							onStart={ () => go( 'provider' ) }
+							onClose={ onClose }
+						/>
+					) }
+
+					{ step !== 'welcome' &&
+						step !== 'done' &&
+						state.status === 'loading' && (
+							<p className="sc:flex sc:items-center sc:gap-2 sc:text-muted-foreground">
+								<Loader2
+									className="sc:size-4 sc:animate-spin"
+									aria-hidden="true"
+								/>
+								{ __( 'Loading settings…', 'sortcapy' ) }
+							</p>
+						) }
+					{ step !== 'welcome' && state.status === 'error' && (
+						<Alert variant="destructive">
+							<CircleAlert aria-hidden="true" />
+							<AlertDescription>
+								{ state.message }
+							</AlertDescription>
+						</Alert>
+					) }
+
+					{ state.status === 'success' && (
+						<>
+							{ step === 'provider' && (
+								<ProviderStep
+									settings={ state.settings }
+									onSaved={ replace }
+									onBack={ () => go( 'welcome' ) }
+									onNext={ () => go( 'guide' ) }
+								/>
+							) }
+							{ step === 'guide' && (
+								<GuideStep
+									settings={ state.settings }
+									onBack={ () => go( 'provider' ) }
+									onNext={ () => go( 'key' ) }
+								/>
+							) }
+							{ step === 'key' && (
+								<KeyStep
+									settings={ state.settings }
+									onSaved={ replace }
+									onBack={ () => go( 'guide' ) }
+									onNext={ () => go( 'cost' ) }
+								/>
+							) }
+							{ step === 'cost' && (
+								<CostStep
+									onBack={ () => go( 'key' ) }
+									onNext={ () => {
+										go( 'done' );
+										void finishOnboarding( 'done' );
+									} }
+								/>
+							) }
+						</>
+					) }
+
+					{ step === 'done' && (
+						<DoneStep onClose={ () => onClose( 'done' ) } />
+					) }
+				</CardContent>
+			</Card>
+		</section>
+	);
+}
+
+function Nav( {
+	onBack,
+	onNext,
+	nextLabel,
+	nextDisabled = false,
+	busy = false,
+}: {
+	onBack?: () => void;
+	onNext: () => void;
+	nextLabel?: string;
+	nextDisabled?: boolean;
+	busy?: boolean;
+} ) {
+	return (
+		<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
+			<Button
+				type="button"
+				onClick={ onNext }
+				disabled={ nextDisabled || busy }
+				data-testid="sortcapy-setup-next"
+			>
+				{ busy && (
+					<Loader2 className="sc:animate-spin" aria-hidden="true" />
+				) }
+				{ nextLabel ?? __( 'Continue', 'sortcapy' ) }
+			</Button>
+			{ onBack && (
+				<Button type="button" variant="ghost" onClick={ onBack }>
+					{ __( 'Back', 'sortcapy' ) }
+				</Button>
+			) }
+		</div>
+	);
+}
+
+function WelcomeStep( {
+	onStart,
+	onClose,
+}: {
+	onStart: () => void;
+	onClose: ( status: 'done' | 'skipped' ) => void;
+} ) {
+	const [ busy, setBusy ] = useState< 'demo' | 'skip' | null >( null );
+	const [ error, setError ] = useState< string | null >( null );
+
+	const demo = async () => {
+		setBusy( 'demo' );
+		setError( null );
+		try {
+			await saveSettings( { demo: true } );
+			await finishOnboarding( 'skipped' );
+			page.reload();
+		} catch ( caught ) {
+			setError(
+				errorMessage(
+					caught,
+					__( 'The demo could not be started.', 'sortcapy' )
+				)
+			);
+			setBusy( null );
+		}
+	};
+
+	const skip = async () => {
+		setBusy( 'skip' );
+		try {
+			await finishOnboarding( 'skipped' );
+		} finally {
+			onClose( 'skipped' );
+		}
+	};
+
+	return (
+		<>
+			<div className="sc:flex sc:items-start sc:gap-6">
+				<div className="sc:flex sc:flex-col sc:gap-3">
+					<p>
+						{ __(
+							'SortCapy sorts your comments, form messages, new accounts and posts with Jev, an AI model that answers precise questions: is this spam, which category, does it need a human?',
+							'sortcapy'
+						) }
+					</p>
+					<p>
+						{ __(
+							'You bring your own API key: a decision costs a few thousandths of a cent, only the text is sent, and nothing leaves your site until you turn a source on.',
+							'sortcapy'
+						) }
+					</p>
+				</div>
+				<Illustration
+					name="welcome"
+					className="sc:hidden sc:size-32 sc:shrink-0 sc:sm:block"
+				/>
+			</div>
+			<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
+				<Button
+					type="button"
+					onClick={ onStart }
+					disabled={ busy !== null }
+					data-testid="sortcapy-setup-start"
+				>
+					{ __( 'Set up SortCapy', 'sortcapy' ) }
+				</Button>
+				<Button
+					type="button"
+					variant="outline"
+					onClick={ () => void demo() }
+					disabled={ busy !== null }
+					data-testid="sortcapy-setup-demo"
+				>
+					{ busy === 'demo' && (
+						<Loader2
+							className="sc:animate-spin"
+							aria-hidden="true"
+						/>
+					) }
+					{ __( 'Explore the demo first', 'sortcapy' ) }
+				</Button>
+				<Button
+					type="button"
+					variant="ghost"
+					onClick={ () => void skip() }
+					disabled={ busy !== null }
+				>
+					{ __( 'Skip for now', 'sortcapy' ) }
+				</Button>
+			</div>
+			<p className="sc:text-sm sc:text-muted-foreground">
+				{ __(
+					'The demo shows sample data and simulated results, without a key and without changing anything on your site.',
+					'sortcapy'
+				) }
+			</p>
+			{ error && (
+				<Alert variant="destructive">
+					<CircleAlert aria-hidden="true" />
+					<AlertDescription>{ error }</AlertDescription>
+				</Alert>
+			) }
+		</>
+	);
+}
+
+function ProviderStep( {
+	settings,
+	onSaved,
+	onBack,
+	onNext,
+}: {
+	settings: Settings;
+	onSaved: ( settings: Settings ) => void;
+	onBack: () => void;
+	onNext: () => void;
+} ) {
+	const [ provider, setProvider ] = useState< ProviderId >(
+		settings.provider
+	);
+	const [ busy, setBusy ] = useState( false );
+	const [ error, setError ] = useState< string | null >( null );
+
+	const next = async () => {
+		setBusy( true );
+		setError( null );
+		try {
+			if ( provider !== settings.provider ) {
+				onSaved( await saveSettings( { provider } ) );
+			}
+			onNext();
+		} catch ( caught ) {
+			setError(
+				errorMessage(
+					caught,
+					__( 'The settings could not be saved.', 'sortcapy' )
+				)
+			);
+		} finally {
+			setBusy( false );
+		}
+	};
+
+	return (
+		<>
+			<p className="sc:text-muted-foreground">
+				{ __(
+					'The same Jev model is available from three providers, at the same price. OpenRouter is the quickest to start with: no waiting list, one key.',
+					'sortcapy'
+				) }
+			</p>
+			<ProviderPicker
+				providers={ settings.providers }
+				value={ provider }
+				onChange={ setProvider }
+			/>
+			{ error && (
+				<Alert variant="destructive">
+					<CircleAlert aria-hidden="true" />
+					<AlertDescription>{ error }</AlertDescription>
+				</Alert>
+			) }
+			<Nav onBack={ onBack } onNext={ () => void next() } busy={ busy } />
+		</>
+	);
+}
+
+function GuideStep( {
+	settings,
+	onBack,
+	onNext,
+}: {
+	settings: Settings;
+	onBack: () => void;
+	onNext: () => void;
+} ) {
+	const provider =
+		settings.providers.find( ( item ) => item.id === settings.provider ) ??
+		settings.providers[ 0 ];
+	if ( ! provider ) {
+		return null;
+	}
+	return (
+		<>
+			<ol className="sc:flex sc:list-decimal sc:flex-col sc:gap-3 sc:pl-6">
+				{ keyGuide( provider ).map( ( item ) => (
+					<li key={ item.text }>
+						<p>{ item.text }</p>
+						{ item.link && (
+							<a
+								href={ item.link.url }
+								target="_blank"
+								rel="noopener noreferrer"
+								className="sc:inline-flex sc:items-center sc:gap-1 sc:text-primary sc:underline sc:underline-offset-4"
+							>
+								{ item.link.label }
+								<ExternalLink
+									className="sc:size-3.5"
+									aria-hidden="true"
+								/>
+								<span className="sc:sr-only">
+									{ __( '(opens in a new tab)', 'sortcapy' ) }
+								</span>
+							</a>
+						) }
+					</li>
+				) ) }
+			</ol>
+			<p className="sc:text-sm sc:text-muted-foreground">
+				{ __(
+					'Keep the key private: SortCapy stores it encrypted and never shows it again.',
+					'sortcapy'
+				) }
+			</p>
+			<Nav
+				onBack={ onBack }
+				onNext={ onNext }
+				nextLabel={ __( 'I have my key', 'sortcapy' ) }
+			/>
+		</>
+	);
+}
+
+function KeyStep( {
+	settings,
+	onSaved,
+	onBack,
+	onNext,
+}: {
+	settings: Settings;
+	onSaved: ( settings: Settings ) => void;
+	onBack: () => void;
+	onNext: () => void;
+} ) {
+	const provider =
+		settings.providers.find( ( item ) => item.id === settings.provider ) ??
+		settings.providers[ 0 ];
+	const [ draft, setDraft ] = useState( '' );
+	const [ busy, setBusy ] = useState( false );
+	const [ result, setResult ] = useState< KeyTestResult | null >( null );
+	const [ error, setError ] = useState< string | null >( null );
+	if ( ! provider ) {
+		return null;
+	}
+	const saved = provider.key.has_key && provider.key.status === 'ok';
+
+	// Test first with the typed key, then save it only if the provider
+	// accepted it: a wrong key is never stored.
+	const testAndSave = async () => {
+		setBusy( true );
+		setError( null );
+		setResult( null );
+		try {
+			const typed = draft.trim();
+			const tested = await testKey( {
+				provider: provider.id,
+				...( typed !== '' ? { api_key: typed } : {} ),
+			} );
+			setResult( tested );
+			if ( tested.ok && typed !== '' ) {
+				onSaved( await saveSettings( { api_key: typed } ) );
+				setDraft( '' );
+			}
+		} catch ( caught ) {
+			setError(
+				errorMessage(
+					caught,
+					__( 'The connection test could not run.', 'sortcapy' )
+				)
+			);
+		} finally {
+			setBusy( false );
+		}
+	};
+
+	return (
+		<>
+			<ApiKeyField
+				provider={ provider }
+				draft={ draft }
+				busy={ busy }
+				onDraftChange={ setDraft }
+				onRemove={ () => {
+					setResult( null );
+					void deleteKey( provider.id ).then( onSaved );
+				} }
+			/>
+			<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
+				<Button
+					type="button"
+					variant={ result?.ok ? 'outline' : 'default' }
+					onClick={ () => void testAndSave() }
+					disabled={ busy || ( draft.trim() === '' && ! saved ) }
+					data-testid="sortcapy-setup-test"
+				>
+					{ busy && (
+						<Loader2
+							className="sc:animate-spin"
+							aria-hidden="true"
+						/>
+					) }
+					{ __( 'Test and save the key', 'sortcapy' ) }
+				</Button>
+			</div>
+			<div aria-live="polite" className="sc:flex sc:flex-col sc:gap-3">
+				{ result && <TestResult result={ result } /> }
+				{ error && (
+					<Alert variant="destructive">
+						<CircleAlert aria-hidden="true" />
+						<AlertDescription>{ error }</AlertDescription>
+					</Alert>
+				) }
+			</div>
+			<Nav
+				onBack={ onBack }
+				onNext={ onNext }
+				nextDisabled={ ! ( result?.ok && saved ) }
+			/>
+		</>
+	);
+}
+
+function DoneStep( { onClose }: { onClose: () => void } ) {
+	return (
+		<>
+			<div className="sc:flex sc:items-center sc:gap-6">
+				<p>
+					{ __(
+						'SortCapy is connected. Turn on a source to start sorting what arrives: new comments, messages or accounts are classified within seconds.',
+						'sortcapy'
+					) }
+				</p>
+				<Illustration
+					name="success"
+					className="sc:hidden sc:size-32 sc:shrink-0 sc:sm:block"
+				/>
+			</div>
+			<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
+				<Button
+					type="button"
+					onClick={ () => page.go( SOURCES_URL ) }
+					data-testid="sortcapy-setup-sources"
+				>
+					{ __( 'Turn on a source', 'sortcapy' ) }
+				</Button>
+				<Button type="button" variant="outline" onClick={ onClose }>
+					{ __( 'Go to the dashboard', 'sortcapy' ) }
+				</Button>
+			</div>
+		</>
+	);
+}
