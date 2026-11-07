@@ -26,10 +26,11 @@ foreach ( array( 'sortcapy_version', 'sortcapy_settings', 'sortcapy_api_keys', '
 	delete_option( $sortcapy_option );
 }
 
-// Decisions and feedback tables.
+// Decisions, feedback and bulk jobs tables.
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- The plugin's own tables.
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_decisions" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_feedback" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_jobs" );
 // phpcs:enable
 
 // Mirror of the latest decision on comments, posts and users, and the state

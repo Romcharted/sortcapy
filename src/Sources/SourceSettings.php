@@ -41,7 +41,7 @@ final class SourceSettings {
 	 * @param array      $options        Values of the Source's own fields.
 	 *
 	 * @phpstan-param list<Category> $categories
-	 * @phpstan-param array<string, bool|string|list<string>> $options
+	 * @phpstan-param array<string, bool|int|string|list<string>> $options
 	 */
 	public function __construct(
 		public readonly bool $enabled,
@@ -71,6 +71,17 @@ final class SourceSettings {
 	public function option_list( string $id ): array {
 		$value = $this->options[ $id ] ?? array();
 		return is_array( $value ) ? $value : array();
+	}
+
+	/**
+	 * A number option (the fallback when missing or not a number).
+	 *
+	 * @param string $id       Field identifier.
+	 * @param int    $fallback Value when missing.
+	 */
+	public function option_int( string $id, int $fallback ): int {
+		$value = $this->options[ $id ] ?? null;
+		return is_int( $value ) ? $value : $fallback;
 	}
 
 	/**
@@ -133,7 +144,7 @@ final class SourceSettings {
 	/**
 	 * Plain array (option storage, REST).
 	 *
-	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string}>, options: array<string, bool|string|list<string>>}
+	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string}>, options: array<string, bool|int|string|list<string>>}
 	 */
 	public function to_array(): array {
 		return array(
@@ -184,7 +195,7 @@ final class SourceSettings {
 	 * @param array<mixed> $input  Values to change.
 	 * @param array<mixed> $base   Current values.
 	 * @param Field[]      $fields Fields, parents before their dependents.
-	 * @return array<string, bool|string|list<string>>
+	 * @return array<string, bool|int|string|list<string>>
 	 * @throws InvalidArgumentException When a given value is invalid.
 	 *
 	 * @phpstan-param list<Field> $fields

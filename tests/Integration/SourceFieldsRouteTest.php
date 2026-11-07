@@ -52,7 +52,8 @@ final class SourceFieldsRouteTest extends SourceTestCase {
 		$posts = $this->source( 'posts' );
 
 		$this->assertFalse( $posts['categories_editable'] );
-		$this->assertSame( array( 'post_type', 'taxonomies', 'mode', 'hold' ), array_column( $posts['fields'], 'id' ) );
+		$this->assertSame( array( 'post_type', 'taxonomies', 'mode', 'hold', 'text_max' ), array_column( $posts['fields'], 'id' ) );
+		$this->assertSame( array( 'number', 200, 30000 ), array( $posts['fields'][4]['type'], $posts['fields'][4]['min'], $posts['fields'][4]['max'] ) );
 		$this->assertSame( 'post_type', $posts['fields'][1]['depends_on'] );
 		$this->assertContains( 'post', array_column( $posts['fields'][0]['choices'], 'value' ) );
 		$this->assertNotContains( 'attachment', array_column( $posts['fields'][0]['choices'], 'value' ) );
@@ -63,6 +64,7 @@ final class SourceFieldsRouteTest extends SourceTestCase {
 				'taxonomies' => array( 'category' ),
 				'mode'       => 'suggest',
 				'hold'       => false,
+				'text_max'   => 2000,
 			),
 			$posts['settings']['options']
 		);

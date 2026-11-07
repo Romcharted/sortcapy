@@ -2,17 +2,19 @@
  * Internal dependencies
  */
 import { PortalContainer } from '@/components/PortalContainer';
+import { BulkScreen } from '@/screens/BulkScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { ReviewScreen } from '@/screens/ReviewScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { SourcesScreen } from '@/screens/SourcesScreen';
 
-export type Screen = 'home' | 'review' | 'sources' | 'settings';
+export type Screen = 'home' | 'review' | 'sources' | 'bulk' | 'settings';
 
 export const SCREENS: readonly Screen[] = [
 	'home',
 	'review',
 	'sources',
+	'bulk',
 	'settings',
 ];
 
@@ -35,6 +37,8 @@ export function App( {
 		current = <ReviewScreen />;
 	} else if ( screen === 'sources' ) {
 		current = <SourcesScreen />;
+	} else if ( screen === 'bulk' ) {
+		current = <BulkScreen />;
 	} else if ( screen === 'settings' ) {
 		current = <SettingsScreen />;
 	}

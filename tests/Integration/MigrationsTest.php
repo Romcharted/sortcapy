@@ -45,9 +45,87 @@ final class MigrationsTest extends TestCase {
 
 	private function drop_tables(): void {
 		global $wpdb;
-		foreach ( array( Schema::decisions_table(), Schema::feedback_table() ) as $table ) {
+		foreach ( array( Schema::decisions_table(), Schema::feedback_table(), Schema::jobs_table() ) as $table ) {
 			$wpdb->query( "DROP TABLE IF EXISTS {$table}" ); // phpcs:ignore WordPress.DB
 		}
+	}
+
+	public function test_version_3_adds_the_jobs_table_and_the_job_column(): void {
+		global $wpdb;
+		// A site updated from lot 6: schema version 2 with one decision.
+		$this->drop_tables();
+		delete_option( Migrator::OPTION );
+		$steps = $this->migrator->steps();
+		$this->assertTrue(
+			$this->migrator->run(
+				array(
+					1 => $steps[1],
+					2 => $steps[2],
+				)
+			)
+		);
+		$this->assertNotContains( 'job_id', $this->columns( Schema::decisions_table() ) );
+		$this->assertFalse( $this->migrator->table_exists( Schema::jobs_table() ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test fixture in the plugin's own table.
+		$wpdb->insert(
+			Schema::decisions_table(),
+			array(
+				'source'         => 'comments',
+				'object_type'    => 'comment',
+				'object_id'      => 8,
+				'prompt_version' => 'p',
+				'provider'       => 'openrouter',
+				'model'          => 'm',
+				'status'         => 'auto',
+				'created_at'     => '2026-11-06 10:00:00',
+			)
+		);
+
+		$this->assertTrue( $this->migrator->maybe_migrate() );
+
+		$this->assertSame( Migrator::VERSION, $this->migrator->installed_version() );
+		$this->assertContains( 'job_id', $this->columns( Schema::decisions_table() ) );
+		$this->assertContains( 'next_allowed_at', $this->columns( Schema::jobs_table() ) );
+		$this->assertContains( 'last_id', $this->columns( Schema::jobs_table() ) );
+		$this->assertSame( '1', (string) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Schema::decisions_table() . ' WHERE object_id = 8' ) ); // phpcs:ignore WordPress.DB
+		$this->assertNotEmpty( $wpdb->get_results( 'SHOW INDEX FROM ' . Schema::decisions_table() . " WHERE Key_name = 'job_object'" ) ); // phpcs:ignore WordPress.DB
+		$wpdb->query( 'DELETE FROM ' . Schema::decisions_table() . ' WHERE object_id = 8' ); // phpcs:ignore WordPress.DB
+	}
+
+	public function test_version_4_adds_per_request_and_keeps_the_jobs(): void {
+		global $wpdb;
+		// A site at schema version 3 with one job.
+		$this->drop_tables();
+		delete_option( Migrator::OPTION );
+		$steps = $this->migrator->steps();
+		$this->assertTrue(
+			$this->migrator->run(
+				array(
+					1 => $steps[1],
+					2 => $steps[2],
+					3 => $steps[3],
+				)
+			)
+		);
+		$this->assertNotContains( 'per_request', $this->columns( Schema::jobs_table() ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test fixture in the plugin's own table.
+		$wpdb->insert(
+			Schema::jobs_table(),
+			array(
+				'source'     => 'comments',
+				'status'     => 'done',
+				'total'      => 3,
+				'created_at' => '2026-11-06 10:00:00',
+				'updated_at' => '2026-11-06 10:00:00',
+			)
+		);
+
+		$this->assertTrue( $this->migrator->maybe_migrate() );
+
+		$this->assertSame( 4, $this->migrator->installed_version() );
+		$this->assertContains( 'per_request', $this->columns( Schema::jobs_table() ) );
+		$this->assertSame( '1', (string) $wpdb->get_var( 'SELECT per_request FROM ' . Schema::jobs_table() . " WHERE source = 'comments'" ), 'Jobs from before send one object per request.' ); // phpcs:ignore WordPress.DB
+		$wpdb->query( 'DELETE FROM ' . Schema::jobs_table() ); // phpcs:ignore WordPress.DB
 	}
 
 	/**
@@ -105,7 +183,7 @@ final class MigrationsTest extends TestCase {
 			)
 		);
 
-		$this->assertTrue( $this->migrator->maybe_migrate() );
+		$this->assertTrue( $this->migrator->run( array( 2 => $this->migrator->steps()[2] ) ) );
 
 		$this->assertSame( 2, $this->migrator->installed_version() );
 		$columns = $this->columns( Schema::decisions_table() );

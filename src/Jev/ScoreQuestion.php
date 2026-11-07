@@ -56,6 +56,15 @@ final class ScoreQuestion extends Question {
 	}
 
 	/**
+	 * The same levels with other instructions.
+	 *
+	 * @param string $instructions New instructions.
+	 */
+	public function with_instructions( string $instructions ): Question {
+		return new self( $instructions, $this->levels );
+	}
+
+	/**
 	 * The question as sent to the API.
 	 *
 	 * @return array<string, mixed>

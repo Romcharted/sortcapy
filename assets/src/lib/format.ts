@@ -131,3 +131,28 @@ export function formatDay( day: string ): string {
 		month: 'short',
 	} ).format( new Date( year, month - 1, date ) );
 }
+
+/**
+ * A remaining time, rounded: "less than a minute", "12 minutes", "3 hours".
+ *
+ * @param seconds Duration in seconds.
+ */
+export function formatDuration( seconds: number ): string {
+	if ( seconds < 60 ) {
+		return __( 'less than a minute', 'sortcapy' );
+	}
+	const minutes = Math.round( seconds / 60 );
+	if ( minutes < 90 ) {
+		return sprintf(
+			/* translators: %d: number of minutes. */
+			_n( '%d minute', '%d minutes', minutes, 'sortcapy' ),
+			minutes
+		);
+	}
+	const hours = Math.round( minutes / 60 );
+	return sprintf(
+		/* translators: %d: number of hours. */
+		_n( '%d hour', '%d hours', hours, 'sortcapy' ),
+		hours
+	);
+}

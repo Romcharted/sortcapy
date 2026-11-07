@@ -13,6 +13,7 @@ use SortCapy\Db\MetaMirror;
 use SortCapy\Pipeline\Decision;
 use SortCapy\Review\ReviewGuard;
 use SortCapy\Sources\Applied;
+use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Category;
 use SortCapy\Sources\Comments\CommentsSource;
 use SortCapy\Sources\Field;
@@ -48,7 +49,7 @@ use WP_Term;
 class PostsSource extends Source {
 
 	/**
-	 * Longest text sent, in characters.
+	 * Default length of the text sent, in characters ("Maximum text length").
 	 */
 	public const TEXT_MAX = 2000;
 
@@ -167,7 +168,7 @@ class PostsSource extends Source {
 	}
 
 	/**
-	 * Post type, taxonomies, mode and "Hold for review".
+	 * Post type, taxonomies, mode, "Hold for review" and the text length.
 	 *
 	 * @return list<Field>
 	 */
@@ -219,6 +220,7 @@ class PostsSource extends Source {
 				)
 			),
 			new Field( 'hold', Field::TOGGLE, __( 'Hold for review', 'sortcapy' ), __( 'When SortCapy is not sure, content published by authors and contributors is saved as "Pending" for an editor. Editors and administrators are never held.', 'sortcapy' ), false ),
+			Field::text_length( self::TEXT_MAX ),
 		);
 	}
 
@@ -424,6 +426,73 @@ class PostsSource extends Source {
 	}
 
 	/**
+	 * Bulk: published content of the chosen type, or every status but trash.
+	 *
+	 * @return array<string, string>
+	 */
+	public function bulk_statuses(): array {
+		return array(
+			'publish' => __( 'Published', 'sortcapy' ),
+			'all'     => __( 'Published, scheduled, pending, private and drafts', 'sortcapy' ),
+		);
+	}
+
+	/**
+	 * Bulk: selected post identifiers after $after_id.
+	 *
+	 * @param BulkSelection $selection Selection.
+	 * @param int           $after_id  Last identifier handled.
+	 * @param int           $limit     Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function bulk_ids( BulkSelection $selection, int $after_id, int $limit ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Keyset pagination; bulk_where() is built with prepare().
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p WHERE p.ID > %d", $after_id ) . $this->bulk_where( $selection ) . $wpdb->prepare( ' ORDER BY p.ID ASC LIMIT %d', max( 1, $limit ) ) );
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Bulk: number of selected posts.
+	 *
+	 * @param BulkSelection $selection Selection.
+	 */
+	public function bulk_count( BulkSelection $selection ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- bulk_where() is built with prepare().
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE 1 = 1" . $this->bulk_where( $selection ) );
+	}
+
+	/**
+	 * Bulk: adds the term in "Add" mode at or above the automatic threshold.
+	 * A bulk job never changes a post's status: existing content is neither
+	 * held nor published.
+	 *
+	 * @param Decision $decision Decision.
+	 * @param Item     $item     Item from load().
+	 */
+	public function apply_bulk( Decision $decision, Item $item ): ?string {
+		$action = $this->target( $decision );
+		if ( 'assign' === $action && null !== $decision->label && ! $this->add_term( $item->object_id, $decision->label ) ) {
+			return 'suggest';
+		}
+		return $action;
+	}
+
+	/**
+	 * Conditions shared by bulk_ids() and bulk_count().
+	 *
+	 * @param BulkSelection $selection Selection.
+	 */
+	private function bulk_where( BulkSelection $selection ): string {
+		global $wpdb;
+		$statuses = 'all' === $selection->status ? array( 'publish', 'future', 'pending', 'draft', 'private' ) : array( 'publish' );
+		$sql      = $wpdb->prepare( ' AND p.post_type = %s', $this->settings->get( $this )->option_string( 'post_type' ) );
+		$sql     .= $wpdb->prepare( ' AND p.post_status IN ( ' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ' )', ...$statuses );
+		return $sql . $selection->date_sql( 'p.post_date' ) . $selection->unclassified_sql( $this->id(), 'post', 'p.ID' );
+	}
+
+	/**
 	 * Review: the reviewer must be allowed to edit this post.
 	 *
 	 * @param int $object_id Post identifier.
@@ -498,7 +567,7 @@ class PostsSource extends Source {
 			'site_language' => str_replace( '_', '-', get_locale() ),
 			'title'         => self::text( $title ),
 			'current_terms' => array() === $terms ? null : $terms,
-			'text'          => mb_substr( $text, 0, self::TEXT_MAX ),
+			'text'          => mb_substr( $text, 0, $settings->option_int( Field::TEXT_LENGTH, self::TEXT_MAX ) ),
 		);
 		return array_filter( $state, static fn ( $value ): bool => null !== $value && '' !== $value );
 	}

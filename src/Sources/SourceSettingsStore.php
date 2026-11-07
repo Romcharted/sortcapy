@@ -87,7 +87,7 @@ final class SourceSettingsStore {
 	 * against the fields by SourceSettings::from_array()).
 	 *
 	 * @param mixed $value Stored value.
-	 * @return array<string, bool|string|list<string>>
+	 * @return array<string, bool|int|string|list<string>>
 	 */
 	private static function raw_options( mixed $value ): array {
 		$options = array();
@@ -95,7 +95,7 @@ final class SourceSettingsStore {
 			if ( ! is_string( $key ) ) {
 				continue;
 			}
-			if ( is_bool( $item ) || is_string( $item ) ) {
+			if ( is_bool( $item ) || is_int( $item ) || is_string( $item ) ) {
 				$options[ $key ] = $item;
 			} elseif ( is_array( $item ) ) {
 				$options[ $key ] = array_values( array_filter( $item, 'is_string' ) );

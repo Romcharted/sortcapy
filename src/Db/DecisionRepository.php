@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Db;
 
 use SortCapy\Pipeline\Decision;
+use SortCapy\Settings\Settings;
 
 // The plugin's own tables: no core API or object cache exists for them.
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -28,9 +29,10 @@ final class DecisionRepository {
 	 * @param string|null $object_hash    SHA-256 of the state sent (no text is stored).
 	 * @param Decision    $decision       Decision.
 	 * @param string|null $applied_action What the Source did, if anything.
+	 * @param int|null    $job_id         Bulk job that made the request.
 	 * @return int Row identifier, 0 on failure.
 	 */
-	public function insert( string $source, string $object_type, int $object_id, ?string $object_hash, Decision $decision, ?string $applied_action ): int {
+	public function insert( string $source, string $object_type, int $object_id, ?string $object_hash, Decision $decision, ?string $applied_action, ?int $job_id = null ): int {
 		global $wpdb;
 
 		$result  = $decision->result;
@@ -44,7 +46,7 @@ final class DecisionRepository {
 			$answers = false === $encoded ? null : $encoded;
 		}
 
-		$row = array(
+		$row     = array(
 			'source'         => $source,
 			'object_type'    => $object_type,
 			'object_id'      => $object_id,
@@ -58,18 +60,23 @@ final class DecisionRepository {
 			'model'          => substr( $result->model ?? $decision->model, 0, 64 ),
 			'input_tokens'   => $result->usage->input_tokens ?? 0,
 			'output_tokens'  => $result->usage->output_tokens ?? 0,
-			'cost_nanos'     => self::nanos( $result?->usage->cost, $result->usage->input_tokens ?? 0 ),
+			'cost_nanos'     => self::nanos( $result?->usage->cost, $result->usage->input_tokens ?? 0, Settings::nanos_per_token() ),
 			'latency_ms'     => $decision->latency_ms,
 			'status'         => $decision->status,
 			'error_code'     => $decision->error_code,
 			'applied_action' => $applied_action,
 			'created_at'     => current_time( 'mysql', true ),
 		);
+		$formats = array( '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%f', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s' );
+		if ( null !== $job_id ) {
+			$row['job_id'] = $job_id;
+			$formats[]     = '%d';
+		}
 
 		$ok = $wpdb->insert(
 			Schema::decisions_table(),
 			$row,
-			array( '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%f', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s' )
+			$formats
 		);
 		return false === $ok ? 0 : (int) $wpdb->insert_id;
 	}
@@ -236,17 +243,47 @@ final class DecisionRepository {
 	}
 
 	/**
-	 * Cost in nano-dollars: the provider's figure when it returns one
-	 * (OpenRouter, Vercel), otherwise Jev's list price of $0.042 per million
-	 * input tokens (output is free).
+	 * Whether a bulk job already stored a decision about an object.
 	 *
-	 * @param float|null $cost         Cost in USD, if known.
-	 * @param int        $input_tokens Billed input tokens.
+	 * @param int    $job_id      Job identifier.
+	 * @param string $object_type Meta type.
+	 * @param int    $object_id   Object identifier.
 	 */
-	public static function nanos( ?float $cost, int $input_tokens ): int {
+	public function exists_for_job( int $job_id, string $object_type, int $object_id ): bool {
+		global $wpdb;
+		return null !== $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}sortcapy_decisions WHERE job_id = %d AND object_id = %d AND object_type = %s LIMIT 1", $job_id, $object_id, $object_type ) );
+	}
+
+	/**
+	 * Decisions a bulk job stored, per object (tests and the CLI).
+	 *
+	 * @param int $job_id Job identifier.
+	 * @return array<int, int> Object identifier => number of decisions.
+	 */
+	public function count_by_object_for_job( int $job_id ): array {
+		global $wpdb;
+		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT object_id, COUNT(*) AS n FROM {$wpdb->prefix}sortcapy_decisions WHERE job_id = %d GROUP BY object_id", $job_id ), ARRAY_A );
+		$counts = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$counts[ (int) $row['object_id'] ] = (int) $row['n'];
+		}
+		return $counts;
+	}
+
+	/**
+	 * Cost in nano-dollars: the provider's figure when it returns one
+	 * (OpenRouter, Vercel), otherwise the unit price (Jev's list price of
+	 * $0.042 per million input tokens unless the owner changed it; output is
+	 * free).
+	 *
+	 * @param float|null $cost            Cost in USD, if known.
+	 * @param int        $input_tokens    Billed input tokens.
+	 * @param float      $nanos_per_token Unit price in nanodollars per input token.
+	 */
+	public static function nanos( ?float $cost, int $input_tokens, float $nanos_per_token = Settings::DEFAULT_PRICE * 1000 ): int {
 		if ( null !== $cost && $cost >= 0 ) {
 			return (int) round( $cost * 1e9 );
 		}
-		return (int) round( $input_tokens * 42 );
+		return (int) round( $input_tokens * $nanos_per_token );
 	}
 }

@@ -39,6 +39,8 @@ export interface Settings {
 	provider: ProviderId;
 	model: string;
 	privacy: Privacy;
+	/** Unit price, USD per million input tokens (bulk estimates). */
+	price: number;
 	key: KeyDescription;
 	providers: ProviderInfo[];
 }
@@ -47,6 +49,7 @@ export interface SettingsUpdate {
 	provider?: ProviderId;
 	model?: string;
 	privacy?: Partial< Privacy >;
+	price?: number;
 	/** Write-only: sent once, never returned. */
 	api_key?: string;
 }

@@ -89,6 +89,15 @@ final class ReviewsSource extends CommentsSource {
 	}
 
 	/**
+	 * Comment type of product reviews, for bulk queries.
+	 *
+	 * @return list<string>
+	 */
+	protected function comment_types(): array {
+		return array( 'review' );
+	}
+
+	/**
 	 * What the state calls the item.
 	 */
 	protected function content_type(): string {

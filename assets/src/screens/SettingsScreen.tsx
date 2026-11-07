@@ -33,6 +33,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
 	Select,
@@ -52,6 +53,8 @@ type Form = {
 	provider: ProviderId;
 	models: Record< ProviderId, string >;
 	privacy: Privacy;
+	/** Unit price as typed, USD per million input tokens. */
+	price: string;
 	/** Typed key, sent once on save or test, then cleared. */
 	apiKey: string;
 };
@@ -67,12 +70,31 @@ function formFrom( settings: Settings ): Form {
 		provider: settings.provider,
 		models,
 		privacy: { ...settings.privacy },
+		price: String( settings.price ),
 		apiKey: '',
 	};
 }
 
+/**
+ * The typed price, if it is a valid one.
+ *
+ * @param value Typed value.
+ */
+export function parsePrice( value: string ): number | null {
+	const price = Number( value.replace( ',', '.' ) );
+	return value.trim() !== '' &&
+		Number.isFinite( price ) &&
+		price >= 0 &&
+		price <= 100
+		? price
+		: null;
+}
+
 function isDirty( form: Form, settings: Settings ): boolean {
 	if ( form.apiKey.trim() !== '' || form.provider !== settings.provider ) {
+		return true;
+	}
+	if ( parsePrice( form.price ) !== settings.price ) {
 		return true;
 	}
 	if (
@@ -161,6 +183,10 @@ function SettingsForm( {
 			model: form.models[ form.provider ],
 			privacy: form.privacy,
 		};
+		const price = parsePrice( form.price );
+		if ( price !== null ) {
+			update.price = price;
+		}
 		if ( form.apiKey.trim() !== '' ) {
 			update.api_key = form.apiKey.trim();
 		}
@@ -366,6 +392,52 @@ function SettingsForm( {
 							} ) )
 						}
 					/>
+				</CardContent>
+			</Card>
+
+			<Card>
+				<CardHeader>
+					<CardTitle>{ __( 'Cost', 'sortcapy' ) }</CardTitle>
+					<CardDescription>
+						{ __(
+							'Used to estimate bulk jobs, and for the cost of a request when the provider does not return one. Jev’s list price is $0.042 per million input tokens; output is free.',
+							'sortcapy'
+						) }
+					</CardDescription>
+				</CardHeader>
+				<CardContent className="sc:flex sc:flex-col sc:gap-1.5">
+					<Label htmlFor="sortcapy-price">
+						{ __(
+							'Price per million input tokens (USD)',
+							'sortcapy'
+						) }
+					</Label>
+					<Input
+						id="sortcapy-price"
+						type="number"
+						inputMode="decimal"
+						min={ 0 }
+						max={ 100 }
+						step={ 0.001 }
+						className="sc:w-40"
+						value={ form.price }
+						aria-invalid={ parsePrice( form.price ) === null }
+						onChange={ ( event ) => {
+							const value = event.target.value;
+							setForm( ( current ) => ( {
+								...current,
+								price: value,
+							} ) );
+						} }
+					/>
+					{ parsePrice( form.price ) === null && (
+						<p className="sc:text-sm sc:text-destructive">
+							{ __(
+								'Enter a number between 0 and 100.',
+								'sortcapy'
+							) }
+						</p>
+					) }
 				</CardContent>
 			</Card>
 

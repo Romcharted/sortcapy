@@ -27,6 +27,7 @@ test.describe( 'SortCapy dashboard', () => {
 			'Dashboard',
 			'Review',
 			'Sources',
+			'Bulk',
 			'Settings',
 		] );
 	} );
