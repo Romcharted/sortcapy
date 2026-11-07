@@ -12,6 +12,7 @@ const steps = [
 	[ 'JS and CSS lint', 'npm', [ 'run', 'lint' ] ],
 	[ 'TypeScript', 'npm', [ 'run', 'typecheck' ] ],
 	[ 'JS unit tests', 'npm', [ 'run', 'test:unit' ] ],
+	[ 'Translations', 'npm', [ 'run', 'i18n:check' ] ],
 	[ 'Build', 'npm', [ 'run', 'build' ] ],
 	[ 'PHP integration tests', 'npm', [ 'run', 'test:integration' ] ],
 	[ 'E2E tests', 'npm', [ 'run', 'test:e2e' ] ],
