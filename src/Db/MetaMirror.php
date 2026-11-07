@@ -170,6 +170,24 @@ final class MetaMirror {
 	}
 
 	/**
+	 * Removes the whole mirror of an object (privacy eraser).
+	 *
+	 * @param string $type      Meta type.
+	 * @param int    $object_id Object identifier.
+	 * @return int Keys removed.
+	 */
+	public function forget( string $type, int $object_id ): int {
+		if ( ! $this->supports( $type ) ) {
+			return 0;
+		}
+		$removed = 0;
+		foreach ( self::keys() as $key ) {
+			$removed += delete_metadata( $type, $object_id, $key ) ? 1 : 0;
+		}
+		return $removed;
+	}
+
+	/**
 	 * Increments and returns the number of failed classification attempts.
 	 *
 	 * @param string $type      Meta type.
