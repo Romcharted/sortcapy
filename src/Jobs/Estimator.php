@@ -73,11 +73,12 @@ final class Estimator {
 	/**
 	 * Estimates the cost of classifying a selection.
 	 *
-	 * @param Source        $source    Source.
-	 * @param BulkSelection $selection Selection.
+	 * @param Source        $source      Source.
+	 * @param BulkSelection $selection   Selection.
+	 * @param int           $per_request Objects sent in one request, as the job will.
 	 * @throws JevException When no key is configured or the provider refuses the key.
 	 */
-	public function estimate( Source $source, BulkSelection $selection ): Estimate {
+	public function estimate( Source $source, BulkSelection $selection, int $per_request = 1 ): Estimate {
 		$price = $this->settings->price();
 		$count = $source->bulk_count( $selection );
 		if ( 0 === $count ) {
@@ -89,15 +90,26 @@ final class Estimator {
 		$tokens     = array();
 		$nanos      = 0;
 		$error      = '';
+		$states     = array();
 		foreach ( $this->sample_ids( $source, $selection, $count ) as $id ) {
 			$item = $source->load( $id );
-			if ( null === $item || array() === $item->state ) {
-				continue;
+			if ( null !== $item && array() !== $item->state ) {
+				$states[] = $item->state;
 			}
+		}
+
+		// The sample is sent as the job will send it: per_request at a time.
+		foreach ( self::groups( $states, max( 1, min( Pack::MAX_ITEMS, $per_request ) ) ) as $group ) {
+			$size = count( $group );
 			try {
-				$result   = $this->client->system_one( $connection, $item->state, $questions, BulkRunner::options() );
-				$tokens[] = $result->usage->input_tokens;
-				$nanos   += (int) round( null !== $result->usage->cost ? $result->usage->cost * 1e9 : $result->usage->input_tokens * $price * 1000 );
+				$result = 1 === $size
+					? $this->client->system_one( $connection, $group[0], $questions, BulkRunner::options() )
+					: $this->client->system_one( $connection, Pack::state( $group ), Pack::questions( $questions, $size ), BulkRunner::options() );
+				// Each object of a request costs its share.
+				for ( $i = 0; $i < $size; ++$i ) {
+					$tokens[] = intdiv( $result->usage->input_tokens, $size );
+				}
+				$nanos += (int) round( null !== $result->usage->cost ? $result->usage->cost * 1e9 : $result->usage->input_tokens * $price * 1000 );
 			} catch ( JevException $exception ) {
 				if ( in_array( $exception->kind, array( ErrorKind::Authentication, ErrorKind::PaymentRequired, ErrorKind::Forbidden, ErrorKind::NotFound ), true ) ) {
 					throw $exception;
@@ -138,6 +150,34 @@ final class Estimator {
 		$central   = $mean * $count * $price * 1000;
 
 		return new Estimate( $count, $n, $mean, (int) floor( $central * ( 1 - $margin ) ), (int) ceil( $central * ( 1 + $margin ) ), $margin, $price, $nanos );
+	}
+
+	/**
+	 * Consecutive states, at most `per_request` and Pack::MAX_BYTES together
+	 * (a larger state goes alone), as BulkRunner groups them.
+	 *
+	 * @param list<array<string, mixed>> $states      States.
+	 * @param int                        $per_request Most states in a group.
+	 * @return list<non-empty-list<array<string, mixed>>>
+	 */
+	public static function groups( array $states, int $per_request ): array {
+		$groups  = array();
+		$current = array();
+		$bytes   = 0;
+		foreach ( $states as $state ) {
+			$size = Pack::size( $state );
+			if ( array() !== $current && ( count( $current ) >= $per_request || $bytes + $size > Pack::MAX_BYTES ) ) {
+				$groups[] = $current;
+				$current  = array();
+				$bytes    = 0;
+			}
+			$current[] = $state;
+			$bytes    += $size;
+		}
+		if ( array() !== $current ) {
+			$groups[] = $current;
+		}
+		return $groups;
 	}
 
 	/**

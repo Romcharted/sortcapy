@@ -48,6 +48,7 @@ final class Job {
 	 * @param string               $created_at           UTC datetime.
 	 * @param string               $updated_at           UTC datetime.
 	 * @param string|null          $finished_at          UTC datetime.
+	 * @param int                  $per_request          Objects sent in one request (Pack).
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -71,6 +72,7 @@ final class Job {
 		public readonly string $created_at,
 		public readonly string $updated_at,
 		public readonly ?string $finished_at,
+		public readonly int $per_request = 1,
 	) {
 	}
 
@@ -106,6 +108,7 @@ final class Job {
 			(string) ( $row['created_at'] ?? '' ),
 			(string) ( $row['updated_at'] ?? '' ),
 			isset( $row['finished_at'] ) && '' !== $row['finished_at'] ? (string) $row['finished_at'] : null,
+			max( 1, min( Pack::MAX_ITEMS, isset( $row['per_request'] ) ? $int( 'per_request' ) : 1 ) ),
 		);
 	}
 

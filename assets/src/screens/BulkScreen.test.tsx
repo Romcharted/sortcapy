@@ -29,6 +29,7 @@ function job( overrides: Partial< Job > = {} ): Job {
 		failed: 0,
 		handled: 200,
 		batch_size: 50,
+		per_request: 5,
 		next_allowed_at: null,
 		estimate: { low_nanos: 15750000, high_nanos: 26250000 },
 		spent_tokens: 100000,
@@ -121,6 +122,9 @@ describe( 'BulkScreen', () => {
 			'1,000 items selected. Estimated cost: $0.0158 to $0.0263.'
 		);
 		expect( summary ).toHaveTextContent( 'Measured on 25 of them' );
+		expect(
+			screen.getByRole( 'combobox', { name: 'Items per request' } )
+		).toHaveTextContent( '5 (recommended)' );
 		expect( mockedApiFetch ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				path: '/sortcapy/v1/jobs/estimate',
@@ -130,6 +134,7 @@ describe( 'BulkScreen', () => {
 					after: '',
 					before: '',
 					unclassified: true,
+					per_request: 5,
 				},
 			} )
 		);

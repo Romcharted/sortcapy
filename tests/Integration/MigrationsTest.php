@@ -83,13 +83,49 @@ final class MigrationsTest extends TestCase {
 
 		$this->assertTrue( $this->migrator->maybe_migrate() );
 
-		$this->assertSame( 3, $this->migrator->installed_version() );
+		$this->assertSame( Migrator::VERSION, $this->migrator->installed_version() );
 		$this->assertContains( 'job_id', $this->columns( Schema::decisions_table() ) );
 		$this->assertContains( 'next_allowed_at', $this->columns( Schema::jobs_table() ) );
 		$this->assertContains( 'last_id', $this->columns( Schema::jobs_table() ) );
 		$this->assertSame( '1', (string) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Schema::decisions_table() . ' WHERE object_id = 8' ) ); // phpcs:ignore WordPress.DB
 		$this->assertNotEmpty( $wpdb->get_results( 'SHOW INDEX FROM ' . Schema::decisions_table() . " WHERE Key_name = 'job_object'" ) ); // phpcs:ignore WordPress.DB
 		$wpdb->query( 'DELETE FROM ' . Schema::decisions_table() . ' WHERE object_id = 8' ); // phpcs:ignore WordPress.DB
+	}
+
+	public function test_version_4_adds_per_request_and_keeps_the_jobs(): void {
+		global $wpdb;
+		// A site at schema version 3 with one job.
+		$this->drop_tables();
+		delete_option( Migrator::OPTION );
+		$steps = $this->migrator->steps();
+		$this->assertTrue(
+			$this->migrator->run(
+				array(
+					1 => $steps[1],
+					2 => $steps[2],
+					3 => $steps[3],
+				)
+			)
+		);
+		$this->assertNotContains( 'per_request', $this->columns( Schema::jobs_table() ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test fixture in the plugin's own table.
+		$wpdb->insert(
+			Schema::jobs_table(),
+			array(
+				'source'     => 'comments',
+				'status'     => 'done',
+				'total'      => 3,
+				'created_at' => '2026-11-06 10:00:00',
+				'updated_at' => '2026-11-06 10:00:00',
+			)
+		);
+
+		$this->assertTrue( $this->migrator->maybe_migrate() );
+
+		$this->assertSame( 4, $this->migrator->installed_version() );
+		$this->assertContains( 'per_request', $this->columns( Schema::jobs_table() ) );
+		$this->assertSame( '1', (string) $wpdb->get_var( 'SELECT per_request FROM ' . Schema::jobs_table() . " WHERE source = 'comments'" ), 'Jobs from before send one object per request.' ); // phpcs:ignore WordPress.DB
+		$wpdb->query( 'DELETE FROM ' . Schema::jobs_table() ); // phpcs:ignore WordPress.DB
 	}
 
 	/**

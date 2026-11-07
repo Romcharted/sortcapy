@@ -35,6 +35,14 @@ abstract class Question {
 	abstract public function type(): string;
 
 	/**
+	 * The same question with other instructions (bulk jobs prefix them to ask
+	 * about one item of a list).
+	 *
+	 * @param string $instructions New instructions.
+	 */
+	abstract public function with_instructions( string $instructions ): Question;
+
+	/**
 	 * The question as sent to the API. Maps that must stay JSON objects are
 	 * returned as objects so that numeric keys never turn them into lists.
 	 *

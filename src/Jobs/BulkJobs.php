@@ -73,12 +73,13 @@ final class BulkJobs {
 	/**
 	 * Starts a job.
 	 *
-	 * @param Source        $source    Source.
-	 * @param BulkSelection $selection Selection.
-	 * @param Estimate|null $estimate  Estimate shown before starting, if any.
-	 * @param int           $user_id   Who starts it.
+	 * @param Source        $source      Source.
+	 * @param BulkSelection $selection   Selection.
+	 * @param Estimate|null $estimate    Estimate shown before starting, if any.
+	 * @param int           $user_id     Who starts it.
+	 * @param int           $per_request Objects sent in one request (1 to Pack::MAX_ITEMS).
 	 */
-	public function start( Source $source, BulkSelection $selection, ?Estimate $estimate, int $user_id ): Job|WP_Error {
+	public function start( Source $source, BulkSelection $selection, ?Estimate $estimate, int $user_id, int $per_request = 1 ): Job|WP_Error {
 		if ( null !== $this->jobs->active_for( $source->id() ) ) {
 			return new WP_Error( 'sortcapy_job_active', __( 'A job is already running or paused for this source. Resume or cancel it first.', 'sortcapy' ), array( 'status' => 409 ) );
 		}
@@ -87,7 +88,7 @@ final class BulkJobs {
 			return new WP_Error( 'sortcapy_nothing_selected', __( 'Nothing matches this selection.', 'sortcapy' ), array( 'status' => 400 ) );
 		}
 
-		$id  = $this->jobs->create( $source->id(), $selection, $total, BulkRunner::BATCH_SIZE, $estimate?->low_nanos, $estimate?->high_nanos, $user_id );
+		$id  = $this->jobs->create( $source->id(), $selection, $total, BulkRunner::BATCH_SIZE, $estimate?->low_nanos, $estimate?->high_nanos, $user_id, $per_request );
 		$job = $id > 0 ? $this->jobs->get( $id ) : null;
 		if ( null === $job ) {
 			return new WP_Error( 'sortcapy_job_not_saved', __( 'The job could not be saved.', 'sortcapy' ), array( 'status' => 500 ) );
@@ -196,6 +197,7 @@ final class BulkJobs {
 			'failed'          => $job->failed,
 			'handled'         => $job->handled(),
 			'batch_size'      => $job->batch_size,
+			'per_request'     => $job->per_request,
 			'next_allowed_at' => $job->next_allowed_at > time() ? gmdate( 'c', $job->next_allowed_at ) : null,
 			'estimate'        => null === $job->estimate_low_nanos || null === $job->estimate_high_nanos ? null : array(
 				'low_nanos'  => $job->estimate_low_nanos,

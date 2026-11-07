@@ -11,20 +11,29 @@ export interface BulkSelection {
 	after: string;
 	before: string;
 	unclassified: boolean;
+	/** Items sent in one request (1 to MAX_PER_REQUEST). */
+	per_request: number;
 }
+
+/** Most items in one request (src/Jobs/Pack.php). */
+export const MAX_PER_REQUEST = 10;
+
+/** Items per request offered in the form, the first being the default. */
+export const PER_REQUEST_CHOICES = [ 5, 1, 10 ] as const;
 
 export interface Job {
 	id: number;
 	source: string;
 	source_label: string;
 	status: JobStatus;
-	selection: Omit< BulkSelection, 'source' >;
+	selection: Omit< BulkSelection, 'source' | 'per_request' >;
 	total: number;
 	processed: number;
 	skipped: number;
 	failed: number;
 	handled: number;
 	batch_size: number;
+	per_request: number;
 	/** When the next batch may run after a rate limit (ISO 8601), or null. */
 	next_allowed_at: string | null;
 	estimate: { low_nanos: number; high_nanos: number } | null;

@@ -38,6 +38,15 @@ final class NoulQuestion extends Question {
 	}
 
 	/**
+	 * The same criteria with other instructions.
+	 *
+	 * @param string $instructions New instructions.
+	 */
+	public function with_instructions( string $instructions ): Question {
+		return new self( $instructions, $this->if_true, $this->if_false );
+	}
+
+	/**
 	 * The question as sent to the API.
 	 *
 	 * @return array<string, mixed>

@@ -17,6 +17,7 @@ use SortCapy\Jobs\BulkJobs;
 use SortCapy\Jobs\Estimate;
 use SortCapy\Jobs\Estimator;
 use SortCapy\Jobs\Job;
+use SortCapy\Jobs\Pack;
 use SortCapy\Settings\Settings;
 use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Source;
@@ -219,7 +220,7 @@ final class JobsController extends WP_REST_Controller {
 			return $source;
 		}
 		try {
-			$estimate = $this->estimator->estimate( $source, $this->selection( $source, $request ) );
+			$estimate = $this->estimator->estimate( $source, $this->selection( $source, $request ), (int) $request['per_request'] );
 		} catch ( JevException $error ) {
 			return new WP_Error(
 				'sortcapy_estimate_failed',
@@ -251,7 +252,7 @@ final class JobsController extends WP_REST_Controller {
 			$estimate = new Estimate( 0, 1, 0.0, $low, $high, 0.0, $this->settings->price() );
 		}
 
-		$job = $this->jobs->start( $source, $this->selection( $source, $request ), $estimate, get_current_user_id() );
+		$job = $this->jobs->start( $source, $this->selection( $source, $request ), $estimate, get_current_user_id(), (int) $request['per_request'] );
 		if ( $job instanceof WP_Error ) {
 			return $job;
 		}
@@ -368,6 +369,13 @@ final class JobsController extends WP_REST_Controller {
 				'description' => __( 'Skip what SortCapy already classified.', 'sortcapy' ),
 				'type'        => 'boolean',
 				'default'     => true,
+			),
+			'per_request'  => array(
+				'description' => __( 'Objects sent in one request: fewer tokens, the same questions. 1 sends each object on its own.', 'sortcapy' ),
+				'type'        => 'integer',
+				'minimum'     => 1,
+				'maximum'     => Pack::MAX_ITEMS,
+				'default'     => 1,
 			),
 		);
 	}

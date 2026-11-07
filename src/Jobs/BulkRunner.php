@@ -19,12 +19,14 @@ use SortCapy\Jev\Clock;
 use SortCapy\Jev\ErrorKind;
 use SortCapy\Jev\JevException;
 use SortCapy\Jev\RequestOptions;
+use SortCapy\Jev\Result;
 use SortCapy\Pipeline\Decision;
 use SortCapy\Pipeline\DecisionPolicy;
 use SortCapy\Pipeline\RealtimeGate;
 use SortCapy\Review\ReviewGuard;
 use SortCapy\Settings\Settings;
 use SortCapy\Sources\BulkSelection;
+use SortCapy\Sources\Item;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\SourceSettingsStore;
 
@@ -42,7 +44,10 @@ use SortCapy\Sources\SourceSettingsStore;
  * - a temporary error (5xx, timeout, network) waits 60 s and the object is
  *   tried again; an error the object itself causes (400, 422, unreadable
  *   answer) counts it as failed and moves on;
- * - five errors in a row stop the job, which can be resumed.
+ * - five errors in a row stop the job, which can be resumed;
+ * - with per_request above 1, consecutive objects share one request (see
+ *   Pack); when that request fails because of its content, each object is
+ *   sent again on its own, and an object whose answers are missing too.
  */
 final class BulkRunner {
 
@@ -189,56 +194,115 @@ final class BulkRunner {
 			return;
 		}
 
-		$start   = $this->clock->now();
-		$handled = 0;
-		$clean   = true;
-		foreach ( $ids as $id ) {
-			if ( $handled > 0 ) {
-				if ( $this->clock->now() - $start >= $budget ) {
-					return;
-				}
-				// Pause and cancel take effect between two objects.
-				$current = $this->jobs->get( $job->id );
-				if ( null === $current || Job::RUNNING !== $current->status ) {
-					return;
-				}
-			}
-			++$handled;
+		$per_request = max( 1, min( Pack::MAX_ITEMS, $job->per_request ) );
+		$clean       = true;
 
-			if ( $this->decisions->exists_for_job( $job->id, $type, $id ) ) {
-				$this->jobs->advance( $job->id, $id, JobRepository::SKIPPED );
-				continue;
-			}
-			$item = $source->load( $id );
-			if ( null === $item || array() === $item->state ) {
-				$this->jobs->advance( $job->id, $id, JobRepository::SKIPPED );
-				continue;
-			}
-
-			$sent = $this->clock->now();
-			try {
-				$result = $this->client->system_one( $connection, $item->state, $questions, self::options() );
-			} catch ( JevException $error ) {
-				if ( ! $this->failed( $job, $id, $error->kind, $error->retry_after ) ) {
-					return;
-				}
-				$clean = false;
-				continue;
-			} catch ( InvalidArgumentException ) {
-				if ( ! $this->failed( $job, $id, ErrorKind::Validation, null ) ) {
-					return;
-				}
-				$clean = false;
-				continue;
-			}
-
-			$latency     = (int) round( max( 0.0, $this->clock->now() - $sent ) * 1000 );
+		// Stores the decision about one object and moves the cursor past it.
+		$store = function ( int $id, Item $item, Result $result, int $latency ) use ( $job, $source, $settings, $version, $provider, $price, $type ): void {
 			$decision    = $this->policy->decide( $result, $settings, $version, $provider, $latency, Decision::CONTEXT_BULK );
 			$action      = $this->guard->run( static fn (): ?string => $source->apply_bulk( $decision, $item ) );
 			$decision_id = $this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, $action, $job->id );
 			$this->meta->write( $type, $id, $decision_id, $decision, $action );
 			$this->jobs->advance( $job->id, $id, JobRepository::PROCESSED, $result->usage->input_tokens, DecisionRepository::nanos( $result->usage->cost, $result->usage->input_tokens, $price ) );
-		}//end foreach
+		};
+
+		// Classifies one object on its own. False when the batch must stop.
+		$single = function ( int $id, Item $item ) use ( $job, $connection, $questions, $store, &$clean ): bool {
+			$sent = $this->clock->now();
+			try {
+				$result = $this->client->system_one( $connection, $item->state, $questions, self::options() );
+			} catch ( JevException $error ) {
+				$clean = false;
+				return $this->failed( $job, $id, $error->kind, $error->retry_after );
+			} catch ( InvalidArgumentException ) {
+				$clean = false;
+				return $this->failed( $job, $id, ErrorKind::Validation, null );
+			}
+			$store( $id, $item, $result, $this->elapsed( $sent ) );
+			return true;
+		};
+
+		$start    = $this->clock->now();
+		$position = 0;
+		$count    = count( $ids );
+		while ( $position < $count ) {
+			if ( $position > 0 ) {
+				if ( $this->clock->now() - $start >= $budget ) {
+					return;
+				}
+				// Pause and cancel take effect between two requests.
+				$current = $this->jobs->get( $job->id );
+				if ( null === $current || Job::RUNNING !== $current->status ) {
+					return;
+				}
+			}
+
+			// The next objects, up to per_request of them to send (and the
+			// skipped ones in between), in the order of the cursor.
+			$chunk   = array();
+			$sending = array();
+			$queued  = 0;
+			$bytes   = 0;
+			while ( $position < $count && $queued < $per_request ) {
+				$id   = $ids[ $position ];
+				$item = $this->decisions->exists_for_job( $job->id, $type, $id ) ? null : $source->load( $id );
+				if ( null === $item || array() === $item->state ) {
+					$chunk[] = array( $id, null );
+					++$position;
+					continue;
+				}
+				$size = Pack::size( $item->state );
+				if ( array() !== $sending && $bytes + $size > Pack::MAX_BYTES ) {
+					break;
+				}
+				$chunk[]   = array( $id, $item );
+				$sending[] = $item;
+				$bytes    += $size;
+				++$queued;
+				++$position;
+			}
+
+			// Several objects: one request, its answers split back.
+			$results = array();
+			$latency = 0;
+			if ( count( $sending ) > 1 ) {
+				$sent = $this->clock->now();
+				try {
+					$packed  = $this->client->system_one( $connection, Pack::state( array_map( static fn ( Item $item ): array => $item->state, $sending ) ), Pack::questions( $questions, count( $sending ) ), self::options() );
+					$latency = $this->elapsed( $sent );
+					foreach ( Pack::split( $packed, $questions, count( $sending ) ) as $index => $result ) {
+						if ( null !== $result ) {
+							$results[ spl_object_id( $sending[ $index ] ) ] = $result;
+						}
+					}
+				} catch ( JevException $error ) {
+					if ( ! self::item_error( $error->kind ) ) {
+						$clean = false;
+						$this->failed( $job, (int) $chunk[0][0], $error->kind, $error->retry_after );
+						return;
+					}
+					// An error one of the objects causes: each is sent on its own below.
+				} catch ( InvalidArgumentException ) {
+					// Same: each object is sent on its own.
+					$results = array();
+				}//end try
+			}//end if
+
+			foreach ( $chunk as list( $id, $item ) ) {
+				if ( null === $item ) {
+					$this->jobs->advance( $job->id, $id, JobRepository::SKIPPED );
+					continue;
+				}
+				$result = $results[ spl_object_id( $item ) ] ?? null;
+				if ( null !== $result ) {
+					$store( $id, $item, $result, $latency );
+					continue;
+				}
+				if ( ! $single( $id, $item ) ) {
+					return;
+				}
+			}
+		}//end while
 
 		if ( $clean && $job->batch_size < self::BATCH_SIZE ) {
 			// A whole batch without error: speed up again after a rate limit.
@@ -247,6 +311,25 @@ final class BulkRunner {
 		if ( count( $ids ) < $job->batch_size ) {
 			$this->jobs->set_status( $job->id, Job::DONE, null, array( Job::RUNNING ) );
 		}
+	}
+
+	/**
+	 * Milliseconds since a moment of the clock.
+	 *
+	 * @param float $since Clock time.
+	 */
+	private function elapsed( float $since ): int {
+		return (int) round( max( 0.0, $this->clock->now() - $since ) * 1000 );
+	}
+
+	/**
+	 * Whether an error comes from the request itself (400, 422, an unreadable
+	 * answer…) rather than from the key, the provider or the rate limits.
+	 *
+	 * @param ErrorKind $kind Error kind.
+	 */
+	private static function item_error( ErrorKind $kind ): bool {
+		return ! in_array( $kind, self::STOPPING, true ) && ! in_array( $kind, self::THROTTLING, true ) && ! ErrorKind::is_transient( $kind );
 	}
 
 	/**

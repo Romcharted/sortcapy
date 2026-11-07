@@ -188,6 +188,22 @@ final class Schema {
 	}
 
 	/**
+	 * Version 4 (lot 7): sortcapy_jobs.per_request, the objects sent in one
+	 * request.
+	 *
+	 * @return list<string>
+	 */
+	public function version_4(): array {
+		return array(
+			str_replace(
+				"  finished_at datetime NULL,\n",
+				"  finished_at datetime NULL,\n  per_request tinyint(3) unsigned NOT NULL DEFAULT 1,\n",
+				$this->version_3()[1]
+			),
+		);
+	}
+
+	/**
 	 * Name of the jobs table.
 	 */
 	public static function jobs_table(): string {

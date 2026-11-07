@@ -17,6 +17,7 @@ use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Jobs\Estimate;
 use SortCapy\Jobs\Estimator;
 use SortCapy\Jobs\Job;
+use SortCapy\Jobs\Pack;
 use SortCapy\Sources\BulkSelection;
 use WP_CLI;
 use WP_Error;
@@ -31,6 +32,11 @@ use WP_Error;
  *     wp action-scheduler run --group=sortcapy-bulk
  */
 final class BulkCommand {
+
+	/**
+	 * Objects per request when --per-request is not given.
+	 */
+	private const PER_REQUEST = 5;
 
 	private const FIELDS = array( 'id', 'source', 'status', 'total', 'processed', 'skipped', 'failed', 'spent', 'estimate', 'last_error', 'created_at' );
 
@@ -73,6 +79,13 @@ final class BulkCommand {
 	 * [--include-classified]
 	 * : Also classify objects SortCapy already classified.
 	 *
+	 * [--per-request=<number>]
+	 * : Objects sent in one request (1 to 10): fewer tokens, the same
+	 * questions. 1 sends each object on its own.
+	 * ---
+	 * default: 5
+	 * ---
+	 *
 	 * [--estimate-only]
 	 * : Show the estimate and stop.
 	 *
@@ -109,8 +122,13 @@ final class BulkCommand {
 			$statuses
 		);
 
+		$per_request = (int) ( $assoc_args['per-request'] ?? self::PER_REQUEST );
+		if ( $per_request < 1 || $per_request > Pack::MAX_ITEMS ) {
+			WP_CLI::error( sprintf( '--per-request must be between 1 and %d.', Pack::MAX_ITEMS ) );
+		}
+
 		try {
-			$estimate = $this->estimator->estimate( $source, $selection );
+			$estimate = $this->estimator->estimate( $source, $selection, $per_request );
 		} catch ( JevException $error ) {
 			WP_CLI::error( $error->user_message() );
 		}
@@ -123,7 +141,7 @@ final class BulkCommand {
 			WP_CLI::log( 'Run the same command with --yes to start the job.' );
 			return;
 		}
-		$job = $this->jobs->start( $source, $selection, 0 === $estimate->sample_size ? null : $estimate, get_current_user_id() );
+		$job = $this->jobs->start( $source, $selection, 0 === $estimate->sample_size ? null : $estimate, get_current_user_id(), $per_request );
 		$job = $this->or_error( $job );
 		WP_CLI::success( sprintf( 'Job %d started: it runs in the background. Follow it with "wp sortcapy bulk status %d", or process it now with "wp sortcapy bulk run %d".', $job->id, $job->id, $job->id ) );
 	}

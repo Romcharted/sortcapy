@@ -14,6 +14,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
  */
 import {
 	estimateJob,
+	PER_REQUEST_CHOICES,
 	startJob,
 	type BulkSelection,
 	type BulkSource,
@@ -45,6 +46,21 @@ import { formatCost, formatNumber, formatPercent } from '@/lib/format';
 import { SETTINGS_URL } from './labels';
 
 /**
+ * Label of an "Items per request" choice.
+ *
+ * @param count Items per request.
+ */
+function perRequestLabel( count: number ): string {
+	if ( count === 1 ) {
+		return __( '1 (each item on its own)', 'sortcapy' );
+	}
+	if ( count === 5 ) {
+		return __( '5 (recommended)', 'sortcapy' );
+	}
+	return __( '10 (fewest tokens)', 'sortcapy' );
+}
+
+/**
  * Picks a Source and a selection, shows the estimate, starts the job.
  *
  * @param props             Props.
@@ -69,6 +85,7 @@ export function NewJobForm( {
 		after: '',
 		before: '',
 		unclassified: true,
+		per_request: PER_REQUEST_CHOICES[ 0 ],
 	} );
 	const [ estimate, setEstimate ] = useState< Estimate | null >( null );
 	const [ busy, setBusy ] = useState< 'estimate' | 'start' | null >( null );
@@ -218,6 +235,43 @@ export function NewJobForm( {
 								change( { before: event.target.value } )
 							}
 						/>
+					</div>
+					<div className="sc:flex sc:flex-col sc:gap-1.5">
+						<Label htmlFor={ `${ id }-per-request` }>
+							{ __( 'Items per request', 'sortcapy' ) }
+						</Label>
+						<Select
+							value={ String( selection.per_request ) }
+							onValueChange={ ( value ) =>
+								change( { per_request: Number( value ) } )
+							}
+						>
+							<SelectTrigger
+								id={ `${ id }-per-request` }
+								aria-describedby={ `${ id }-per-request-help` }
+							>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{ PER_REQUEST_CHOICES.map( ( count ) => (
+									<SelectItem
+										key={ count }
+										value={ String( count ) }
+									>
+										{ perRequestLabel( count ) }
+									</SelectItem>
+								) ) }
+							</SelectContent>
+						</Select>
+						<p
+							id={ `${ id }-per-request-help` }
+							className="sc:text-xs sc:text-muted-foreground"
+						>
+							{ __(
+								'Several items share one request, with the questions asked about each of them: fewer tokens are paid.',
+								'sortcapy'
+							) }
+						</p>
 					</div>
 				</div>
 				<div className="sc:flex sc:items-center sc:gap-2">

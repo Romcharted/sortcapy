@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Db;
 
 use SortCapy\Jobs\Job;
+use SortCapy\Jobs\Pack;
 use SortCapy\Sources\BulkSelection;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The plugin's own table; a job changes on every object, caching would serve stale progress.
@@ -30,16 +31,17 @@ final class JobRepository {
 	/**
 	 * Creates a running job.
 	 *
-	 * @param string        $source     Source identifier.
-	 * @param BulkSelection $selection  Selection.
-	 * @param int           $total      Objects selected.
-	 * @param int           $batch_size Objects per batch.
-	 * @param int|null      $low        Low end of the estimate, in nanodollars.
-	 * @param int|null      $high       High end of the estimate, in nanodollars.
-	 * @param int           $user_id    Who started it.
+	 * @param string        $source      Source identifier.
+	 * @param BulkSelection $selection   Selection.
+	 * @param int           $total       Objects selected.
+	 * @param int           $batch_size  Objects per batch.
+	 * @param int|null      $low         Low end of the estimate, in nanodollars.
+	 * @param int|null      $high        High end of the estimate, in nanodollars.
+	 * @param int           $user_id     Who started it.
+	 * @param int           $per_request Objects sent in one request.
 	 * @return int Job identifier, 0 on failure.
 	 */
-	public function create( string $source, BulkSelection $selection, int $total, int $batch_size, ?int $low, ?int $high, int $user_id ): int {
+	public function create( string $source, BulkSelection $selection, int $total, int $batch_size, ?int $low, ?int $high, int $user_id, int $per_request = 1 ): int {
 		global $wpdb;
 		$now = current_time( 'mysql', true );
 		$ok  = $wpdb->insert(
@@ -55,8 +57,9 @@ final class JobRepository {
 				'user_id'             => $user_id > 0 ? $user_id : null,
 				'created_at'          => $now,
 				'updated_at'          => $now,
+				'per_request'         => max( 1, min( Pack::MAX_ITEMS, $per_request ) ),
 			),
-			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s' )
+			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%d' )
 		);
 		return false === $ok ? 0 : (int) $wpdb->insert_id;
 	}
