@@ -272,9 +272,9 @@ final class DecisionRepository {
 
 	/**
 	 * Cost in nano-dollars: the provider's figure when it returns one
-	 * (OpenRouter, Vercel), otherwise the unit price (Jev's list price of
-	 * $0.042 per million input tokens unless the owner changed it; output is
-	 * free).
+	 * (OpenRouter, Vercel), otherwise the price of the selected model (its
+	 * list price unless the owner changed it, Settings::nanos_per_token();
+	 * output is free).
 	 *
 	 * @param float|null $cost            Cost in USD, if known.
 	 * @param int        $input_tokens    Billed input tokens.

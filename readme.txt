@@ -8,38 +8,39 @@ Stable tag: 0.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI sorting for comments, form submissions, registrations and posts, powered by the Jev decision model.
+AI sorting for comments, form submissions, registrations and posts, powered by decision models (Jev or Clef).
 
 == Description ==
 
 **Early development.** This version classifies comments and WooCommerce product reviews in real time, and lets moderators confirm or correct every decision (Comments screen and SortCapy > Review) and measure the results (SortCapy > Dashboard). Other Sources come in later versions.
 
-SortCapy adds an AI classification engine to WordPress. Sources (comments, contact forms, registrations, posts…) send each new item to Jev, a bounded decision model by TypeSafe AI, which answers typed questions (spam or not, category, tone) with a confidence score. Confident decisions are applied automatically; the others wait in a review queue, and every correction is kept to calibrate the thresholds.
+SortCapy adds an AI classification engine to WordPress. Sources (comments, contact forms, registrations, posts…) send each new item to a bounded decision model (Jev by TypeSafe AI, or Clef by Cloudflare), which answers typed questions (spam or not, category, tone) with a confidence score. Confident decisions are applied automatically; the others wait in a review queue, and every correction is kept to calibrate the thresholds.
 
-* Bring your own API key: TypeSafe AI, OpenRouter or Vercel AI Gateway.
+* Bring your own API key: TypeSafe AI, OpenRouter, Vercel AI Gateway or Cloudflare.
 * Extensible: each Source declares its questions, hooks and actions (see docs/sources.md in the repository).
 * Human in the loop: review queue, bulk actions, feedback.
 
 == External services ==
 
-SortCapy relies on Jev, a decision model by TypeSafe AI, reached through one provider that you choose in SortCapy > Settings. Nothing is sent before you enter an API key.
+SortCapy relies on a decision model, reached through one provider that you choose in SortCapy > Settings: Jev, by TypeSafe AI (through TypeSafe, OpenRouter, Vercel AI Gateway or Cloudflare), or Clef, by Cloudflare (through Cloudflare only). Nothing is sent before you enter an API key.
 
 Data is sent in two cases:
 
 * When you click "Test connection" in the settings or run `wp sortcapy key test`: a fixed test sentence and one yes/no question, no content of your site.
 * When a source is turned on in SortCapy > Sources (all are off by default) and someone who is not a moderator posts a comment or a product review: the text of the comment (without markup, at most 4,000 characters by default, a setting of the source), whether it is a reply, the number of links it contains, the title, type and categories of the post or product, the star rating of a review, the site language, and the source's categories and their descriptions. If the provider cannot be reached, the same data is sent again later, when the comment is classified again. The same data is also sent when a moderator asks SortCapy to classify a comment again ("Reclassify" on the Comments screen or the Review page, or `wp sortcapy classify`).
-* When the "Posts and custom post types" source is on and content of the chosen type is published or scheduled for the first time: the content type, the site language, the title, the text (the excerpt then the content, without markup, at most 2,000 characters by default, a setting of the source), the names of the terms the content already has in the chosen taxonomies, and the names and descriptions of the terms Jev chooses from. The author is never sent.
+* When the "Posts and custom post types" source is on and content of the chosen type is published or scheduled for the first time: the content type, the site language, the title, the text (the excerpt then the content, without markup, at most 2,000 characters by default, a setting of the source), the names of the terms the content already has in the chosen taxonomies, and the names and descriptions of the terms the model chooses from. The author is never sent.
 * When the "Registrations" source is on and someone registers on wp-login.php or on the WooCommerce "My account" page: the form used, the site name and language, the username the visitor typed (not sent when WooCommerce builds it from the e-mail address) with its length and its numbers of digits, symbols and consecutive consonants, the domain of the e-mail address (for example "example.org", never the address itself), the host of the website if the form asks for one, and the source's categories and their descriptions. Accounts created at checkout are not classified.
 
 * When you estimate or run a bulk job in SortCapy > Bulk (or with `wp sortcapy bulk`): for each selected comment, post or account, exactly the fields listed above for its source. Estimating sends at most 25 of the selected items, whose answers are not kept. With "Items per request" above 1, several items go in the same request, each still with only those fields.
 
-SortCapy never sends the author's or the visitor's full e-mail address, IP address or user agent, nor a comment author's name or website. It stores the answer, a SHA-256 fingerprint of what was sent (not the text), the model, the cost and the time taken in its own database tables.
+SortCapy never sends the author's or the visitor's full e-mail address, IP address or user agent, nor a comment author's name or website. Texts are cut at the source's "Maximum text length", and never longer than the selected model reads (30,000 characters for Jev, 22,000 for Clef Flash, 58,000 for Clef and Clef Omni). It stores the answer, a SHA-256 fingerprint of what was sent (not the text), the model, the cost and the time taken in its own database tables.
 
-The API key travels only in the Authorization header over HTTPS. The request's user agent is "SortCapy/<version>", without your site's address.
+The API key travels only in the Authorization header over HTTPS. Cloudflare's account ID, which is not a secret, is part of the endpoint's address. The request's user agent is "SortCapy/<version>", without your site's address.
 
 * TypeSafe AI (https://typesafe.ai), endpoint https://api.typesafe.ai — Privacy policy: https://typesafe.ai/legal/privacy-policy — Data processing agreement: https://typesafe.ai/legal/data-processing — Terms: https://typesafe.ai/legal/mca
 * OpenRouter (https://openrouter.ai), endpoint https://openrouter.ai/api — Privacy policy: https://openrouter.ai/privacy — Terms: https://openrouter.ai/terms — Data collection: https://openrouter.ai/docs/guides/privacy/data-collection . By default SortCapy asks OpenRouter for zero data retention endpoints and denies data collection.
 * Vercel AI Gateway (https://vercel.com/ai-gateway), endpoint https://ai-gateway.vercel.sh — Privacy policy: https://vercel.com/legal/privacy-policy — Terms: https://vercel.com/legal/terms — Zero data retention: https://vercel.com/docs/ai-gateway/security-and-compliance/zdr . By default SortCapy disallows prompt training.
+* Cloudflare (https://www.cloudflare.com), endpoint https://api.cloudflare.com/client/v4/accounts/<your account ID>/ai/run (Workers AI and AI Gateway) — Privacy policy: https://www.cloudflare.com/privacypolicy/ — Terms: https://www.cloudflare.com/terms/ — Data processing addendum: https://www.cloudflare.com/cloudflare-customer-dpa/ . Clef runs on Cloudflare with zero data retention (https://developers.cloudflare.com/workers-ai/models/clef/); Jev through Cloudflare is billed to your Cloudflare credit (Unified Billing). By default SortCapy asks AI Gateway to log only the metadata of each request, not the text or the answers (https://developers.cloudflare.com/ai-gateway/observability/logging/).
 
 SortCapy sends no usage or tracking data to its author.
 
@@ -47,7 +48,7 @@ SortCapy sends no usage or tracking data to its author.
 
 1. Upload the plugin folder to `/wp-content/plugins/`, or install the zip from Plugins > Add New > Upload Plugin.
 2. Activate SortCapy from the Plugins screen.
-3. Open SortCapy > Settings, choose a provider and enter its API key, or define it in wp-config.php (recommended), for example: `define( 'SORTCAPY_OPENROUTER_API_KEY', 'your-key' );`
+3. Open SortCapy > Settings, choose a provider and enter its API key, or define it in wp-config.php (recommended), for example: `define( 'SORTCAPY_OPENROUTER_API_KEY', 'your-key' );`. For Cloudflare, also enter your account ID (or define `SORTCAPY_CLOUDFLARE_ACCOUNT_ID`); the API token, with the Account › Workers AI › Read permission, can be defined as `SORTCAPY_CLOUDFLARE_API_TOKEN`.
 4. Click "Test connection".
 
 == Frequently Asked Questions ==
@@ -64,6 +65,10 @@ Comments are held for moderation, never approved, and classified again automatic
 
 Yes, in SortCapy > Bulk: choose a source, a status and a period, and SortCapy counts the items and measures the cost on a sample of them before you start. The job runs in the background, even once you close the page, and can be paused, resumed or cancelled. Only comments waiting for moderation change status; posts get their term in "Add" mode; existing accounts only get a label.
 
+= Which model should I choose? =
+
+Jev on OpenRouter is the default: one key, no waitlist, and the thresholds were calibrated with it. Cloudflare offers the same Jev and its own Clef models, which read longer texts (Clef and Clef Omni) or cost a little less (Clef Flash). Each model shows what it reads and costs in SortCapy > Settings, and its price is used for estimates. If you switch to Clef, watch the review queue for a few days: its confidence is not the same as Jev's.
+
 = Where is my API key stored? =
 
 If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libsodium) with a key derived from your site's security keys before being saved, and it is never displayed again: SortCapy only shows a short fingerprint.
@@ -71,6 +76,10 @@ If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libs
 == Changelog ==
 
 = Unreleased =
+* Providers: Cloudflare, with Jev 1.14 and Cloudflare's Clef Flash, Clef and Clef Omni decision models; account ID in the settings or SORTCAPY_CLOUDFLARE_ACCOUNT_ID, token in the encrypted store or SORTCAPY_CLOUDFLARE_API_TOKEN.
+* Settings: each model shows its context window, the text it reads and its list price; the price used for estimates and costs is set per model.
+* Sources: the "Maximum text length" goes up to 58,000 characters, and never past what the selected model reads.
+* WP-CLI: wp sortcapy provider list|use.
 * Bulk: classify existing comments, reviews, posts and accounts, with the cost estimated on a sample before you start, progress, pause, resume and cancel; rate limits are respected and an interrupted job carries on without classifying anything twice.
 * WP-CLI: wp sortcapy bulk start|status|pause|resume|cancel|run, with --estimate-only and --per-request.
 * Bulk: several items per request (5 by default) for about 40 % fewer tokens.

@@ -5,10 +5,10 @@
 ![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)
 
 **SortCapy is an open-source WordPress plugin that sorts comments, form submissions, registrations and posts with AI.**
-It asks [Jev](https://typesafe.ai), a bounded decision model by TypeSafe AI, typed questions about each item (spam or not, category, tone) and acts on confident answers.
+It asks a bounded decision model, [Jev](https://typesafe.ai) by TypeSafe AI or [Clef](https://developers.cloudflare.com/workers-ai/models/clef/) by Cloudflare, typed questions about each item (spam or not, category, tone) and acts on confident answers.
 Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
 
-> **Status: early development.** Lots 1 to 7 of 16 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency). Lot 6 adds two Sources that prove the contract holds beyond comments: posts and custom post types filed in the terms of any taxonomy, and registrations from WordPress and WooCommerce (bots refused, suspicious accounts held for approval), each with its column on the native list table. Lot 7 classifies the content a site already has, in bulk: the cost is estimated on a sample before starting, and jobs run in the background with pause, resume, cancel and rate limits respected.
+> **Status: early development.** Lots 1 to 8 of 17 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency). Lot 6 adds two Sources that prove the contract holds beyond comments: posts and custom post types filed in the terms of any taxonomy, and registrations from WordPress and WooCommerce (bots refused, suspicious accounts held for approval), each with its column on the native list table. Lot 7 classifies the content a site already has, in bulk: the cost is estimated on a sample before starting, and jobs run in the background with pause, resume, cancel and rate limits respected. Lot 8 opens the provider layer: Cloudflare serves Jev and its own Clef models, each model carries its context window, text limit and price, and adding a provider or a model is one catalogue entry.
 
 ## Stack
 
@@ -73,7 +73,7 @@ sortcapy/
 ├── uninstall.php           # Removes capabilities, options, tables and meta
 ├── src/                    # PHP (SortCapy\, PSR-4)
 │   ├── Plugin.php  Container.php  Capabilities.php
-│   ├── Jev/                # Jev client: providers, questions, answers, retries, circuit breaker
+│   ├── Jev/                # decision client: providers and models, questions, answers, retries, circuit breaker
 │   ├── Settings/           # Settings option, encrypted API keys
 │   ├── Sources/            # Source contract, Registry, settings; Comments/, Posts/, Registrations/
 │   ├── Pipeline/           # Real-time gate, thresholds, background queue, reclassification
@@ -99,8 +99,8 @@ sortcapy/
 
 - **Thin main file, everything in `src/`.** `Plugin::instance()->boot()` registers hooks; services are built lazily by a small autowiring container (modelled on WooCommerce's `RuntimeContainer`).
 - **Action Scheduler is required, never prefixed.** It is loaded from `vendor/` before `plugins_loaded`, so it negotiates versions with the copy bundled by WooCommerce (the newest one wins).
-- **One Jev request shape, three providers.** TypeSafe, OpenRouter and Vercel AI Gateway all accept `POST /v1/systemone` with `{model, state, questions}`; several questions share one billed state. Typed errors, SDK-style retries and a global circuit breaker.
-- **Sources declare, the core acts.** A Source (comments, product reviews…) declares its hooks, questions and categories; the core calls Jev in real time (2.5 s), applies per-Source confidence thresholds, holds the item on any failure and classifies it again through Action Scheduler. The contract fits in one file: [docs/sources.md](docs/sources.md).
+- **One request, four providers, two model families.** Jev (TypeSafe, OpenRouter, Vercel AI Gateway, Cloudflare) and Clef (Cloudflare) take the same `{state, questions}` and return the same answers; a provider profile only says where to send it, how to wrap it and which privacy fields or headers to add. Each model carries its context window, text limit and price. Several questions share one billed state. Typed errors, SDK-style retries and a global circuit breaker.
+- **Sources declare, the core acts.** A Source (comments, product reviews…) declares its hooks, questions and categories; the core calls the model in real time (2.5 s), applies per-Source confidence thresholds, holds the item on any failure and classifies it again through Action Scheduler. The contract fits in one file: [docs/sources.md](docs/sources.md).
 - **Every correction is a measurement.** Confirming or correcting a decision (Comments screen, Review page, REST) applies the category's action and writes a `feedback` row; moderating a classified comment does too. The dashboard computes accuracy per Source, model and prompt version, and calibration by confidence band, from the tables themselves.
 - **The API key is never shown back.** A `wp-config.php` constant wins; otherwise the key is encrypted with libsodium before it is saved, and the UI and REST only ever show a fingerprint.
 - **The admin UI is isolated from wp-admin.** No Tailwind Preflight, an `sc:` class prefix, every rule and CSS variable scoped to `#sortcapy-root`, and Radix portals rendered inside that root. An E2E test checks that the admin menu, admin bar and notices keep the same computed styles.
@@ -118,15 +118,16 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 5 | **Review queue, feedback and statistics** (done) | V1 |
 | 6 | **Posts / custom post types / taxonomies and registrations Sources** (done) | V1 |
 | 7 | **Bulk processing with cost estimate** (done) | V1 |
-| 8 | Forms (1): Contact Form 7, WPForms, Fluent Forms | V1 |
-| 9 | Forms (2): Forminator and Ninja Forms | V1 |
-| 10 | Onboarding, demo mode, privacy, French translation | V1 |
-| 11 | V1 release (GitHub and wordpress.org) | V1 |
-| 12 | WooCommerce orders and products, Gravity Forms | V2 |
-| 13 | Communities: bbPress and BuddyPress | V2 |
-| 14 | Calibration, export, Abilities API and MCP | V2 |
-| 15 | Community catalogue of Sources | V3 |
-| 16 | Declarative JSON Sources, WordPress AI Client, multisite | V3 |
+| 8 | **Providers: Cloudflare (Jev and Clef), price and limits per model** (done) | V1 |
+| 9 | Forms (1): Contact Form 7, WPForms, Fluent Forms | V1 |
+| 10 | Forms (2): Forminator and Ninja Forms | V1 |
+| 11 | Onboarding, demo mode, privacy, French translation | V1 |
+| 12 | V1 release (GitHub and wordpress.org) | V1 |
+| 13 | WooCommerce orders and products, Gravity Forms | V2 |
+| 14 | Communities: bbPress and BuddyPress | V2 |
+| 15 | Calibration, export, Abilities API and MCP | V2 |
+| 16 | Community catalogue of Sources | V3 |
+| 17 | Declarative JSON Sources, WordPress AI Client, multisite | V3 |
 
 ## License
 

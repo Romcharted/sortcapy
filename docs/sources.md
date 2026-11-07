@@ -1,13 +1,13 @@
 # Writing a Source
 
-A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask Jev and which WordPress hooks to listen to; the core does everything else (calling Jev, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.3** (`SORTCAPY_API_VERSION`).
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask the decision model (Jev or Clef, whichever the site owner selected) and which WordPress hooks to listen to; the core does everything else (calling the model, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.3** (`SORTCAPY_API_VERSION`).
 
 | Version | Added |
 | --- | --- |
 | 1 | The contract below, without the review methods. |
 | 1.1 | `apply_review()`, `can_review()` and `preview()`, each with a default: a Source written for version 1 keeps working (its objects can be confirmed and corrected, which records feedback, but nothing is applied to them). Return `'1.1'` from `min_core_version()` if your Source needs the new methods to behave correctly. |
 | 1.2 | `settings_fields()`, `derived_categories()`, `after_store()` and `apply_category()`, each with a default. The Posts and Registrations Sources need them and return `'1.2'`. |
-| 1.3 | `bulk_statuses()`, `bulk_ids()`, `bulk_count()` and `apply_bulk()`, each with a default: a Source without bulk statuses simply does not appear on SortCapy > Bulk. `Field::NUMBER` and `Field::text_length()`, read with `option_int()`. |
+| 1.3 | `bulk_statuses()`, `bulk_ids()`, `bulk_count()` and `apply_bulk()`, each with a default: a Source without bulk statuses simply does not appear on SortCapy > Bulk. `Field::NUMBER` and `Field::text_length()`, read with `text_length()` (lot 8: capped at what the selected model reads). |
 
 The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/PostsSource.php` (taxonomy terms, settings fields, derived categories) and `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions).
 
@@ -22,7 +22,7 @@ plugins_loaded (20)
 A visitor submits something (pre stage, a filter)
   └─ Source::extract( 'pre', $args )      → Item or null ("not for me")
   └─ Item::$trusted?                     → nothing is sent, the value is returned unchanged
-  └─ RealtimeGate: one Jev call (2.5 s, 3 s budget), memoised for the request
+  └─ RealtimeGate: one model call (2.5 s, 3 s budget), memoised for the request
   └─ DecisionPolicy: confidence → auto | suggested | pending_review (or error)
   └─ Source::apply( $decision, $item, $args ) → the filter's return value
 
@@ -34,7 +34,7 @@ The object is stored (post stage, an action)
 
 Later (Action Scheduler, group "sortcapy", priority 5)
   └─ Source::load( $object_id )           → Item rebuilt from the stored object
-  └─ Jev call (10 s, 30 s budget) → Source::apply_later( $decision, $item )
+  └─ model call (10 s, 30 s budget) → Source::apply_later( $decision, $item )
   └─ failure → retried after 1, 2, 4… minutes (at most 1 h, or when the circuit breaker closes)
   └─ a sweep every 15 minutes re-queues lost attempts; after 15 days the item stays on hold for a human
 ```
@@ -63,8 +63,8 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 | `apply_later( $decision, $item )` | `?string` | Asynchronous stage: acts on the stored object and returns the action applied, or `null` if nothing was done. |
 | `apply_review( $action, $object_id )` | `?string` | **1.1.** A reviewer confirmed or corrected a decision: apply the chosen category's action (one of `outcomes()`) as is, and return it. Default: `null`, nothing applied. |
 | `can_review( $object_id )` | `bool` | **1.1.** Whether the current user may see and review this object. The core already requires `review_sortcapy`; add the object's own capability. Default: `review_sortcapy` only. Comments add `edit_comment`. |
-| `preview( $object_id )` | `?Preview` | **1.1.** What the Review page shows: `new Preview( $title, $excerpt, $author, $edit_url, $state )`, plain text, shown in wp-admin only (never sent to Jev), and only to users for whom `can_review()` is true. Default: `null`, the page shows the object ID. |
-| `settings_fields()` | `list<Field>` | **1.2.** Settings besides the thresholds and categories: `new Field( $id, Field::SELECT \| Field::MULTISELECT \| Field::TOGGLE \| Field::NUMBER, $label, $description, $default, $choices, $depends_on, $min, $max )`. A choice may list the `parents` (values of the `depends_on` field) it applies to; a number is a whole number between `$min` and `$max` (1.3). `Field::text_length( $default )` is the "Maximum text length" setting the built-in Sources use. The core validates and stores the values; read them with `$settings->option_string()`, `option_list()`, `option_bool()` or `option_int( $id, $fallback )`. Default: none. |
+| `preview( $object_id )` | `?Preview` | **1.1.** What the Review page shows: `new Preview( $title, $excerpt, $author, $edit_url, $state )`, plain text, shown in wp-admin only (never sent to the model), and only to users for whom `can_review()` is true. Default: `null`, the page shows the object ID. |
+| `settings_fields()` | `list<Field>` | **1.2.** Settings besides the thresholds and categories: `new Field( $id, Field::SELECT \| Field::MULTISELECT \| Field::TOGGLE \| Field::NUMBER, $label, $description, $default, $choices, $depends_on, $min, $max )`. A choice may list the `parents` (values of the `depends_on` field) it applies to; a number is a whole number between `$min` and `$max` (1.3). `Field::text_length( $default )` is the "Maximum text length" setting the built-in Sources use (200 to 58,000 characters); read it with `$settings->text_length( $default )`, which never returns more than the selected model reads (30,000 characters for Jev, 22,000 for Clef Flash, 58,000 for Clef and Clef Omni). The core validates and stores the values; read the others with `$settings->option_string()`, `option_list()`, `option_bool()` or `option_int( $id, $fallback )`. Default: none. |
 | `derived_categories( $settings )` | `?list<Category>` | **1.2.** Categories computed from the settings (the Posts Source offers the terms of the chosen taxonomies). They replace the stored ones, are never saved and are shown read-only. Default: `null`, the owner edits the categories. |
 | `after_store( $decision, $item, $action )` | `void` | **1.2.** Post stage, once the object exists and the decision is recorded: act on it when the pre stage could only return a value (add a term to a new post, hold a new account). `$action` is what `apply()` returned. `ReviewGuard` is raised meanwhile. Default: nothing. |
 | `apply_category( $category, $object_id )` | `?string` | **1.2.** Review with the whole category, for Sources whose action depends on the category itself (the Posts Source adds the chosen term). Default: `apply_review( $category->action, $object_id )`. |
@@ -77,14 +77,14 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 
 `new Item( $state, $correlation, $object_id = 0, $trusted = false, $context = [] )`
 
-- `state`: exactly what is sent to Jev. Send the text and its context, never personal data: no e-mail, IP address, user agent, author name or URL. The core stores only its SHA-256 (`object_hash`), never the text.
+- `state`: exactly what is sent to the model. Send the text and its context, never personal data: no e-mail, IP address, user agent, author name or URL. The core stores only its SHA-256 (`object_hash`), never the text.
 - `correlation`: a key you compute identically in the pre and post stages (for comments: post ID, parent ID and type), so the core can attach the decision to the object created afterwards.
 - `trusted`: the author must never be blocked (for comments: moderators and the post's author). No call is made.
 - `context`: private data for your own `apply()` (for comments: WordPress' own verdict).
 
 ### Decision
 
-`status` is one of `auto`, `suggested`, `pending_review` or `error`; `label` is the category Jev chose, `confidence` its confidence, `action` the category's action. Map them to your system's actions with these rules:
+`status` is one of `auto`, `suggested`, `pending_review` or `error`; `label` is the category the model chose, `confidence` its confidence, `action` the category's action. Map them to your system's actions with these rules:
 
 1. **Never be more permissive on `error` than without SortCapy.** An outage holds; it never approves.
 2. **`suggested` is cautious.** Destructive actions (spam, trash, reject) become a hold.
