@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E Jev mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid", "vck-e2e-valid" or "cf-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. Cloudflare (api.cloudflare.com) gets its own shapes: Jev's body wrapped in "input", answers in the REST envelope {result, success, errors} without cost, errors as {errors: [{code, message}]}. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy
@@ -27,12 +27,17 @@ add_filter(
 	'pre_http_request',
 	static function ( $preempt, array $args, string $url ) {
 		$host = wp_parse_url( $url, PHP_URL_HOST );
-		if ( ! in_array( $host, array( 'openrouter.ai', 'api.typesafe.ai', 'ai-gateway.vercel.sh' ), true ) ) {
+		if ( ! in_array( $host, array( 'openrouter.ai', 'api.typesafe.ai', 'ai-gateway.vercel.sh', 'api.cloudflare.com' ), true ) ) {
 			return $preempt;
 		}
 
 		$authorization = (string) ( $args['headers']['Authorization'] ?? '' );
 		$body          = json_decode( (string) ( $args['body'] ?? '' ), true );
+		$cloudflare    = 'api.cloudflare.com' === $host;
+		// Jev on Cloudflare's universal endpoint: {model, input: {state, questions}}.
+		if ( $cloudflare && is_array( $body ) && isset( $body['input'] ) && is_array( $body['input'] ) ) {
+			$body = array( 'model' => $body['model'] ?? 'unknown' ) + $body['input'];
+		}
 		$model         = is_array( $body ) && isset( $body['model'] ) ? (string) $body['model'] : 'unknown';
 		$questions     = is_array( $body ) && isset( $body['questions'] ) && is_array( $body['questions'] ) ? $body['questions'] : array();
 		$text          = is_array( $body ) && isset( $body['state']['text'] ) && is_string( $body['state']['text'] ) ? $body['state']['text'] : '';
@@ -74,7 +79,24 @@ add_filter(
 			);
 		}
 
-		if ( ! str_starts_with( $authorization, 'Bearer sk-e2e-valid' ) && ! str_starts_with( $authorization, 'Bearer vck-e2e-valid' ) ) {
+		if ( $cloudflare && ! str_starts_with( $authorization, 'Bearer cf-e2e-valid' ) ) {
+			return $respond(
+				401,
+				array(
+					'result'   => null,
+					'success'  => false,
+					'errors'   => array(
+						array(
+							'code'    => 10000,
+							'message' => 'Authentication error',
+						),
+					),
+					'messages' => array(),
+				)
+			);
+		}
+
+		if ( ! $cloudflare && ! str_starts_with( $authorization, 'Bearer sk-e2e-valid' ) && ! str_starts_with( $authorization, 'Bearer vck-e2e-valid' ) ) {
 			return $respond(
 				401,
 				array(
@@ -162,6 +184,26 @@ add_filter(
 		}
 
 		$tokens = 120 + intdiv( strlen( (string) wp_json_encode( is_array( $body ) ? ( $body['state'] ?? '' ) : '' ) ), 4 );
+
+		if ( $cloudflare ) {
+			// No cost: SortCapy prices the tokens with the model's price.
+			return $respond(
+				200,
+				array(
+					'result'   => array(
+						'model'   => 'typesafe/jev-1.14.0' === $model ? 'jev-1.14.0' : $model,
+						'answers' => $answers,
+						'usage'   => array(
+							'input_tokens'  => $tokens,
+							'output_tokens' => 21,
+						),
+					),
+					'success'  => true,
+					'errors'   => array(),
+					'messages' => array(),
+				)
+			);
+		}
 
 		return $respond(
 			200,

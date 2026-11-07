@@ -129,7 +129,7 @@ test.describe( 'Screenshot tour', () => {
 		await root.getByRole( 'button', { name: 'Test connection' } ).click();
 		await expect(
 			root.getByTestId( 'sortcapy-test-result' )
-		).toContainText( 'Connected to Jev' );
+		).toContainText( 'Connected to the model' );
 		await screenshot( page, '04-settings-tested' );
 	} );
 
