@@ -8,6 +8,8 @@ export interface Category {
 	label: string;
 	description: string;
 	action: string;
+	/** Values of the Source's category fields (Source API 1.4). */
+	options?: Record< string, string >;
 }
 
 /** Value of a Source-specific setting (Source API 1.2). */
@@ -23,7 +25,7 @@ export interface SourceValues {
 /** A Source-specific setting (see src/Sources/Field.php). */
 export interface SourceField {
 	id: string;
-	type: 'select' | 'multiselect' | 'toggle' | 'number';
+	type: 'select' | 'multiselect' | 'toggle' | 'number' | 'email' | 'url';
 	label: string;
 	description: string;
 	default: OptionValue;
@@ -46,6 +48,8 @@ export interface SourceInfo {
 	defaults: SourceValues;
 	outcomes: Array< { id: string; label: string } >;
 	fields: SourceField[];
+	/** Fields every category carries: e-mail or URL (Source API 1.4). */
+	category_fields: SourceField[];
 	/** False when the categories are the terms of a taxonomy. */
 	categories_editable: boolean;
 }

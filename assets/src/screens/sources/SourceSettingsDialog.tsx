@@ -121,11 +121,20 @@ export function SourceSettingsDialog( {
 				...( source.categories_editable
 					? {
 							categories: draft.categories.map(
-								( { id, label, description, action } ) => ( {
+								( {
 									id,
 									label,
 									description,
 									action,
+									options,
+								} ) => ( {
+									id,
+									label,
+									description,
+									action,
+									...( source.category_fields.length > 0
+										? { options: options ?? {} }
+										: {} ),
 								} )
 							),
 						}
@@ -252,6 +261,7 @@ export function SourceSettingsDialog( {
 						<CategoryEditor
 							categories={ draft.categories }
 							outcomes={ source.outcomes }
+							fields={ source.category_fields }
 							onChange={ ( categories ) =>
 								setDraft( ( current ) => ( {
 									...current,

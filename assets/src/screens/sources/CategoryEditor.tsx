@@ -11,7 +11,7 @@ import { __, sprintf } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { Category } from '@/api/sources';
+import type { Category, SourceField } from '@/api/sources';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -46,13 +46,26 @@ export function slugify( label: string ): string {
 		.slice( 0, 32 );
 }
 
+/**
+ * Editable categories: name, action, description and, for Sources that
+ * declare them (Source API 1.4), one optional e-mail or URL field each
+ * (the form Sources' routing address and webhook).
+ *
+ * @param props            Props.
+ * @param props.categories Categories being edited.
+ * @param props.outcomes   Actions a category can trigger.
+ * @param props.fields     Category fields, e-mail or URL.
+ * @param props.onChange   Called with the new list.
+ */
 export function CategoryEditor( {
 	categories,
 	outcomes,
+	fields = [],
 	onChange,
 }: {
 	categories: DraftCategory[];
 	outcomes: Array< { id: string; label: string } >;
+	fields?: SourceField[];
 	onChange: ( categories: DraftCategory[] ) => void;
 } ) {
 	const update = ( key: string, changes: Partial< DraftCategory > ) =>
@@ -71,7 +84,12 @@ export function CategoryEditor( {
 				id: '',
 				label: '',
 				description: '',
-				action: 'hold',
+				// Hold when the Source has it (the cautious choice), else its
+				// first action (form Sources: deliver).
+				action: outcomes.some( ( outcome ) => 'hold' === outcome.id )
+					? 'hold'
+					: ( outcomes[ 0 ]?.id ?? 'hold' ),
+				options: {},
 			},
 		] );
 
@@ -168,6 +186,58 @@ export function CategoryEditor( {
 								}
 							/>
 						</div>
+						{ fields.map( ( field ) => {
+							const id = `${ prefix }-${ field.id }`;
+							return (
+								<div
+									key={ field.id }
+									className="sc:flex sc:flex-col sc:gap-1.5 sc:sm:col-span-2"
+								>
+									<Label htmlFor={ id }>
+										{ field.label }
+									</Label>
+									<Input
+										id={ id }
+										type={
+											'email' === field.type
+												? 'text'
+												: 'url'
+										}
+										inputMode={
+											'email' === field.type
+												? 'email'
+												: 'url'
+										}
+										autoComplete="off"
+										spellCheck={ false }
+										placeholder={
+											'email' === field.type
+												? 'sales@example.com'
+												: 'https://'
+										}
+										value={
+											category.options?.[ field.id ] ?? ''
+										}
+										aria-describedby={ `${ id }-help` }
+										onChange={ ( event ) =>
+											update( category.key, {
+												options: {
+													...category.options,
+													[ field.id ]:
+														event.target.value,
+												},
+											} )
+										}
+									/>
+									<span
+										id={ `${ id }-help` }
+										className="sc:text-xs sc:text-muted-foreground"
+									>
+										{ field.description }
+									</span>
+								</div>
+							);
+						} ) }
 						<div className="sc:sm:col-span-2">
 							<Button
 								type="button"

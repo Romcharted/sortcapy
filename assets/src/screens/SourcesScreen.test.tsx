@@ -57,6 +57,7 @@ function source( overrides: Partial< SourceInfo > = {} ): SourceInfo {
 		defaults: values,
 		outcomes,
 		fields: [],
+		category_fields: [],
 		categories_editable: true,
 		...overrides,
 	};
@@ -266,6 +267,140 @@ describe( 'SourcesScreen', () => {
 		expect(
 			within( card ).getByText( 'Self-promotion → Hold for moderation' )
 		).toBeInTheDocument();
+	} );
+
+	it( 'routes a form category to an address and a webhook', async () => {
+		const formValues: SourceInfo[ 'settings' ] = {
+			auto_threshold: 0.85,
+			review_floor: 0.6,
+			options: {},
+			categories: [
+				{
+					id: 'quote',
+					label: 'Quote request',
+					description: 'Asks for a price.',
+					action: 'deliver',
+					options: {},
+				},
+				{
+					id: 'spam',
+					label: 'Spam',
+					description: 'Advertising.',
+					action: 'spam',
+					options: {},
+				},
+			],
+		};
+		const calls = serve(
+			response( {
+				sources: [
+					source( {
+						id: 'cf7',
+						label: 'Contact Form 7',
+						settings: formValues,
+						defaults: formValues,
+						outcomes: [
+							{ id: 'deliver', label: 'Deliver' },
+							{ id: 'spam', label: 'Block as spam' },
+						],
+						category_fields: [
+							{
+								id: 'route_to',
+								type: 'email',
+								label: 'Send to',
+								description: 'Addresses that receive it.',
+								default: '',
+								choices: [],
+								depends_on: null,
+								min: null,
+								max: null,
+							},
+							{
+								id: 'webhook',
+								type: 'url',
+								label: 'Webhook',
+								description: 'Called after delivery.',
+								default: '',
+								choices: [],
+								depends_on: null,
+								min: null,
+								max: null,
+							},
+						],
+					} ),
+				],
+			} )
+		);
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+
+		const card = await screen.findByTestId( 'sortcapy-source-cf7' );
+		await user.click(
+			within( card ).getByRole( 'button', { name: 'Configure' } )
+		);
+		const dialog = await screen.findByRole( 'dialog' );
+		const quote =
+			within( dialog ).getAllByTestId( 'sortcapy-category' )[ 0 ]!;
+		await user.type(
+			within( quote ).getByLabelText( 'Send to' ),
+			'sales@example.org'
+		);
+		await user.type(
+			within( quote ).getByLabelText( 'Webhook' ),
+			'https://hooks.example.com/quote'
+		);
+		expect(
+			within( quote ).getByLabelText( 'Send to' )
+		).toHaveAccessibleDescription( 'Addresses that receive it.' );
+
+		await user.click(
+			within( dialog ).getByRole( 'button', { name: 'Save' } )
+		);
+
+		await waitFor( () => expect( calls.at( -1 )?.method ).toBe( 'POST' ) );
+		const sent = ( calls.at( -1 )!.data as typeof formValues ).categories;
+		expect( sent[ 0 ] ).toEqual( {
+			id: 'quote',
+			label: 'Quote request',
+			description: 'Asks for a price.',
+			action: 'deliver',
+			options: {
+				route_to: 'sales@example.org',
+				webhook: 'https://hooks.example.com/quote',
+			},
+		} );
+		expect( sent[ 1 ]!.options ).toEqual( {} );
+	} );
+
+	it( 'starts a new form category with the Source’s first action', async () => {
+		serve(
+			response( {
+				sources: [
+					source( {
+						id: 'wpforms',
+						outcomes: [
+							{ id: 'deliver', label: 'Deliver' },
+							{ id: 'spam', label: 'Block as spam' },
+						],
+					} ),
+				],
+			} )
+		);
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+
+		const card = await screen.findByTestId( 'sortcapy-source-wpforms' );
+		await user.click(
+			within( card ).getByRole( 'button', { name: 'Configure' } )
+		);
+		const dialog = await screen.findByRole( 'dialog' );
+		await user.click(
+			within( dialog ).getByRole( 'button', { name: 'Add a category' } )
+		);
+		const rows = within( dialog ).getAllByTestId( 'sortcapy-category' );
+		expect(
+			within( rows[ rows.length - 1 ]! ).getByRole( 'combobox' )
+		).toHaveTextContent( 'Deliver' );
 	} );
 
 	it( 'refuses a review threshold above the automatic one', async () => {
