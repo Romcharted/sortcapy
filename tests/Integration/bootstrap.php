@@ -29,11 +29,26 @@ require_once $sortcapy_tests_dir . 'includes/functions.php';
 // product reviews Source is tested against the real WC_Comments hooks.
 $sortcapy_woocommerce = getenv( 'SORTCAPY_TESTS_WITHOUT_WOOCOMMERCE' ) ? '' : dirname( $sortcapy_root ) . '/woocommerce/woocommerce.php';
 
+// The form plugins wp-env installs at pinned versions (.wp-env.test.json), so
+// that the form Sources are tested against their real hooks.
+$sortcapy_form_plugins = array(
+	'contact-form-7/wp-contact-form-7.php',
+	'flamingo/flamingo.php',
+	'wpforms-lite/wpforms.php',
+	'fluentform/fluentform.php',
+);
+
 tests_add_filter(
 	'muplugins_loaded',
-	static function () use ( $sortcapy_root, $sortcapy_woocommerce ): void {
+	static function () use ( $sortcapy_root, $sortcapy_woocommerce, $sortcapy_form_plugins ): void {
 		if ( '' !== $sortcapy_woocommerce && is_readable( $sortcapy_woocommerce ) ) {
 			require $sortcapy_woocommerce;
+		}
+		foreach ( $sortcapy_form_plugins as $sortcapy_form_plugin ) {
+			$sortcapy_form_file = dirname( $sortcapy_root ) . '/' . $sortcapy_form_plugin;
+			if ( is_readable( $sortcapy_form_file ) ) {
+				require $sortcapy_form_file;
+			}
 		}
 		require $sortcapy_root . '/sortcapy.php';
 	}
@@ -44,6 +59,11 @@ tests_add_filter(
 	static function (): void {
 		if ( class_exists( 'WC_Install' ) ) {
 			WC_Install::install();
+		}
+		// Fluent Forms creates its tables on activation, which the test
+		// site (wptests_ tables) never runs.
+		if ( class_exists( '\FluentForm\Database\DBMigrator' ) ) {
+			\FluentForm\Database\DBMigrator::run();
 		}
 	}
 );
