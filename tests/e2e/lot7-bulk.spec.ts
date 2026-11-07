@@ -138,6 +138,9 @@ test.describe( 'Lot 7 bulk jobs', () => {
 		await page.getByRole( 'option', { name: 'Posts' } ).click();
 		await form.getByLabel( 'From (optional)' ).fill( DAY );
 		await form.getByLabel( 'To (optional)' ).fill( DAY );
+		await expect(
+			form.getByRole( 'combobox', { name: 'Items per request' } )
+		).toContainText( '5 (recommended)' );
 		await form.getByRole( 'button', { name: 'Estimate the cost' } ).click();
 
 		const estimate = page.getByTestId( 'sortcapy-bulk-estimate' );
@@ -192,6 +195,54 @@ test.describe( 'Lot 7 bulk jobs', () => {
 			page.locator( '.column-sortcapy' ).first()
 		).toBeVisible();
 		await screenshot( page, '04-posts-list' );
+	} );
+
+	test( 'the maximum text length is a setting of each source', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
+		const card = page.getByTestId( 'sortcapy-source-comments' );
+		await card.getByRole( 'button', { name: 'Configure' } ).click();
+		const dialog = page.getByRole( 'dialog' );
+		const field = dialog.getByRole( 'spinbutton', {
+			name: 'Maximum text length',
+		} );
+		await expect( field ).toHaveValue( '4000' );
+
+		// Out of range: the browser refuses it before anything is sent (the
+		// server checks the range too, see BulkPackTest).
+		await field.fill( '50' );
+		await dialog.getByRole( 'button', { name: 'Save' } ).click();
+		await expect( dialog ).toBeVisible();
+		expect(
+			await field.evaluate(
+				( input ) =>
+					( input as HTMLInputElement ).validity.rangeUnderflow
+			)
+		).toBe( true );
+
+		await field.fill( '1000' );
+		await screenshot( page, '05-text-length' );
+		await dialog.getByRole( 'button', { name: 'Save' } ).click();
+		await expect( dialog ).toHaveCount( 0 );
+
+		const sources = await requestUtils.rest< {
+			sources: Array< {
+				id: string;
+				settings: { options: Record< string, unknown > };
+			} >;
+		} >( { path: '/sortcapy/v1/sources' } );
+		expect(
+			sources.sources.find( ( item ) => item.id === 'comments' )?.settings
+				.options.text_max
+		).toBe( 1000 );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/sources/comments',
+			data: { options: { text_max: 4000 } },
+		} );
 	} );
 
 	test( 'WP-CLI estimates and reports jobs', () => {

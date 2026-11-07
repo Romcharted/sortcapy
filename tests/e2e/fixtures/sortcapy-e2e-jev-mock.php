@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E Jev mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". Noul questions get 0.97. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid" or "vck-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy
@@ -94,6 +94,13 @@ add_filter(
 				$choice   = 'ham';
 				$score    = 0.95;
 				$state    = is_array( $body ) && is_array( $body['state'] ?? null ) ? $body['state'] : array();
+				// Several items in one request (bulk jobs): question "i3_0" is
+				// about items[2], plus the fields every item shares.
+				if ( isset( $state['items'] ) && is_array( $state['items'] ) && 1 === preg_match( '/^i(\d+)_/', (string) $id, $match ) ) {
+					$item  = $state['items'][ (int) $match[1] - 1 ] ?? array();
+					$state = ( is_array( $item ) ? $item : array() ) + array_diff_key( $state, array( 'items' => true ) );
+					$text  = is_string( $state['text'] ?? null ) ? $state['text'] : '';
+				}
 				$all_text = strtolower( (string) wp_json_encode( $state ) );
 				if ( in_array( 'bot', $labels, true ) ) {
 					// Registrations: the username, e-mail domain and website host.
