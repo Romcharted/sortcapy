@@ -36,6 +36,8 @@ $sortcapy_form_plugins = array(
 	'flamingo/flamingo.php',
 	'wpforms-lite/wpforms.php',
 	'fluentform/fluentform.php',
+	'forminator/forminator.php',
+	'ninja-forms/ninja-forms.php',
 );
 
 tests_add_filter(
@@ -64,6 +66,12 @@ tests_add_filter(
 		// site (wptests_ tables) never runs.
 		if ( class_exists( '\FluentForm\Database\DBMigrator' ) ) {
 			\FluentForm\Database\DBMigrator::run();
+		}
+		if ( class_exists( 'Forminator_Database_Tables' ) ) {
+			Forminator_Database_Tables::install_database_tables();
+		}
+		if ( class_exists( 'NF_Database_Migrations' ) ) {
+			( new NF_Database_Migrations() )->migrate();
 		}
 	}
 );

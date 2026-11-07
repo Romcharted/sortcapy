@@ -155,6 +155,31 @@ describe( 'ReviewScreen', () => {
 		} );
 	} );
 
+	it( 'lists the spam blocked with confidence on request', async () => {
+		serve( [
+			item( { id: 21, status: 'auto', label: 'spam', confidence: 0.97 } ),
+		] );
+		render( <App screen="review" /> );
+		await screen.findByRole( 'table', { name: 'Review queue' } );
+
+		await userEvent.click( screen.getByLabelText( 'Reason' ) );
+		await userEvent.click(
+			await screen.findByRole( 'option', { name: 'Blocked as spam' } )
+		);
+
+		await waitFor( () =>
+			expect( mockedApiFetch ).toHaveBeenCalledWith( {
+				path: '/sortcapy/v1/review?page=1&per_page=20&status=blocked',
+			} )
+		);
+		const table = await screen.findByRole( 'table', {
+			name: 'Review queue',
+		} );
+		expect(
+			within( table ).getByText( 'Blocked as spam' )
+		).toBeInTheDocument();
+	} );
+
 	it( 'confirms one item and reloads the queue', async () => {
 		serve( [ item() ] );
 		render( <App screen="review" /> );

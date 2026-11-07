@@ -400,6 +400,27 @@ final class FormsTest extends TestCase {
 		$this->assertSame( '', $this->source( false )->routing( Decision::PENDING_REVIEW, 'quote' )->subject_prefix );
 	}
 
+	public function test_forminator_and_ninja_forms_choose_what_a_spam_becomes(): void {
+		Functions\when( 'get_posts' )->justReturn( array() );
+		$source = new \SortCapy\Sources\Forms\ForminatorSource( new SourceSettingsStore(), new PersonalData(), new Webhook( new \SortCapy\Settings\Encryptor() ) );
+
+		$mode = $source->settings_fields()[1];
+
+		$this->assertSame( FormSource::SPAM_MODE, $mode->id );
+		$this->assertSame( array( FormSource::KEEP, FormSource::REFUSE ), $mode->allowed() );
+		$this->assertSame( FormSource::KEEP, $mode->initial, 'Nothing is lost by default.' );
+		$this->assertStringNotContainsStringIgnoringCase( 'spam', FormSource::refusal() );
+	}
+
+	public function test_ninja_forms_and_forminator_field_types_are_known(): void {
+		$data = new PersonalData();
+
+		$this->assertTrue( $data->is_personal( new FormField( 'first', '', 'firstname', 'Jane' ), 'ninja_forms' ) );
+		$this->assertTrue( $data->is_personal( new FormField( 'upload-1', '', 'upload', 'cv.pdf' ), 'forminator' ) );
+		$this->assertTrue( $data->is_dropped( new FormField( 'spam', 'What is 2+2?', 'spam', '4' ) ) );
+		$this->assertTrue( $data->is_dropped( new FormField( 'consent-1', '', 'consent', 'yes' ) ) );
+	}
+
 	public function test_form_sources_declare_their_fields(): void {
 		$source = $this->source();
 

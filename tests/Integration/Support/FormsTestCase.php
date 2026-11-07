@@ -109,6 +109,40 @@ abstract class FormsTestCase extends SourceTestCase {
 	}
 
 	/**
+	 * Runs an AJAX handler that answers with wp_send_json() / wp_die(), and
+	 * returns the JSON it printed.
+	 *
+	 * @param callable $handler Handler.
+	 * @return array<mixed>
+	 */
+	protected function ajax( callable $handler ): array {
+		$die = static function (): callable {
+			return static function ( $message = '' ): void {
+				throw new \WPDieException( is_scalar( $message ) ? (string) $message : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Test double of wp_die(), never rendered.
+			};
+		};
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', $die, 99 );
+		add_filter( 'wp_die_handler', $die, 99 );
+		ob_start();
+		try {
+			$handler();
+		} catch ( \WPDieException ) {
+			// The handler answered.
+			unset( $handler );
+		} finally {
+			$output = (string) ob_get_clean();
+			remove_filter( 'wp_doing_ajax', '__return_true' );
+			remove_filter( 'wp_die_ajax_handler', $die, 99 );
+			remove_filter( 'wp_die_handler', $die, 99 );
+		}
+		// Some plugins print notices before their JSON: read from its start.
+		$start = strpos( $output, '{"' );
+		$json  = json_decode( false === $start ? $output : substr( $output, $start ), true );
+		return is_array( $json ) ? $json : array( 'raw' => $output );
+	}
+
+	/**
 	 * The fields sent to the model in a request.
 	 *
 	 * @param int $index Request index.

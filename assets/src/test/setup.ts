@@ -12,6 +12,18 @@ if ( typeof globalThis.ResizeObserver === 'undefined' ) {
 	};
 }
 
+// Radix Select opens on pointer events and scrolls the selected option into
+// view; jsdom implements neither (the Node tests of tools/ have no DOM).
+if ( typeof Element !== 'undefined' ) {
+	if ( ! Element.prototype.hasPointerCapture ) {
+		Element.prototype.hasPointerCapture = () => false;
+		Element.prototype.releasePointerCapture = () => {};
+	}
+	if ( ! Element.prototype.scrollIntoView ) {
+		Element.prototype.scrollIntoView = () => {};
+	}
+}
+
 afterEach( () => {
 	cleanup();
 } );
