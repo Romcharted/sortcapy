@@ -74,7 +74,7 @@ The research report planned Strauss to prefix runtime Composer dependencies. Lot
 
 ### One request shape, three providers
 
-Every provider accepts TypeSafe's native body on `POST <base URL>/v1/systemone` with `Authorization: Bearer <key>`, so a provider is only a base URL, pinned model identifiers, the wp-config.php constant of its key and its privacy fields (`Jev\ProviderProfiles`). Values checked in each provider's documentation on 2026-11-04:
+Every provider accepts TypeSafe's native body on `POST <base URL>/v1/systemone` with `Authorization: Bearer <key>`, so a provider is only a base URL, pinned model identifiers, the wp-config.php constant of its key and its privacy fields (`Jev\ProviderProfiles`). Lot 8 adds Cloudflare, a second body shape and a description of each model: see "Lot 8 building blocks". Values checked in each provider's documentation on 2026-11-04:
 
 | Provider | Base URL | Pinned models (recommended first) | Privacy fields sent by default | Key constant |
 | --- | --- | --- | --- | --- |
@@ -102,7 +102,7 @@ Sources: [TypeSafe OpenAPI](https://api.typesafe.ai/openapi.json), [Models](http
 
 ### API key storage
 
-1. **wp-config.php constant first** (recommended): `SORTCAPY_OPENROUTER_API_KEY`, `SORTCAPY_TYPESAFE_API_KEY`, `SORTCAPY_VERCEL_API_KEY`. The key never touches the database and the settings field is read-only.
+1. **wp-config.php constant first** (recommended): `SORTCAPY_OPENROUTER_API_KEY`, `SORTCAPY_TYPESAFE_API_KEY`, `SORTCAPY_VERCEL_API_KEY`, `SORTCAPY_CLOUDFLARE_API_TOKEN` (lot 8). The key never touches the database and the settings field is read-only.
 2. **Otherwise, encrypted in the database**: libsodium `crypto_secretbox` (XSalsa20-Poly1305, authenticated, so any alteration is detected), a fresh random nonce per value, stored as `sc1:` + base64(nonce ‖ ciphertext) in the non-autoloaded option `sortcapy_api_keys`, which no REST route exposes.
 3. **Key derivation**: secret = `SORTCAPY_ENCRYPTION_KEY` if defined, else `wp_salt( 'logged_in' )`; master = BLAKE2b-256(secret); key = `crypto_kdf_derive_from_key( 32, 1, 'sortcapy', master )`. Nothing is stored.
 4. **Fingerprint**: the first 8 hex digits of the key's SHA-256, stored next to the ciphertext. It identifies a key without revealing any of its characters.
@@ -356,6 +356,86 @@ No provider publishes a tokenizer for Jev. `Jobs\Estimator` counts the selection
 ### REST, WP-CLI and screen
 
 `GET /sortcapy/v1/jobs` (latest jobs, Sources with their bulk statuses, unit price), `POST /jobs/estimate`, `POST /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/tick|pause|resume|cancel`, all with `manage_sortcapy` (a job spends the site's credit). `wp sortcapy bulk start <source> [--status] [--after] [--before] [--include-classified] [--per-request] [--estimate-only] [--yes]`, `status`, `pause`, `resume`, `cancel` and `run` (processes a job in the terminal). SortCapy > Bulk: selection, estimate, start, then a panel per job (progress, time left, cost against the estimate, waits, errors, pause, resume, cancel) and the latest jobs in a `DataTable`.
+
+## Lot 8 building blocks: providers and models
+
+The owner chose to move away from "Jev only" (02 — Architecture, decision of 2026-11-07): SortCapy now talks to decision models, Jev by TypeSafe and Clef by Cloudflare, which take the same request (a state and typed `noul`, `choice` and `score` questions, 1 to 64 per request) and return the same answers. Jev on OpenRouter stays the default.
+
+### A catalogue of models
+
+`Jev\ProviderProfile` lists `Jev\Model` entries instead of bare identifiers. A model carries what used to be global:
+
+| Field | Use |
+| --- | --- |
+| `id` | Pinned identifier stored in the settings and shown in the model list |
+| `wire()`, `path` | The body's `model` value and the URL path, when they differ from the identifier and the provider's path |
+| `shape` | `RequestShape::Native` (`{model, state, questions}`) or `Wrapped` (`{model, input: {state, questions}}`) |
+| `family` | `ModelFamily::Jev` or `Clef` (labels, the Clef warning on the Settings screen) |
+| `context_tokens` | Context window documented by the provider |
+| `price` | List price, USD per million input tokens (output is free everywhere) |
+| `text_limit` | Most characters of text sent per object, and most bytes of JSON states packed in one request |
+
+`Client` asks the profile for the body (`payload()`), the URL (`Connection::endpoint()`) and the headers (`Connection::headers()`, with `privacy_headers()`); the retries, the breaker, the parser and the errors are shared. Adding a provider or a model is one entry in `ProviderProfiles`, plus its privacy options when it has some. The catalogue is still not filterable.
+
+### Cloudflare
+
+| Model | Identifier | Request | Context | Text limit | List price |
+| --- | --- | --- | --- | --- | --- |
+| Jev 1.14 (recommended) | `typesafe/jev-1.14.0` | `POST …/ai/run`, wrapped in `input` | 32,000 | 30,000 | $0.042 / M |
+| Clef Flash (9B) | `@cf/cloudflare/clef-flash` | `POST …/ai/run/@cf/cloudflare/clef-flash`, native, `model: "clef-flash"` | 24,576 | 22,000 | $0.038 / M |
+| Clef (27B) | `@cf/cloudflare/clef` | `POST …/ai/run/@cf/cloudflare/clef`, native, `model: "clef"` | 65,536 | 58,000 | $0.24 / M |
+| Clef Omni (30B MoE) | `@cf/cloudflare/clef-omni` | `POST …/ai/run/@cf/cloudflare/clef-omni`, native, `model: "clef-omni"` | 64,000 | 58,000 | $0.15 / M |
+
+- Base URL `https://api.cloudflare.com/client/v4/accounts/{account_id}`, `Authorization: Bearer <API token>` (permission Account › Workers AI › Read). Jev through Cloudflare needs no TypeSafe key: it is billed to the Cloudflare credit (Unified Billing, 5 % fee on credit purchases).
+- **Account ID**: a setting (it is not a secret), or the `SORTCAPY_CLOUDFLARE_ACCOUNT_ID` constant. Only 32 lowercase hexadecimal characters reach the URL (`ProviderProfile::ACCOUNT_PATTERN`, checked again by `Connection`), so no value can point the token at another host or path. Without it, the provider is "not configured" like a provider without key (Sources stay inert).
+- **Token**: the encrypted key store, or `SORTCAPY_CLOUDFLARE_API_TOKEN`. `wp sortcapy key set cloudflare` reads it from standard input.
+- **Answers**: the parser accepts both the bare answer and Cloudflare's REST envelope `{result, success, errors}`; errors are read from `errors[].message`. Cloudflare returns no cost, so the model's price is used.
+- **Privacy**: `cf-aig-collect-log-payload: false` by default, so AI Gateway logs only the metadata of each request (model, tokens, status, duration), not the state or the answers. `cf-aig-collect-log` is not used: it inverts the gateway's default instead of setting it. Clef is listed with zero data retention.
+- **No version for Clef**: Cloudflare publishes `@cf/cloudflare/clef` without a version number. It is offered anyway, as the only identifier that exists; the model that answered is stored with every decision and the Settings screen says so. `typesafe/jev` (a moving alias) is never offered.
+- **Silent truncation**: Clef cuts a state that is longer than its context. SortCapy never relies on it: Sources cut texts at the model's `text_limit` first.
+
+Sources: [Clef](https://developers.cloudflare.com/workers-ai/models/clef/), [Clef Flash](https://developers.cloudflare.com/workers-ai/models/clef-flash/), [Clef Omni](https://developers.cloudflare.com/workers-ai/models/clef-omni/), [Clef output schema](https://developers.cloudflare.com/workers-ai/models/clef/schema-output.json), [Jev 1.14 on Cloudflare](https://developers.cloudflare.com/ai/models/typesafe/jev-1.14.0/), [AI REST API](https://developers.cloudflare.com/changelog/post/2026-05-21-rest-api/), [Unified Billing](https://developers.cloudflare.com/ai-gateway/features/unified-billing/), [Logging](https://developers.cloudflare.com/ai-gateway/observability/logging/) (checked on 2026-11-07).
+
+### Price and limits per model
+
+- **Price**: stored per provider and model (`prices` in `sortcapy_settings`), the list price by default. The single `price` of lot 7 still applies to Jev models that have no price of their own, so a site that changed it keeps its estimates. `Settings::price()` (estimates, bulk spend) and `Settings::nanos_per_token()` (decision `cost_nanos` when the answer carries no cost) use the selected model.
+- **Text**: `Field::TEXT_LENGTH_MAX` is 58,000 (the most any offered model reads); `SourceSettings::text_length()` returns the Source's setting capped at `Settings::text_limit()`, the selected model's limit. The field's help text gives that limit.
+- **Packing**: `Pack::max_bytes( $model )` replaces the single 30,000-byte limit (it is the model's `text_limit`); `BulkRunner` and `Estimator::groups()` use the connection's model.
+
+### REST, WP-CLI and screen
+
+- `GET /sortcapy/v1/settings` adds `text_limit` (selected model) and, per provider, `models[]` (`id`, `label`, `family`, `context_tokens`, `list_price`, `price`, `text_limit`) and `account` (`required`, `account_id`, `source`, `constant_name`, `constant_defined`). `POST /settings` takes `account_id` (`''` removes it) and a `price` for the provider's model; `POST /settings/test-key` takes an `account_id` to test before saving.
+- `wp sortcapy provider list [--format]` lists every model with its context, text limit, price and key; `wp sortcapy provider use <provider> [--model] [--account-id]` selects one.
+- Settings screen: a Cloudflare card, an Account ID field (read-only when the constant defines it), the token permission to create, each model with its context, text limit and list price, the Clef warning, and the price of the selected model.
+- Texts that named Jev as the one deciding ("Jev chose", "Connected to Jev"…) now say "the model".
+
+### Comparison on the same sets
+
+`tools/eval/` holds two labelled sets, versioned so that any model can be measured again: 30 comments (14 legitimate, including harsh criticism and links, 8 spam, 8 aggressive including a veiled threat and a sexist remark; English, French, Spanish and German) and 40 posts (9 per category among recipes, travel, gardening and technology, mostly without the category in the title, plus 4 that fit none; four languages). `tools/eval/compare.php` builds the states and questions as the Comments and Posts Sources do with their default settings, sends them alone or packed, and reports accuracy, answers at or above the 0.85 threshold (and how many of them are wrong), answers under 0.60, input tokens and cost per object, and latency.
+
+Real run on 2026-11-07, through Cloudflare (thresholds of the Sources' defaults; "≥ 0.85" acts alone, "< 0.60" waits for a human; cost at list price):
+
+| Model | Set | Per request | Correct | Mean confidence | ≥ 0.85 (wrong) | < 0.60 | Input tokens per object | Cost per 1,000 objects | Median latency per request |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Clef Flash | comments | 1 | 29/30 | 0.733 | 11 (0) | 6 | 269 | $0.0102 | 208 ms |
+| Clef Flash | comments | 5 | 29/30 | 0.726 | 13 (0) | 8 | 236 | $0.0090 | 201 ms |
+| Clef | comments | 1 | 30/30 | 0.842 | 19 (0) | 1 | 269 | $0.0645 | 378 ms |
+| Clef | comments | 5 | 30/30 | 0.851 | 21 (0) | 2 | 236 | $0.0566 | 273 ms |
+| Clef Omni | comments | 1 | 30/30 | 0.727 | 3 (0) | 4 | 268 | $0.0401 | 181 ms |
+| Clef Omni | comments | 5 | 30/30 | 0.807 | 15 (0) | 4 | 236 | $0.0354 | 190 ms |
+| Clef Flash | posts | 1 | 40/40 | 0.879 | 34 (0) | 1 | 280 | $0.0107 | 201 ms |
+| Clef Flash | posts | 5 | 40/40 | 0.751 | 14 (0) | 8 | 254 | $0.0096 | 462 ms |
+| Clef | posts | 1 | 40/40 | 0.921 | 38 (0) | 2 | 280 | $0.0673 | 331 ms |
+| Clef | posts | 5 | 40/40 | 0.878 | 28 (0) | 1 | 254 | $0.0608 | 408 ms |
+| Clef Omni | posts | 1 | 40/40 | 0.852 | 29 (0) | 0 | 279 | $0.0419 | 177 ms |
+| Clef Omni | posts | 5 | 40/40 | 0.812 | 21 (0) | 1 | 254 | $0.0380 | 193 ms |
+
+- **Jev through Cloudflare** was refused: `402`, Cloudflare error `2021` "Insufficient balance; add money to your gateway or use BYOK" (the test account had no Unified Billing credit). SortCapy reports it as `payment_required` ("Cloudflare says the account has no credit left"), and bulk jobs stop on it. Jev was not measured on these two sets, neither through Cloudflare nor through OpenRouter: the lot 7 figures (Jev 1.14 on OpenRouter, 29/30 and 40/40 alone, 474 and 543 tokens per object) come from other sets.
+- **No confident mistake**: no Clef answer at or above 0.85 was wrong. Clef Flash's only mistake is the veiled threat ("If I ever see you at the market…"), read as spam alone and as legitimate in a group, both times at a confidence near 0.1, so it would wait in the review queue; Clef read it as aggressive (0.80 alone, 0.90 in a group), Clef Omni too but with a low confidence (0.17 and 0.51).
+- **Clef's confidence is stricter than Jev's**: on the real answers it equals the squared gap between the two most probable options (ham 0.66 / spam 0.34 → 0.107; 0.77 / 0.23 → 0.297), which Cloudflare only describes as "derived from the probabilities". For the same probabilities Clef reports a lower confidence, so more items wait for a human (Clef Flash: 6 to 8 comments out of 30 under 0.60) while precision stays high. The 0.85 / 0.60 thresholds are kept: lowering them for Clef should follow the Dashboard's calibration on real traffic, per Source.
+- **Packing helps Clef less**: 5 per request saves 9 to 12 % of input tokens (Jev: 36 to 46 %), and Clef Flash's confidence on posts drops (0.88 → 0.75); accuracy is unchanged.
+- **Real responses**: Cloudflare answers in its REST envelope `{result: {model, answers, usage}, success, errors, messages}`; `usage` has `input_tokens` and `output_tokens` (0 for Clef); there is no cost, but a `cf-ai-neurons` header (Workers AI billing unit). The served `model` is `clef`, `clef-flash` or `clef-omni`.
+- **Recommendation**: Jev on OpenRouter stays the default: the thresholds were calibrated with it, it needs one key and no credit purchase. On Cloudflare, Clef is the most accurate and the most confident but costs about six times Jev's price per token ($0.06 per 1,000 comments); Clef Flash has a price per token close to Jev's and billed fewer tokens per comment here (269, against 474 for Jev on the lot 7 set: not the same texts), about $0.01 per 1,000 comments, but sends more items to the review queue; Clef Omni sits in between. The recommended model of the Cloudflare profile stays Jev 1.14 (same model as the default, so the same calibration), which needs Unified Billing credit or BYOK.
 
 ## Admin UI
 
