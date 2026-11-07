@@ -45,7 +45,9 @@ export function TestResult( { result }: { result: KeyTestResult } ) {
 	return (
 		<Alert data-testid="sortcapy-test-result">
 			<CircleCheck aria-hidden="true" />
-			<AlertTitle>{ __( 'Connected to Jev', 'sortcapy' ) }</AlertTitle>
+			<AlertTitle>
+				{ __( 'Connected to the model', 'sortcapy' ) }
+			</AlertTitle>
 			<AlertDescription>
 				<p>
 					{ sprintf(

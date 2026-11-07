@@ -5,8 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
 import type {
+	AccountDescription,
 	KeyDescription,
 	KeyTestResult,
+	ModelInfo,
 	ProviderInfo,
 	Settings,
 } from '@/api/settings';
@@ -30,6 +32,44 @@ function key( overrides: Partial< KeyDescription > = {} ): KeyDescription {
 	};
 }
 
+function jev( id: string, price = 0.042 ): ModelInfo {
+	return {
+		id,
+		label: id.includes( '1.13' ) ? 'Jev 1.13' : 'Jev 1.14',
+		family: 'jev',
+		context_tokens: 32000,
+		list_price: 0.042,
+		price,
+		text_limit: 30000,
+	};
+}
+
+function clef(
+	name: string,
+	label: string,
+	context: number,
+	price: number,
+	limit: number
+): ModelInfo {
+	return {
+		id: `@cf/cloudflare/${ name }`,
+		label,
+		family: 'clef',
+		context_tokens: context,
+		list_price: price,
+		price,
+		text_limit: limit,
+	};
+}
+
+const noAccount: AccountDescription = {
+	required: false,
+	account_id: null,
+	source: 'none',
+	constant_name: null,
+	constant_defined: false,
+};
+
 function provider(
 	id: ProviderInfo[ 'id' ],
 	overrides: Partial< ProviderInfo > = {}
@@ -38,28 +78,30 @@ function provider(
 		openrouter: {
 			id: 'openrouter',
 			label: 'OpenRouter',
-			models: [ 'typesafe/jev-1.14', 'typesafe/jev-1.13' ],
+			models: [ jev( 'typesafe/jev-1.14' ), jev( 'typesafe/jev-1.13' ) ],
 			default_model: 'typesafe/jev-1.14',
 			model: 'typesafe/jev-1.14',
 			key_url: 'https://openrouter.ai/settings/keys',
 			privacy_url:
 				'https://openrouter.ai/docs/guides/privacy/data-collection',
 			key: key(),
+			account: noAccount,
 		},
 		typesafe: {
 			id: 'typesafe',
 			label: 'TypeSafe',
-			models: [ 'jev-1.14.0', 'jev-1.13.0' ],
+			models: [ jev( 'jev-1.14.0' ), jev( 'jev-1.13.0' ) ],
 			default_model: 'jev-1.14.0',
 			model: 'jev-1.14.0',
 			key_url: 'https://console.typesafe.ai/keys',
 			privacy_url: 'https://typesafe.ai/legal/privacy-policy',
 			key: key( { constant_name: 'SORTCAPY_TYPESAFE_API_KEY' } ),
+			account: noAccount,
 		},
 		vercel: {
 			id: 'vercel',
 			label: 'Vercel AI Gateway',
-			models: [ 'typesafe-ai/jev-1.14.0' ],
+			models: [ jev( 'typesafe-ai/jev-1.14.0' ) ],
 			default_model: 'typesafe-ai/jev-1.14.0',
 			model: 'typesafe-ai/jev-1.14.0',
 			key_url:
@@ -67,13 +109,36 @@ function provider(
 			privacy_url:
 				'https://vercel.com/docs/ai-gateway/security-and-compliance/zdr',
 			key: key( { constant_name: 'SORTCAPY_VERCEL_API_KEY' } ),
+			account: noAccount,
+		},
+		cloudflare: {
+			id: 'cloudflare',
+			label: 'Cloudflare',
+			models: [
+				jev( 'typesafe/jev-1.14.0' ),
+				clef( 'clef-flash', 'Clef Flash', 24576, 0.038, 22000 ),
+				clef( 'clef', 'Clef', 65536, 0.24, 58000 ),
+				clef( 'clef-omni', 'Clef Omni', 64000, 0.15, 58000 ),
+			],
+			default_model: 'typesafe/jev-1.14.0',
+			model: 'typesafe/jev-1.14.0',
+			key_url: 'https://dash.cloudflare.com/profile/api-tokens',
+			privacy_url: 'https://www.cloudflare.com/privacypolicy/',
+			key: key( { constant_name: 'SORTCAPY_CLOUDFLARE_API_TOKEN' } ),
+			account: {
+				required: true,
+				account_id: null,
+				source: 'none',
+				constant_name: 'SORTCAPY_CLOUDFLARE_ACCOUNT_ID',
+				constant_defined: false,
+			},
 		},
 	};
 	return { ...base[ id ], ...overrides };
 }
 
 function settings( providers: ProviderInfo[] = [] ): Settings {
-	const list = [ 'openrouter', 'typesafe', 'vercel' ].map(
+	const list = [ 'openrouter', 'typesafe', 'vercel', 'cloudflare' ].map(
 		( id ) =>
 			providers.find( ( item ) => item.id === id ) ??
 			provider( id as ProviderInfo[ 'id' ] )
@@ -86,8 +151,10 @@ function settings( providers: ProviderInfo[] = [] ): Settings {
 			openrouter_deny_data_collection: true,
 			vercel_disallow_prompt_training: true,
 			vercel_zero_data_retention: false,
+			cloudflare_skip_payload_logs: true,
 		},
 		price: 0.042,
+		text_limit: 30000,
 		key: list[ 0 ]!.key,
 		providers: list,
 	};
@@ -202,14 +269,22 @@ describe( 'SettingsScreen', () => {
 			'GET /sortcapy/v1/settings': () =>
 				settings( [ provider( 'openrouter', { key: savedKey } ) ] ),
 			'POST /sortcapy/v1/settings': () => ( {
-				...settings( [ provider( 'openrouter', { key: savedKey } ) ] ),
+				...settings( [
+					provider( 'openrouter', {
+						key: savedKey,
+						models: [
+							jev( 'typesafe/jev-1.14', 0.05 ),
+							jev( 'typesafe/jev-1.13' ),
+						],
+					} ),
+				] ),
 				price: 0.05,
 			} ),
 		} );
 		render( <App screen="settings" /> );
 
 		const field = await screen.findByLabelText(
-			'Price per million input tokens (USD)'
+			'Price of Jev 1.14 per million input tokens (USD)'
 		);
 		expect( field ).toHaveValue( 0.042 );
 		const save = screen.getByRole( 'button', { name: 'Save settings' } );
@@ -219,6 +294,7 @@ describe( 'SettingsScreen', () => {
 		expect(
 			screen.getByText( 'Enter a number between 0 and 100.' )
 		).toBeVisible();
+		expect( save ).toBeDisabled();
 
 		await user.clear( field );
 		await user.type( field, '0.05' );
@@ -228,6 +304,89 @@ describe( 'SettingsScreen', () => {
 		expect(
 			calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data
 		).toMatchObject( { price: 0.05 } );
+		expect( field ).toHaveValue( 0.05 );
+	} );
+
+	it( 'asks for the Cloudflare account ID and shows what the model reads', async () => {
+		const user = userEvent.setup();
+		const cloudflare = provider( 'cloudflare', {
+			key: {
+				...savedKey,
+				constant_name: 'SORTCAPY_CLOUDFLARE_API_TOKEN',
+			},
+			model: '@cf/cloudflare/clef',
+		} );
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => ( {
+				...settings( [ cloudflare ] ),
+				provider: 'cloudflare',
+				model: '@cf/cloudflare/clef',
+				price: 0.24,
+				text_limit: 58000,
+			} ),
+			'POST /sortcapy/v1/settings': () => ( {
+				...settings( [
+					{
+						...cloudflare,
+						account: {
+							...cloudflare.account,
+							account_id: '0123456789abcdef0123456789abcdef',
+							source: 'database',
+						},
+					},
+				] ),
+				provider: 'cloudflare',
+				model: '@cf/cloudflare/clef',
+			} ),
+		} );
+		render( <App screen="settings" /> );
+
+		const account = await screen.findByLabelText( 'Account ID' );
+		expect(
+			screen.getByTestId( 'sortcapy-model-facts' )
+		).toHaveTextContent(
+			'Reads 65,536 tokens; SortCapy sends at most 58,000 characters'
+		);
+		expect(
+			screen.getByText( /Cloudflare publishes Clef without a version/ )
+		).toBeInTheDocument();
+		expect(
+			screen.getByTestId( 'sortcapy-key-cloudflare-hint' )
+		).toHaveTextContent( 'Account › Workers AI › Read' );
+		expect(
+			screen.getByLabelText(
+				'Price of Clef per million input tokens (USD)'
+			)
+		).toHaveValue( 0.24 );
+		expect(
+			screen.getByRole( 'button', { name: 'Test connection' } )
+		).toBeDisabled();
+
+		await user.type( account, 'not-an-account' );
+		expect(
+			screen.getByText(
+				'An account ID has 32 characters, digits and letters a to f.'
+			)
+		).toBeVisible();
+		const save = screen.getByRole( 'button', { name: 'Save settings' } );
+		expect( save ).toBeDisabled();
+
+		await user.clear( account );
+		await user.type( account, '0123456789ABCDEF0123456789ABCDEF' );
+		expect(
+			screen.getByRole( 'button', { name: 'Test connection' } )
+		).toBeEnabled();
+		await user.click( save );
+
+		await screen.findByText( 'Settings saved.' );
+		const data = calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data;
+		expect( data ).toMatchObject( {
+			provider: 'cloudflare',
+			model: '@cf/cloudflare/clef',
+			account_id: '0123456789abcdef0123456789abcdef',
+		} );
+		expect( data ).not.toHaveProperty( 'price' );
+		expect( data ).not.toHaveProperty( 'api_key' );
 	} );
 
 	it( 'makes the field read-only when the key is defined in wp-config.php', async () => {
@@ -338,7 +497,7 @@ describe( 'SettingsScreen', () => {
 
 		const alert = await screen.findByTestId( 'sortcapy-test-result' );
 		expect(
-			within( alert ).getByText( 'Connected to Jev' )
+			within( alert ).getByText( 'Connected to the model' )
 		).toBeInTheDocument();
 		expect(
 			within( alert ).getByText(

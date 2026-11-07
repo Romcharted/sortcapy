@@ -170,6 +170,14 @@ export function ApiKeyField( {
 						</span>
 					</a>
 				</p>
+				{ provider.id === 'cloudflare' && (
+					<p data-testid="sortcapy-key-cloudflare-hint">
+						{ __(
+							'For Cloudflare, create an API token with the Account › Workers AI › Read permission, limited to this account.',
+							'sortcapy'
+						) }
+					</p>
+				) }
 				<p>
 					{ __(
 						'More secure: define the key in wp-config.php, and it never touches the database:',

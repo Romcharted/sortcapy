@@ -27,7 +27,7 @@ export function ProviderPicker( {
 			value={ value }
 			onValueChange={ ( id ) => onChange( id as ProviderId ) }
 			aria-label={ __( 'Provider', 'sortcapy' ) }
-			className="sc:grid-cols-1 sc:md:grid-cols-3"
+			className="sc:grid-cols-1 sc:md:grid-cols-2 sc:xl:grid-cols-4"
 		>
 			{ providers.map( ( provider ) => {
 				const id = `sortcapy-provider-${ provider.id }`;

@@ -57,6 +57,18 @@ function optionsFor( provider: ProviderInfo ): Option[] {
 			},
 		];
 	}
+	if ( provider.id === 'cloudflare' ) {
+		return [
+			{
+				name: 'cloudflare_skip_payload_logs',
+				label: __( 'Keep content out of gateway logs', 'sortcapy' ),
+				help: __(
+					'AI Gateway logs only the metadata of each request (model, tokens, status, duration), not the text sent or the answers. Clef models are hosted by Cloudflare with zero data retention.',
+					'sortcapy'
+				),
+			},
+		];
+	}
 	return [];
 }
 
