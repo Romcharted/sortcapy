@@ -10,13 +10,14 @@ declare(strict_types=1);
 namespace SortCapy\Jev;
 
 /**
- * The three services that serve Jev with the same POST /v1/systemone body.
+ * The services SortCapy can send a System One request to.
  */
 enum ProviderId: string {
 
 	case TypeSafe   = 'typesafe';
 	case OpenRouter = 'openrouter';
 	case Vercel     = 'vercel';
+	case Cloudflare = 'cloudflare';
 
 	/**
 	 * Every identifier, as strings.

@@ -11,7 +11,7 @@ namespace SortCapy\Jev;
 
 /**
  * Input tokens are billed, output tokens are free. OpenRouter and Vercel also
- * return the cost in USD; TypeSafe does not.
+ * return the cost in USD; TypeSafe and Cloudflare do not.
  */
 final class Usage {
 
