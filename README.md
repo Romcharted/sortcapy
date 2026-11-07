@@ -100,7 +100,7 @@ sortcapy/
 - **Thin main file, everything in `src/`.** `Plugin::instance()->boot()` registers hooks; services are built lazily by a small autowiring container (modelled on WooCommerce's `RuntimeContainer`).
 - **Action Scheduler is required, never prefixed.** It is loaded from `vendor/` before `plugins_loaded`, so it negotiates versions with the copy bundled by WooCommerce (the newest one wins).
 - **One Jev request shape, three providers.** TypeSafe, OpenRouter and Vercel AI Gateway all accept `POST /v1/systemone` with `{model, state, questions}`; several questions share one billed state. Typed errors, SDK-style retries and a global circuit breaker.
-- **Sources declare, the core acts.** A Source (comments, product reviews, posts, registrations, Contact Form 7, WPForms and Fluent Forms messages…) declares its hooks, questions and categories; the core calls Jev in real time (2.5 s), applies per-Source confidence thresholds, holds the item on any failure and classifies it again through Action Scheduler. The contract fits in one file: [docs/sources.md](docs/sources.md).
+- **Sources declare, the core acts.** A Source (comments, product reviews, posts, registrations, Contact Form 7, WPForms, Fluent Forms, Forminator and Ninja Forms messages…) declares its hooks, questions and categories; the core calls Jev in real time (2.5 s), applies per-Source confidence thresholds, holds the item on any failure and classifies it again through Action Scheduler. The contract fits in one file: [docs/sources.md](docs/sources.md).
 - **Every correction is a measurement.** Confirming or correcting a decision (Comments screen, Review page, REST) applies the category's action and writes a `feedback` row; moderating a classified comment does too. The dashboard computes accuracy per Source, model and prompt version, and calibration by confidence band, from the tables themselves.
 - **The API key is never shown back.** A `wp-config.php` constant wins; otherwise the key is encrypted with libsodium before it is saved, and the UI and REST only ever show a fingerprint.
 - **The admin UI is isolated from wp-admin.** No Tailwind Preflight, an `sc:` class prefix, every rule and CSS variable scoped to `#sortcapy-root`, and Radix portals rendered inside that root. An E2E test checks that the admin menu, admin bar and notices keep the same computed styles.
@@ -119,7 +119,7 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 6 | **Posts / custom post types / taxonomies and registrations Sources** (done) | V1 |
 | 7 | **Bulk processing with cost estimate** (done) | V1 |
 | 8 | **Forms (1): Contact Form 7, WPForms, Fluent Forms** (done) | V1 |
-| 9 | Forms (2): Forminator and Ninja Forms | V1 |
+| 9 | **Forms (2): Forminator and Ninja Forms** (done) | V1 |
 | 10 | Onboarding, demo mode, privacy, French translation | V1 |
 | 11 | V1 release (GitHub and wordpress.org) | V1 |
 | 12 | WooCommerce orders and products, Gravity Forms | V2 |

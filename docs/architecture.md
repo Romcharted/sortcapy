@@ -387,6 +387,21 @@ Signed (HMAC-SHA256 over the timestamp and the body, a secret encrypted at rest 
 
 `.wp-env.json` and `.wp-env.test.json` pin CF7 6.2.4.1, Flamingo 2.6.4, WPForms Lite 2.0.4 and Fluent Forms 6.2.17 (`after-start.php slug@version`), and the integration bootstrap loads them. `tools/wp-env/sortcapy-dev-mailbox.php` keeps every e-mail of both sites under Tools > Mailbox (dev); PHPUnit keeps its own MockPHPMailer.
 
+## Lot 10 building blocks: Forminator and Ninja Forms
+
+Two more Sources on `FormSource`, with the lot 9 rules unchanged. What differs is where a confident spam can go:
+
+| Plugin | Spam storage | "Keep it" (default) | "Refuse it" |
+| --- | --- | --- | --- |
+| Forminator 1.58.4 | native (`is_spam`, `status` spam), but its own filter refuses by default | no notification, entry moved to spam after saving | neutral message (`forminator_custom_form_invalid_form_message`), nothing saved |
+| Ninja Forms 3.16.0 | none | stored as an `nf_sub` post, Email actions skipped, labelled spam in SortCapy's meta | form error, `maybe_halt()`, nothing saved |
+
+- **Choice exposed** as the "When a message is spam" setting of both Sources. Keeping is the default: nothing is lost, and a reviewer restores a genuine message.
+- **Blocked spam on SortCapy > Review.** A new reason, "Blocked as spam" (`status=blocked` on `GET /sortcapy/v1/review`), lists the latest unreviewed decisions applied as spam at the automatic threshold, for every Source, about stored objects. It is the only place where Ninja Forms' kept spam shows, since its React submissions screen offers no list table hooks; an empty queue links to it.
+- **Ninja Forms needs its own action.** Its pre-stage hook is an action of the plugin itself (`NinjaFormsAction`, timing `normal`), injected into the watched forms: classification sees the processed fields and runs before Store Submission and Email. The action type is registered before the Sources (Ninja Forms builds them on `plugins_loaded` priority 10).
+- **Two Forminator paths.** AJAX submissions end with `forminator_form_after_save_entry`, the others with `forminator_form_after_handle_submit`: the post stage listens to both.
+- **Development**: with WooCommerce and six form plugins, PHP's 128 MB limit is reached while WordPress loads, including in the WP-CLI commands wp-env runs: `tools/wp-env/sortcapy-dev-memory.php` raises it before the plugins load (WP_MEMORY_LIMIT in wp-config.php comes too late there).
+
 ## Admin UI
 
 The admin is a React app mounted in `<div id="sortcapy-root">` on the SortCapy page. It uses shadcn/ui components (Radix primitives copied into `assets/src/components/ui/` by the shadcn CLI) and Tailwind CSS v4. Both are designed for a page they own; wp-admin is not such a page, so the stylesheet is isolated in both directions.
@@ -441,6 +456,6 @@ Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wor
 
 - Direct sign-ups at TypeSafe were paused at the end of September 2026: OpenRouter and Vercel are first-class paths (OpenRouter is the default).
 - Vercel's `providerOptions.gateway` privacy fields on the `/typesafe/v1/systemone` path are documented by Vercel for its gateway in general and shown on that path for decision fallbacks; they still have to be confirmed with a real Vercel key.
-- Forminator and Ninja Forms hooks against the real plugin versions (the WPForms, Contact Form 7 and Fluent Forms ones were checked in lot 9, see docs/sources.md).
+- Form plugin hooks were checked against the installed versions in lots 9 and 10 (docs/sources.md); a new release is checked by changing its pin in the wp-env files and running the tests.
 - Return keys of the GDPR eraser, to re-read in the handbook when the code is written. (The list table hooks of comments, posts and users were checked in WordPress 7.1.4 in lots 5 and 6.)
 - WooCommerce shows product reviews on its own screen (Products > Reviews), whose list table hooks differ: reviews are reviewed on SortCapy > Review for now.
