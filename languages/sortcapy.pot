@@ -9,25 +9,24 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-07T18:00:44+00:00\n"
+"POT-Creation-Date: 2026-11-07T20:52:52+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
 
 #. Plugin Name of the plugin
 #: sortcapy.php
-#: dist/sortcapy/src/Admin/Menu.php:61
-#: dist/sortcapy/src/Admin/Menu.php:62
-#: dist/sortcapy/src/Admin/Menu.php:75
-#: dist/sortcapy/src/Review/ListTable.php:113
-#: dist/sortcapy/src/Review/ListTable.php:118
-#: src/Admin/Menu.php:61
-#: src/Admin/Menu.php:62
-#: src/Admin/Menu.php:75
+#: src/Admin/Menu.php:71
+#: src/Admin/Menu.php:72
+#: src/Admin/Menu.php:85
+#: src/Admin/SiteHealth.php:185
+#: src/Admin/SiteHealth.php:259
+#: src/Privacy/Eraser.php:48
+#: src/Privacy/Exporter.php:43
+#: src/Privacy/PolicyText.php:36
 #: src/Review/ListTable.php:113
 #: src/Review/ListTable.php:118
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "SortCapy"
 msgstr ""
 
@@ -52,780 +51,1010 @@ msgid "https://github.com/Romcharted"
 msgstr ""
 
 #. translators: %s: the command to run, wrapped in <code> tags.
-#: dist/sortcapy/sortcapy.php:38
 #: sortcapy.php:38
 #, php-format
 msgid "SortCapy is not fully installed: its PHP dependencies are missing. Run %s in the plugin folder, or install a release zip."
 msgstr ""
 
 #. translators: %s: the command to run, wrapped in <code> tags.
-#: dist/sortcapy/src/Admin/Assets.php:77
 #: src/Admin/Assets.php:77
 #, php-format
 msgid "SortCapy admin assets are missing. Run %s in the plugin folder."
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:76
-#: src/Admin/Menu.php:76
+#: src/Admin/Menu.php:86
 msgid "Dashboard"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:83
-#: src/Admin/Menu.php:83
+#: src/Admin/Menu.php:93
 msgid "SortCapy review"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:84
-#: src/Admin/Menu.php:84
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: src/Admin/Menu.php:94
+#: build/index.js:59
 msgid "Review"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:92
-#: src/Admin/Menu.php:92
+#: src/Admin/Menu.php:102
 msgid "SortCapy sources"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:93
-#: src/Admin/Menu.php:93
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: src/Admin/Menu.php:103
+#: build/index.js:65
 msgid "Sources"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:101
-#: src/Admin/Menu.php:101
+#: src/Admin/Menu.php:111
 msgid "SortCapy bulk"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:102
-#: src/Admin/Menu.php:102
+#: src/Admin/Menu.php:112
 #: build/index.js:21
-#: dist/sortcapy/build/index.js:21
 msgid "Bulk"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:110
-#: src/Admin/Menu.php:110
+#: src/Admin/Menu.php:120
 msgid "SortCapy settings"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:111
-#: src/Admin/Menu.php:111
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: src/Admin/Menu.php:121
+#: build/index.js:60
 msgid "Settings"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:159
-#: src/Admin/Menu.php:159
+#: src/Admin/Menu.php:169
 msgid "Loading SortCapy…"
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Menu.php:160
-#: src/Admin/Menu.php:160
+#: src/Admin/Menu.php:170
 msgid "SortCapy needs JavaScript to display this page."
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Notices.php:56
-#: src/Admin/Notices.php:56
+#: src/Admin/Notices.php:64
+msgid "Finish setting up SortCapy."
+msgstr ""
+
+#: src/Admin/Notices.php:65
+msgid "Choose a provider and add your API key in two minutes, or explore the demo first."
+msgstr ""
+
+#: src/Admin/Notices.php:67
+msgid "Open the setup assistant"
+msgstr ""
+
+#: src/Admin/Notices.php:69
+msgid "Dismiss"
+msgstr ""
+
+#: src/Admin/Notices.php:105
 msgid "SortCapy cannot decrypt its saved API key, because the site's security keys changed. Classification is paused until you enter the key again."
 msgstr ""
 
-#: dist/sortcapy/src/Admin/Notices.php:58
-#: src/Admin/Notices.php:58
+#: src/Admin/Notices.php:107
 msgid "Open SortCapy settings"
 msgstr ""
 
+#: src/Admin/SiteHealth.php:67
+msgid "SortCapy provider key"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:71
+msgid "SortCapy background queue"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:75
+msgid "SortCapy provider availability"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:90
+msgid "SortCapy is in demo mode"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:90
+msgid "The SortCapy screens show sample data and simulated results. Nothing is sorted on this site until an API key is added."
+msgstr ""
+
+#: src/Admin/SiteHealth.php:95
+msgid "The SortCapy API key can no longer be read"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:95
+msgid "The security keys of wp-config.php changed since the key was saved. Enter the API key again in SortCapy > Settings."
+msgstr ""
+
+#: src/Admin/SiteHealth.php:101
+msgid "SortCapy is not connected to a provider"
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Admin/SiteHealth.php:103
+#, php-format
+msgid "Add an API key for %s in SortCapy > Settings, or run the setup assistant: nothing is sorted until then."
+msgstr ""
+
+#. translators: %s: provider name.
+#: src/Admin/SiteHealth.php:111
+#, php-format
+msgid "SortCapy has an API key for %s"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:112
+msgid "The key is stored encrypted, or read from wp-config.php. It is never displayed or sent back to the browser."
+msgstr ""
+
+#: src/Admin/SiteHealth.php:123
+msgid "SortCapy uses WP-Cron for its background work"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:123
+msgid "Action Scheduler is not ready, so new attempts and the daily purge rely on WP-Cron, which only runs when the site has visitors."
+msgstr ""
+
+#: src/Admin/SiteHealth.php:136
+msgid "SortCapy background actions are late"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:136
+msgid "Some SortCapy actions should have run more than an hour ago. Check that WP-Cron runs, or look for failed actions in Tools > Scheduled Actions."
+msgstr ""
+
+#: src/Admin/SiteHealth.php:138
+msgid "SortCapy background actions run on time"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:138
+msgid "New attempts, bulk jobs and the daily purge run through Action Scheduler."
+msgstr ""
+
+#: src/Admin/SiteHealth.php:151
+msgid "SortCapy paused its calls to the provider"
+msgstr ""
+
+#. translators: %d: seconds.
+#: src/Admin/SiteHealth.php:154
+#, php-format
+msgid "The provider refused or failed several requests, so SortCapy waits %d seconds before trying again. Meanwhile new items wait for moderation instead of being sorted."
+msgstr ""
+
+#: src/Admin/SiteHealth.php:159
+msgid "SortCapy can reach its provider"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:159
+msgid "No recent failure paused the calls to the provider."
+msgstr ""
+
+#: src/Admin/SiteHealth.php:188
+msgid "Version"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:192
+#: build/index.js:23
+msgid "Source API version"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:196
+msgid "Database schema version"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:200
+#: src/Privacy/Exporter.php:116
+#: build/index.js:38
+#: build/index.js:48
+#: build/index.js:60
+msgid "Provider"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:205
+#: src/Privacy/Exporter.php:117
+#: build/index.js:28
+#: build/index.js:60
+msgid "Model"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:209
+#: build/index.js:34
+#: build/index.js:35
+msgid "API key"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:214
+#: build/index.js:1
+#: build/index.js:60
+msgid "Demo mode"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:215
+#: build/index.js:63
+msgid "On"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:215
+#: build/index.js:63
+msgid "Off"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:219
+msgid "Privacy options"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:223
+msgid "Retention (days)"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:227
+msgid "Erase data on uninstall"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:228
+msgid "Yes"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:228
+msgid "No"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:232
+msgid "Active sources"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:233
+#: build/index.js:32
+msgid "None"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:236
+msgid "Stored rows"
+msgstr ""
+
+#: src/Admin/SiteHealth.php:263
+msgid "Open the SortCapy settings"
+msgstr ""
+
+#. translators: 1: days for raw answers, 2: days for decisions, 3: days for feedback or "unlimited".
+#: src/Cli/PurgeCommand.php:49
+#, php-format
+msgid "Retention: raw answers %1$d days, decisions %2$d days, feedback %3$s."
+msgstr ""
+
+#: src/Cli/PurgeCommand.php:52
+msgid "unlimited"
+msgstr ""
+
+#. translators: 1: raw answers emptied, 2: decisions deleted, 3: jobs deleted, 4: feedback rows deleted.
+#: src/Cli/PurgeCommand.php:72
+#, php-format
+msgid "Purged: %1$d raw answers, %2$d decisions, %3$d jobs, %4$d feedback rows."
+msgstr ""
+
 #. translators: %s: provider name, e.g. OpenRouter.
-#: dist/sortcapy/src/Jev/JevException.php:74
 #: src/Jev/JevException.php:74
 #, php-format
 msgid "%s rejected this API key. Check that you copied the whole key, for the provider selected above, and that it has not been revoked or expired."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:76
 #: src/Jev/JevException.php:76
 #, php-format
 msgid "%s says the account has no credit left. Add credit on the provider's website, then test again."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:78
 #: src/Jev/JevException.php:78
 #, php-format
 msgid "%s accepted the key but refused the request. Check the key's permissions and the account settings."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:80
 #: src/Jev/JevException.php:80
 #, php-format
 msgid "%s does not know this model or endpoint. Pick another model."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:82
 #: src/Jev/JevException.php:82
 #, php-format
 msgid "%s refused the request. If you enabled a privacy option, the account may not support it."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:84
 #: src/Jev/JevException.php:84
 #, php-format
 msgid "%s could not read the request. This is a SortCapy bug: please report it."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:86
 #: src/Jev/JevException.php:86
 #, php-format
 msgid "%s is limiting requests right now. Wait a minute and try again."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:88
 #: src/Jev/JevException.php:88
 #, php-format
 msgid "%s is overloaded right now. Try again in a few minutes."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:90
 #: src/Jev/JevException.php:90
 #, php-format
 msgid "%s had a server error. Try again in a few minutes."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:92
 #: src/Jev/JevException.php:92
 #, php-format
 msgid "%s did not answer in time. Try again in a few minutes."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:94
 #: src/Jev/JevException.php:94
 #, php-format
 msgid "Your site could not reach %s. Check that the server can make outgoing HTTPS requests."
 msgstr ""
 
 #. translators: %s: provider name.
-#: dist/sortcapy/src/Jev/JevException.php:96
 #: src/Jev/JevException.php:96
 #, php-format
 msgid "%s sent an answer SortCapy could not read."
 msgstr ""
 
-#: dist/sortcapy/src/Jev/JevException.php:97
 #: src/Jev/JevException.php:97
 msgid "SortCapy paused its requests after repeated errors from the provider. It will try again automatically in a moment."
 msgstr ""
 
-#: dist/sortcapy/src/Jev/JevException.php:98
 #: src/Jev/JevException.php:98
 msgid "No API key is set for this provider."
 msgstr ""
 
-#: dist/sortcapy/src/Jev/JevException.php:99
 #: src/Jev/JevException.php:99
 msgid "The saved API key can no longer be decrypted, because the site's security keys changed. Enter the key again."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:84
 #: src/Jobs/BulkJobs.php:84
 msgid "A job is already running or paused for this source. Resume or cancel it first."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:88
 #: src/Jobs/BulkJobs.php:88
 #: build/index.js:18
-#: dist/sortcapy/build/index.js:18
 msgid "Nothing matches this selection."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:94
 #: src/Jobs/BulkJobs.php:94
 msgid "The job could not be saved."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:111
 #: src/Jobs/BulkJobs.php:111
 msgid "Only a running job can be paused."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:129
 #: src/Jobs/BulkJobs.php:129
 msgid "Another job is running or paused for this source."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:132
 #: src/Jobs/BulkJobs.php:132
 msgid "Only a paused or stopped job can be resumed."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:150
 #: src/Jobs/BulkJobs.php:150
 msgid "This job is already finished."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:225
 #: src/Jobs/BulkJobs.php:225
 msgid "This source is no longer available (disabled, or a plugin it needs is missing)."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:248
-#: dist/sortcapy/src/Rest/JobsController.php:204
 #: src/Jobs/BulkJobs.php:248
-#: src/Rest/JobsController.php:204
+#: src/Rest/JobsController.php:206
 msgid "This job does not exist."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/HealthController.php:71
+#: src/Privacy/Eraser.php:90
+msgid "SortCapy kept the reviews and bulk jobs of this account without its name: they help calibrate the thresholds and hold no text."
+msgstr ""
+
+#: src/Privacy/Exporter.php:105
+msgid "SortCapy decisions"
+msgstr ""
+
+#: src/Privacy/Exporter.php:106
+msgid "How SortCapy sorted your comments, messages, posts or account. SortCapy keeps no text: only the category, the confidence and the model that answered."
+msgstr ""
+
+#: src/Privacy/Exporter.php:110
+#: src/Privacy/Exporter.php:139
+#: src/Privacy/Exporter.php:163
+#: build/index.js:17
+#: build/index.js:21
+#: build/index.js:28
+#: build/index.js:44
+#: build/index.js:59
+msgid "Source"
+msgstr ""
+
+#: src/Privacy/Exporter.php:111
+#: build/index.js:56
+msgid "Item"
+msgstr ""
+
+#: src/Privacy/Exporter.php:112
+#: build/index.js:23
+#: build/index.js:50
+msgid "Category"
+msgstr ""
+
+#: src/Privacy/Exporter.php:113
+#: src/Review/ListTable.php:384
+msgid "Confidence"
+msgstr ""
+
+#: src/Privacy/Exporter.php:114
+#: src/Privacy/Exporter.php:164
+#: build/index.js:21
+#: build/index.js:23
+msgid "Status"
+msgstr ""
+
+#: src/Privacy/Exporter.php:115
+msgid "Action applied"
+msgstr ""
+
+#: src/Privacy/Exporter.php:118
+#: src/Privacy/Exporter.php:143
+msgid "Date (UTC)"
+msgstr ""
+
+#: src/Privacy/Exporter.php:119
+msgid "Reviewed (UTC)"
+msgstr ""
+
+#: src/Privacy/Exporter.php:134
+msgid "SortCapy reviews"
+msgstr ""
+
+#: src/Privacy/Exporter.php:135
+msgid "Decisions you confirmed or corrected in SortCapy."
+msgstr ""
+
+#: src/Privacy/Exporter.php:140
+msgid "Category predicted"
+msgstr ""
+
+#: src/Privacy/Exporter.php:141
+msgid "Category chosen"
+msgstr ""
+
+#: src/Privacy/Exporter.php:142
+msgid "Type"
+msgstr ""
+
+#: src/Privacy/Exporter.php:158
+msgid "SortCapy bulk jobs"
+msgstr ""
+
+#: src/Privacy/Exporter.php:159
+msgid "Bulk classification jobs you started."
+msgstr ""
+
+#: src/Privacy/Exporter.php:165
+msgid "Items"
+msgstr ""
+
+#: src/Privacy/Exporter.php:166
+msgid "Processed"
+msgstr ""
+
+#: src/Privacy/Exporter.php:167
+msgid "Started (UTC)"
+msgstr ""
+
+#: src/Privacy/Exporter.php:168
+msgid "Ended (UTC)"
+msgstr ""
+
+#: src/Privacy/PolicyText.php:48
+msgid "Corrections made by moderators are kept without a time limit: they hold no text and no personal data, and help tune the filter."
+msgstr ""
+
+#. translators: %d: number of days.
+#: src/Privacy/PolicyText.php:51
+#, php-format
+msgid "Corrections made by moderators are deleted after %d day."
+msgid_plural "Corrections made by moderators are deleted after %d days."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Privacy/PolicyText.php:56
+msgid "Suggested text:"
+msgstr ""
+
+#: src/Privacy/PolicyText.php:56
+msgid "This site uses SortCapy to sort comments, messages sent through its forms, new accounts and posts with an artificial intelligence model."
+msgstr ""
+
+#. translators: 1: provider name, 2: link to the provider's privacy policy.
+#: src/Privacy/PolicyText.php:59
+#, php-format
+msgid "When you post a comment, send a message or create an account, its text is sent to %1$s to decide whether it is spam or which category it belongs to. Your e-mail address, IP address and browser details are not sent, and form fields that identify you (name, e-mail, phone, address) are replaced with a placeholder. See the privacy policy of %1$s: %2$s."
+msgstr ""
+
+#. translators: 1: number of days the raw answers are kept, 2: number of days the decisions are kept.
+#: src/Privacy/PolicyText.php:65
+#, php-format
+msgid "The site keeps the decision (category, confidence and model), never your text. The detailed answer of the model is deleted after %1$d days and the decision after %2$d days."
+msgstr ""
+
+#: src/Privacy/PolicyText.php:69
+msgid "You can ask for an export or the erasure of these decisions with the personal data tools of this site."
+msgstr ""
+
+#: src/Privacy/Retention.php:78
+msgid "Retention periods must be whole numbers of days."
+msgstr ""
+
+#. translators: 1: smallest number of days, 2: largest number of days.
+#: src/Privacy/Retention.php:85
+#, php-format
+msgid "Retention periods must be between %1$d and %2$d days."
+msgstr ""
+
+#: src/Rest/DemoGuard.php:40
+msgid "SortCapy is in demo mode: nothing on your site is changed. Add an API key to sort real content."
+msgstr ""
+
 #: src/Rest/HealthController.php:71
 msgid "Sorry, you are not allowed to view the SortCapy status."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/HealthController.php:152
 #: src/Rest/HealthController.php:152
 msgid "SortCapy version."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/HealthController.php:158
 #: src/Rest/HealthController.php:158
 msgid "Version of the Source contract exposed to add-ons."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/HealthController.php:164
 #: src/Rest/HealthController.php:164
 msgid "WordPress version."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/HealthController.php:170
 #: src/Rest/HealthController.php:170
 msgid "PHP version."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/HealthController.php:176
 #: src/Rest/HealthController.php:176
 msgid "Minimum versions required by SortCapy."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/HealthController.php:186
 #: src/Rest/HealthController.php:186
 msgid "Action Scheduler status."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/HealthController.php:194
 #: src/Rest/HealthController.php:194
 msgid "Plugin folder that provided the active copy."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:80
-#: src/Rest/JobsController.php:80
+#: src/Rest/JobsController.php:82
 msgid "Estimate shown before starting, kept with the job."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:155
-#: dist/sortcapy/src/Rest/SettingsController.php:129
-#: dist/sortcapy/src/Rest/SourcesController.php:114
-#: src/Rest/JobsController.php:155
-#: src/Rest/SettingsController.php:129
+#: src/Rest/JobsController.php:157
+#: src/Rest/OnboardingController.php:122
+#: src/Rest/SettingsController.php:131
 #: src/Rest/SourcesController.php:114
 msgid "Sorry, you are not allowed to manage SortCapy."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:356
-#: dist/sortcapy/src/Rest/SourcesController.php:356
-#: src/Rest/JobsController.php:356
+#: src/Rest/JobsController.php:366
 #: src/Rest/SourcesController.php:356
 msgid "Source identifier."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:362
-#: src/Rest/JobsController.php:362
+#: src/Rest/JobsController.php:372
 msgid "Which objects, among the statuses the Source offers."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:366
-#: src/Rest/JobsController.php:366
+#: src/Rest/JobsController.php:376
 msgid "First day, YYYY-MM-DD."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:367
-#: src/Rest/JobsController.php:367
+#: src/Rest/JobsController.php:377
 msgid "Last day, YYYY-MM-DD."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:369
-#: src/Rest/JobsController.php:369
+#: src/Rest/JobsController.php:379
 msgid "Skip what SortCapy already classified."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:374
-#: src/Rest/JobsController.php:374
+#: src/Rest/JobsController.php:384
 msgid "Objects sent in one request: fewer tokens, the same questions. 1 sends each object on its own."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:394
-#: src/Rest/JobsController.php:394
+#: src/Rest/JobsController.php:404
 msgid "This source cannot be classified in bulk on this site."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:122
-#: dist/sortcapy/src/Review/ReviewLinks.php:75
-#: src/Rest/ReviewController.php:122
+#: src/Rest/OnboardingController.php:85
+msgid "How the assistant ended."
+msgstr ""
+
+#: src/Rest/ReviewController.php:124
 #: src/Review/ReviewLinks.php:75
 msgid "Sorry, you are not allowed to review SortCapy decisions."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:169
-#: dist/sortcapy/src/Review/Reviewer.php:95
-#: src/Rest/ReviewController.php:169
+#: src/Rest/ReviewController.php:171
 #: src/Review/Reviewer.php:95
 msgid "This decision does not exist."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:257
-#: src/Rest/ReviewController.php:257
+#: src/Rest/ReviewController.php:263
 msgid "Page of the collection."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:263
-#: src/Rest/ReviewController.php:263
+#: src/Rest/ReviewController.php:269
 msgid "Maximum number of items per page."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:270
-#: src/Rest/ReviewController.php:270
+#: src/Rest/ReviewController.php:276
 msgid "Only decisions of this source."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:276
-#: src/Rest/ReviewController.php:276
+#: src/Rest/ReviewController.php:282
 msgid "Only decisions with this status."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:282
-#: src/Rest/ReviewController.php:282
+#: src/Rest/ReviewController.php:288
 msgid "Only decisions with this category."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:288
-#: src/Rest/ReviewController.php:288
+#: src/Rest/ReviewController.php:294
 msgid "Only decisions about this kind of object."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:294
-#: src/Rest/ReviewController.php:294
+#: src/Rest/ReviewController.php:300
 msgid "Only decisions about this object."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:300
-#: src/Rest/ReviewController.php:300
+#: src/Rest/ReviewController.php:306
 msgid "Only the latest decision of each object."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:315
-msgid "pending_review (low confidence) or error (no answer); both by default."
+#: src/Rest/ReviewController.php:321
+msgid "pending_review (low confidence) or error (no answer), both by default; blocked lists the spam blocked with confidence instead."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:332
-#: src/Rest/ReviewController.php:332
+#: src/Rest/ReviewController.php:338
 msgid "confirm the label, correct it, or reclassify the item with Jev."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:338
-#: src/Rest/ReviewController.php:338
+#: src/Rest/ReviewController.php:344
 msgid "Decision identifiers."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:349
-#: src/Rest/ReviewController.php:349
+#: src/Rest/ReviewController.php:355
 msgid "Category chosen by the reviewer (correct only)."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:377
-#: src/Rest/ReviewController.php:377
+#: src/Rest/ReviewController.php:383
 msgid "Decision identifier."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:403
-#: src/Rest/ReviewController.php:403
+#: src/Rest/ReviewController.php:409
 msgid "Category chosen by Jev, null when the attempt failed."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:421
-#: src/Rest/ReviewController.php:421
+#: src/Rest/ReviewController.php:427
 msgid "Model version that answered."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:426
-#: src/Rest/ReviewController.php:426
+#: src/Rest/ReviewController.php:432
 msgid "Hash of the questions sent."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:435
-#: src/Rest/ReviewController.php:435
+#: src/Rest/ReviewController.php:441
 msgid "Cost of the call in billionths of a US dollar."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:454
-#: src/Rest/ReviewController.php:454
+#: src/Rest/ReviewController.php:460
 msgid "Whether the current user may review this item."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:459
-#: src/Rest/ReviewController.php:459
+#: src/Rest/ReviewController.php:465
 msgid "What the item is, when the current user may review it; null otherwise or when it was deleted."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:471
-#: src/Rest/ReviewController.php:471
+#: src/Rest/ReviewController.php:477
 msgid "Human signals about this decision (single decision only)."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:511
-#: src/Rest/ReviewController.php:511
+#: src/Rest/ReviewController.php:517
 msgid "GET: decisions waiting for a human, oldest first."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:518
-#: src/Rest/ReviewController.php:518
+#: src/Rest/ReviewController.php:524
 msgid "GET: every source and the categories a reviewer can choose."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/ReviewController.php:541
-#: src/Rest/ReviewController.php:541
+#: src/Rest/ReviewController.php:547
 msgid "POST: the action applied."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SettingsController.php:321
-#: dist/sortcapy/src/Rest/SettingsController.php:410
-#: src/Rest/SettingsController.php:321
-#: src/Rest/SettingsController.php:410
+#: src/Rest/SettingsController.php:182
+#: src/Settings/Settings.php:194
+msgid "The demo mode is only available while no API key is set. Delete the key first, or keep using SortCapy with real results."
+msgstr ""
+
+#: src/Rest/SettingsController.php:345
+#: src/Rest/SettingsController.php:473
 msgid "Privacy options sent with each request."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SettingsController.php:327
-#: dist/sortcapy/src/Rest/SettingsController.php:416
-#: src/Rest/SettingsController.php:327
-#: src/Rest/SettingsController.php:416
+#: src/Rest/SettingsController.php:351
+#: src/Rest/SettingsController.php:479
 msgid "Unit price used for estimates and when the provider returns no cost, in USD per million input tokens."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SettingsController.php:344
-#: src/Rest/SettingsController.php:344
+#: src/Rest/SettingsController.php:358
+#: src/Rest/SettingsController.php:513
+msgid "Retention periods in days. feedback_days 0 keeps the feedback without limit."
+msgstr ""
+
+#: src/Rest/SettingsController.php:364
+msgid "Show sample data and simulated results. Refused while an API key exists."
+msgstr ""
+
+#: src/Rest/SettingsController.php:368
+#: src/Rest/SettingsController.php:530
+msgid "Erase everything SortCapy stored when the plugin is deleted."
+msgstr ""
+
+#: src/Rest/SettingsController.php:407
 msgid "Provider identifier."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SettingsController.php:358
-#: src/Rest/SettingsController.php:358
+#: src/Rest/SettingsController.php:421
 msgid "Pinned model identifier offered by the provider."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SettingsController.php:372
-#: src/Rest/SettingsController.php:372
+#: src/Rest/SettingsController.php:435
 msgid "API key (write-only, never returned)."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SettingsController.php:399
-#: src/Rest/SettingsController.php:399
+#: src/Rest/SettingsController.php:462
 msgid "Selected provider."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SettingsController.php:405
-#: src/Rest/SettingsController.php:405
+#: src/Rest/SettingsController.php:468
 msgid "Model of the selected provider."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SettingsController.php:422
-#: src/Rest/SettingsController.php:422
+#: src/Rest/SettingsController.php:485
 msgid "Supported providers."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SettingsController.php:498
-#: src/Rest/SettingsController.php:498
+#: src/Rest/SettingsController.php:519
+msgid "Whether the admin shows sample data and simulated results."
+msgstr ""
+
+#: src/Rest/SettingsController.php:524
+msgid "Whether the demo mode can be turned on (no API key exists)."
+msgstr ""
+
+#: src/Rest/SettingsController.php:583
 msgid "API key description. The key itself is never returned."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:250
 #: src/Rest/SourcesController.php:250
 msgid "This source does not exist."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:262
 #: src/Rest/SourcesController.php:262
 msgid "Whether the source classifies new items."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:266
 #: src/Rest/SourcesController.php:266
 msgid "Confidence at or above which the category action is applied automatically."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:272
 #: src/Rest/SourcesController.php:272
 msgid "Confidence below which items are held for review."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:278
 #: src/Rest/SourcesController.php:278
 msgid "Categories, in display order."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:285
 #: src/Rest/SourcesController.php:285
 msgid "Values of the source's own settings, checked against its fields."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:319
 #: src/Rest/SourcesController.php:319
 msgid "Values of the source's category fields (Source API 1.4), checked against them."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:369
 #: src/Rest/SourcesController.php:369
 msgid "Whether every plugin the source needs is active."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:386
 #: src/Rest/SourcesController.php:386
 msgid "Settings of the source besides its thresholds and categories."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:406
 #: src/Rest/SourcesController.php:406
 msgid "Fields every category carries (Source API 1.4): an e-mail address or a URL, optional."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:423
 #: src/Rest/SourcesController.php:423
 msgid "False when the categories are computed from the settings (the terms of a taxonomy)."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:458
-#: dist/sortcapy/src/Rest/StatsController.php:135
 #: src/Rest/SourcesController.php:458
 #: src/Rest/StatsController.php:135
 msgid "Whether an API key is configured for the selected provider."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/SourcesController.php:466
 #: src/Rest/SourcesController.php:466
 msgid "Sources that could not be registered, and why."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:51
 #: src/Rest/StatsController.php:51
 msgid "Number of days covered, today included."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:78
 #: src/Rest/StatsController.php:78
 msgid "Sorry, you are not allowed to see SortCapy statistics."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:107
 #: src/Rest/StatsController.php:107
 msgid "Share between 0 and 1, null when there is no data."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:119
 #: src/Rest/StatsController.php:119
 msgid "Whether these are the questions sent today."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:159
 #: src/Rest/StatsController.php:159
 msgid "Total cost in billionths of a US dollar."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:163
 #: src/Rest/StatsController.php:163
 msgid "Reviewed decisions with a prediction (latest signal of each)."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:181
 #: src/Rest/StatsController.php:181
 msgid "Decisions per day (site time zone), empty days included."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:218
 #: src/Rest/StatsController.php:218
 msgid "Accuracy per confidence band of 0.1."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:233
 #: src/Rest/StatsController.php:233
 msgid "Latency of answered calls, in milliseconds."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/StatsController.php:256
 #: src/Rest/StatsController.php:256
 msgid "When the oldest item waiting for review was classified."
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:131
 #: src/Review/ListTable.php:131
 msgid "Not classified"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:153
 #: src/Review/ListTable.php:153
-#: build/index.js:43
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:43
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:57
+#: build/index.js:60
 msgid "Confirm"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:171
 #: src/Review/ListTable.php:171
 msgid "Reclassify with Jev"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:173
 #: src/Review/ListTable.php:173
-#: build/index.js:44
-#: dist/sortcapy/build/index.js:44
+#: build/index.js:58
 msgid "Correct"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:210
 #: src/Review/ListTable.php:210
 msgid "Filter by SortCapy label"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:211
 #: src/Review/ListTable.php:211
 msgid "All SortCapy labels"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:217
 #: src/Review/ListTable.php:217
 msgid "Filter by SortCapy status"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:218
 #: src/Review/ListTable.php:218
 msgid "All SortCapy statuses"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:262
 #: src/Review/ListTable.php:262
 msgid "Confirm SortCapy label"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:263
 #: src/Review/ListTable.php:263
 msgid "Reclassify with SortCapy"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:269
 #: src/Review/ListTable.php:269
 msgid "Change SortCapy label to"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:364
 #: src/Review/ListTable.php:364
 #: build/index.js:27
-#: dist/sortcapy/build/index.js:27
 msgid "Applied automatically"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:365
 #: src/Review/ListTable.php:365
 msgid "Suggested"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:366
 #: src/Review/ListTable.php:366
 msgid "Needs review"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:367
 #: src/Review/ListTable.php:367
 msgid "Not classified (error)"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:368
 #: src/Review/ListTable.php:368
 msgid "Confirmed"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:369
 #: src/Review/ListTable.php:369
 msgid "Corrected"
 msgstr ""
 
-#: dist/sortcapy/src/Review/ListTable.php:384
-#: src/Review/ListTable.php:384
-msgid "Confidence"
-msgstr ""
-
-#: dist/sortcapy/src/Review/PostsListTable.php:98
 #: src/Review/PostsListTable.php:98
 msgid "Deleted term"
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:100
 #: src/Review/Reviewer.php:100
 msgid "The source of this decision is not registered."
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:107
 #: src/Review/Reviewer.php:107
 msgid "This entry was not stored by its form plugin: there is nothing to review."
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:110
 #: src/Review/Reviewer.php:110
 msgid "Sorry, you are not allowed to review this item."
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:125
 #: src/Review/Reviewer.php:125
 msgid "Connect a provider in SortCapy > Settings before reclassifying."
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:129
 #: src/Review/Reviewer.php:129
 msgid "The item could not be queued. Try again later."
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:135
 #: src/Review/Reviewer.php:135
 msgid "Unknown review action."
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:139
 #: src/Review/Reviewer.php:139
 msgid "This item was classified again since: reload the page to see its latest decision."
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:147
 #: src/Review/Reviewer.php:147
 msgid "This item has no label to confirm: choose its category instead."
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:147
 #: src/Review/Reviewer.php:147
 msgid "Choose a category."
 msgstr ""
 
-#: dist/sortcapy/src/Review/Reviewer.php:154
 #: src/Review/Reviewer.php:154
 msgid "This category does not exist for this source."
 msgstr ""
 
 #. translators: %s: number of items.
-#: dist/sortcapy/src/Review/ReviewLinks.php:144
 #: src/Review/ReviewLinks.php:144
 #, php-format
 msgid "SortCapy: %s label confirmed."
@@ -834,7 +1063,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of items.
-#: dist/sortcapy/src/Review/ReviewLinks.php:146
 #: src/Review/ReviewLinks.php:146
 #, php-format
 msgid "SortCapy: %s label corrected."
@@ -843,7 +1071,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of items.
-#: dist/sortcapy/src/Review/ReviewLinks.php:148
 #: src/Review/ReviewLinks.php:148
 #, php-format
 msgid "SortCapy: %s item queued for a new classification."
@@ -852,7 +1079,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of items, 2: reason.
-#: dist/sortcapy/src/Review/ReviewLinks.php:166
 #: src/Review/ReviewLinks.php:166
 #, php-format
 msgid "SortCapy: %1$s item could not be reviewed. %2$s"
@@ -860,209 +1086,173 @@ msgid_plural "SortCapy: %1$s items could not be reviewed. %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: dist/sortcapy/src/Review/ReviewLinks.php:187
 #: src/Review/ReviewLinks.php:187
 msgid "SortCapy has not classified it."
 msgstr ""
 
-#: dist/sortcapy/src/Review/ReviewLinks.php:188
 #: src/Review/ReviewLinks.php:188
 msgid "It has no label to confirm: choose its category instead."
 msgstr ""
 
-#: dist/sortcapy/src/Review/ReviewLinks.php:189
 #: src/Review/ReviewLinks.php:189
 msgid "It was classified again since: reload the page."
 msgstr ""
 
-#: dist/sortcapy/src/Review/ReviewLinks.php:190
 #: src/Review/ReviewLinks.php:190
 msgid "You are not allowed to review it."
 msgstr ""
 
-#: dist/sortcapy/src/Review/ReviewLinks.php:191
 #: src/Review/ReviewLinks.php:191
 msgid "This category does not exist for its source."
 msgstr ""
 
-#: dist/sortcapy/src/Review/ReviewLinks.php:192
 #: src/Review/ReviewLinks.php:192
 msgid "Connect a provider in SortCapy > Settings first."
 msgstr ""
 
-#: dist/sortcapy/src/Review/ReviewLinks.php:193
 #: src/Review/ReviewLinks.php:193
 msgid "Try again."
 msgstr ""
 
-#: dist/sortcapy/src/Review/UsersListTable.php:79
 #: src/Review/UsersListTable.php:79
 msgid "Filter"
 msgstr ""
 
-#: dist/sortcapy/src/Review/UsersListTable.php:125
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:123
 #: src/Review/UsersListTable.php:125
 #: src/Sources/Comments/CommentsSource.php:123
+#: build/index.js:65
 msgid "Approve"
 msgstr ""
 
 #. translators: %s: PHP constant name.
-#: dist/sortcapy/src/Settings/ApiKeyStore.php:175
-#: src/Settings/ApiKeyStore.php:175
+#: src/Settings/ApiKeyStore.php:188
 #, php-format
 msgid "This key is defined in wp-config.php (%s). Change it there."
 msgstr ""
 
-#: dist/sortcapy/src/Settings/ApiKeyStore.php:206
-#: src/Settings/ApiKeyStore.php:206
+#: src/Settings/ApiKeyStore.php:219
 msgid "This does not look like an API key: paste the whole key, without spaces."
 msgstr ""
 
-#: dist/sortcapy/src/Settings/Settings.php:119
-#: src/Settings/Settings.php:119
+#: src/Settings/Settings.php:125
 msgid "The price must be a number between 0 and 100 dollars per million tokens."
 msgstr ""
 
-#: dist/sortcapy/src/Settings/Settings.php:130
-#: dist/sortcapy/src/Settings/Settings.php:162
-#: src/Settings/Settings.php:130
-#: src/Settings/Settings.php:162
+#: src/Settings/Settings.php:136
+#: src/Settings/Settings.php:230
 msgid "This model is not available for the selected provider."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:94
 #: src/Sources/Comments/CommentsSource.php:94
+#: build/index.js:1
+#: build/index.js:65
 msgid "Comments"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:101
 #: src/Sources/Comments/CommentsSource.php:101
 msgid "Sorts comments on posts and pages as they are posted: legitimate comments are approved, spam goes to the spam folder, aggressive comments wait for moderation."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:124
 #: src/Sources/Comments/CommentsSource.php:124
+#: build/index.js:65
 msgid "Hold for moderation"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:125
 #: src/Sources/Comments/CommentsSource.php:125
+#: build/index.js:65
 msgid "Mark as spam"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:126
 #: src/Sources/Comments/CommentsSource.php:126
 msgid "Move to trash"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:157
 #: src/Sources/Comments/CommentsSource.php:157
 msgid "Legitimate"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:158
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:446
-#: dist/sortcapy/src/Sources/Comments/ReviewsSource.php:77
-#: dist/sortcapy/src/Sources/Forms/ContactForm7Source.php:329
-#: dist/sortcapy/src/Sources/Forms/FluentFormsSource.php:359
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:117
 #: src/Sources/Comments/CommentsSource.php:158
-#: src/Sources/Comments/CommentsSource.php:446
+#: src/Sources/Comments/CommentsSource.php:464
 #: src/Sources/Comments/ReviewsSource.php:77
 #: src/Sources/Forms/ContactForm7Source.php:329
 #: src/Sources/Forms/FluentFormsSource.php:359
 #: src/Sources/Forms/ForminatorSource.php:378
 #: src/Sources/Forms/FormSource.php:125
+#: build/index.js:1
+#: build/index.js:65
 msgid "Spam"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:159
 #: src/Sources/Comments/CommentsSource.php:159
 msgid "Aggressive"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:190
 #: src/Sources/Comments/CommentsSource.php:190
+#: build/index.js:1
 msgid "Waiting for moderation"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:191
 #: src/Sources/Comments/CommentsSource.php:191
 msgid "Approved (label only)"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:192
 #: src/Sources/Comments/CommentsSource.php:192
 msgid "Waiting and approved"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:444
-#: src/Sources/Comments/CommentsSource.php:444
+#: src/Sources/Comments/CommentsSource.php:462
 msgid "Approved"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:445
-#: src/Sources/Comments/CommentsSource.php:445
+#: src/Sources/Comments/CommentsSource.php:463
+#: build/index.js:1
 msgid "Pending"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:447
-#: dist/sortcapy/src/Sources/Forms/FluentFormsSource.php:360
-#: src/Sources/Comments/CommentsSource.php:447
+#: src/Sources/Comments/CommentsSource.php:465
 #: src/Sources/Forms/FluentFormsSource.php:360
 msgid "Trash"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/ReviewsSource.php:43
 #: src/Sources/Comments/ReviewsSource.php:43
 msgid "WooCommerce product reviews"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/ReviewsSource.php:50
 #: src/Sources/Comments/ReviewsSource.php:50
 msgid "Sorts product reviews as they are posted: genuine reviews, even negative ones, are approved; spam and abuse are kept out of your shop."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/ReviewsSource.php:76
 #: src/Sources/Comments/ReviewsSource.php:76
 msgid "Genuine review"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/ReviewsSource.php:78
 #: src/Sources/Comments/ReviewsSource.php:78
 msgid "Abusive"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Field.php:121
 #: src/Sources/Field.php:121
 msgid "Maximum text length"
 msgstr ""
 
 #. translators: 1: smallest length, 2: largest length.
-#: dist/sortcapy/src/Sources/Field.php:124
 #: src/Sources/Field.php:124
 #, php-format
 msgid "Characters of each text sent to Jev; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s (the most Jev reads in every language)."
 msgstr ""
 
 #. translators: 1: smallest value, 2: largest value, 3: setting name.
-#: dist/sortcapy/src/Sources/Field.php:161
 #: src/Sources/Field.php:161
 #, php-format
 msgid "Enter a whole number between %1$s and %2$s for \"%3$s\"."
 msgstr ""
 
 #. translators: %s: setting name.
-#: dist/sortcapy/src/Sources/Field.php:176
 #: src/Sources/Field.php:176
 #, php-format
 msgid "Choose a valid value for \"%s\"."
 msgstr ""
 
 #. translators: %s: setting name.
-#: dist/sortcapy/src/Sources/Field.php:183
-#: dist/sortcapy/src/Sources/Field.php:188
 #: src/Sources/Field.php:183
 #: src/Sources/Field.php:188
 #, php-format
@@ -1070,461 +1260,54 @@ msgid "Choose one or more values for \"%s\"."
 msgstr ""
 
 #. translators: 1: setting name, 2: most addresses.
-#: dist/sortcapy/src/Sources/Field.php:222
 #: src/Sources/Field.php:222
 #, php-format
 msgid "Enter valid e-mail addresses for \"%1$s\", separated by commas (at most %2$d), or leave it empty."
 msgstr ""
 
 #. translators: %s: setting name.
-#: dist/sortcapy/src/Sources/Field.php:248
 #: src/Sources/Field.php:248
 #, php-format
 msgid "Enter a valid https:// address for \"%s\", or leave it empty."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Forms/ContactForm7Source.php:58
-#: dist/sortcapy/src/Sources/Forms/ContactForm7Source.php:325
 #: src/Sources/Forms/ContactForm7Source.php:58
 #: src/Sources/Forms/ContactForm7Source.php:325
+#: build/index.js:1
+#: build/index.js:65
 msgid "Contact Form 7"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Forms/ContactForm7Source.php:65
 #: src/Sources/Forms/ContactForm7Source.php:65
 msgid "Sorts Contact Form 7 messages: spam is blocked, the others reach the right inbox. Install Flamingo to review them on SortCapy > Review."
 msgstr ""
 
 #. translators: 1: category name, 2: confidence in percent.
-#: dist/sortcapy/src/Sources/Forms/ContactForm7Source.php:213
 #: src/Sources/Forms/ContactForm7Source.php:213
 #, php-format
 msgid "SortCapy classified this message as %1$s (confidence %2$s%%)."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Forms/ContactForm7Source.php:329
 #: src/Sources/Forms/ContactForm7Source.php:329
+#: build/index.js:1
 msgid "Inbox"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Forms/FluentFormsSource.php:86
-#: dist/sortcapy/src/Sources/Forms/FluentFormsSource.php:364
 #: src/Sources/Forms/FluentFormsSource.php:86
 #: src/Sources/Forms/FluentFormsSource.php:364
 msgid "Fluent Forms"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Forms/FluentFormsSource.php:93
 #: src/Sources/Forms/FluentFormsSource.php:93
 msgid "Sorts Fluent Forms entries: spam is kept in the Spam tab without notification, the others reach the right inbox."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Forms/FluentFormsSource.php:357
 #: src/Sources/Forms/FluentFormsSource.php:357
 msgid "Unread"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Forms/FluentFormsSource.php:358
 #: src/Sources/Forms/FluentFormsSource.php:358
 msgid "Read"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:100
-#: src/Sources/Forms/FormSource.php:108
-msgid "Deliver"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:101
-#: src/Sources/Forms/FormSource.php:109
-msgid "Block as spam"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:114
-#: src/Sources/Forms/FormSource.php:122
-msgid "Quote request"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:115
-#: src/Sources/Forms/FormSource.php:123
-msgid "Support"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:116
-#: src/Sources/Forms/FormSource.php:124
-msgid "Job application"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:118
-#: src/Sources/Forms/FormSource.php:126
-msgid "Other"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:139
-#: src/Sources/Forms/FormSource.php:147
-msgid "All forms"
-msgstr ""
-
-#. translators: %s: form identifier.
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:145
-#: src/Sources/Forms/FormSource.php:153
-#, php-format
-msgid "Form #%s"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:153
-#: src/Sources/Forms/FormSource.php:161
-msgid "Forms"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:154
-#: src/Sources/Forms/FormSource.php:162
-msgid "Messages of these forms are sorted; the others are left alone."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:161
-#: src/Sources/Forms/FormSource.php:169
-msgid "Add the category to the e-mail subject"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:162
-#: src/Sources/Forms/FormSource.php:170
-msgid "The notification subject starts with the category, for example \"[Quote request]\", or \"[To review]\" when the model is unsure."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:179
-#: src/Sources/Forms/FormSource.php:187
-msgid "Send to"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:180
-#: src/Sources/Forms/FormSource.php:188
-msgid "Addresses that receive the notification instead of the form's own, separated by commas. Leave empty to keep the form's."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:186
-#: src/Sources/Forms/FormSource.php:194
-msgid "Webhook"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:187
-#: src/Sources/Forms/FormSource.php:195
-msgid "An https:// address called after the message is delivered, with the category and the entry number (never the message itself), signed with the site's webhook secret."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:204
-#: src/Sources/Forms/FormSource.php:212
-msgid "[To review]"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:216
-#: src/Sources/Forms/FormSource.php:224
-msgid "[Spam?]"
-msgstr ""
-
-#. translators: %s: category name, e.g. Quote request.
-#: dist/sortcapy/src/Sources/Forms/FormSource.php:223
-#: src/Sources/Forms/FormSource.php:231
-#, php-format
-msgid "[%s]"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/WpFormsSource.php:47
-#: src/Sources/Forms/WpFormsSource.php:47
-msgid "WPForms"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/WpFormsSource.php:54
-#: src/Sources/Forms/WpFormsSource.php:54
-msgid "Sorts WPForms messages: spam is refused with a neutral message, the others reach the right inbox. WPForms Lite keeps no entries, so decisions are logged but not reviewed."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Forms/WpFormsSource.php:187
-#: src/Sources/Forms/FormSource.php:406
-msgid "Your message could not be sent. Please try again later or contact us another way."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:103
-#: src/Sources/Posts/PostsSource.php:103
-msgid "Posts and custom post types"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:110
-#: src/Sources/Posts/PostsSource.php:110
-msgid "Files new content in your categories, tags or custom taxonomies when it is published: SortCapy suggests the best term, or adds it."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:146
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:218
-#: src/Sources/Posts/PostsSource.php:146
-#: src/Sources/Posts/PostsSource.php:218
-msgid "Add the term"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:147
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:214
-#: src/Sources/Posts/PostsSource.php:147
-#: src/Sources/Posts/PostsSource.php:214
-msgid "Suggest the term"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:148
-#: src/Sources/Posts/PostsSource.php:148
-msgid "Leave the terms as they are"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:203
-#: src/Sources/Posts/PostsSource.php:203
-msgid "Content type"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:203
-#: src/Sources/Posts/PostsSource.php:203
-msgid "Content of this type is classified when it is published for the first time."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:204
-#: src/Sources/Posts/PostsSource.php:204
-msgid "Taxonomies"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:204
-#: src/Sources/Posts/PostsSource.php:204
-msgid "Their terms are the options Jev chooses from (the 19 most used)."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:208
-#: src/Sources/Posts/PostsSource.php:208
-msgid "Mode"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:209
-#: src/Sources/Posts/PostsSource.php:209
-msgid "Suggest: the term is shown in the list of posts, an editor confirms it. Add: the term is added automatically from the automatic threshold."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:222
-#: src/Sources/Posts/PostsSource.php:222
-msgid "Hold for review"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:222
-#: src/Sources/Posts/PostsSource.php:222
-msgid "When SortCapy is not sure, content published by authors and contributors is saved as \"Pending\" for an editor. Editors and administrators are never held."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:263
-#: src/Sources/Posts/PostsSource.php:263
-msgid "None of these"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:435
-#: src/Sources/Posts/PostsSource.php:435
-msgid "Published"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:436
-#: src/Sources/Posts/PostsSource.php:436
-msgid "Published, scheduled, pending, private and drafts"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/AccountGate.php:42
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:258
-#: src/Sources/Registrations/AccountGate.php:42
-#: src/Sources/Registrations/RegistrationsSource.php:258
-msgid "Error:"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/AccountGate.php:43
-#: src/Sources/Registrations/AccountGate.php:43
-msgid "This account has been disabled. Contact the site owner if you think this is a mistake."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/AccountGate.php:44
-#: src/Sources/Registrations/AccountGate.php:44
-msgid "Your account is waiting for approval by the site owner. You will be able to log in once it is approved."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:101
-#: src/Sources/Registrations/RegistrationsSource.php:101
-msgid "Registrations"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:108
-#: src/Sources/Registrations/RegistrationsSource.php:108
-msgid "Sorts new accounts from the WordPress registration form and the WooCommerce \"My account\" page: bots are refused, suspicious accounts wait for your approval."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:145
-#: src/Sources/Registrations/RegistrationsSource.php:145
-msgid "Accept the account"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:146
-#: src/Sources/Registrations/RegistrationsSource.php:146
-msgid "Accept and mark for review"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:147
-#: src/Sources/Registrations/RegistrationsSource.php:147
-msgid "Accept without a role"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:148
-#: src/Sources/Registrations/RegistrationsSource.php:148
-msgid "Hold for manual approval"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:149
-#: src/Sources/Registrations/RegistrationsSource.php:149
-msgid "Refuse the registration"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:162
-#: src/Sources/Registrations/RegistrationsSource.php:162
-msgid "Genuine person"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:163
-#: src/Sources/Registrations/RegistrationsSource.php:163
-msgid "Suspicious"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:164
-#: src/Sources/Registrations/RegistrationsSource.php:164
-msgid "Bot or fake account"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:257
-#: src/Sources/Registrations/RegistrationsSource.php:257
-msgid "This registration could not be accepted. If you are a person, please contact the site owner."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:323
-#: src/Sources/Registrations/RegistrationsSource.php:323
-msgid "All accounts (label only)"
-msgstr ""
-
-#. translators: 1: e-mail domain, e.g. example.org, 2: registration date, 3: roles.
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:389
-#: src/Sources/Registrations/RegistrationsSource.php:389
-#, php-format
-msgid "E-mail domain: %1$s. Registered on %2$s. Role: %3$s."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:392
-#: src/Sources/Registrations/RegistrationsSource.php:392
-msgid "none"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:475
-#: src/Sources/Registrations/RegistrationsSource.php:475
-msgid "Marked for review"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:476
-#: src/Sources/Registrations/RegistrationsSource.php:476
-msgid "No role"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:477
-#: src/Sources/Registrations/RegistrationsSource.php:477
-msgid "Awaiting approval"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:478
-#: src/Sources/Registrations/RegistrationsSource.php:478
-msgid "Blocked"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registrations/RegistrationsSource.php:479
-#: src/Sources/Forms/ForminatorSource.php:378
-#: src/Sources/Registrations/RegistrationsSource.php:479
-msgid "Active"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Registry.php:57
-#: src/Sources/Registry.php:57
-msgid "Its identifier is invalid (1 to 32 lowercase letters, digits or underscores)."
-msgstr ""
-
-#. translators: %s: source identifier.
-#: dist/sortcapy/src/Sources/Registry.php:63
-#: src/Sources/Registry.php:63
-#, php-format
-msgid "Another source already uses the identifier \"%s\"."
-msgstr ""
-
-#. translators: 1: source name, 2: required Source API version, 3: available version.
-#: dist/sortcapy/src/Sources/Registry.php:71
-#: src/Sources/Registry.php:71
-#, php-format
-msgid "%1$s needs version %2$s of the SortCapy source API; this site has version %3$s. Update SortCapy."
-msgstr ""
-
-#. translators: %s: plugin name, e.g. WooCommerce.
-#: dist/sortcapy/src/Sources/Requirement.php:61
-#: src/Sources/Requirement.php:61
-#, php-format
-msgid "Requires %s. Install and activate it to use this source."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/SourceSettings.php:179
-#: src/Sources/SourceSettings.php:179
-msgid "The review threshold must not be higher than the automatic threshold."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/SourceSettings.php:246
-#: src/Sources/SourceSettings.php:246
-msgid "Thresholds are numbers between 0 and 1."
-msgstr ""
-
-#. translators: 1: minimum number of categories, 2: maximum number.
-#: dist/sortcapy/src/Sources/SourceSettings.php:267
-#: src/Sources/SourceSettings.php:267
-#, php-format
-msgid "A source needs between %1$d and %2$d categories."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/SourceSettings.php:278
-#: src/Sources/SourceSettings.php:278
-msgid "Each category needs an identifier, a name, a description and an action."
-msgstr ""
-
-#: dist/sortcapy/src/Sources/SourceSettings.php:286
-#: src/Sources/SourceSettings.php:286
-msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
-msgstr ""
-
-#. translators: %s: category identifier.
-#: dist/sortcapy/src/Sources/SourceSettings.php:290
-#: src/Sources/SourceSettings.php:290
-#, php-format
-msgid "The category identifier \"%s\" is used twice."
-msgstr ""
-
-#. translators: %d: maximum length.
-#: dist/sortcapy/src/Sources/SourceSettings.php:294
-#: src/Sources/SourceSettings.php:294
-#, php-format
-msgid "Category names have 1 to %d characters."
-msgstr ""
-
-#. translators: %d: maximum length.
-#: dist/sortcapy/src/Sources/SourceSettings.php:298
-#: src/Sources/SourceSettings.php:298
-#, php-format
-msgid "Category descriptions have 1 to %d characters."
-msgstr ""
-
-#. translators: %s: action identifier.
-#: dist/sortcapy/src/Sources/SourceSettings.php:302
-#: src/Sources/SourceSettings.php:302
-#, php-format
-msgid "Unknown action \"%s\" for this source."
-msgstr ""
-
-#: src/Rest/ReviewController.php:315
-msgid "pending_review (low confidence) or error (no answer), both by default; blocked lists the spam blocked with confidence instead."
 msgstr ""
 
 #: src/Sources/Forms/ForminatorSource.php:79
@@ -1534,6 +1317,93 @@ msgstr ""
 
 #: src/Sources/Forms/ForminatorSource.php:86
 msgid "Sorts Forminator form messages: spam is kept as spam without notification (or refused), the others reach the right inbox."
+msgstr ""
+
+#: src/Sources/Forms/ForminatorSource.php:378
+#: src/Sources/Registrations/RegistrationsSource.php:492
+msgid "Active"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:108
+#: build/index.js:65
+msgid "Deliver"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:109
+msgid "Block as spam"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:122
+msgid "Quote request"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:123
+#: build/index.js:65
+msgid "Support"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:124
+msgid "Job application"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:126
+msgid "Other"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:147
+msgid "All forms"
+msgstr ""
+
+#. translators: %s: form identifier.
+#: src/Sources/Forms/FormSource.php:153
+#, php-format
+msgid "Form #%s"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:161
+msgid "Forms"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:162
+msgid "Messages of these forms are sorted; the others are left alone."
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:169
+msgid "Add the category to the e-mail subject"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:170
+msgid "The notification subject starts with the category, for example \"[Quote request]\", or \"[To review]\" when the model is unsure."
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:187
+msgid "Send to"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:188
+msgid "Addresses that receive the notification instead of the form's own, separated by commas. Leave empty to keep the form's."
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:194
+msgid "Webhook"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:195
+msgid "An https:// address called after the message is delivered, with the category and the entry number (never the message itself), signed with the site's webhook secret."
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:212
+msgid "[To review]"
+msgstr ""
+
+#: src/Sources/Forms/FormSource.php:224
+msgid "[Spam?]"
+msgstr ""
+
+#. translators: %s: category name, e.g. Quote request.
+#: src/Sources/Forms/FormSource.php:231
+#, php-format
+msgid "[%s]"
 msgstr ""
 
 #: src/Sources/Forms/FormSource.php:377
@@ -1552,6 +1422,10 @@ msgstr ""
 msgid "Refuse it with a neutral message"
 msgstr ""
 
+#: src/Sources/Forms/FormSource.php:406
+msgid "Your message could not be sent. Please try again later or contact us another way."
+msgstr ""
+
 #: src/Sources/Forms/NinjaFormsSource.php:68
 #: src/Sources/Forms/NinjaFormsSource.php:346
 msgid "Ninja Forms"
@@ -1561,65 +1435,354 @@ msgstr ""
 msgid "Sorts Ninja Forms messages: spam is stored without notification and marked for review (or refused), the others reach the right inbox."
 msgstr ""
 
+#: src/Sources/Forms/WpFormsSource.php:47
+msgid "WPForms"
+msgstr ""
+
+#: src/Sources/Forms/WpFormsSource.php:54
+msgid "Sorts WPForms messages: spam is refused with a neutral message, the others reach the right inbox. WPForms Lite keeps no entries, so decisions are logged but not reviewed."
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:103
+msgid "Posts and custom post types"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:110
+msgid "Files new content in your categories, tags or custom taxonomies when it is published: SortCapy suggests the best term, or adds it."
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:146
+#: src/Sources/Posts/PostsSource.php:218
+msgid "Add the term"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:147
+#: src/Sources/Posts/PostsSource.php:214
+msgid "Suggest the term"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:148
+msgid "Leave the terms as they are"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:203
+msgid "Content type"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:203
+msgid "Content of this type is classified when it is published for the first time."
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:204
+msgid "Taxonomies"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:204
+msgid "Their terms are the options Jev chooses from (the 19 most used)."
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:208
+msgid "Mode"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:209
+msgid "Suggest: the term is shown in the list of posts, an editor confirms it. Add: the term is added automatically from the automatic threshold."
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:222
+msgid "Hold for review"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:222
+msgid "When SortCapy is not sure, content published by authors and contributors is saved as \"Pending\" for an editor. Editors and administrators are never held."
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:263
+msgid "None of these"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:435
 #: build/index.js:1
-#: dist/sortcapy/build/index.js:1
+msgid "Published"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:436
+msgid "Published, scheduled, pending, private and drafts"
+msgstr ""
+
+#: src/Sources/Registrations/AccountGate.php:42
+#: src/Sources/Registrations/RegistrationsSource.php:258
+msgid "Error:"
+msgstr ""
+
+#: src/Sources/Registrations/AccountGate.php:43
+msgid "This account has been disabled. Contact the site owner if you think this is a mistake."
+msgstr ""
+
+#: src/Sources/Registrations/AccountGate.php:44
+msgid "Your account is waiting for approval by the site owner. You will be able to log in once it is approved."
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:101
+#: build/index.js:1
+#: build/index.js:65
+msgid "Registrations"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:108
+msgid "Sorts new accounts from the WordPress registration form and the WooCommerce \"My account\" page: bots are refused, suspicious accounts wait for your approval."
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:145
+msgid "Accept the account"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:146
+msgid "Accept and mark for review"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:147
+msgid "Accept without a role"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:148
+msgid "Hold for manual approval"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:149
+msgid "Refuse the registration"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:162
+msgid "Genuine person"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:163
+msgid "Suspicious"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:164
+msgid "Bot or fake account"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:257
+msgid "This registration could not be accepted. If you are a person, please contact the site owner."
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:323
+msgid "All accounts (label only)"
+msgstr ""
+
+#. translators: 1: e-mail domain, e.g. example.org, 2: registration date, 3: roles.
+#: src/Sources/Registrations/RegistrationsSource.php:402
+#, php-format
+msgid "E-mail domain: %1$s. Registered on %2$s. Role: %3$s."
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:405
+msgid "none"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:488
+msgid "Marked for review"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:489
+msgid "No role"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:490
+#: build/index.js:1
+msgid "Awaiting approval"
+msgstr ""
+
+#: src/Sources/Registrations/RegistrationsSource.php:491
+msgid "Blocked"
+msgstr ""
+
+#: src/Sources/Registry.php:57
+msgid "Its identifier is invalid (1 to 32 lowercase letters, digits or underscores)."
+msgstr ""
+
+#. translators: %s: source identifier.
+#: src/Sources/Registry.php:63
+#, php-format
+msgid "Another source already uses the identifier \"%s\"."
+msgstr ""
+
+#. translators: 1: source name, 2: required Source API version, 3: available version.
+#: src/Sources/Registry.php:71
+#, php-format
+msgid "%1$s needs version %2$s of the SortCapy source API; this site has version %3$s. Update SortCapy."
+msgstr ""
+
+#. translators: %s: plugin name, e.g. WooCommerce.
+#: src/Sources/Requirement.php:61
+#, php-format
+msgid "Requires %s. Install and activate it to use this source."
+msgstr ""
+
+#: src/Sources/SourceSettings.php:179
+msgid "The review threshold must not be higher than the automatic threshold."
+msgstr ""
+
+#: src/Sources/SourceSettings.php:246
+msgid "Thresholds are numbers between 0 and 1."
+msgstr ""
+
+#. translators: 1: minimum number of categories, 2: maximum number.
+#: src/Sources/SourceSettings.php:267
+#, php-format
+msgid "A source needs between %1$d and %2$d categories."
+msgstr ""
+
+#: src/Sources/SourceSettings.php:278
+msgid "Each category needs an identifier, a name, a description and an action."
+msgstr ""
+
+#: src/Sources/SourceSettings.php:286
+msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
+msgstr ""
+
+#. translators: %s: category identifier.
+#: src/Sources/SourceSettings.php:290
+#, php-format
+msgid "The category identifier \"%s\" is used twice."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Sources/SourceSettings.php:294
+#, php-format
+msgid "Category names have 1 to %d characters."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Sources/SourceSettings.php:298
+#, php-format
+msgid "Category descriptions have 1 to %d characters."
+msgstr ""
+
+#. translators: %s: action identifier.
+#: src/Sources/SourceSettings.php:302
+#, php-format
+msgid "Unknown action \"%s\" for this source."
+msgstr ""
+
+#: build/index.js:1
+#: build/index.js:65
+msgid "Question"
+msgstr ""
+
+#: build/index.js:1
+msgid "Ten tips for a greener garden"
+msgstr ""
+
+#: build/index.js:1
+msgid "Does tip 4 also work on a balcony facing north? Thanks for the article!"
+msgstr ""
+
+#: build/index.js:1
+msgid "Great post. My cousin earns 500 dollars a day from home, see example.com/cash"
+msgstr ""
+
+#: build/index.js:1
+#: build/index.js:65
+msgid "Sales"
+msgstr ""
+
+#: build/index.js:1
+msgid "Contact form"
+msgstr ""
+
+#: build/index.js:1
+msgid "Hello, could you send me a quote for 40 garden chairs? [provided]"
+msgstr ""
+
+#: build/index.js:1
+#: build/index.js:65
+msgid "Bot"
+msgstr ""
+
+#: build/index.js:1
+msgid "E-mail domain: example.net"
+msgstr ""
+
+#: build/index.js:1
+msgid "CHEAP WATCHES!!! Best prices, visit example.com/watches now"
+msgstr ""
+
+#: build/index.js:1
+msgid "Posts"
+msgstr ""
+
+#: build/index.js:1
+msgid "The demo mode could not be turned off."
+msgstr ""
+
+#: build/index.js:1
+msgid "Demo mode: sample data"
+msgstr ""
+
+#: build/index.js:1
+msgid "Everything on these screens is sample data with pre-computed results. Nothing is sent to a provider and nothing on your site changes."
+msgstr ""
+
+#: build/index.js:1
+msgid "Add an API key"
+msgstr ""
+
+#: build/index.js:1
+msgid "Leave the demo"
+msgstr ""
+
+#: build/index.js:1
 msgid "Select all rows on this page"
 msgstr ""
 
 #: build/index.js:1
-#: dist/sortcapy/build/index.js:1
 msgid "Select row"
 msgstr ""
 
 #: build/index.js:1
-#: dist/sortcapy/build/index.js:1
 msgid "Filter…"
 msgstr ""
 
 #: build/index.js:1
-#: dist/sortcapy/build/index.js:1
 msgid "Filter rows"
 msgstr ""
 
 #: build/index.js:1
-#: dist/sortcapy/build/index.js:1
 msgid "No results."
 msgstr ""
 
 #. translators: 1: number of selected rows, 2: number of rows.
 #: build/index.js:2
-#: dist/sortcapy/build/index.js:2
 #, js-format
 msgid "%1$d of %2$d row(s) selected."
 msgstr ""
 
 #. translators: 1: current page, 2: number of pages.
 #: build/index.js:3
-#: dist/sortcapy/build/index.js:3
 #, js-format
 msgid "Page %1$d of %2$d"
 msgstr ""
 
 #: build/index.js:3
-#: dist/sortcapy/build/index.js:3
 msgid "Previous"
 msgstr ""
 
 #: build/index.js:3
-#: dist/sortcapy/build/index.js:3
 msgid "Next"
 msgstr ""
 
 #. translators: %s: number of milliseconds.
 #: build/index.js:4
-#: dist/sortcapy/build/index.js:4
 #, js-format
 msgid "%s ms"
 msgstr ""
 
 #. translators: %d: number of days.
 #: build/index.js:6
-#: dist/sortcapy/build/index.js:6
 #, js-format
 msgid "%d day"
 msgid_plural "%d days"
@@ -1629,8 +1792,6 @@ msgstr[1] ""
 #. translators: %d: number of hours.
 #: build/index.js:8
 #: build/index.js:11
-#: dist/sortcapy/build/index.js:8
-#: dist/sortcapy/build/index.js:11
 #, js-format
 msgid "%d hour"
 msgid_plural "%d hours"
@@ -1640,8 +1801,6 @@ msgstr[1] ""
 #. translators: %d: number of minutes.
 #: build/index.js:9
 #: build/index.js:10
-#: dist/sortcapy/build/index.js:9
-#: dist/sortcapy/build/index.js:10
 #, js-format
 msgid "%d minute"
 msgid_plural "%d minutes"
@@ -1649,211 +1808,164 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: build/index.js:9
-#: dist/sortcapy/build/index.js:9
 msgid "less than a minute"
 msgstr ""
 
 #: build/index.js:11
-#: dist/sortcapy/build/index.js:11
 msgid "Running"
 msgstr ""
 
 #: build/index.js:11
-#: dist/sortcapy/build/index.js:11
 msgid "Paused"
 msgstr ""
 
 #: build/index.js:11
-#: dist/sortcapy/build/index.js:11
 msgid "Cancelled"
 msgstr ""
 
 #: build/index.js:11
-#: dist/sortcapy/build/index.js:11
+#: build/index.js:48
 msgid "Done"
 msgstr ""
 
 #: build/index.js:11
-#: dist/sortcapy/build/index.js:11
 msgid "Stopped"
 msgstr ""
 
 #: build/index.js:11
-#: dist/sortcapy/build/index.js:11
 msgid "The job could not be changed."
 msgstr ""
 
 #. translators: %s: date and time.
 #: build/index.js:12
-#: dist/sortcapy/build/index.js:12
 #, js-format
 msgid "Started %s"
 msgstr ""
 
 #: build/index.js:12
-#: dist/sortcapy/build/index.js:12
 msgid "Progress"
 msgstr ""
 
 #. translators: 1: items handled, 2: items selected, 3: classified, 4: skipped, 5: failed.
 #: build/index.js:13
-#: dist/sortcapy/build/index.js:13
 #, js-format
 msgid "%1$s of %2$s handled: %3$s classified, %4$s skipped, %5$s failed."
 msgstr ""
 
 #. translators: 1: cost so far, 2: low estimate, 3: high estimate.
 #: build/index.js:14
-#: dist/sortcapy/build/index.js:14
 #, js-format
 msgid "Spent so far: %1$s (estimate: %2$s to %3$s)."
 msgstr ""
 
 #. translators: %s: cost so far.
 #: build/index.js:15
-#: dist/sortcapy/build/index.js:15
 #, js-format
 msgid "Spent so far: %s."
 msgstr ""
 
 #. translators: %s: remaining time, e.g. "12 minutes".
 #: build/index.js:16
-#: dist/sortcapy/build/index.js:16
 #, js-format
 msgid "About %s left."
 msgstr ""
 
 #. translators: %s: time of the next batch.
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 #, js-format
 msgid "The provider asked SortCapy to slow down. The next batch starts at %s."
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "The job stopped"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Fix the cause, then resume: the job carries on where it stopped."
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "No progress for two minutes"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "The background queue does not seem to run on this site (WP-Cron disabled, or no visits). Keep this page open, or run this command on the server:"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Pause"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Resume"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Cancel the job"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "1 (each item on its own)"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "5 (recommended)"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "10 (fewest tokens)"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Classify existing content"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Choose what to classify, check the estimated cost, then start. The job runs in the background: you can close this page."
 msgstr ""
 
 #: build/index.js:17
-#: build/index.js:21
-#: build/index.js:28
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:17
-#: dist/sortcapy/build/index.js:21
-#: dist/sortcapy/build/index.js:28
-#: dist/sortcapy/build/index.js:45
-msgid "Source"
-msgstr ""
-
-#: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Which items"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "From (optional)"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "To (optional)"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Items per request"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Several items share one request, with the questions asked about each of them: fewer tokens are paid."
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Skip what SortCapy already classified"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "A job is already running or paused for this source. Resume or cancel it before starting another one."
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "The estimate could not be made."
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "Estimate the cost"
 msgstr ""
 
 #: build/index.js:17
-#: dist/sortcapy/build/index.js:17
 msgid "The job could not be started."
 msgstr ""
 
 #. translators: %s: number of items.
 #: build/index.js:18
-#: dist/sortcapy/build/index.js:18
 #, js-format
 msgid "Classify %s item"
 msgid_plural "Classify %s items"
@@ -1861,13 +1973,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: build/index.js:18
-#: dist/sortcapy/build/index.js:18
 msgid "Estimating sends up to 25 of the selected items to your provider, exactly as they would be sent when classified. Their answers are not kept."
 msgstr ""
 
 #. translators: 1: number of items, 2: low cost, 3: high cost.
 #: build/index.js:19
-#: dist/sortcapy/build/index.js:19
 #, js-format
 msgid "%1$s item selected. Estimated cost: %2$s to %3$s."
 msgid_plural "%1$s items selected. Estimated cost: %2$s to %3$s."
@@ -1876,7 +1986,6 @@ msgstr[1] ""
 
 #. translators: %s: number of items.
 #: build/index.js:20
-#: dist/sortcapy/build/index.js:20
 #, js-format
 msgid "%s item selected. The cost could not be measured."
 msgid_plural "%s items selected. The cost could not be measured."
@@ -1885,240 +1994,176 @@ msgstr[1] ""
 
 #. translators: 1: sample size, 2: tokens per item, 3: unit price, 4: margin, 5: cost of the sample.
 #: build/index.js:21
-#: dist/sortcapy/build/index.js:21
 #, js-format
 msgid "Measured on %1$s of them (about %2$s tokens each) at %3$s per million tokens, ±%4$s. The sample cost %5$s."
 msgstr ""
 
 #: build/index.js:21
-#: dist/sortcapy/build/index.js:21
 msgid "Change the price"
 msgstr ""
 
 #: build/index.js:21
-#: dist/sortcapy/build/index.js:21
 msgid "The jobs could not be loaded."
 msgstr ""
 
 #: build/index.js:21
-#: dist/sortcapy/build/index.js:21
 msgid "Loading jobs…"
 msgstr ""
 
 #: build/index.js:21
-#: dist/sortcapy/build/index.js:21
 msgid "Classify the content you already have: old comments waiting for moderation, a thousand posts to file, existing accounts. Decisions appear in the lists and the review queue, like real-time ones."
 msgstr ""
 
 #: build/index.js:21
-#: dist/sortcapy/build/index.js:21
 msgid "Jobs in progress"
 msgstr ""
 
 #: build/index.js:21
-#: build/index.js:23
-#: dist/sortcapy/build/index.js:21
-#: dist/sortcapy/build/index.js:23
-msgid "Status"
-msgstr ""
-
-#: build/index.js:21
-#: dist/sortcapy/build/index.js:21
 msgid "Handled"
 msgstr ""
 
 #. translators: 1: items handled, 2: items selected.
 #: build/index.js:22
-#: dist/sortcapy/build/index.js:22
 #, js-format
 msgid "%1$s of %2$s"
 msgstr ""
 
 #: build/index.js:22
 #: build/index.js:30
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:22
-#: dist/sortcapy/build/index.js:30
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Cost"
 msgstr ""
 
 #: build/index.js:22
-#: dist/sortcapy/build/index.js:22
 msgid "Estimate"
 msgstr ""
 
 #. translators: 1: low estimate, 2: high estimate.
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 #, js-format
 msgid "%1$s to %2$s"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "Started"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "Latest jobs"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "No job yet."
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "Value"
 msgstr ""
 
 #: build/index.js:23
-#: build/index.js:36
-#: dist/sortcapy/build/index.js:23
-#: dist/sortcapy/build/index.js:36
-msgid "Category"
-msgstr ""
-
-#: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "Details"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "OK"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "Warning"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "Error"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "Info"
 msgstr ""
 
 #: build/index.js:23
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:23
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Name"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "SortCapy version"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
-msgid "Source API version"
-msgstr ""
-
-#: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "WordPress version"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "PHP version"
 msgstr ""
 
 #: build/index.js:23
-#: dist/sortcapy/build/index.js:23
 msgid "Action Scheduler"
 msgstr ""
 
 #. translators: %s: Action Scheduler version.
 #: build/index.js:24
-#: dist/sortcapy/build/index.js:24
 #, js-format
 msgid "Ready (%s)"
 msgstr ""
 
 #: build/index.js:24
-#: dist/sortcapy/build/index.js:24
 msgid "Not initialised"
 msgstr ""
 
 #: build/index.js:24
-#: dist/sortcapy/build/index.js:24
 msgid "Action Scheduler provided by"
 msgstr ""
 
 #. translators: 1: plugin name, 2: number of bundled copies.
 #: build/index.js:25
-#: dist/sortcapy/build/index.js:25
 #, js-format
 msgid "%1$s (%2$d copies registered)"
 msgstr ""
 
 #: build/index.js:25
-#: dist/sortcapy/build/index.js:25
 msgid "Unknown"
 msgstr ""
 
 #: build/index.js:25
 #: build/index.js:26
-#: dist/sortcapy/build/index.js:25
-#: dist/sortcapy/build/index.js:26
 msgid "System status"
 msgstr ""
 
 #: build/index.js:25
-#: dist/sortcapy/build/index.js:25
 msgid "Checking status…"
 msgstr ""
 
 #. translators: %s: error message.
 #: build/index.js:26
-#: dist/sortcapy/build/index.js:26
 #, js-format
 msgid "Status unavailable: %s"
 msgstr ""
 
 #: build/index.js:26
-#: dist/sortcapy/build/index.js:26
 msgid "Requirements not met"
 msgstr ""
 
 #: build/index.js:26
-#: dist/sortcapy/build/index.js:26
 msgid "Requirements met"
 msgstr ""
 
 #: build/index.js:26
-#: dist/sortcapy/build/index.js:26
 msgid "Action Scheduler ready"
 msgstr ""
 
 #: build/index.js:26
-#: dist/sortcapy/build/index.js:26
 msgid "Action Scheduler not ready"
 msgstr ""
 
 #: build/index.js:26
-#: build/index.js:45
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:26
-#: dist/sortcapy/build/index.js:45
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:59
+#: build/index.js:60
 msgid "Loading…"
 msgstr ""
 
 #. translators: %s: number of decisions.
 #: build/index.js:27
-#: dist/sortcapy/build/index.js:27
 #, js-format
 msgid "%s decision"
 msgid_plural "%s decisions"
@@ -2126,353 +2171,624 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: build/index.js:27
-#: dist/sortcapy/build/index.js:27
 msgid "Suggested (cautious action)"
 msgstr ""
 
 #: build/index.js:27
-#: dist/sortcapy/build/index.js:27
 msgid "Held for review"
 msgstr ""
 
 #: build/index.js:27
-#: dist/sortcapy/build/index.js:27
 msgid "No answer (error)"
 msgstr ""
 
 #. translators: 1: number of reviewed decisions, 2: mean confidence.
 #: build/index.js:28
-#: dist/sortcapy/build/index.js:28
 #, js-format
 msgid "%1$s reviewed, mean confidence %2$s"
 msgstr ""
 
 #: build/index.js:28
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:28
-#: dist/sortcapy/build/index.js:54
-msgid "Model"
-msgstr ""
-
-#: build/index.js:28
-#: dist/sortcapy/build/index.js:28
 msgid "Questions"
 msgstr ""
 
 #: build/index.js:28
-#: dist/sortcapy/build/index.js:28
 msgid "Current"
 msgstr ""
 
 #: build/index.js:28
-#: dist/sortcapy/build/index.js:28
 msgid "Reviewed"
 msgstr ""
 
 #: build/index.js:28
 #: build/index.js:29
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:28
-#: dist/sortcapy/build/index.js:29
-#: dist/sortcapy/build/index.js:32
 msgid "Accuracy"
 msgstr ""
 
 #: build/index.js:28
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:28
-#: dist/sortcapy/build/index.js:32
 msgid "Decisions"
 msgstr ""
 
 #. translators: %s: error rate.
 #: build/index.js:29
-#: dist/sortcapy/build/index.js:29
 #, js-format
 msgid "Error rate: %s"
 msgstr ""
 
 #. translators: 1: decisions the model got right, 2: reviewed decisions.
 #: build/index.js:30
-#: dist/sortcapy/build/index.js:30
 #, js-format
 msgid "%1$s right out of %2$s reviewed"
 msgstr ""
 
 #: build/index.js:30
-#: dist/sortcapy/build/index.js:30
 msgid "As billed by the provider"
 msgstr ""
 
 #: build/index.js:30
-#: dist/sortcapy/build/index.js:30
 msgid "Latency (median)"
 msgstr ""
 
 #. translators: 1: 95th percentile latency, 2: number of calls.
 #: build/index.js:31
-#: dist/sortcapy/build/index.js:31
 #, js-format
 msgid "95th percentile: %1$s, over %2$s calls"
 msgstr ""
 
 #: build/index.js:31
-#: dist/sortcapy/build/index.js:31
 msgid "Waiting for review"
 msgstr ""
 
 #. translators: %s: age of the oldest item, e.g. "3 days".
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 #, js-format
 msgid "Oldest: %s — review"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "Nothing waits"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "Failed calls"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
-msgid "None"
-msgstr ""
-
-#: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "Decisions per day"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "Decisions by status"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "Share of reviewed decisions where Jev chose the category the reviewer kept (confirmations, corrections and moderation in WordPress; the latest answer counts). Editing the categories of a source sends new questions, so each version is measured on its own."
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "Accuracy per source"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "No reviewed decision yet: confirm or correct items to measure accuracy."
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "Calibration"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "For each confidence band, how often Jev was right. A well-calibrated model is right about as often as it is confident: the bar reaches the tick. Use it to set the thresholds of each source."
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "Accuracy by confidence"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "Mean confidence"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "No reviewed decision yet."
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "The statistics could not be loaded."
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "7 days"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "30 days"
 msgstr ""
 
 #: build/index.js:32
-#: dist/sortcapy/build/index.js:32
 msgid "90 days"
 msgstr ""
 
 #. translators: %s: plugin version.
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 #, js-format
 msgid "Version %s"
 msgstr ""
 
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 msgid "Period"
 msgstr ""
 
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 msgid "Welcome to SortCapy"
 msgstr ""
 
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 msgid "Connect a provider and add your API key, then turn on a source: new items are sorted as they arrive, and the figures appear here."
 msgstr ""
 
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 msgid "SortCapy is not connected to a provider yet: ask an administrator to add an API key in SortCapy > Settings."
 msgstr ""
 
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 msgid "Open the settings"
 msgstr ""
 
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 msgid "The statistics could not be loaded"
 msgstr ""
 
 #: build/index.js:33
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:33
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 msgid "Try again"
 msgstr ""
 
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 msgid "Loading the statistics…"
 msgstr ""
 
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 msgid "No decisions in this period"
 msgstr ""
 
 #: build/index.js:33
-#: dist/sortcapy/build/index.js:33
 msgid "Once a source is on, every classification is counted here: volume, accuracy, cost and latency."
 msgstr ""
 
 #. translators: %s: number of items.
 #: build/index.js:34
-#: dist/sortcapy/build/index.js:34
 #, js-format
 msgid "%s older item waits for review"
 msgid_plural "%s older items wait for review"
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: %s: confidence, as a percentage.
+#: build/index.js:34
+msgid "(done)"
+msgstr ""
+
+#: build/index.js:34
+msgid "The settings could not be loaded."
+msgstr ""
+
+#: build/index.js:34
+msgid "Close"
+msgstr ""
+
+#: build/index.js:34
+msgid "Defined in wp-config.php"
+msgstr ""
+
+#. translators: %s: PHP constant name.
 #: build/index.js:35
-#: dist/sortcapy/build/index.js:35
+#, js-format
+msgid "The key comes from the %s constant. To change it, edit wp-config.php."
+msgstr ""
+
+#: build/index.js:35
+msgid "The saved key cannot be decrypted"
+msgstr ""
+
+#: build/index.js:35
+msgid "The site’s security keys changed since the key was saved. Enter the key again."
+msgstr ""
+
+#: build/index.js:35
+msgid "Replace the API key"
+msgstr ""
+
+#: build/index.js:35
+msgid "Leave empty to keep the saved key"
+msgstr ""
+
+#: build/index.js:35
+msgid "Paste your key"
+msgstr ""
+
+#: build/index.js:35
+msgid "The key is encrypted before it is saved and is never displayed again."
+msgstr ""
+
+#. translators: %s: provider name.
+#: build/index.js:36
+#, js-format
+msgid "Create a key on %s"
+msgstr ""
+
+#: build/index.js:36
+#: build/index.js:48
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: build/index.js:36
+msgid "More secure: define the key in wp-config.php, and it never touches the database:"
+msgstr ""
+
+#: build/index.js:36
+#: build/index.js:37
+msgid "Remove key"
+msgstr ""
+
+#: build/index.js:36
+msgid "Remove the saved key?"
+msgstr ""
+
+#. translators: %s: provider name.
+#: build/index.js:37
+#, js-format
+msgid "SortCapy will stop calling %s until you enter a key again."
+msgstr ""
+
+#: build/index.js:37
+#: build/index.js:50
+#: build/index.js:63
+msgid "Cancel"
+msgstr ""
+
+#. translators: %s: 8 hexadecimal characters identifying the key.
+#: build/index.js:38
+#, js-format
+msgid "Key saved · fingerprint %s"
+msgstr ""
+
+#: build/index.js:38
+msgid "One OpenRouter key, no waitlist. Billed to your OpenRouter credit."
+msgstr ""
+
+#: build/index.js:38
+msgid "Direct access from TypeSafe, the makers of Jev. Sign-ups may be limited."
+msgstr ""
+
+#: build/index.js:38
+msgid "Through Vercel AI Gateway, with the gateway credit of your Vercel team."
+msgstr ""
+
+#: build/index.js:38
+msgid "wp-config.php"
+msgstr ""
+
+#: build/index.js:38
+msgid "Key saved"
+msgstr ""
+
+#: build/index.js:38
+msgid "Connected to Jev"
+msgstr ""
+
+#. translators: 1: model identifier, 2: duration in milliseconds.
+#: build/index.js:39
+#, js-format
+msgid "Answered by %1$s in %2$d ms."
+msgstr ""
+
+#. translators: 1: number of tokens, 2: cost in US dollars.
+#: build/index.js:40
+#, js-format
+msgid "%1$d input tokens, $%2$s."
+msgstr ""
+
+#. translators: %d: number of tokens.
+#: build/index.js:41
+#, js-format
+msgid "%d input tokens."
+msgstr ""
+
+#: build/index.js:41
+msgid "Connection failed"
+msgstr ""
+
+#. translators: 1: error code, 2: HTTP status.
+#: build/index.js:42
+#, js-format
+msgid "Code: %1$s (HTTP %2$d)"
+msgstr ""
+
+#: build/index.js:42
+msgid "The estimate could not be computed."
+msgstr ""
+
+#: build/index.js:42
+msgid "Counting what your site received…"
+msgstr ""
+
+#: build/index.js:42
+msgid "Finish"
+msgstr ""
+
+#: build/index.js:42
+#: build/index.js:48
+msgid "Back"
+msgstr ""
+
+#. translators: 1: lowest monthly cost, 2: highest monthly cost.
+#: build/index.js:43
+#, js-format
+msgid "%1$s to %2$s per month"
+msgstr ""
+
+#. translators: 1: number of items, 2: number of days.
+#: build/index.js:44
+#, js-format
+msgid "Based on the %1$s items your site received over the last %2$d days."
+msgstr ""
+
+#. translators: %d: number of days.
+#: build/index.js:45
+#, js-format
+msgid "Items in %d days"
+msgstr ""
+
+#: build/index.js:45
+msgid "Not counted"
+msgstr ""
+
+#. translators: 1: model identifier, 2: provider name, 3: price in dollars per million tokens.
+#: build/index.js:46
+#, js-format
+msgid "Model %1$s at %2$s, $%3$s per million input tokens (output is free)."
+msgstr ""
+
+#. translators: %d: number of tokens.
+#: build/index.js:47
+#, js-format
+msgid "About %d input tokens per item, measured on your past decisions."
+msgstr ""
+
+#. translators: %d: number of tokens.
+#: build/index.js:48
+#, js-format
+msgid "About %d input tokens per item, a typical value until your first decisions."
+msgstr ""
+
+#: build/index.js:48
+msgid "The estimate assumes one item per request, as when items arrive one by one. Bulk jobs group 5 items per request and cost less."
+msgstr ""
+
+#: build/index.js:48
+msgid "Sources that keep no history (such as Contact Form 7 without Flamingo) are not counted."
+msgstr ""
+
+#: build/index.js:48
+msgid "Create a free OpenRouter account, or sign in."
+msgstr ""
+
+#: build/index.js:48
+msgid "Open openrouter.ai"
+msgstr ""
+
+#: build/index.js:48
+msgid "Add a few dollars of credit: one dollar sorts tens of thousands of comments."
+msgstr ""
+
+#: build/index.js:48
+msgid "Open the Credits page"
+msgstr ""
+
+#: build/index.js:48
+msgid "Create an API key named “SortCapy” and copy it: OpenRouter shows it only once."
+msgstr ""
+
+#: build/index.js:48
+msgid "Open the Keys page"
+msgstr ""
+
+#: build/index.js:48
+msgid "TypeSafe makes Jev. If new sign-ups are paused, choose OpenRouter or Vercel instead: same model, same price."
+msgstr ""
+
+#: build/index.js:48
+msgid "Open typesafe.ai"
+msgstr ""
+
+#: build/index.js:48
+msgid "In the TypeSafe console, create an API key and copy it."
+msgstr ""
+
+#: build/index.js:48
+msgid "Open the TypeSafe console"
+msgstr ""
+
+#: build/index.js:48
+msgid "Create a Vercel account, or sign in."
+msgstr ""
+
+#: build/index.js:48
+msgid "Open vercel.com"
+msgstr ""
+
+#: build/index.js:48
+msgid "In your Vercel dashboard, open AI Gateway, then API Keys, and create a key. Vercel’s guide shows where."
+msgstr ""
+
+#: build/index.js:48
+msgid "Open Vercel’s guide"
+msgstr ""
+
+#: build/index.js:48
+msgid "Copy the key: Vercel shows it only once."
+msgstr ""
+
+#: build/index.js:48
+msgid "Welcome"
+msgstr ""
+
+#: build/index.js:48
+msgid "Get a key"
+msgstr ""
+
+#: build/index.js:48
+msgid "Test the key"
+msgstr ""
+
+#: build/index.js:48
+msgid "Monthly cost"
+msgstr ""
+
+#: build/index.js:48
+msgid "Set up SortCapy"
+msgstr ""
+
+#: build/index.js:48
+msgid "Setup steps"
+msgstr ""
+
+#: build/index.js:48
+#: build/index.js:60
+msgid "Loading settings…"
+msgstr ""
+
+#: build/index.js:48
+msgid "Continue"
+msgstr ""
+
+#: build/index.js:48
+msgid "SortCapy sorts your comments, form messages, new accounts and posts with Jev, an AI model that answers precise questions: is this spam, which category, does it need a human?"
+msgstr ""
+
+#: build/index.js:48
+msgid "You bring your own API key: a decision costs a few thousandths of a cent, only the text is sent, and nothing leaves your site until you turn a source on."
+msgstr ""
+
+#: build/index.js:48
+msgid "The demo could not be started."
+msgstr ""
+
+#: build/index.js:48
+msgid "Explore the demo first"
+msgstr ""
+
+#: build/index.js:48
+msgid "Skip for now"
+msgstr ""
+
+#: build/index.js:48
+msgid "The demo shows sample data and simulated results, without a key and without changing anything on your site."
+msgstr ""
+
+#: build/index.js:48
+msgid "The same Jev model is available from three providers, at the same price. OpenRouter is the quickest to start with: no waiting list, one key."
+msgstr ""
+
+#: build/index.js:48
+#: build/index.js:60
+msgid "The settings could not be saved."
+msgstr ""
+
+#: build/index.js:48
+msgid "Keep the key private: SortCapy stores it encrypted and never shows it again."
+msgstr ""
+
+#: build/index.js:48
+msgid "I have my key"
+msgstr ""
+
+#: build/index.js:48
+#: build/index.js:60
+msgid "The connection test could not run."
+msgstr ""
+
+#: build/index.js:48
+msgid "Test and save the key"
+msgstr ""
+
+#: build/index.js:48
+msgid "SortCapy is connected. Turn on a source to start sorting what arrives: new comments, messages or accounts are classified within seconds."
+msgstr ""
+
+#: build/index.js:48
+msgid "Turn on a source"
+msgstr ""
+
+#: build/index.js:48
+msgid "Go to the dashboard"
+msgstr ""
+
+#. translators: %s: confidence, as a percentage.
+#: build/index.js:49
 #, js-format
 msgid "Confidence: %s"
 msgstr ""
 
-#: build/index.js:35
-#: dist/sortcapy/build/index.js:35
-msgid "Close"
-msgstr ""
-
-#: build/index.js:35
-#: dist/sortcapy/build/index.js:35
+#: build/index.js:49
 msgid "Correct the category"
 msgstr ""
 
 #. translators: %s: category chosen by the model.
-#: build/index.js:36
-#: dist/sortcapy/build/index.js:36
+#: build/index.js:50
 #, js-format
 msgid "Jev chose “%s”. Choose the right category: its action is applied to the item and the correction is recorded."
 msgstr ""
 
-#: build/index.js:36
-#: dist/sortcapy/build/index.js:36
+#: build/index.js:50
 msgid "Jev could not classify this item. Choose its category: its action is applied and your choice is recorded."
 msgstr ""
 
-#: build/index.js:36
-#: dist/sortcapy/build/index.js:36
+#: build/index.js:50
 msgid "(chosen by Jev)"
 msgstr ""
 
-#: build/index.js:36
-#: build/index.js:49
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:36
-#: dist/sortcapy/build/index.js:49
-#: dist/sortcapy/build/index.js:57
-msgid "Cancel"
-msgstr ""
-
-#: build/index.js:36
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:36
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:50
+#: build/index.js:60
 msgid "Apply"
 msgstr ""
 
-#: build/index.js:36
-#: dist/sortcapy/build/index.js:36
+#: build/index.js:50
 msgid "This item no longer exists."
 msgstr ""
 
-#: build/index.js:36
-#: dist/sortcapy/build/index.js:36
+#: build/index.js:50
 msgid "You are not allowed to see this item."
 msgstr ""
 
 #. translators: 1: source name, 2: what the item is attached to (post title).
-#: build/index.js:37
-#: dist/sortcapy/build/index.js:37
+#: build/index.js:51
 #, js-format
 msgid "%1$s · %2$s"
 msgstr ""
 
 #. translators: 1: source name, 2: object identifier.
-#: build/index.js:38
-#: dist/sortcapy/build/index.js:38
+#: build/index.js:52
 #, js-format
 msgid "%1$s · #%2$d"
 msgstr ""
 
-#: build/index.js:38
-#: dist/sortcapy/build/index.js:38
+#: build/index.js:52
 msgid "Edit"
 msgstr ""
 
-#: build/index.js:38
-#: dist/sortcapy/build/index.js:38
+#: build/index.js:52
 msgid "The review queue could not be loaded."
 msgstr ""
 
-#: build/index.js:38
-#: dist/sortcapy/build/index.js:38
+#: build/index.js:52
 msgid "Nothing was changed."
 msgstr ""
 
 #. translators: %d: number of items.
-#: build/index.js:39
-#: dist/sortcapy/build/index.js:39
+#: build/index.js:53
 #, js-format
 msgid "%d label confirmed."
 msgid_plural "%d labels confirmed."
@@ -2480,8 +2796,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of items.
-#: build/index.js:40
-#: dist/sortcapy/build/index.js:40
+#: build/index.js:54
 #, js-format
 msgid "%d label corrected."
 msgid_plural "%d labels corrected."
@@ -2489,8 +2804,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of items.
-#: build/index.js:41
-#: dist/sortcapy/build/index.js:41
+#: build/index.js:55
 #, js-format
 msgid "%d item queued for a new classification."
 msgid_plural "%d items queued for a new classification."
@@ -2498,674 +2812,482 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of items, 2: reason.
-#: build/index.js:42
-#: dist/sortcapy/build/index.js:42
+#: build/index.js:56
 #, js-format
 msgid "%1$d item could not be reviewed: %2$s"
 msgid_plural "%1$d items could not be reviewed: %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.js:42
-#: dist/sortcapy/build/index.js:42
+#: build/index.js:56
 msgid "The review could not be saved."
 msgstr ""
 
-#: build/index.js:42
-#: dist/sortcapy/build/index.js:42
-msgid "Item"
-msgstr ""
-
-#: build/index.js:42
-#: dist/sortcapy/build/index.js:42
+#: build/index.js:56
 msgid "Jev chose"
 msgstr ""
 
-#: build/index.js:42
-#: dist/sortcapy/build/index.js:42
+#: build/index.js:56
 msgid "Why"
 msgstr ""
 
-#: build/index.js:42
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:42
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:56
+#: build/index.js:59
 msgid "No answer"
 msgstr ""
 
-#: build/index.js:42
-#: build/index.js:45
+#: build/index.js:56
+#: build/index.js:59
 msgid "Blocked as spam"
 msgstr ""
 
-#: build/index.js:42
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:42
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:56
+#: build/index.js:59
 msgid "Low confidence"
 msgstr ""
 
-#: build/index.js:42
-#: dist/sortcapy/build/index.js:42
+#: build/index.js:56
 msgid "Waiting for"
 msgstr ""
 
-#: build/index.js:42
-#: dist/sortcapy/build/index.js:42
+#: build/index.js:56
 msgid "Actions"
 msgstr ""
 
 #. translators: 1: category, 2: item.
-#: build/index.js:43
-#: dist/sortcapy/build/index.js:43
+#: build/index.js:57
 #, js-format
 msgid "Confirm “%1$s” for %2$s"
 msgstr ""
 
 #. translators: %s: item.
-#: build/index.js:44
-#: dist/sortcapy/build/index.js:44
+#: build/index.js:58
 #, js-format
 msgid "Correct %s"
 msgstr ""
 
 #. translators: %s: item.
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 #, js-format
 msgid "Reclassify %s"
 msgstr ""
 
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 msgid "Items SortCapy could not sort on its own, from every source: Jev was not confident enough, or could not be reached. Confirm or correct them: the action of the category is applied, and every answer is recorded to measure the model."
 msgstr ""
 
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 msgid "The queue could not be loaded"
 msgstr ""
 
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 msgid "Nothing to review"
 msgstr ""
 
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 msgid "Every item was sorted with enough confidence. Items Jev is unsure about, or that arrive during an outage, will wait here."
 msgstr ""
 
-#: build/index.js:45
+#: build/index.js:59
 msgid "See the spam blocked with confidence"
 msgstr ""
 
-#: build/index.js:45
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:45
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:59
+#: build/index.js:60
 msgid "Review queue"
 msgstr ""
 
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 msgid "All sources"
 msgstr ""
 
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 msgid "Reason"
 msgstr ""
 
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 msgid "Everything waiting"
 msgstr ""
 
-#: build/index.js:45
-#: dist/sortcapy/build/index.js:45
+#: build/index.js:59
 msgid "Bulk actions"
 msgstr ""
 
 #. translators: %d: number of selected items.
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:60
 #, js-format
 msgid "%d selected"
 msgid_plural "%d selected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:60
 msgid "New category"
 msgstr ""
 
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:60
 msgid "One source at a time"
 msgstr ""
 
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:60
 msgid "Change category to…"
 msgstr ""
 
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:60
 msgid "Reclassify"
 msgstr ""
 
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:46
+#: build/index.js:60
 msgid "No item matches these filters."
 msgstr ""
 
-#: build/index.js:46
-#: build/index.js:47
-#: dist/sortcapy/build/index.js:46
-#: dist/sortcapy/build/index.js:47
-msgid "API key"
+#: build/index.js:60
+msgid "Explore the dashboard, the review queue and bulk jobs with sample data and pre-computed results. Nothing is sent to a provider and nothing on your site changes."
 msgstr ""
 
-#: build/index.js:46
-#: dist/sortcapy/build/index.js:46
-msgid "Defined in wp-config.php"
+#: build/index.js:60
+msgid "The demo mode could not be changed."
 msgstr ""
 
-#. translators: %s: PHP constant name.
-#: build/index.js:47
-#: dist/sortcapy/build/index.js:47
-#, js-format
-msgid "The key comes from the %s constant. To change it, edit wp-config.php."
+#: build/index.js:60
+msgid "Show sample data"
 msgstr ""
 
-#: build/index.js:47
-#: dist/sortcapy/build/index.js:47
-msgid "The saved key cannot be decrypted"
+#: build/index.js:60
+msgid "Available while no API key is set. Saving a key turns it off."
 msgstr ""
 
-#: build/index.js:47
-#: dist/sortcapy/build/index.js:47
-msgid "The site’s security keys changed since the key was saved. Enter the key again."
+#: build/index.js:60
+msgid "Not available: an API key is set, so SortCapy shows real results only."
 msgstr ""
 
-#: build/index.js:47
-#: dist/sortcapy/build/index.js:47
-msgid "Replace the API key"
+#: build/index.js:60
+msgid "Data and privacy"
 msgstr ""
 
-#: build/index.js:47
-#: dist/sortcapy/build/index.js:47
-msgid "Leave empty to keep the saved key"
+#: build/index.js:60
+msgid "SortCapy never stores the text it sends: only the decision, its confidence and the model that answered. Older data is purged every day."
 msgstr ""
 
-#: build/index.js:47
-#: dist/sortcapy/build/index.js:47
-msgid "Paste your key"
+#: build/index.js:60
+msgid "Detailed answers (days)"
 msgstr ""
 
-#: build/index.js:47
-#: dist/sortcapy/build/index.js:47
-msgid "The key is encrypted before it is saved and is never displayed again."
+#: build/index.js:60
+msgid "The full answer of the model, kept to explain a decision."
 msgstr ""
 
-#. translators: %s: provider name.
-#: build/index.js:48
-#: dist/sortcapy/build/index.js:48
-#, js-format
-msgid "Create a key on %s"
+#: build/index.js:60
+msgid "Decisions (days)"
 msgstr ""
 
-#: build/index.js:48
-#: dist/sortcapy/build/index.js:48
-msgid "(opens in a new tab)"
+#: build/index.js:60
+msgid "Decisions and finished bulk jobs. Items still waiting for a review are kept."
 msgstr ""
 
-#: build/index.js:48
-#: dist/sortcapy/build/index.js:48
-msgid "More secure: define the key in wp-config.php, and it never touches the database:"
+#: build/index.js:60
+msgid "Reviews (days)"
 msgstr ""
 
-#: build/index.js:48
-#: build/index.js:49
-#: dist/sortcapy/build/index.js:48
-#: dist/sortcapy/build/index.js:49
-msgid "Remove key"
+#: build/index.js:60
+msgid "Confirmations and corrections, used to tune the thresholds. 0 keeps them without limit."
 msgstr ""
 
-#: build/index.js:48
-#: dist/sortcapy/build/index.js:48
-msgid "Remove the saved key?"
+#: build/index.js:60
+msgid "Delete all SortCapy data when the plugin is deleted"
 msgstr ""
 
-#. translators: %s: provider name.
-#: build/index.js:49
-#: dist/sortcapy/build/index.js:49
-#, js-format
-msgid "SortCapy will stop calling %s until you enter a key again."
+#: build/index.js:60
+msgid "Tables, settings, encrypted keys and the marks on your comments, posts and accounts. Turn it off to keep them for a later reinstall."
 msgstr ""
 
-#. translators: %s: 8 hexadecimal characters identifying the key.
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
-#, js-format
-msgid "Key saved · fingerprint %s"
+#: build/index.js:60
+msgid "Export personal data"
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
+msgid "Erase personal data"
+msgstr ""
+
+#: build/index.js:60
+msgid "Suggested privacy policy text"
+msgstr ""
+
+#: build/index.js:60
+msgid "Run the setup assistant again"
+msgstr ""
+
+#: build/index.js:60
+msgid "Data settings saved."
+msgstr ""
+
+#: build/index.js:60
+msgid "Save data settings"
+msgstr ""
+
+#: build/index.js:60
+msgid "Enter whole numbers of days, up to 3650."
+msgstr ""
+
+#: build/index.js:60
 msgid "Zero data retention only"
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "Route requests only to endpoints that do not keep prompts."
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "Deny data collection"
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "Use only providers that do not store or train on your data."
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "Disallow prompt training"
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "Use only providers that do not train on your prompts. Free on every plan."
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "Zero data retention"
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "Use only providers with zero data retention. Needs a paid Vercel plan or purchased gateway credit, otherwise requests fail."
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "TypeSafe has no per-request privacy option: its data processing agreement applies. TypeSafe states that Jev is not trained on customer requests."
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "Privacy policy"
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
+#: build/index.js:60
 msgid "Provider data policy"
 msgstr ""
 
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
-msgid "One OpenRouter key, no waitlist. Billed to your OpenRouter credit."
-msgstr ""
-
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
-msgid "Direct access from TypeSafe, the makers of Jev. Sign-ups may be limited."
-msgstr ""
-
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
-msgid "Through Vercel AI Gateway, with the gateway credit of your Vercel team."
-msgstr ""
-
-#: build/index.js:50
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:50
-#: dist/sortcapy/build/index.js:54
-msgid "Provider"
-msgstr ""
-
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
-msgid "wp-config.php"
-msgstr ""
-
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
-msgid "Key saved"
-msgstr ""
-
-#: build/index.js:50
-#: dist/sortcapy/build/index.js:50
-msgid "Connected to Jev"
-msgstr ""
-
-#. translators: 1: model identifier, 2: duration in milliseconds.
-#: build/index.js:51
-#: dist/sortcapy/build/index.js:51
-#, js-format
-msgid "Answered by %1$s in %2$d ms."
-msgstr ""
-
-#. translators: 1: number of tokens, 2: cost in US dollars.
-#: build/index.js:52
-#: dist/sortcapy/build/index.js:52
-#, js-format
-msgid "%1$d input tokens, $%2$s."
-msgstr ""
-
-#. translators: %d: number of tokens.
-#: build/index.js:53
-#: dist/sortcapy/build/index.js:53
-#, js-format
-msgid "%d input tokens."
-msgstr ""
-
-#: build/index.js:53
-#: dist/sortcapy/build/index.js:53
-msgid "Connection failed"
-msgstr ""
-
-#. translators: 1: error code, 2: HTTP status.
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
-#, js-format
-msgid "Code: %1$s (HTTP %2$d)"
-msgstr ""
-
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
-msgid "The settings could not be loaded."
-msgstr ""
-
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
-msgid "Loading settings…"
-msgstr ""
-
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Settings saved."
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
-msgid "The settings could not be saved."
-msgstr ""
-
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Connect SortCapy to Jev, the decision model that sorts your content. You bring your own API key."
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "The same Jev model is available from three providers, at the same price."
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "API key and model"
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Key removed."
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "The key could not be removed."
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "recommended"
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Versions are pinned: answers do not change behind your back when a new Jev release ships."
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Privacy"
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Sent with every request. The most protective options that work on every account are on by default."
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Used to estimate bulk jobs, and for the cost of a request when the provider does not return one. Jev’s list price is $0.042 per million input tokens; output is free."
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Price per million input tokens (USD)"
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Enter a number between 0 and 100."
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Save settings"
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
-msgid "The connection test could not run."
-msgstr ""
-
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Test connection"
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "The test uses the key typed above without saving it."
 msgstr ""
 
-#: build/index.js:54
-#: build/index.js:58
-#: dist/sortcapy/build/index.js:54
-#: dist/sortcapy/build/index.js:58
+#: build/index.js:60
+#: build/index.js:64
 msgid "Categories"
 msgstr ""
 
-#: build/index.js:54
-#: dist/sortcapy/build/index.js:54
+#: build/index.js:60
 msgid "Jev picks one category per item. The description is what Jev reads: say what belongs in the category, in plain English."
 msgstr ""
 
 #. translators: %s: category identifier, e.g. spam.
-#: build/index.js:55
-#: dist/sortcapy/build/index.js:55
+#: build/index.js:61
 #, js-format
 msgid "Identifier: %s"
 msgstr ""
 
-#: build/index.js:55
-#: dist/sortcapy/build/index.js:55
+#: build/index.js:61
 msgid "Action"
 msgstr ""
 
-#: build/index.js:55
-#: dist/sortcapy/build/index.js:55
+#: build/index.js:61
 msgid "Description sent to Jev"
 msgstr ""
 
 #. translators: %s: category name or number.
-#: build/index.js:56
-#: dist/sortcapy/build/index.js:56
+#: build/index.js:62
 #, js-format
 msgid "Remove %s"
 msgstr ""
 
-#: build/index.js:56
-#: dist/sortcapy/build/index.js:56
+#: build/index.js:62
 msgid "Add a category"
 msgstr ""
 
-#: build/index.js:56
-#: dist/sortcapy/build/index.js:56
+#: build/index.js:62
 msgid "Nothing to choose from."
 msgstr ""
 
-#: build/index.js:56
-#: dist/sortcapy/build/index.js:56
+#: build/index.js:62
 msgid "The source could not be saved."
 msgstr ""
 
 #. translators: %s: source name, e.g. Comments.
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 #, js-format
 msgid "Configure %s"
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Jev answers with a confidence between 0 and 100%. The two thresholds decide when SortCapy acts on its own and when a human decides."
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Act automatically from (%)"
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "The category action is applied as is."
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Hold for review below (%)"
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "In between, spam is held instead of deleted and legitimate items keep WordPress’ decision."
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Use numbers from 0 to 100, with the review threshold not above the automatic one."
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Restore defaults"
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Save"
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Options sent to Jev"
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "The terms of the chosen taxonomies, edited in WordPress. Adding or renaming a term changes the questions: accuracy is then measured for the new version. Save to refresh the list."
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
-msgid "Off"
-msgstr ""
-
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
-msgid "On"
-msgstr ""
-
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Unavailable"
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Sort new items"
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "The source could not be updated."
 msgstr ""
 
-#: build/index.js:57
-#: dist/sortcapy/build/index.js:57
+#: build/index.js:63
 msgid "Saving…"
 msgstr ""
 
 #. translators: 1: confidence percentage, e.g. 85%, 2: confidence percentage, e.g. 60%.
-#: build/index.js:58
-#: dist/sortcapy/build/index.js:58
+#: build/index.js:64
 #, js-format
 msgid "Acts on its own from %1$s confidence, applies a cautious action from %2$s, and holds anything less certain for a human."
 msgstr ""
 
 #. translators: 1: category name, 2: action name.
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: build/index.js:65
 #, js-format
 msgid "%1$s → %2$s"
 msgstr ""
 
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: build/index.js:65
 msgid "Configure"
 msgstr ""
 
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: build/index.js:65
 msgid "The sources could not be loaded."
 msgstr ""
 
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: build/index.js:65
 msgid "Loading sources…"
 msgstr ""
 
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: build/index.js:65
 msgid "A source sorts one kind of content as it arrives. Each one has its own categories, actions and confidence thresholds."
 msgstr ""
 
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: build/index.js:65
 msgid "No API key yet"
 msgstr ""
 
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: build/index.js:65
 msgid "Sources do nothing until an API key is saved: WordPress keeps moderating as usual."
 msgstr ""
 
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: build/index.js:65
 msgid "Add a key in Settings"
 msgstr ""
 
-#: build/index.js:59
-#: dist/sortcapy/build/index.js:59
+#: build/index.js:65
 msgid "Some sources could not be loaded"
+msgstr ""
+
+#: build/index.js:65
+msgid "Genuine"
+msgstr ""
+
+#: build/index.js:65
+msgid "Block"
 msgstr ""
