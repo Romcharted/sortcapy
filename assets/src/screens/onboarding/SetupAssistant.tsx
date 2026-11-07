@@ -107,7 +107,7 @@ export function SetupAssistant( {
 					<h2
 						ref={ heading }
 						tabIndex={ -1 }
-						className="sc:text-lg sc:font-semibold sc:outline-none sc:focus-visible:ring-2 sc:focus-visible:ring-ring"
+						className="sc:text-lg sc:font-semibold sc:outline-none"
 						data-testid="sortcapy-setup-heading"
 					>
 						{ stepNames()[ index ] }

@@ -58,5 +58,9 @@ final class Onboarding {
 			throw new \InvalidArgumentException( 'Unknown onboarding status.' );
 		}
 		update_option( self::OPTION, $status, false );
+		if ( self::PENDING === $status ) {
+			// Offered again (leaving the demo to add a key): so is the notice.
+			delete_metadata( 'user', 0, Notices::DISMISSED_META, '', true );
+		}
 	}
 }

@@ -315,7 +315,7 @@ export function demoStats( days: number ): StatsReport {
 				correct: Math.round( correct * 0.7 ),
 				accuracy: 0.95,
 				current_prompt_version: 'demo',
-				versions: [],
+				versions: demoVersions( 0.95, Math.round( feedback * 0.7 ) ),
 			},
 			{
 				id: 'cf7',
@@ -328,7 +328,7 @@ export function demoStats( days: number ): StatsReport {
 				correct: Math.round( correct * 0.2 ),
 				accuracy: 0.92,
 				current_prompt_version: 'demo',
-				versions: [],
+				versions: demoVersions( 0.92, Math.round( feedback * 0.2 ) ),
 			},
 			{
 				id: 'registrations',
@@ -341,7 +341,7 @@ export function demoStats( days: number ): StatsReport {
 				correct: Math.round( correct * 0.1 ),
 				accuracy: 0.9,
 				current_prompt_version: 'demo',
-				versions: [],
+				versions: demoVersions( 0.9, Math.round( feedback * 0.1 ) ),
 			},
 		],
 		calibration: [
@@ -372,7 +372,7 @@ export function demoStats( days: number ): StatsReport {
 		],
 		latency: { p50: 410, p95: 980, samples: total },
 		errors: [ { code: 'timeout', count: 1 } ],
-		queue: { size: 0, oldest: null },
+		queue: { size: 4, oldest: iso( 12 * 60 * 60 * 1000 ) },
 	};
 }
 
@@ -457,4 +457,26 @@ export function demoEstimate( perRequest: number ): Estimate {
 		sample_nanos: 0,
 		error: '',
 	};
+}
+
+/**
+ * One measured version of the questions of a demo Source.
+ *
+ * @param accuracy Share of right answers.
+ * @param reviewed Reviewed decisions.
+ */
+function demoVersions(
+	accuracy: number,
+	reviewed: number
+): StatsReport[ 'sources' ][ number ][ 'versions' ] {
+	return [
+		{
+			model: DEMO_MODEL,
+			prompt_version: 'demo',
+			current: true,
+			feedback: reviewed,
+			correct: Math.round( reviewed * accuracy ),
+			accuracy,
+		},
+	];
 }
