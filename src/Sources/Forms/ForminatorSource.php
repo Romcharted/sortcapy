@@ -153,7 +153,7 @@ final class ForminatorSource extends FormSource {
 			)
 		);
 		foreach ( $posts as $post ) {
-			$forms[ (string) $post->ID ] = $post->post_title;
+			$forms[ (string) $post->ID ] = self::form_title( $post->ID );
 		}
 		return $forms;
 	}
@@ -179,7 +179,7 @@ final class ForminatorSource extends FormSource {
 				false,
 				array(
 					'form_id'    => $form_id,
-					'form_title' => (string) get_the_title( (int) $form_id ),
+					'form_title' => self::form_title( (int) $form_id ),
 				)
 			);
 		}
@@ -200,7 +200,7 @@ final class ForminatorSource extends FormSource {
 				$values[ $field['name'] ] = $field['value'] ?? '';
 			}
 		}
-		$state = $this->state( (string) get_the_title( (int) $form_id ), self::fields( (int) $form_id, $values ) );
+		$state = $this->state( self::form_title( (int) $form_id ), self::fields( (int) $form_id, $values ) );
 		return array() === $state ? null : new Item( $state, 'forminator:' . $form_id, 0, false, array( 'form_id' => $form_id ) );
 	}
 
@@ -214,7 +214,7 @@ final class ForminatorSource extends FormSource {
 		if ( null === $entry ) {
 			return null;
 		}
-		$state = $this->state( (string) get_the_title( $entry['form_id'] ), self::fields( $entry['form_id'], $entry['values'] ) );
+		$state = $this->state( self::form_title( $entry['form_id'] ), self::fields( $entry['form_id'], $entry['values'] ) );
 		return array() === $state ? null : new Item( $state, 'forminator:' . $entry['form_id'], $object_id );
 	}
 
@@ -369,7 +369,7 @@ final class ForminatorSource extends FormSource {
 		if ( null === $entry ) {
 			return null;
 		}
-		$title = (string) get_the_title( $entry['form_id'] );
+		$title = self::form_title( $entry['form_id'] );
 		return new Preview(
 			'' === $title ? __( 'Forminator', 'sortcapy' ) : FormField::text( $title ),
 			$this->excerpt( self::fields( $entry['form_id'], $entry['values'] ) ),
@@ -430,6 +430,18 @@ final class ForminatorSource extends FormSource {
 			$fields[]   = new FormField( $name, $label, $type, FormField::text( $value ) );
 		}
 		return $fields;
+	}
+
+	/**
+	 * A form's name: Forminator keeps it in the form settings (formName);
+	 * its post title is a slug.
+	 *
+	 * @param int $form_id Form identifier.
+	 */
+	private static function form_title( int $form_id ): string {
+		$meta = get_post_meta( $form_id, 'forminator_form_meta', true );
+		$name = is_array( $meta ) ? ( $meta['settings']['formName'] ?? '' ) : '';
+		return is_string( $name ) && '' !== $name ? $name : (string) get_the_title( $form_id );
 	}
 
 	/**
