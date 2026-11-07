@@ -25,7 +25,16 @@ if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) ) {
 
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
-foreach ( (array) ( $args ?? array() ) as $sortcapy_arg ) {
+// "skip-sortcapy-setup" (test site only) marks SortCapy's setup assistant as
+// skipped, as on a site already set up: the E2E tests of the assistant put
+// it back to pending themselves.
+$sortcapy_args = (array) ( $args ?? array() );
+if ( in_array( 'skip-sortcapy-setup', $sortcapy_args, true ) ) {
+	$sortcapy_args = array_values( array_diff( $sortcapy_args, array( 'skip-sortcapy-setup' ) ) );
+	update_option( 'sortcapy_onboarding', 'skipped', false );
+}
+
+foreach ( $sortcapy_args as $sortcapy_arg ) {
 	// "slug" installs the latest stable release, "slug@1.2.3" pins a version
 	// (reinstalled when another one is present).
 	$sortcapy_parts   = explode( '@', (string) $sortcapy_arg, 2 );
