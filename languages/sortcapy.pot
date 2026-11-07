@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-06T18:09:37+00:00\n"
+"POT-Creation-Date: 2026-11-07T09:40:55+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
@@ -237,52 +237,52 @@ msgstr ""
 msgid "The saved API key can no longer be decrypted, because the site's security keys changed. Enter the key again."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:83
-#: src/Jobs/BulkJobs.php:83
+#: dist/sortcapy/src/Jobs/BulkJobs.php:84
+#: src/Jobs/BulkJobs.php:84
 msgid "A job is already running or paused for this source. Resume or cancel it first."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:87
-#: src/Jobs/BulkJobs.php:87
+#: dist/sortcapy/src/Jobs/BulkJobs.php:88
+#: src/Jobs/BulkJobs.php:88
 #: build/index.js:18
 #: dist/sortcapy/build/index.js:18
 msgid "Nothing matches this selection."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:93
-#: src/Jobs/BulkJobs.php:93
+#: dist/sortcapy/src/Jobs/BulkJobs.php:94
+#: src/Jobs/BulkJobs.php:94
 msgid "The job could not be saved."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:110
-#: src/Jobs/BulkJobs.php:110
+#: dist/sortcapy/src/Jobs/BulkJobs.php:111
+#: src/Jobs/BulkJobs.php:111
 msgid "Only a running job can be paused."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:128
-#: src/Jobs/BulkJobs.php:128
+#: dist/sortcapy/src/Jobs/BulkJobs.php:129
+#: src/Jobs/BulkJobs.php:129
 msgid "Another job is running or paused for this source."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:131
-#: src/Jobs/BulkJobs.php:131
+#: dist/sortcapy/src/Jobs/BulkJobs.php:132
+#: src/Jobs/BulkJobs.php:132
 msgid "Only a paused or stopped job can be resumed."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:149
-#: src/Jobs/BulkJobs.php:149
+#: dist/sortcapy/src/Jobs/BulkJobs.php:150
+#: src/Jobs/BulkJobs.php:150
 msgid "This job is already finished."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:223
-#: src/Jobs/BulkJobs.php:223
+#: dist/sortcapy/src/Jobs/BulkJobs.php:225
+#: src/Jobs/BulkJobs.php:225
 msgid "This source is no longer available (disabled, or a plugin it needs is missing)."
 msgstr ""
 
-#: dist/sortcapy/src/Jobs/BulkJobs.php:246
-#: dist/sortcapy/src/Rest/JobsController.php:203
-#: src/Jobs/BulkJobs.php:246
-#: src/Rest/JobsController.php:203
+#: dist/sortcapy/src/Jobs/BulkJobs.php:248
+#: dist/sortcapy/src/Rest/JobsController.php:204
+#: src/Jobs/BulkJobs.php:248
+#: src/Rest/JobsController.php:204
 msgid "This job does not exist."
 msgstr ""
 
@@ -326,49 +326,54 @@ msgstr ""
 msgid "Plugin folder that provided the active copy."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:79
-#: src/Rest/JobsController.php:79
+#: dist/sortcapy/src/Rest/JobsController.php:80
+#: src/Rest/JobsController.php:80
 msgid "Estimate shown before starting, kept with the job."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:154
+#: dist/sortcapy/src/Rest/JobsController.php:155
 #: dist/sortcapy/src/Rest/SettingsController.php:129
 #: dist/sortcapy/src/Rest/SourcesController.php:114
-#: src/Rest/JobsController.php:154
+#: src/Rest/JobsController.php:155
 #: src/Rest/SettingsController.php:129
 #: src/Rest/SourcesController.php:114
 msgid "Sorry, you are not allowed to manage SortCapy."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:355
+#: dist/sortcapy/src/Rest/JobsController.php:356
 #: dist/sortcapy/src/Rest/SourcesController.php:347
-#: src/Rest/JobsController.php:355
+#: src/Rest/JobsController.php:356
 #: src/Rest/SourcesController.php:347
 msgid "Source identifier."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:361
-#: src/Rest/JobsController.php:361
+#: dist/sortcapy/src/Rest/JobsController.php:362
+#: src/Rest/JobsController.php:362
 msgid "Which objects, among the statuses the Source offers."
-msgstr ""
-
-#: dist/sortcapy/src/Rest/JobsController.php:365
-#: src/Rest/JobsController.php:365
-msgid "First day, YYYY-MM-DD."
 msgstr ""
 
 #: dist/sortcapy/src/Rest/JobsController.php:366
 #: src/Rest/JobsController.php:366
+msgid "First day, YYYY-MM-DD."
+msgstr ""
+
+#: dist/sortcapy/src/Rest/JobsController.php:367
+#: src/Rest/JobsController.php:367
 msgid "Last day, YYYY-MM-DD."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:368
-#: src/Rest/JobsController.php:368
+#: dist/sortcapy/src/Rest/JobsController.php:369
+#: src/Rest/JobsController.php:369
 msgid "Skip what SortCapy already classified."
 msgstr ""
 
-#: dist/sortcapy/src/Rest/JobsController.php:386
-#: src/Rest/JobsController.php:386
+#: dist/sortcapy/src/Rest/JobsController.php:374
+#: src/Rest/JobsController.php:374
+msgid "Objects sent in one request: fewer tokens, the same questions. 1 sends each object on its own."
+msgstr ""
+
+#: dist/sortcapy/src/Rest/JobsController.php:394
+#: src/Rest/JobsController.php:394
 msgid "This source cannot be classified in bulk on this site."
 msgstr ""
 
@@ -882,9 +887,9 @@ msgid "Filter"
 msgstr ""
 
 #: dist/sortcapy/src/Review/UsersListTable.php:125
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:97
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:123
 #: src/Review/UsersListTable.php:125
-#: src/Sources/Comments/CommentsSource.php:97
+#: src/Sources/Comments/CommentsSource.php:123
 msgid "Approve"
 msgstr ""
 
@@ -912,77 +917,77 @@ msgstr ""
 msgid "This model is not available for the selected provider."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:68
-#: src/Sources/Comments/CommentsSource.php:68
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:94
+#: src/Sources/Comments/CommentsSource.php:94
 msgid "Comments"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:75
-#: src/Sources/Comments/CommentsSource.php:75
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:101
+#: src/Sources/Comments/CommentsSource.php:101
 msgid "Sorts comments on posts and pages as they are posted: legitimate comments are approved, spam goes to the spam folder, aggressive comments wait for moderation."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:98
-#: src/Sources/Comments/CommentsSource.php:98
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:124
+#: src/Sources/Comments/CommentsSource.php:124
 msgid "Hold for moderation"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:99
-#: src/Sources/Comments/CommentsSource.php:99
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:125
+#: src/Sources/Comments/CommentsSource.php:125
 msgid "Mark as spam"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:100
-#: src/Sources/Comments/CommentsSource.php:100
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:126
+#: src/Sources/Comments/CommentsSource.php:126
 msgid "Move to trash"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:131
-#: src/Sources/Comments/CommentsSource.php:131
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:157
+#: src/Sources/Comments/CommentsSource.php:157
 msgid "Legitimate"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:132
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:420
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:158
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:446
 #: dist/sortcapy/src/Sources/Comments/ReviewsSource.php:77
-#: src/Sources/Comments/CommentsSource.php:132
-#: src/Sources/Comments/CommentsSource.php:420
+#: src/Sources/Comments/CommentsSource.php:158
+#: src/Sources/Comments/CommentsSource.php:446
 #: src/Sources/Comments/ReviewsSource.php:77
 msgid "Spam"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:133
-#: src/Sources/Comments/CommentsSource.php:133
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:159
+#: src/Sources/Comments/CommentsSource.php:159
 msgid "Aggressive"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:164
-#: src/Sources/Comments/CommentsSource.php:164
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:190
+#: src/Sources/Comments/CommentsSource.php:190
 msgid "Waiting for moderation"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:165
-#: src/Sources/Comments/CommentsSource.php:165
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:191
+#: src/Sources/Comments/CommentsSource.php:191
 msgid "Approved (label only)"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:166
-#: src/Sources/Comments/CommentsSource.php:166
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:192
+#: src/Sources/Comments/CommentsSource.php:192
 msgid "Waiting and approved"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:418
-#: src/Sources/Comments/CommentsSource.php:418
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:444
+#: src/Sources/Comments/CommentsSource.php:444
 msgid "Approved"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:419
-#: src/Sources/Comments/CommentsSource.php:419
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:445
+#: src/Sources/Comments/CommentsSource.php:445
 msgid "Pending"
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:421
-#: src/Sources/Comments/CommentsSource.php:421
+#: dist/sortcapy/src/Sources/Comments/CommentsSource.php:447
+#: src/Sources/Comments/CommentsSource.php:447
 msgid "Trash"
 msgstr ""
 
@@ -1006,18 +1011,37 @@ msgstr ""
 msgid "Abusive"
 msgstr ""
 
+#: dist/sortcapy/src/Sources/Field.php:107
+#: src/Sources/Field.php:107
+msgid "Maximum text length"
+msgstr ""
+
+#. translators: 1: smallest length, 2: largest length.
+#: dist/sortcapy/src/Sources/Field.php:110
+#: src/Sources/Field.php:110
+#, php-format
+msgid "Characters of each text sent to Jev; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s (the most Jev reads in every language)."
+msgstr ""
+
+#. translators: 1: smallest value, 2: largest value, 3: setting name.
+#: dist/sortcapy/src/Sources/Field.php:141
+#: src/Sources/Field.php:141
+#, php-format
+msgid "Enter a whole number between %1$s and %2$s for \"%3$s\"."
+msgstr ""
+
 #. translators: %s: setting name.
-#: dist/sortcapy/src/Sources/Field.php:88
-#: src/Sources/Field.php:88
+#: dist/sortcapy/src/Sources/Field.php:156
+#: src/Sources/Field.php:156
 #, php-format
 msgid "Choose a valid value for \"%s\"."
 msgstr ""
 
 #. translators: %s: setting name.
-#: dist/sortcapy/src/Sources/Field.php:95
-#: dist/sortcapy/src/Sources/Field.php:100
-#: src/Sources/Field.php:95
-#: src/Sources/Field.php:100
+#: dist/sortcapy/src/Sources/Field.php:163
+#: dist/sortcapy/src/Sources/Field.php:168
+#: src/Sources/Field.php:163
+#: src/Sources/Field.php:168
 #, php-format
 msgid "Choose one or more values for \"%s\"."
 msgstr ""
@@ -1091,18 +1115,18 @@ msgstr ""
 msgid "When SortCapy is not sure, content published by authors and contributors is saved as \"Pending\" for an editor. Editors and administrators are never held."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:262
-#: src/Sources/Posts/PostsSource.php:262
+#: dist/sortcapy/src/Sources/Posts/PostsSource.php:263
+#: src/Sources/Posts/PostsSource.php:263
 msgid "None of these"
-msgstr ""
-
-#: dist/sortcapy/src/Sources/Posts/PostsSource.php:434
-#: src/Sources/Posts/PostsSource.php:434
-msgid "Published"
 msgstr ""
 
 #: dist/sortcapy/src/Sources/Posts/PostsSource.php:435
 #: src/Sources/Posts/PostsSource.php:435
+msgid "Published"
+msgstr ""
+
+#: dist/sortcapy/src/Sources/Posts/PostsSource.php:436
+#: src/Sources/Posts/PostsSource.php:436
 msgid "Published, scheduled, pending, private and drafts"
 msgstr ""
 
@@ -1246,57 +1270,57 @@ msgstr ""
 msgid "Requires %s. Install and activate it to use this source."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/SourceSettings.php:166
-#: src/Sources/SourceSettings.php:166
+#: dist/sortcapy/src/Sources/SourceSettings.php:177
+#: src/Sources/SourceSettings.php:177
 msgid "The review threshold must not be higher than the automatic threshold."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/SourceSettings.php:233
-#: src/Sources/SourceSettings.php:233
+#: dist/sortcapy/src/Sources/SourceSettings.php:244
+#: src/Sources/SourceSettings.php:244
 msgid "Thresholds are numbers between 0 and 1."
 msgstr ""
 
 #. translators: 1: minimum number of categories, 2: maximum number.
-#: dist/sortcapy/src/Sources/SourceSettings.php:251
-#: src/Sources/SourceSettings.php:251
+#: dist/sortcapy/src/Sources/SourceSettings.php:262
+#: src/Sources/SourceSettings.php:262
 #, php-format
 msgid "A source needs between %1$d and %2$d categories."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/SourceSettings.php:262
-#: src/Sources/SourceSettings.php:262
+#: dist/sortcapy/src/Sources/SourceSettings.php:273
+#: src/Sources/SourceSettings.php:273
 msgid "Each category needs an identifier, a name, a description and an action."
 msgstr ""
 
-#: dist/sortcapy/src/Sources/SourceSettings.php:270
-#: src/Sources/SourceSettings.php:270
+#: dist/sortcapy/src/Sources/SourceSettings.php:281
+#: src/Sources/SourceSettings.php:281
 msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
 msgstr ""
 
 #. translators: %s: category identifier.
-#: dist/sortcapy/src/Sources/SourceSettings.php:274
-#: src/Sources/SourceSettings.php:274
+#: dist/sortcapy/src/Sources/SourceSettings.php:285
+#: src/Sources/SourceSettings.php:285
 #, php-format
 msgid "The category identifier \"%s\" is used twice."
 msgstr ""
 
 #. translators: %d: maximum length.
-#: dist/sortcapy/src/Sources/SourceSettings.php:278
-#: src/Sources/SourceSettings.php:278
+#: dist/sortcapy/src/Sources/SourceSettings.php:289
+#: src/Sources/SourceSettings.php:289
 #, php-format
 msgid "Category names have 1 to %d characters."
 msgstr ""
 
 #. translators: %d: maximum length.
-#: dist/sortcapy/src/Sources/SourceSettings.php:282
-#: src/Sources/SourceSettings.php:282
+#: dist/sortcapy/src/Sources/SourceSettings.php:293
+#: src/Sources/SourceSettings.php:293
 #, php-format
 msgid "Category descriptions have 1 to %d characters."
 msgstr ""
 
 #. translators: %s: action identifier.
-#: dist/sortcapy/src/Sources/SourceSettings.php:286
-#: src/Sources/SourceSettings.php:286
+#: dist/sortcapy/src/Sources/SourceSettings.php:297
+#: src/Sources/SourceSettings.php:297
 #, php-format
 msgid "Unknown action \"%s\" for this source."
 msgstr ""
@@ -1507,6 +1531,21 @@ msgstr ""
 
 #: build/index.js:17
 #: dist/sortcapy/build/index.js:17
+msgid "1 (each item on its own)"
+msgstr ""
+
+#: build/index.js:17
+#: dist/sortcapy/build/index.js:17
+msgid "5 (recommended)"
+msgstr ""
+
+#: build/index.js:17
+#: dist/sortcapy/build/index.js:17
+msgid "10 (fewest tokens)"
+msgstr ""
+
+#: build/index.js:17
+#: dist/sortcapy/build/index.js:17
 msgid "Classify existing content"
 msgstr ""
 
@@ -1539,6 +1578,16 @@ msgstr ""
 #: build/index.js:17
 #: dist/sortcapy/build/index.js:17
 msgid "To (optional)"
+msgstr ""
+
+#: build/index.js:17
+#: dist/sortcapy/build/index.js:17
+msgid "Items per request"
+msgstr ""
+
+#: build/index.js:17
+#: dist/sortcapy/build/index.js:17
+msgid "Several items share one request, with the questions asked about each of them: fewer tokens are paid."
 msgstr ""
 
 #: build/index.js:17
@@ -1654,6 +1703,7 @@ msgstr ""
 #: build/index.js:54
 #: dist/sortcapy/build/index.js:22
 #: dist/sortcapy/build/index.js:30
+#: dist/sortcapy/build/index.js:54
 msgid "Cost"
 msgstr ""
 
@@ -2649,14 +2699,17 @@ msgid "Sent with every request. The most protective options that work on every a
 msgstr ""
 
 #: build/index.js:54
+#: dist/sortcapy/build/index.js:54
 msgid "Used to estimate bulk jobs, and for the cost of a request when the provider does not return one. Jev’s list price is $0.042 per million input tokens; output is free."
 msgstr ""
 
 #: build/index.js:54
+#: dist/sortcapy/build/index.js:54
 msgid "Price per million input tokens (USD)"
 msgstr ""
 
 #: build/index.js:54
+#: dist/sortcapy/build/index.js:54
 msgid "Enter a number between 0 and 100."
 msgstr ""
 
