@@ -131,6 +131,22 @@ add_filter(
 					if ( str_contains( $content, 'sortcapy-e2e-unsure' ) ) {
 						$score = 0.4;
 					}
+				} elseif ( in_array( 'quote', $labels, true ) ) {
+					// Form messages (lot 9): the fields, personal ones already "[provided]".
+					$choice = 'other';
+					$score  = 0.9;
+					if ( 1 === preg_match( '/backlink|bitcoin|casino|seo offer/', $all_text ) ) {
+						$choice = 'spam';
+						$score  = 0.97;
+					} elseif ( str_contains( $all_text, 'sortcapy-e2e-unsure' ) ) {
+						$score = 0.4;
+					} elseif ( 1 === preg_match( '/price|quote|devis/', $all_text ) ) {
+						$choice = 'quote';
+						$score  = 0.95;
+					} elseif ( 1 === preg_match( '/help|problem|broken/', $all_text ) ) {
+						$choice = 'support';
+						$score  = 0.93;
+					}
 				} elseif ( 1 === preg_match( '/backlink|bitcoin|btc|viagra|cialis|gagnez|replica|casino/i', $text ) ) {
 					$choice = 'spam';
 					$score  = 0.97;
