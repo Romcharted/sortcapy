@@ -232,6 +232,24 @@ class CommentsSource extends Source {
 	}
 
 	/**
+	 * Privacy: the comments written with this e-mail address, whatever their
+	 * status.
+	 *
+	 * @param string $email    E-mail address.
+	 * @param int    $page     Page, from 1.
+	 * @param int    $per_page Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function personal_objects( string $email, int $page, int $per_page ): array {
+		global $wpdb;
+		$types        = $this->comment_types();
+		$placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- One placeholder per comment type, values passed as an array.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT comment_ID FROM {$wpdb->comments} WHERE comment_author_email = %s AND comment_type IN ( {$placeholders} ) ORDER BY comment_ID ASC LIMIT %d OFFSET %d", array_merge( array( $email ), $types, array( max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) ) ) );
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
 	 * Conditions shared by bulk_ids() and bulk_count().
 	 *
 	 * @param BulkSelection $selection Selection.

@@ -498,4 +498,30 @@ final class ForminatorSource extends FormSource {
 		);
 		wp_cache_delete( $object_id, 'Forminator_Form_Entry_Model' );
 	}
+
+	/**
+	 * Privacy: the entries with a field equal to this e-mail address.
+	 *
+	 * @param string $email    E-mail address.
+	 * @param int    $page     Page, from 1.
+	 * @param int    $per_page Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function personal_objects( string $email, int $page, int $per_page ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Forminator's own table, searched for the WordPress privacy tools only.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT entry_id FROM {$wpdb->prefix}frmt_form_entry_meta WHERE meta_value = %s ORDER BY entry_id ASC LIMIT %d OFFSET %d", $email, max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) );
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Onboarding: entries received over the period.
+	 *
+	 * @param int $days Days counted back from now.
+	 */
+	public function recent_count( int $days ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Forminator's own table, one count.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}frmt_form_entry WHERE date_created >= %s", gmdate( 'Y-m-d H:i:s', time() - max( 1, $days ) * DAY_IN_SECONDS ) ) );
+	}
 }

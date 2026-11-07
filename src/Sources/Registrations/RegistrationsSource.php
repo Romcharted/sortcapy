@@ -351,6 +351,19 @@ class RegistrationsSource extends Source {
 	}
 
 	/**
+	 * Privacy: the account with this e-mail address.
+	 *
+	 * @param string $email    E-mail address.
+	 * @param int    $page     Page, from 1.
+	 * @param int    $per_page Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function personal_objects( string $email, int $page, int $per_page ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- One account at most.
+		$user = get_user_by( 'email', $email );
+		return 1 === $page && $user instanceof \WP_User ? array( (int) $user->ID ) : array();
+	}
+
+	/**
 	 * Conditions shared by bulk_ids() and bulk_count().
 	 *
 	 * @param BulkSelection $selection Selection.

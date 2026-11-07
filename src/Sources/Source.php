@@ -320,4 +320,38 @@ abstract class Source {
 	public function apply_bulk( Decision $decision, Item $item ): ?string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Default: record only.
 		return null;
 	}
+
+	/**
+	 * Source API 1.5, privacy: identifiers of the objects (of object_type())
+	 * that belong to the person with this e-mail address, for the WordPress
+	 * personal data exporter and eraser. Pages start at 1 and hold at most
+	 * $per_page identifiers; a shorter page is the last one. The default finds
+	 * nothing: SortCapy then keeps no data that can be tied to a person.
+	 *
+	 * @param string $email    E-mail address, already validated.
+	 * @param int    $page     Page, from 1.
+	 * @param int    $per_page Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function personal_objects( string $email, int $page, int $per_page ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Default: no personal data.
+		return array();
+	}
+
+	/**
+	 * Source API 1.5, onboarding: how many objects this Source would have
+	 * classified over the last $days days, for the monthly cost estimate.
+	 * The default counts with the bulk selection (the "all" status when
+	 * offered) of a Source that supports bulk jobs; null means the Source
+	 * cannot tell, and the estimate says so.
+	 *
+	 * @param int $days Days counted back from now.
+	 */
+	public function recent_count( int $days ): ?int {
+		$statuses = $this->bulk_statuses();
+		if ( array() === $statuses ) {
+			return null;
+		}
+		$status = isset( $statuses['all'] ) ? 'all' : (string) array_key_first( $statuses );
+		return $this->bulk_count( new BulkSelection( $status, gmdate( 'Y-m-d', time() - max( 1, $days ) * DAY_IN_SECONDS ), '', false ) );
+	}
 }

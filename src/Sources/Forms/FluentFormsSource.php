@@ -482,4 +482,32 @@ final class FluentFormsSource extends FormSource {
 			array( '%d' )
 		);
 	}
+
+	/**
+	 * Privacy: the entries whose JSON response holds this e-mail address as a
+	 * whole value (quoted, so a longer address does not match).
+	 *
+	 * @param string $email    E-mail address.
+	 * @param int    $page     Page, from 1.
+	 * @param int    $per_page Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function personal_objects( string $email, int $page, int $per_page ): array {
+		global $wpdb;
+		$quoted = (string) wp_json_encode( $email );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Fluent Forms' own table, searched for the WordPress privacy tools only.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}fluentform_submissions WHERE response LIKE %s ORDER BY id ASC LIMIT %d OFFSET %d", '%' . $wpdb->esc_like( $quoted ) . '%', max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) );
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Onboarding: entries received over the period (created_at is local time).
+	 *
+	 * @param int $days Days counted back from now.
+	 */
+	public function recent_count( int $days ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Fluent Forms' own table, one count.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}fluentform_submissions WHERE created_at >= %s", wp_date( 'Y-m-d H:i:s', time() - max( 1, $days ) * DAY_IN_SECONDS ) ) );
+	}
 }

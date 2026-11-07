@@ -377,4 +377,36 @@ final class ContactForm7Source extends FormSource {
 	private static function correlation( WPCF7_ContactForm $form, WPCF7_Submission $submission ): string {
 		return 'cf7:' . $form->id() . ':' . (string) $submission->get_posted_data_hash();
 	}
+
+	/**
+	 * Privacy: the Flamingo messages sent from this e-mail address (Flamingo
+	 * keeps the sender in `_from_email`). Without Flamingo, decisions have no
+	 * object and nothing ties them to a person.
+	 *
+	 * @param string $email    E-mail address.
+	 * @param int    $page     Page, from 1.
+	 * @param int    $per_page Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function personal_objects( string $email, int $page, int $per_page ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Searched for the WordPress privacy tools only.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_from_email' AND meta_value = %s ORDER BY post_id ASC LIMIT %d OFFSET %d", $email, max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) );
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Onboarding: Flamingo messages received over the period, or null
+	 * without Flamingo (Contact Form 7 keeps nothing).
+	 *
+	 * @param int $days Days counted back from now.
+	 */
+	public function recent_count( int $days ): ?int {
+		global $wpdb;
+		if ( ! class_exists( 'Flamingo_Inbound_Message' ) ) {
+			return null;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One count.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_date_gmt >= %s", Flamingo_Inbound_Message::post_type, gmdate( 'Y-m-d H:i:s', time() - max( 1, $days ) * DAY_IN_SECONDS ) ) );
+	}
 }

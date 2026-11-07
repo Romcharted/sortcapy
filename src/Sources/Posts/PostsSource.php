@@ -480,6 +480,35 @@ class PostsSource extends Source {
 	}
 
 	/**
+	 * Privacy: the posts written by the account with this e-mail address, of
+	 * any type (the classified type may have changed since).
+	 *
+	 * @param string $email    E-mail address.
+	 * @param int    $page     Page, from 1.
+	 * @param int    $per_page Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function personal_objects( string $email, int $page, int $per_page ): array {
+		global $wpdb;
+		$user = get_user_by( 'email', $email );
+		if ( ! $user instanceof \WP_User ) {
+			return array();
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Every post of the author, whatever its type and status.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_author = %d ORDER BY ID ASC LIMIT %d OFFSET %d", $user->ID, max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) );
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Onboarding: posts of the classified type published over the period.
+	 *
+	 * @param int $days Days counted back from now.
+	 */
+	public function recent_count( int $days ): int {
+		return $this->bulk_count( new BulkSelection( 'publish', gmdate( 'Y-m-d', time() - max( 1, $days ) * DAY_IN_SECONDS ), '', false ) );
+	}
+
+	/**
 	 * Conditions shared by bulk_ids() and bulk_count().
 	 *
 	 * @param BulkSelection $selection Selection.

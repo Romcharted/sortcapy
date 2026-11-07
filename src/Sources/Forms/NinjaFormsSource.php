@@ -395,4 +395,30 @@ final class NinjaFormsSource extends FormSource {
 			'fields'  => $fields,
 		);
 	}
+
+	/**
+	 * Privacy: the submissions with a field equal to this e-mail address.
+	 *
+	 * @param string $email    E-mail address.
+	 * @param int    $page     Page, from 1.
+	 * @param int    $per_page Most identifiers returned.
+	 * @return list<int>
+	 */
+	public function personal_objects( string $email, int $page, int $per_page ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Searched for the WordPress privacy tools only.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type = 'nf_sub' AND m.meta_key LIKE %s AND m.meta_value = %s ORDER BY p.ID ASC LIMIT %d OFFSET %d", $wpdb->esc_like( '_field_' ) . '%', $email, max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) );
+		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Onboarding: submissions received over the period.
+	 *
+	 * @param int $days Days counted back from now.
+	 */
+	public function recent_count( int $days ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One count.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'nf_sub' AND post_date_gmt >= %s", gmdate( 'Y-m-d H:i:s', time() - max( 1, $days ) * DAY_IN_SECONDS ) ) );
+	}
 }
