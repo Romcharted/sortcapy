@@ -11,7 +11,7 @@ export interface Category {
 }
 
 /** Value of a Source-specific setting (Source API 1.2). */
-export type OptionValue = boolean | string | string[];
+export type OptionValue = boolean | number | string | string[];
 
 export interface SourceValues {
 	auto_threshold: number;
@@ -23,12 +23,15 @@ export interface SourceValues {
 /** A Source-specific setting (see src/Sources/Field.php). */
 export interface SourceField {
 	id: string;
-	type: 'select' | 'multiselect' | 'toggle';
+	type: 'select' | 'multiselect' | 'toggle' | 'number';
 	label: string;
 	description: string;
 	default: OptionValue;
 	choices: Array< { value: string; label: string; parents?: string[] } >;
 	depends_on: string | null;
+	/** Smallest and largest value of a number field, else null. */
+	min: number | null;
+	max: number | null;
 }
 
 /** One Source (see src/Rest/SourcesController.php). */

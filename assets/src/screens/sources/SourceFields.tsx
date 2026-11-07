@@ -8,6 +8,7 @@ import { __ } from '@wordpress/i18n';
  */
 import type { OptionValue, SourceField } from '@/api/sources';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
 	Select,
@@ -82,7 +83,7 @@ export function changeOption(
 
 /**
  * The Source's own settings (Source API 1.2), rendered from their
- * description: a Select, a list of checkboxes or a Switch.
+ * description: a Select, a list of checkboxes, a Switch or a number Input.
  *
  * @param props          Props.
  * @param props.fields   Fields declared by the Source.
@@ -140,6 +141,44 @@ export function SourceFields( {
 								<Label htmlFor={ id }>{ field.label }</Label>
 								{ help }
 							</div>
+						</div>
+					);
+				}
+
+				if ( field.type === 'number' ) {
+					return (
+						<div
+							key={ field.id }
+							className="sc:flex sc:flex-col sc:gap-1.5"
+						>
+							<Label htmlFor={ id }>{ field.label }</Label>
+							<Input
+								id={ id }
+								type="number"
+								inputMode="numeric"
+								step={ 1 }
+								min={ field.min ?? undefined }
+								max={ field.max ?? undefined }
+								value={
+									typeof value === 'number' ||
+									typeof value === 'string'
+										? String( value )
+										: ''
+								}
+								onChange={ ( event ) => {
+									const raw = event.target.value;
+									// The server validates the range.
+									set(
+										field.id,
+										/^\d+$/.test( raw )
+											? Number( raw )
+											: raw
+									);
+								} }
+								aria-describedby={ `${ id }-help` }
+								className="sc:w-full sc:sm:w-40"
+							/>
+							{ help }
 						</div>
 					);
 				}

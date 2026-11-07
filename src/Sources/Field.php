@@ -21,7 +21,8 @@ use InvalidArgumentException;
  *
  * - select:      one value among the choices;
  * - multiselect: one or more values among the choices;
- * - toggle:      true or false.
+ * - toggle:      true or false;
+ * - number:      a whole number between `min` and `max` (Source API 1.3).
  *
  * A choice may only apply to some values of another field (`depends_on`):
  * the taxonomies of the Posts Source depend on the chosen post type. Values
@@ -32,19 +33,40 @@ final class Field {
 	public const SELECT      = 'select';
 	public const MULTISELECT = 'multiselect';
 	public const TOGGLE      = 'toggle';
+	public const NUMBER      = 'number';
 
 	public const ID_PATTERN = '/^[a-z0-9_]{1,32}$/';
+
+	/**
+	 * Identifier of the text length field (text_length()).
+	 */
+	public const TEXT_LENGTH = 'text_max';
+
+	/**
+	 * Shortest text length a Source may be set to.
+	 */
+	public const TEXT_LENGTH_MIN = 200;
+
+	/**
+	 * Longest text length: Jev reads at most 32k tokens per question (the
+	 * state plus one question). Chinese and Japanese use about one token per
+	 * character (English about 0.22), so 30 000 characters fit in every
+	 * language with room for the other fields and the question.
+	 */
+	public const TEXT_LENGTH_MAX = 30000;
 
 	/**
 	 * Builds a field.
 	 *
 	 * @param string      $id          Identifier (option key).
-	 * @param string      $type        select, multiselect or toggle.
+	 * @param string      $type        select, multiselect, toggle or number.
 	 * @param string      $label       Name shown in wp-admin.
 	 * @param string      $description Help text shown under it.
 	 * @param mixed       $initial     Value when nothing is stored.
 	 * @param array       $choices     Choices (select, multiselect).
 	 * @param string|null $depends_on  Field whose value filters the choices.
+	 * @param int|null    $min         Smallest value (number).
+	 * @param int|null    $max         Largest value (number).
 	 * @throws InvalidArgumentException When the identifier or type is invalid.
 	 *
 	 * @phpstan-param list<array{value: string, label: string, parents?: list<string>}> $choices
@@ -57,13 +79,44 @@ final class Field {
 		public readonly mixed $initial,
 		public readonly array $choices = array(),
 		public readonly ?string $depends_on = null,
+		public readonly ?int $min = null,
+		public readonly ?int $max = null,
 	) {
 		if ( 1 !== preg_match( self::ID_PATTERN, $id ) ) {
 			throw new InvalidArgumentException( 'Field identifiers use 1 to 32 lowercase letters, digits or underscores.' );
 		}
-		if ( ! in_array( $type, array( self::SELECT, self::MULTISELECT, self::TOGGLE ), true ) ) {
+		if ( ! in_array( $type, array( self::SELECT, self::MULTISELECT, self::TOGGLE, self::NUMBER ), true ) ) {
 			throw new InvalidArgumentException( 'Unknown field type.' );
 		}
+		if ( null !== $min && null !== $max && $min > $max ) {
+			throw new InvalidArgumentException( 'A number field needs min <= max.' );
+		}
+	}
+
+	/**
+	 * The "Maximum text length" field: characters of each text sent to Jev.
+	 * Fewer cost less (input tokens are paid), more read further into long
+	 * texts. Read it with SourceSettings::option_int( Field::TEXT_LENGTH, … ).
+	 *
+	 * @param int $initial Default length.
+	 */
+	public static function text_length( int $initial ): self {
+		return new self(
+			self::TEXT_LENGTH,
+			self::NUMBER,
+			__( 'Maximum text length', 'sortcapy' ),
+			sprintf(
+				/* translators: 1: smallest length, 2: largest length. */
+				__( 'Characters of each text sent to Jev; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s (the most Jev reads in every language).', 'sortcapy' ),
+				number_format_i18n( self::TEXT_LENGTH_MIN ),
+				number_format_i18n( self::TEXT_LENGTH_MAX )
+			),
+			$initial,
+			array(),
+			null,
+			self::TEXT_LENGTH_MIN,
+			self::TEXT_LENGTH_MAX
+		);
 	}
 
 	/**
@@ -72,12 +125,27 @@ final class Field {
 	 *
 	 * @param mixed       $value        Input.
 	 * @param string|null $parent_value Current value of the depends_on field.
-	 * @return bool|string|list<string>
+	 * @return bool|int|string|list<string>
 	 * @throws InvalidArgumentException With a translated message when invalid.
 	 */
-	public function sanitize( mixed $value, ?string $parent_value = null ): bool|string|array {
+	public function sanitize( mixed $value, ?string $parent_value = null ): bool|int|string|array {
 		if ( self::TOGGLE === $this->type ) {
 			return (bool) $value;
+		}
+		if ( self::NUMBER === $this->type ) {
+			$number = is_int( $value ) || ( is_string( $value ) && 1 === preg_match( '/^-?\d{1,9}$/', $value ) ) ? (int) $value : null;
+			if ( null === $number || ( null !== $this->min && $number < $this->min ) || ( null !== $this->max && $number > $this->max ) ) {
+				throw new InvalidArgumentException(
+					sprintf(
+						/* translators: 1: smallest value, 2: largest value, 3: setting name. */
+						__( 'Enter a whole number between %1$s and %2$s for "%3$s".', 'sortcapy' ),
+						number_format_i18n( $this->min ?? 0 ),
+						number_format_i18n( $this->max ?? PHP_INT_MAX ),
+						$this->label
+					)
+				);
+			}
+			return $number;
 		}
 
 		$allowed = $this->allowed( $parent_value );
@@ -122,7 +190,7 @@ final class Field {
 	/**
 	 * Plain array (REST).
 	 *
-	 * @return array{id: string, type: string, label: string, description: string, default: mixed, choices: list<array{value: string, label: string, parents?: list<string>}>, depends_on: string|null}
+	 * @return array{id: string, type: string, label: string, description: string, default: mixed, choices: list<array{value: string, label: string, parents?: list<string>}>, depends_on: string|null, min: int|null, max: int|null}
 	 */
 	public function to_array(): array {
 		return array(
@@ -133,6 +201,8 @@ final class Field {
 			'default'     => $this->initial,
 			'choices'     => $this->choices,
 			'depends_on'  => $this->depends_on,
+			'min'         => $this->min,
+			'max'         => $this->max,
 		);
 	}
 }

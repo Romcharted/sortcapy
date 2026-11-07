@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -24,6 +24,8 @@ const fields: SourceField[] = [
 			{ value: 'recipe', label: 'Recipes (recipe)' },
 		],
 		depends_on: null,
+		min: null,
+		max: null,
 	},
 	{
 		id: 'taxonomies',
@@ -37,6 +39,8 @@ const fields: SourceField[] = [
 			{ value: 'cuisine', label: 'Cuisines', parents: [ 'recipe' ] },
 		],
 		depends_on: 'post_type',
+		min: null,
+		max: null,
 	},
 	{
 		id: 'hold',
@@ -46,6 +50,8 @@ const fields: SourceField[] = [
 		default: false,
 		choices: [],
 		depends_on: null,
+		min: null,
+		max: null,
 	},
 ];
 
@@ -111,5 +117,44 @@ describe( 'SourceFields', () => {
 		expect( onChange ).toHaveBeenLastCalledWith(
 			expect.objectContaining( { hold: true } )
 		);
+	} );
+
+	it( 'renders a number field with its range and reports whole numbers', () => {
+		const onChange = vi.fn();
+		render(
+			<SourceFields
+				fields={ [
+					{
+						id: 'text_max',
+						type: 'number',
+						label: 'Maximum text length',
+						description: 'Characters of each text sent to Jev.',
+						default: 2000,
+						choices: [],
+						depends_on: null,
+						min: 200,
+						max: 30000,
+					},
+				] }
+				options={ { text_max: 4000 } }
+				onChange={ onChange }
+			/>
+		);
+
+		const input = screen.getByRole( 'spinbutton', {
+			name: 'Maximum text length',
+		} );
+		expect( input ).toHaveValue( 4000 );
+		expect( input ).toHaveAttribute( 'min', '200' );
+		expect( input ).toHaveAttribute( 'max', '30000' );
+		expect( input ).toHaveAccessibleDescription(
+			'Characters of each text sent to Jev.'
+		);
+
+		fireEvent.change( input, { target: { value: '500' } } );
+		expect( onChange ).toHaveBeenLastCalledWith( { text_max: 500 } );
+		// Left for the server to refuse, with its message.
+		fireEvent.change( input, { target: { value: '' } } );
+		expect( onChange ).toHaveBeenLastCalledWith( { text_max: '' } );
 	} );
 } );

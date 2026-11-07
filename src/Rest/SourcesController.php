@@ -280,7 +280,7 @@ final class SourcesController extends WP_REST_Controller {
 			'options'        => array(
 				'description'          => __( 'Values of the source\'s own settings, checked against its fields.', 'sortcapy' ),
 				'type'                 => 'object',
-				'additionalProperties' => array( 'type' => array( 'boolean', 'string', 'array' ) ),
+				'additionalProperties' => array( 'type' => array( 'boolean', 'integer', 'string', 'array' ) ),
 			),
 		);
 	}

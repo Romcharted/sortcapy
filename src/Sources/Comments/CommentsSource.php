@@ -13,11 +13,13 @@ use SortCapy\Pipeline\Decision;
 use SortCapy\Sources\Applied;
 use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Category;
+use SortCapy\Sources\Field;
 use SortCapy\Sources\Hook;
 use SortCapy\Sources\Item;
 use SortCapy\Sources\Preview;
 use SortCapy\Sources\Source;
 use SortCapy\Sources\SourceSettings;
+use SortCapy\Sources\SourceSettingsStore;
 use WP_Comment;
 use WP_Error;
 
@@ -50,9 +52,33 @@ use WP_Error;
 class CommentsSource extends Source {
 
 	/**
-	 * Longest text sent, in characters (about 1,000 tokens).
+	 * Default length of the text sent, in characters (about 1,000 tokens).
 	 */
 	public const TEXT_MAX = 4000;
+
+	/**
+	 * Builds the Source.
+	 *
+	 * @param SourceSettingsStore|null $settings Source settings, for the text length (the default length without them).
+	 */
+	public function __construct( private ?SourceSettingsStore $settings = null ) {
+	}
+
+	/**
+	 * "Maximum text length".
+	 *
+	 * @return list<Field>
+	 */
+	public function settings_fields(): array {
+		return array( Field::text_length( self::TEXT_MAX ) );
+	}
+
+	/**
+	 * Characters of the comment sent to Jev.
+	 */
+	protected function text_length(): int {
+		return null === $this->settings ? self::TEXT_MAX : $this->settings->get( $this )->option_int( Field::TEXT_LENGTH, self::TEXT_MAX );
+	}
 
 	/**
 	 * Identifier.
@@ -483,7 +509,7 @@ class CommentsSource extends Source {
 			'categories'    => array() === $terms ? null : $terms,
 			'link_count'    => (int) preg_match_all( '#https?://|www\.#i', $content ),
 		) + $extra + array(
-			'text' => mb_substr( self::normalize( $content ), 0, self::TEXT_MAX ),
+			'text' => mb_substr( self::normalize( $content ), 0, $this->text_length() ),
 		);
 
 		return array_filter( $state, static fn ( $value ): bool => null !== $value && '' !== $value );

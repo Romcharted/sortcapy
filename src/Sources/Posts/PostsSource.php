@@ -49,7 +49,7 @@ use WP_Term;
 class PostsSource extends Source {
 
 	/**
-	 * Longest text sent, in characters.
+	 * Default length of the text sent, in characters ("Maximum text length").
 	 */
 	public const TEXT_MAX = 2000;
 
@@ -168,7 +168,7 @@ class PostsSource extends Source {
 	}
 
 	/**
-	 * Post type, taxonomies, mode and "Hold for review".
+	 * Post type, taxonomies, mode, "Hold for review" and the text length.
 	 *
 	 * @return list<Field>
 	 */
@@ -220,6 +220,7 @@ class PostsSource extends Source {
 				)
 			),
 			new Field( 'hold', Field::TOGGLE, __( 'Hold for review', 'sortcapy' ), __( 'When SortCapy is not sure, content published by authors and contributors is saved as "Pending" for an editor. Editors and administrators are never held.', 'sortcapy' ), false ),
+			Field::text_length( self::TEXT_MAX ),
 		);
 	}
 
@@ -566,7 +567,7 @@ class PostsSource extends Source {
 			'site_language' => str_replace( '_', '-', get_locale() ),
 			'title'         => self::text( $title ),
 			'current_terms' => array() === $terms ? null : $terms,
-			'text'          => mb_substr( $text, 0, self::TEXT_MAX ),
+			'text'          => mb_substr( $text, 0, $settings->option_int( Field::TEXT_LENGTH, self::TEXT_MAX ) ),
 		);
 		return array_filter( $state, static fn ( $value ): bool => null !== $value && '' !== $value );
 	}
