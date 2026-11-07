@@ -201,7 +201,7 @@ class PostsSource extends Source {
 
 		return array(
 			new Field( 'post_type', Field::SELECT, __( 'Content type', 'sortcapy' ), __( 'Content of this type is classified when it is published for the first time.', 'sortcapy' ), 'post', $type_choices ),
-			new Field( 'taxonomies', Field::MULTISELECT, __( 'Taxonomies', 'sortcapy' ), __( 'Their terms are the options Jev chooses from (the 19 most used).', 'sortcapy' ), array( 'category' ), $taxonomies, 'post_type' ),
+			new Field( 'taxonomies', Field::MULTISELECT, __( 'Taxonomies', 'sortcapy' ), __( 'Their terms are the options the model chooses from (the 19 most used).', 'sortcapy' ), array( 'category' ), $taxonomies, 'post_type' ),
 			new Field(
 				'mode',
 				Field::SELECT,

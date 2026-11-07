@@ -195,7 +195,7 @@ describe( 'ReviewScreen', () => {
 				dialog.closest( '[data-slot="portal-container"]' )
 		).not.toBeUndefined();
 		expect(
-			within( dialog ).getByText( '(chosen by Jev)' )
+			within( dialog ).getByText( '(chosen by the model)' )
 		).toBeInTheDocument();
 
 		await userEvent.click(

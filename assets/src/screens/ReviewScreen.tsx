@@ -303,7 +303,7 @@ export function ReviewScreen() {
 			},
 			{
 				id: 'label',
-				header: __( 'Jev chose', 'sortcapy' ),
+				header: __( 'Model chose', 'sortcapy' ),
 				cell: ( { row } ) => (
 					<div className="sc:flex sc:flex-col sc:items-start sc:gap-1">
 						<span className="sc:font-medium">
@@ -412,7 +412,7 @@ export function ReviewScreen() {
 				<ScreenTitle>{ __( 'Review', 'sortcapy' ) }</ScreenTitle>
 				<p className="sc:text-sm sc:text-muted-foreground">
 					{ __(
-						'Items SortCapy could not sort on its own, from every source: Jev was not confident enough, or could not be reached. Confirm or correct them: the action of the category is applied, and every answer is recorded to measure the model.',
+						'Items SortCapy could not sort on its own, from every source: the model was not confident enough, or could not be reached. Confirm or correct them: the action of the category is applied, and every answer is recorded to measure the model.',
 						'sortcapy'
 					) }
 				</p>
@@ -475,7 +475,7 @@ export function ReviewScreen() {
 						</CardTitle>
 						<CardDescription>
 							{ __(
-								'Every item was sorted with enough confidence. Items Jev is unsure about, or that arrive during an outage, will wait here.',
+								'Every item was sorted with enough confidence. Items the model is unsure about, or that arrive during an outage, will wait here.',
 								'sortcapy'
 							) }
 						</CardDescription>
