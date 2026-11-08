@@ -103,7 +103,7 @@ class ActivitySource extends Source {
 	 * Description.
 	 */
 	public function description(): string {
-		return __( 'Sorts new BuddyPress activity updates and replies as they are posted: legitimate ones are published, spam is marked as spam, aggressive ones are hidden until you review them (BuddyPress has no moderation queue, so they are listed under Activity > Spam as "Held for review"). When the model cannot be reached, the activity is published, as without SortCapy, and classified again in the background.', 'sortcapy' );
+		return __( 'Sorts new BuddyPress activity updates and replies as they are posted: legitimate ones are published, spam is marked as spam, aggressive ones are hidden until you review them on SortCapy > Review (BuddyPress has no moderation queue: Activity > Spam lists them as "Held for review"). When the model cannot be reached, the activity is published, as without SortCapy, and classified again in the background.', 'sortcapy' );
 	}
 
 	/**
@@ -285,23 +285,35 @@ class ActivitySource extends Source {
 			$activity->id = (int) $activity->id;
 			bp_activity_mark_as_spam( $activity, 'sortcapy' );
 		}
-		return new Applied( $activity, $target );
+		return new Applied( $activity, self::applied( $target ) );
+	}
+
+	/**
+	 * The action recorded for a target: an activity hidden until a review is
+	 * recorded as Source::REVIEW (Source API 1.7), so that it is listed on
+	 * SortCapy > Review whatever the confidence; BuddyPress has no queue of
+	 * its own where a moderator would look for it.
+	 *
+	 * @param string $target approve, hold or spam.
+	 */
+	private static function applied( string $target ): string {
+		return 'hold' === $target ? self::REVIEW : $target;
 	}
 
 	/**
 	 * Post stage: the activity exists. A hidden one gets HELD, and is noted so
 	 * that its reply notification and the author's "latest update" are left
-	 * out (ActivityNotifications).
+	 * out (boot()).
 	 *
 	 * @param Decision    $decision Decision.
 	 * @param Item        $target   Post-stage item.
 	 * @param string|null $action   Action apply() returned.
 	 */
 	public function after_store( Decision $decision, Item $target, ?string $action ): void {
-		if ( 'hold' === $action || 'spam' === $action ) {
+		if ( self::REVIEW === $action || 'spam' === $action ) {
 			$this->hidden_now[ $target->object_id ] = true;
 		}
-		if ( 'hold' === $action ) {
+		if ( self::REVIEW === $action ) {
 			bp_activity_update_meta( $target->object_id, self::HELD, '1' );
 		}
 	}
@@ -424,7 +436,7 @@ class ActivitySource extends Source {
 		}
 		$target = $this->target( $decision );
 		$this->set( $activity, $target );
-		return $target;
+		return self::applied( $target );
 	}
 
 	/**

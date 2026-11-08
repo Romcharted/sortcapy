@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-08T20:15:26+00:00\n"
+"POT-Creation-Date: 2026-11-08T21:13:44+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
@@ -1011,7 +1011,7 @@ msgid "Waiting for review"
 msgstr ""
 
 #: src/Review/ActivityListTable.php:135
-#: src/Sources/Community/ActivitySource.php:579
+#: src/Sources/Community/ActivitySource.php:591
 #: build/index.js:27
 msgid "Held for review"
 msgstr ""
@@ -1283,7 +1283,7 @@ msgstr ""
 #: src/Sources/Comments/CommentsSource.php:464
 #: src/Sources/Comments/ReviewsSource.php:77
 #: src/Sources/Community/ActivitySource.php:168
-#: src/Sources/Community/ActivitySource.php:579
+#: src/Sources/Community/ActivitySource.php:591
 #: src/Sources/Community/ForumsSource.php:155
 #: src/Sources/Community/ForumsSource.php:430
 #: src/Sources/Forms/ContactForm7Source.php:329
@@ -1353,7 +1353,7 @@ msgid "Activity (BuddyPress)"
 msgstr ""
 
 #: src/Sources/Community/ActivitySource.php:106
-msgid "Sorts new BuddyPress activity updates and replies as they are posted: legitimate ones are published, spam is marked as spam, aggressive ones are hidden until you review them (BuddyPress has no moderation queue, so they are listed under Activity > Spam as \"Held for review\"). When the model cannot be reached, the activity is published, as without SortCapy, and classified again in the background."
+msgid "Sorts new BuddyPress activity updates and replies as they are posted: legitimate ones are published, spam is marked as spam, aggressive ones are hidden until you review them on SortCapy > Review (BuddyPress has no moderation queue: Activity > Spam lists them as \"Held for review\"). When the model cannot be reached, the activity is published, as without SortCapy, and classified again in the background."
 msgstr ""
 
 #: src/Sources/Community/ActivitySource.php:152
@@ -1382,27 +1382,27 @@ msgstr ""
 msgid "Replies to updates"
 msgstr ""
 
-#: src/Sources/Community/ActivitySource.php:548
+#: src/Sources/Community/ActivitySource.php:560
 msgid "Reply to an activity update"
 msgstr ""
 
-#: src/Sources/Community/ActivitySource.php:548
+#: src/Sources/Community/ActivitySource.php:560
 msgid "Activity update"
 msgstr ""
 
 #. translators: 1: "Activity update" or "Reply to an activity update", 2: group name.
-#: src/Sources/Community/ActivitySource.php:551
+#: src/Sources/Community/ActivitySource.php:563
 #, php-format
 msgid "%1$s in %2$s"
 msgstr ""
 
-#: src/Sources/Community/ActivitySource.php:577
+#: src/Sources/Community/ActivitySource.php:589
 #: src/Sources/Community/ForumsSource.php:428
 msgctxt "state of one message"
 msgid "Published"
 msgstr ""
 
-#: src/Sources/Community/ActivitySource.php:599
+#: src/Sources/Community/ActivitySource.php:611
 #: src/Sources/Community/ForumsSource.php:475
 msgid "Published (label only)"
 msgstr ""

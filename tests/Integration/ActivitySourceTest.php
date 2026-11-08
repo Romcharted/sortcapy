@@ -156,7 +156,7 @@ final class ActivitySourceTest extends SourceTestCase {
 		$this->assertSame( 1, (int) $activity->is_spam );
 		$this->assertTrue( ActivitySource::is_held( $id ) );
 		$this->assertSame( 'Held for review', ActivitySource::state_label( $activity ) );
-		$this->assertSame( 'hold', $this->rows( $id )[0]['applied_action'] );
+		$this->assertSame( 'review', $this->rows( $id )[0]['applied_action'], 'Listed on SortCapy > Review (Source API 1.7).' );
 	}
 
 	public function test_a_hidden_reply_sends_no_notification(): void {
