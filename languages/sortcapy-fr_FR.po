@@ -3626,3 +3626,7 @@ msgstr "Leurs termes sont les options parmi lesquelles le modèle choisit (les 1
 #: src/Sources/WooCommerce/ProductsSource.php:156
 msgid "Sent to the model with the title, the description, the product type, the price and the attributes, within the maximum text length. Nothing is sent unless you check it, and fields that look personal are not offered."
 msgstr "Envoyés au modèle avec le titre, la description, le type de produit, le prix et les attributs, dans la longueur maximale du texte. Rien n’est envoyé si vous ne le cochez pas, et les champs qui semblent personnels ne sont pas proposés."
+
+#: build/index.js:59
+msgid "Flagged for a check"
+msgstr "Signalé pour vérification"

@@ -180,6 +180,29 @@ describe( 'ReviewScreen', () => {
 		).toBeInTheDocument();
 	} );
 
+	it( 'says when a Source asked for a check, whatever the confidence', async () => {
+		serve( [
+			item( {
+				id: 22,
+				status: 'auto',
+				label: 'suspicious',
+				confidence: 0.94,
+				applied_action: 'review',
+			} ),
+		] );
+		render( <App screen="review" /> );
+		const table = await screen.findByRole( 'table', {
+			name: 'Review queue',
+		} );
+
+		expect(
+			within( table ).getByText( 'Flagged for a check' )
+		).toBeInTheDocument();
+		expect(
+			within( table ).queryByText( 'Blocked as spam' )
+		).not.toBeInTheDocument();
+	} );
+
 	it( 'confirms one item and reloads the queue', async () => {
 		serve( [ item() ] );
 		render( <App screen="review" /> );

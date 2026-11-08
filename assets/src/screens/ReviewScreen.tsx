@@ -150,6 +150,14 @@ function statusBadge( item: DecisionItem ) {
 			</Badge>
 		);
 	}
+	// Source API 1.7: the Source asked for a human (a risky order).
+	if ( item.applied_action === 'review' ) {
+		return (
+			<Badge variant="outline" data-status="review">
+				{ __( 'Flagged for a check', 'sortcapy' ) }
+			</Badge>
+		);
+	}
 	if ( item.status === 'auto' ) {
 		return (
 			<Badge variant="outline" data-status="auto">
