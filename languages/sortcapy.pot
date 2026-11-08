@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-08T10:39:05+00:00\n"
+"POT-Creation-Date: 2026-11-08T12:11:50+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
@@ -1275,43 +1275,43 @@ msgstr ""
 msgid "Abusive"
 msgstr ""
 
-#: src/Sources/Field.php:124
+#: src/Sources/Field.php:125
 msgid "Maximum text length"
 msgstr ""
 
 #. translators: 1: smallest length, 2: largest length, 3: limit of the selected model.
-#: src/Sources/Field.php:127
+#: src/Sources/Field.php:128
 #, php-format
 msgid "Characters of each text sent to the model; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s; the selected model reads at most %3$s in every language, so longer texts are cut there."
 msgstr ""
 
 #. translators: 1: smallest value, 2: largest value, 3: setting name.
-#: src/Sources/Field.php:165
+#: src/Sources/Field.php:166
 #, php-format
 msgid "Enter a whole number between %1$s and %2$s for \"%3$s\"."
 msgstr ""
 
 #. translators: %s: setting name.
-#: src/Sources/Field.php:180
+#: src/Sources/Field.php:181
 #, php-format
 msgid "Choose a valid value for \"%s\"."
 msgstr ""
 
 #. translators: %s: setting name.
-#: src/Sources/Field.php:187
-#: src/Sources/Field.php:192
+#: src/Sources/Field.php:188
+#: src/Sources/Field.php:193
 #, php-format
 msgid "Choose one or more values for \"%s\"."
 msgstr ""
 
 #. translators: 1: setting name, 2: most addresses.
-#: src/Sources/Field.php:226
+#: src/Sources/Field.php:234
 #, php-format
 msgid "Enter valid e-mail addresses for \"%1$s\", separated by commas (at most %2$d), or leave it empty."
 msgstr ""
 
 #. translators: %s: setting name.
-#: src/Sources/Field.php:252
+#: src/Sources/Field.php:260
 #, php-format
 msgid "Enter a valid https:// address for \"%s\", or leave it empty."
 msgstr ""
@@ -1488,70 +1488,94 @@ msgstr ""
 msgid "Sorts WPForms messages: spam is refused with a neutral message, the others reach the right inbox. WPForms Lite keeps no entries, so decisions are logged but not reviewed."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:103
+#: src/Sources/Posts/PostsSource.php:166
 msgid "Posts and custom post types"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:110
+#: src/Sources/Posts/PostsSource.php:173
 msgid "Files new content in your categories, tags or custom taxonomies when it is published: SortCapy suggests the best term, or adds it."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:146
-#: src/Sources/Posts/PostsSource.php:218
+#: src/Sources/Posts/PostsSource.php:210
+#: src/Sources/Posts/PostsSource.php:311
 msgid "Add the term"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:147
-#: src/Sources/Posts/PostsSource.php:214
+#: src/Sources/Posts/PostsSource.php:211
+#: src/Sources/Posts/PostsSource.php:307
 msgid "Suggest the term"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:148
+#: src/Sources/Posts/PostsSource.php:212
 msgid "Leave the terms as they are"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:203
+#: src/Sources/Posts/PostsSource.php:269
 msgid "Content type"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:203
+#: src/Sources/Posts/PostsSource.php:269
 msgid "Content of this type is classified when it is published for the first time."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:204
+#: src/Sources/Posts/PostsSource.php:270
 msgid "Taxonomies"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:204
+#: src/Sources/Posts/PostsSource.php:270
 msgid "Their terms are the options the model chooses from (the 19 most used)."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:208
+#: src/Sources/Posts/PostsSource.php:274
+msgid "Term choice"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:275
+msgid "One list: the model chooses among the 19 most used terms. Parent, then child: it chooses a top-level term, then one of the terms below it, in the same request (one more question, about 90 more tokens per request); only the most precise term it is sure of is used."
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:280
+msgid "One list of terms"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:284
+msgid "Parent term, then its child"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:291
+msgid "Custom fields"
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:292
+msgid "Sent to the model with the title and the text, within the maximum text length. Nothing is sent unless you check it, and fields that look personal (e-mail, phone, name, address…) are not offered. With at least one field, new content is classified about 30 seconds after it is published, once its fields are saved."
+msgstr ""
+
+#: src/Sources/Posts/PostsSource.php:301
 msgid "Mode"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:209
+#: src/Sources/Posts/PostsSource.php:302
 msgid "Suggest: the term is shown in the list of posts, an editor confirms it. Add: the term is added automatically from the automatic threshold."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:222
+#: src/Sources/Posts/PostsSource.php:315
 msgid "Hold for review"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:222
+#: src/Sources/Posts/PostsSource.php:315
 msgid "When SortCapy is not sure, content published by authors and contributors is saved as \"Pending\" for an editor. Editors and administrators are never held."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:263
+#: src/Sources/Posts/PostsSource.php:359
 msgid "None of these"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:435
+#: src/Sources/Posts/PostsSource.php:855
 #: build/index.js:1
 msgid "Published"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:436
+#: src/Sources/Posts/PostsSource.php:856
 msgid "Published, scheduled, pending, private and drafts"
 msgstr ""
 
