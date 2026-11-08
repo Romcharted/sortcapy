@@ -48,7 +48,7 @@ Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container
 
 ### Bootstrap
 
-`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.3'` since lot 7, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
+`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.7'` since lot 13, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
 
 ### Action Scheduler
 
@@ -522,6 +522,40 @@ Two more Sources on `FormSource`, with the lot 9 rules unchanged. What differs i
 ### French
 
 `languages/sortcapy-fr_FR.po` with its `.mo`, `.l10n.php` (WordPress 6.5+) and `sortcapy-fr_FR-<md5("build/index.js")>.json`, the name `load_script_textdomain()` looks for. No `load_plugin_textdomain()`: since WordPress 6.7, `wp-settings.php` registers the `Domain Path` of every active plugin (`WP_Textdomain_Registry::set_custom_path()`) and just-in-time loading uses it (checked in WordPress 7.1.4), so Plugin Check has nothing to warn about. A pack from translate.wordpress.org in `wp-content/languages/plugins` still wins. Workflow and glossary: `docs/translation.md`.
+
+## Lot 13 building blocks: WooCommerce orders and products, Formidable Forms
+
+The details of each Source (hooks with their line numbers, states, settings) are in [sources.md](sources.md); this section records the design choices.
+
+### Orders: after the checkout, never in it
+
+The orders Source has no real-time stage (`hooks()` is empty). The checkout hooks only mark the order as waiting and queue it, and the existing recheck path (`Reclassifier`, `load()`, `apply_later()`) classifies it a moment later. Three reasons:
+
+- the customer never waits for the model, even when the provider is slow or down;
+- the payment never depends on SortCapy: gateways run as usual, and an outage only delays a note;
+- nothing would be gained by deciding before the payment, since SortCapy never refuses an order.
+
+The only status SortCapy changes is Processing → On hold, for an order paid online, at the automatic threshold, that nobody touched since the checkout. That transition sends no e-mail to the customer in WooCommerce. A reviewer who confirms the order puts the previous status back; the customer e-mails of both changes are switched off for that order and status (`_sortcapy_quiet`), including when WooCommerce 11 sends them later from Action Scheduler. Unpaid orders (cash on delivery, transfer, cheque) are never held: their status already waits for a person.
+
+### A queue reason for "ask a human" (Source API 1.7)
+
+A risky order decided at the automatic threshold is not "low confidence", yet a person must look at it. `Source::REVIEW` (`'review'`) is an applied action that puts the decision in the review queue whatever its status (`DecisionRepository`: `status IN (pending_review, error) OR applied_action = 'review'`); the Review page shows it as "Flagged for a check". No built-in Source used that action before, so nothing else changes.
+
+### Order meta in either storage
+
+Orders live in WooCommerce's own tables (HPOS, the default since 8.2) or as `shop_order` posts. `MetaMirror` treats the object type `shop_order` like a meta type: it reads and writes through the order (`get_meta()`, `update_meta_data()` then `save_meta_data()`, so that no order hook runs because of SortCapy), and `pending_ids()` uses `wc_get_orders()` with a `meta_query` for HPOS and `get_posts()` otherwise. Orders therefore get what comments and posts have: the column, the retries after an outage and the 15-minute sweep. The few aggregate queries (keyset pagination for bulk jobs, the store's average order) are written twice in `OrderTables`. The integration tests run the order scenarios in both storages.
+
+### Signals, not personal data
+
+The order state is built by `OrderSignals` from the order, but holds none of its personal data: the e-mail address becomes a type of domain, the addresses become country codes and "same address or not", the IP address becomes a count of orders and, when WooCommerce can geolocate it locally at checkout, a country code. The texts that remain (product, payment and shipping method names) go through `PersonalData::scrub()`. A test builds an order full of personal data and checks that none of it is in the request.
+
+### Products share the posts' code
+
+The posts logic moved to `Sources\Posts\TermsSource`, without any behavioural change (the lot 12 tests pass unmodified). `PostsSource` keeps its settings and the choice of post type; `ProductsSource` fixes the type to `product`, offers the product taxonomies (not the attribute ones), skips "Uncategorized", always defers the first classification by 30 seconds (WooCommerce saves the product data after the post) and adds the product type, price and attributes to `fields`. Both use the same list table class, now able to handle any post type a terms Source classifies.
+
+### Formidable Forms
+
+Formidable 7.0 has a spam folder with sources (captcha, denylist…), each saved or blocked according to Formidable's global settings. SortCapy flags its spam with its own source name and lets it be saved through `frm_save_spam_entry`, following the Source's "When a message is spam" setting: the form Sources keep one setting each, in SortCapy, and Formidable's global screen is left unchanged.
 
 ## Admin UI
 

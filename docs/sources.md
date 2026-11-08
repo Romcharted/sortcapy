@@ -1,6 +1,6 @@
 # Writing a Source
 
-A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask the decision model (Jev or Clef, whichever the site owner selected) and which WordPress hooks to listen to; the core does everything else (calling the model, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.6** (`SORTCAPY_API_VERSION`).
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask the decision model (Jev or Clef, whichever the site owner selected) and which WordPress hooks to listen to; the core does everything else (calling the model, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.7** (`SORTCAPY_API_VERSION`).
 
 | Version | Added |
 | --- | --- |
@@ -11,8 +11,9 @@ A **Source** plugs one kind of content into SortCapy's engine: comments, product
 | 1.4 | `category_fields()` (`Field::EMAIL`, `Field::URL`, values in `Category::$options`), `boot()`, `Applied::$is_final`, post-stage items about object 0 and object types without a WordPress meta table, each with a default or backward compatible. The form Sources need them and return `'1.4'`. |
 | 1.5 | `personal_objects()` (WordPress personal data exporter and eraser) and `recent_count()` (monthly cost estimate of the setup assistant), each with a default: a Source without them simply has no personal data to export and is "not counted". |
 | 1.6 | `choice()` (the answer the decision is made from, for a Source that asks several questions about one state) and `Field::MULTISELECT` with `min: 0` (may stay empty), both backward compatible: the default `choice()` reads the `category` answer as before, and a multiselect without `min` still needs one value. The Posts Source needs them and returns `'1.6'`. |
+| 1.7 | `Source::REVIEW` (`'review'`): an action `apply_later()`, `apply_bulk()` or `apply()` returns to ask for a human. The decision joins the review queue whatever its confidence, and SortCapy > Review shows it as "Flagged for a check". Backward compatible: no built-in Source used that action before. The Orders Source needs it and returns `'1.7'`. |
 
-The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/PostsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all).
+The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/TermsSource.php` with `PostsSource.php` and `src/Sources/WooCommerce/ProductsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/WooCommerce/OrdersSource.php` (no real-time stage, objects stored in WooCommerce's order tables), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all).
 
 ## Lifecycle
 
@@ -53,7 +54,7 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 | `id()` | `string` | 1 to 32 lowercase letters, digits or underscores. Stored in every decision row. |
 | `label()`, `description()` | `string` | Shown on SortCapy > Sources (translatable). |
 | `min_core_version()` | `string` | Lowest Source API version you need (default `'1'`). A newer value than the site's is refused with a message. |
-| `object_type()` | `string` | Meta type of your objects: `comment`, `post` or `user` (default `comment`). **1.4:** another identifier (at most 20 characters, e.g. `fluentform`) for objects stored outside WordPress' tables: decisions are recorded without a meta mirror or automatic new attempt, and reviewed on SortCapy > Review (a reviewer's "Reclassify" makes one attempt). |
+| `object_type()` | `string` | Meta type of your objects: `comment`, `post` or `user` (default `comment`). **1.4:** another identifier (at most 20 characters, e.g. `fluentform`) for objects stored outside WordPress' tables: decisions are recorded without a meta mirror or automatic new attempt, and reviewed on SortCapy > Review (a reviewer's "Reclassify" makes one attempt). **1.7:** `shop_order` (WooCommerce orders) is mirrored in the order's own meta, in the HPOS tables or in post meta, with the same retries as comments and posts. |
 | `requires()` | `list<Requirement>` | Classes, functions or constants that must exist, with the plugin's name. Missing ones grey the Source out. |
 | `hooks()` | `list<Hook>` | `new Hook( $name, Hook::PRE \| Hook::POST, $priority, $accepted_args )`. The core calls `add_filter()` / `add_action()`. |
 | `outcomes()` | `array<string, string>` | Actions a category can trigger, id => label (for comments: approve, hold, spam, trash). |
@@ -249,7 +250,7 @@ The review screens and list tables offer the child terms too ("Parent › Child"
 - WooCommerce: `WC_Comments::update_comment_type()` on `preprocess_comment` priority 1 sets `comment_type` to `review` on products before the filter; the rating is stored on `comment_post` priority 1, after it, so the pre stage reads the submitted value. Its REST route for reviews also calls `wp_allow_comment()`.
 - Action Scheduler 4.2 (every Source): `as_enqueue_async_action()` returns 0 until `ActionScheduler::is_initialized()`, set on `init` priority 1 just before `action_scheduler_init`. The queue therefore checks `did_action( 'action_scheduler_init' )` and falls back to WP-Cron.
 
-## The form Sources (checked in Contact Form 7 6.2.4.1, Flamingo 2.6.4, WPForms Lite 2.0.4, Fluent Forms 6.2.17, Forminator 1.58.4 and Ninja Forms 3.16.0)
+## The form Sources (checked in Contact Form 7 6.2.4.1, Flamingo 2.6.4, WPForms Lite 2.0.4, Fluent Forms 6.2.17, Forminator 1.58.4, Ninja Forms 3.16.0 and Formidable Forms 7.0)
 
 wp-env installs these versions (`.wp-env.json`, `.wp-env.test.json`) and the integration tests load them, so a new release of a form plugin is a change of those pins and a green test run.
 
@@ -263,7 +264,7 @@ What they share (`src/Sources/Forms/FormSource.php`):
 | `error` (outage) | delivered unchanged, the error is logged | same |
 
 - Only the notification meant for the site is rerouted, never the copy sent to the visitor (CF7 "Mail (2)", a WPForms, Fluent Forms, Forminator or Ninja Forms notification whose recipient is a field: `{field_id="2"}`, `sendTo.type` field, `{email-1}`, `{field:email}`; `{admin_email}` or `{wp:admin_email}` are the site).
-- "When a message is spam" (Forminator and Ninja Forms, lot 10): **Keep it, without notification** (default) or **Refuse it with a neutral message**. Kept spam stays where the plugin stores entries and is listed on SortCapy > Review under "Blocked as spam" (`GET /sortcapy/v1/review?status=blocked`, every Source: the latest unreviewed decision applied as spam at the automatic threshold, about a stored object); refused spam is stored nowhere and its decision is a log row.
+- "When a message is spam" (Forminator and Ninja Forms, lot 10; Formidable Forms, lot 13): **Keep it, without notification** (default) or **Refuse it with a neutral message**. Kept spam stays where the plugin stores entries and is listed on SortCapy > Review under "Blocked as spam" (`GET /sortcapy/v1/review?status=blocked`, every Source: the latest unreviewed decision applied as spam at the automatic threshold, about a stored object); refused spam is stored nowhere and its decision is a log row.
 - Subjects are kept on one line (`Routing::subject()`) and addresses are checked again with `is_email()` when the e-mail is built.
 - State: `type`, `form` (title), `site_name`, `site_language` and `fields` (label or name => value). Personal fields become `[provided]`: types (`email`, `tel`, `name`, `address`, `file`…), then names and labels matching `PersonalData::PATTERNS` (English and French words), then the filters `sortcapy/forms/personal_types`, `sortcapy/forms/personal_patterns` and `sortcapy/forms/is_personal`. Hidden fields, names starting with `_`, captchas, consent boxes and layout elements are left out.
 - Webhook (`Webhook`): queued with Action Scheduler (`sortcapy_form_webhook`) after delivery, with decisions only (Source, form, entry number, category, confidence, status, action), never a submitted value. Headers `X-SortCapy-Event`, `X-SortCapy-Timestamp` and `X-SortCapy-Signature: sha256=` + HMAC-SHA256 of `"{timestamp}.{body}"`; the receiver should refuse a timestamp older than a few minutes. `wp_safe_remote_post()` refuses private and loopback addresses (on a development site, `add_filter( 'http_request_host_is_external', '__return_true' )` allows a local receiver), redirects are not followed, 5 s timeout, at most 3 attempts (now, 1 min, 5 min) on transport errors, 408, 429 and 5xx, then `do_action( 'sortcapy/webhook_failed', $url, $payload, $error )`. The secret is generated on first use, encrypted like the API keys (option `sortcapy_webhook_secret`), never returned by REST: `wp sortcapy webhook secret [--rotate]`.
@@ -314,3 +315,45 @@ Ninja Forms has no spam status at all.
 - Routing: `ninja_forms_run_action_settings` (l. 577), priority 5, before the merge tags (`includes/Abstracts/MergeTags.php` l. 80, priority 10), on Email actions whose raw `to` has no `{field:` merge tag.
 - Post: `ninja_forms_after_submission` (l. 610) with `actions.save.sub_id` (`includes/Actions/Save.php` l. 291).
 - **Limit:** a kept spam is not marked in Ninja Forms' own submissions screen. Since 3.x, `edit.php?post_type=nf_sub` redirects to a React page (`admin.php?page=nf-submissions`, `includes/Admin/Menus/Submissions.php` l. 96) that core list table hooks cannot reach, so SortCapy adds no column there. Kept spam is found on SortCapy > Review, "Blocked as spam"; Review records the reviewer's choice (Ninja Forms has nothing to move).
+
+### Formidable Forms
+
+The free version 7.0 has a real spam folder: an entry whose `is_draft` is 4 (`FrmSpamEntriesHelper`) is listed under its Spam tab, and Formidable runs none of its actions for it (`classes/controllers/FrmFormActionsController.php` l. 957), so no e-mail leaves.
+
+- `frm_validate_entry` (filter, `classes/models/FrmEntryValidate.php` l. 78), priority 20: after the field validation and Formidable's own spam checks (denylist, WordPress disallowed words, StopForumSpam, its honeypot). A submission with errors, one Formidable already flagged as spam (`FrmSpamEntriesHelper::get_flagged_source()`), a draft or an edit is left alone.
+- Keep: `FrmSpamEntriesHelper::maybe_flag_submission( $form_id, 'sortcapy', … )`, and `frm_save_spam_entry` returns true for the `sortcapy` source: the entry is created in the Spam tab. **Formidable's global "save or block" choices per spam source (Global Settings) are not used**, and SortCapy adds no line there: the Source's own "When a message is spam" setting decides, as for Forminator and Ninja Forms. If Formidable cannot store spam (an add-on too old for it), the message is delivered with "[Spam?]" rather than lost.
+- Refuse: `$errors['form']` = the neutral message; nothing is stored or sent, and the decision is a log row.
+- Routing: `frm_to_email` (`classes/models/FrmEmail.php` l. 175, with the action ID as `email_key`) and `frm_email_subject` (l. 377), for e-mail actions whose raw "To" holds no field shortcode (`[25]`, `[email]`); `[admin_email]` is the site.
+- Post: `frm_after_create_entry` (`classes/models/FrmEntry.php` l. 1242), priority 5, before Formidable runs the form's actions at 20 (`classes/controllers/FrmHooksController.php` l. 74). Child entries (repeaters, embedded forms) are not classified on their own.
+- Entries live in `{prefix}frm_items` and `{prefix}frm_item_metas`, without a WordPress meta table: object type `formidable`, reviewed on SortCapy > Review (`frm_view_entries` or `manage_options`). Review moves the entry to the spam status or restores it (`restore_from_spam()`); restoring does not run the form's actions again.
+
+## The WooCommerce products Source (checked in WooCommerce 11.2.2)
+
+`ProductsSource` and `PostsSource` share `TermsSource` (term choice, custom fields, deferred classification, Suggest or Add, review, bulk); the Posts Source is unchanged by the split, and no longer offers the `product` type while WooCommerce is active, so a product is never classified twice. What differs:
+
+- The post type is `product`. The taxonomies offered are the product's own ones shown in wp-admin (`product_cat`, `product_tag`, `product_brand`, custom ones), never the attribute taxonomies (`pa_*`: adding such a term does not add the attribute to the product), the product type, visibility or shipping class. "Uncategorized" (`default_product_cat`) is never offered nor counted as a human's choice.
+- The first publication is always classified 30 seconds later (`TermsSource::DEFER_DELAY`), through the recheck queue: WooCommerce saves the price, the attributes and the categories after `wp_insert_post_data` (in wp-admin on `save_post` through `woocommerce_process_product_meta`, in its REST API after the insert).
+- The state adds `fields` "Product type", "Price" (with the currency) and the attributes (WooCommerce's label => values, at most 10), sharing "Maximum text length" with the description, before the custom fields the owner checked.
+- No "Hold for review": the shop's staff publishes products.
+- In Suggest mode, the products list shows the proposed term next to the current ones, which is how misfiled products are found after a bulk job.
+
+## The WooCommerce orders Source (checked in WooCommerce 11.2.2, HPOS and posts)
+
+**When.** `woocommerce_checkout_order_processed` (`includes/class-wc-checkout.php` l. 1450) and `woocommerce_store_api_checkout_order_processed` (`src/StoreApi/Routes/V1/Checkout.php` l. 708, `CheckoutOrder.php` l. 160), added by `boot()`, priority 20: the order is marked pending and queued at once (`Scheduler`, then `Reclassifier`, `load()` and `apply_later()`). `hooks()` is empty: the checkout never waits for the model and the payment never depends on it. Orders of the shop's staff (`manage_woocommerce`), and orders created in wp-admin or through the REST API, are not classified; an order already decided or waiting is not queued twice (paying an existing order goes through the checkout again).
+
+**Categories and actions.** `normal` ("Looks normal", action `accept`: a note) and `suspicious` (action `review`). Settings "Put risky paid orders on hold" and "Add a note to every order", both on.
+
+| Decision | `review` category | `accept` category |
+| --- | --- | --- |
+| `auto` | paid online and still Processing: On hold (previous status kept in `_sortcapy_held_from`) and a note. Unpaid (cash on delivery, bank transfer, cheque: `sortcapy/orders/offline_methods`), status changed by a person meanwhile (`_sortcapy_touched`, set by `woocommerce_order_status_changed` for a logged-in `edit_shop_orders` user) or hold off: a note only. Applied action `review`: listed on SortCapy > Review | a note (if "Add a note to every order") |
+| `suggested` | a note "possibly risky", nothing else | a note |
+| `pending_review` | a note, review queue | a note, review queue |
+| `error` | the order waits and is retried 1, 2, 4… minutes later (order meta mirror); never held | same |
+
+- Never a cancellation or a refund. Notes are private (`add_order_note( $note, 0 )`).
+- Review: `accept` puts back the status SortCapy held the order from, if it is still On hold, with a note; `review` holds a paid order. Bulk (Processing, On hold, or Processing, On hold and Completed): a note, never a status change; risky orders join the review queue.
+- Customer e-mails: WooCommerce sends "Processing order" for On hold → Processing, and may send its e-mails later from an Action Scheduler action (`DeferredEmailQueue`, WooCommerce 11). `woocommerce_email_enabled_customer_on_hold_order` and `woocommerce_email_enabled_customer_processing_order` return false for the order and status SortCapy just set, recognised by the order meta `_sortcapy_quiet` ("status:time", for an hour, while the order still has that status).
+- **State** (`OrderSignals`), derived signals only: `email_domain` (`disposable`, `free webmail`, `other`; lists extended by `sortcapy/orders/disposable_domains` and `sortcapy/orders/webmail_domains`), `billing_country`, `shipping_country`, `ip_country` (stored at checkout from `WC_Geolocation::geolocate_ip( '', false, false )`: the CDN's headers or MaxMind's local database, never an outside service; left out otherwise), `countries_match`, `currency`, `total`, `total_vs_store_average` (paid orders of the last 90 days, cached 12 hours), `item_count`, `distinct_products`, `items` (product name, quantity, first category; at most 10), `customer` (`guest` or `registered`, `previous_paid_orders`, `account_age_days`), `shipping_same_as_billing`, `payment_method`, `shipping_method`, `coupon_used`, `discount_percent`, `orders_same_ip_24h`, `failed_orders_same_customer_24h`, `has_customer_note`, `local_hour`, `channel`. Names, addresses, e-mail address, phone, company, IP address and the note itself are read only to compute a signal; product and method names go through `PersonalData::scrub()` (e-mail addresses and runs of 8 digits or more become `[provided]`). `sortcapy/orders/state` adds signals.
+- The risk score in the notes is the share of the model's probabilities on the `review` categories (`OrdersSource::risk()`).
+- Queries that `wc_get_orders()` cannot do cheaply (keyset pagination, the average) have two forms in `OrderTables`, chosen with `OrderUtil::custom_orders_table_usage_is_enabled()`.
+- A "SortCapy" column on the orders list (`woocommerce_shop_order_list_table_columns` and `_custom_column` for HPOS, `manage_edit-shop_order_columns` for posts).
