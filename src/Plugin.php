@@ -47,6 +47,7 @@ use SortCapy\Sources\Comments\CommentsSource;
 use SortCapy\Sources\Comments\ReviewsSource;
 use SortCapy\Sources\Forms\ContactForm7Source;
 use SortCapy\Sources\Forms\FluentFormsSource;
+use SortCapy\Sources\Forms\FormidableSource;
 use SortCapy\Sources\Forms\ForminatorSource;
 use SortCapy\Sources\Forms\NinjaFormsSource;
 use SortCapy\Sources\Forms\Webhook;
@@ -408,6 +409,7 @@ final class Plugin {
 		$registry->add( $this->container->get( FluentFormsSource::class ) );
 		$registry->add( $this->container->get( ForminatorSource::class ) );
 		$registry->add( $this->container->get( NinjaFormsSource::class ) );
+		$registry->add( $this->container->get( FormidableSource::class ) );
 
 		/**
 		 * Fires once so that other plugins can add their Sources.
