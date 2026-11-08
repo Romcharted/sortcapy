@@ -123,12 +123,14 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 9 | **Forms (1): Contact Form 7, WPForms, Fluent Forms** (done) | V1 |
 | 10 | **Forms (2): Forminator and Ninja Forms** (done) | V1 |
 | 11 | **Onboarding, demo mode, privacy, French translation** (done) | V1 |
-| 12 | V1 release (GitHub and wordpress.org) | V1 |
-| 13 | WooCommerce orders and products, Gravity Forms | V2 |
-| 14 | Communities: bbPress and BuddyPress | V2 |
-| 15 | Calibration, export, Abilities API and MCP | V2 |
-| 16 | Community catalogue of Sources | V3 |
-| 17 | Declarative JSON Sources, WordPress AI Client, multisite | V3 |
+| 12 | Posts and custom post types: custom fields and term choice | V1 |
+| 13 | WooCommerce orders and products, Formidable Forms | V1 |
+| 14 | Communities: bbPress and BuddyPress | V1 |
+| 15 | Calibration, export, Abilities API and MCP | V1 |
+| 16 | Declarative JSON Sources, WordPress AI Client, multisite | V1 |
+| 17 | Catalogue of Sources in the admin (infrastructure) | V1 |
+| 18 | Stabilisation: manual tests, security review, version matrix, performance | V1 |
+| 19 | 1.0.0 release (GitHub and wordpress.org) | V1 |
 
 ## License
 
