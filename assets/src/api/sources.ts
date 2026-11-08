@@ -15,11 +15,32 @@ export interface Category {
 /** Value of a Source-specific setting (Source API 1.2). */
 export type OptionValue = boolean | number | string | string[];
 
+/** A label the owner defined (Source API 1.8). */
+export interface Flag {
+	id: string;
+	label: string;
+	/** The yes/no statement the model reads, in English. */
+	description: string;
+	/** Probability of "yes" from which the label is set (0.5 to 0.99). */
+	threshold: number;
+	actions: string[];
+	/** Values of the Source's label fields. */
+	options?: Record< string, string >;
+}
+
+/** A label the screen offers to add in one click. */
+export interface FlagExample {
+	label: string;
+	description: string;
+}
+
 export interface SourceValues {
 	auto_threshold: number;
 	review_floor: number;
 	categories: Category[];
 	options: Record< string, OptionValue >;
+	/** Labels (Source API 1.8); absent from older answers. */
+	flags?: Flag[];
 }
 
 /** A Source-specific setting (see src/Sources/Field.php). */
@@ -52,6 +73,14 @@ export interface SourceInfo {
 	category_fields: SourceField[];
 	/** False when the categories are the terms of a taxonomy. */
 	categories_editable: boolean;
+	/** Actions a label can take (Source API 1.8); empty: no labels. */
+	flag_actions?: Array< { id: string; label: string } >;
+	/** Fields every label carries: e-mail or URL. */
+	flag_fields?: SourceField[];
+	/** Labels to add in one click. */
+	flag_examples?: FlagExample[];
+	/** Most labels; 0 when the Source takes none. */
+	max_flags?: number;
 }
 
 /** Response of GET /sortcapy/v1/sources. */

@@ -32,6 +32,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { errorMessage } from '@/lib/errors';
 import { CategoryEditor, type DraftCategory } from './CategoryEditor';
+import { FlagEditor, type DraftFlag } from './FlagEditor';
 import { SourceFields, type Options } from './SourceFields';
 
 type Draft = {
@@ -39,6 +40,7 @@ type Draft = {
 	floor: string;
 	categories: DraftCategory[];
 	options: Options;
+	flags: DraftFlag[];
 };
 
 function draftFrom( values: SourceValues ): Draft {
@@ -51,6 +53,12 @@ function draftFrom( values: SourceValues ): Draft {
 			isNew: false,
 		} ) ),
 		options: { ...values.options },
+		flags: ( values.flags ?? [] ).map( ( flag ) => ( {
+			...flag,
+			key: flag.id,
+			isNew: false,
+			threshold: String( Math.round( flag.threshold * 100 ) ),
+		} ) ),
 	};
 }
 
@@ -135,6 +143,27 @@ export function SourceSettingsDialog( {
 									...( source.category_fields.length > 0
 										? { options: options ?? {} }
 										: {} ),
+								} )
+							),
+						}
+					: {} ),
+				...( ( source.max_flags ?? 0 ) > 0
+					? {
+							flags: draft.flags.map(
+								( {
+									id,
+									label,
+									description,
+									threshold,
+									actions,
+									options,
+								} ) => ( {
+									id,
+									label,
+									description,
+									threshold: Number( threshold ) / 100,
+									actions,
+									options: options ?? {},
 								} )
 							),
 						}
@@ -271,6 +300,22 @@ export function SourceSettingsDialog( {
 						/>
 					) : (
 						<DerivedCategories source={ source } />
+					) }
+
+					{ ( source.max_flags ?? 0 ) > 0 && (
+						<FlagEditor
+							flags={ draft.flags }
+							actions={ source.flag_actions ?? [] }
+							fields={ source.flag_fields }
+							examples={ source.flag_examples }
+							max={ source.max_flags ?? 0 }
+							onChange={ ( flags ) =>
+								setDraft( ( current ) => ( {
+									...current,
+									flags,
+								} ) )
+							}
+						/>
 					) }
 
 					{ error && (
