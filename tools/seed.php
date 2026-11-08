@@ -45,7 +45,34 @@ if ( array_intersect( array( 'reset', '--reset' ), (array) ( $args ?? array() ) 
 		wp_delete_post( (int) $sortcapy_post_id, true );
 	}
 	WP_CLI::log( sprintf( 'Deleted %d demo posts and their comments.', count( $sortcapy_old ) ) );
-}
+
+	// Lot 14: the demo forum, its topics and the demo activity updates.
+	if ( function_exists( 'bbp_get_forum_post_type' ) ) {
+		foreach ( get_posts(
+			array(
+				'post_type'   => array( bbp_get_forum_post_type(), bbp_get_topic_post_type(), bbp_get_reply_post_type() ),
+				'post_status' => array_keys( get_post_stati() ),
+				'numberposts' => -1,
+				'meta_key'    => $sortcapy_meta, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Dev tool, tiny table.
+				'fields'      => 'ids',
+			)
+		) as $sortcapy_post_id ) {
+			wp_delete_post( (int) $sortcapy_post_id, true );
+		}
+	}
+	if ( function_exists( 'bp_activity_get' ) ) {
+		$sortcapy_seeded = bp_activity_get(
+			array(
+				'meta_query' => array( array( 'key' => $sortcapy_meta ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Dev tool, tiny table.
+				'spam'       => 'all',
+				'per_page'   => 0,
+			)
+		);
+		foreach ( (array) $sortcapy_seeded['activities'] as $sortcapy_activity ) {
+			bp_activity_delete( array( 'id' => (int) $sortcapy_activity->id ) );
+		}
+	}
+}//end if
 
 $sortcapy_bulk = 0;
 foreach ( (array) ( $args ?? array() ) as $sortcapy_arg ) {
@@ -204,6 +231,80 @@ foreach ( $sortcapy_comments as $sortcapy_index => $sortcapy_comment ) {
 	);
 	++$sortcapy_created;
 }//end foreach
+
+// Lot 14: a demo forum with topics, and activity updates, when bbPress and
+// BuddyPress are active. They are created directly (bbp_insert_topic(), and
+// bp_activity_add() as user 1, a community moderator SortCapy never sends):
+// seeding never calls the API. Pending topics and spam wait for a bulk job.
+$sortcapy_community = array(
+	array( 'ham', 'Tomatoes keep splitting after rain', 'My tomatoes split after every storm. Should I water less often, or is it the variety?' ),
+	array( 'ham', 'Mes rosiers ont des taches noires', 'Bonjour, des taches noires apparaissent sur les feuilles de mes rosiers. Que faire ?' ),
+	array( 'spam', 'Replica watches at casino prices', 'Buy replica watches and win bitcoin at https://spam.example/ today only!' ),
+	array( 'toxic', 'Who planted these roses?', 'Whoever planted the roses by the gate is an idiot and should leave the club.' ),
+);
+if ( function_exists( 'bbp_insert_forum' ) && function_exists( 'bbp_insert_topic' ) ) {
+	$sortcapy_forum = get_posts(
+		array(
+			'post_type'   => bbp_get_forum_post_type(),
+			'post_status' => 'any',
+			'numberposts' => 1,
+			'meta_key'    => $sortcapy_meta, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Dev tool, tiny table.
+			'fields'      => 'ids',
+		)
+	);
+	if ( array() === $sortcapy_forum ) {
+		$sortcapy_forum_id = (int) bbp_insert_forum(
+			array(
+				'post_title'   => 'Gardening help (demo)',
+				'post_content' => 'Questions about vegetables, flowers and compost.',
+			)
+		);
+		update_post_meta( $sortcapy_forum_id, $sortcapy_meta, 'forum' );
+		foreach ( $sortcapy_community as $sortcapy_index => $sortcapy_message ) {
+			$sortcapy_topic = (int) bbp_insert_topic(
+				array(
+					'post_parent'  => $sortcapy_forum_id,
+					'post_title'   => $sortcapy_message[1],
+					'post_content' => $sortcapy_message[2],
+					'post_author'  => 1,
+					// Legitimate topics are published, the rest waits for moderation.
+					'post_status'  => 'ham' === $sortcapy_message[0] ? 'publish' : bbp_get_pending_status_id(),
+				),
+				array( 'forum_id' => $sortcapy_forum_id )
+			);
+			update_post_meta( $sortcapy_topic, $sortcapy_meta, (string) $sortcapy_index );
+			update_post_meta( $sortcapy_topic, $sortcapy_meta . '_label', $sortcapy_message[0] );
+		}
+		WP_CLI::log( sprintf( 'Demo forum with %d topics.', count( $sortcapy_community ) ) );
+	}//end if
+}//end if
+if ( function_exists( 'bp_activity_add' ) && function_exists( 'bp_activity_get_meta' ) ) {
+	$sortcapy_seeded = bp_activity_get(
+		array(
+			'meta_query' => array( array( 'key' => $sortcapy_meta ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Dev tool, tiny table.
+			'spam'       => 'all',
+			'per_page'   => 1,
+		)
+	);
+	if ( empty( $sortcapy_seeded['activities'] ) ) {
+		foreach ( $sortcapy_community as $sortcapy_index => $sortcapy_message ) {
+			$sortcapy_activity = bp_activity_add(
+				array(
+					'user_id'   => 1,
+					'component' => 'activity',
+					'type'      => 'activity_update',
+					'action'    => 'Demo update',
+					'content'   => $sortcapy_message[2],
+				)
+			);
+			if ( is_int( $sortcapy_activity ) && $sortcapy_activity > 0 ) {
+				bp_activity_update_meta( $sortcapy_activity, $sortcapy_meta, (string) $sortcapy_index );
+				bp_activity_update_meta( $sortcapy_activity, $sortcapy_meta . '_label', $sortcapy_message[0] );
+			}
+		}
+		WP_CLI::log( sprintf( 'Demo activity: %d updates.', count( $sortcapy_community ) ) );
+	}
+}//end if
 
 WP_CLI::success(
 	sprintf(
