@@ -68,6 +68,23 @@ if ( is_dir( WP_PLUGIN_DIR . '/woocommerce' ) ) {
 	delete_transient( '_wc_activation_redirect' );
 }
 
+// BuddyPress installed by WP-CLI only has its core and members components
+// (its updater runs on the first wp-admin page): turn on the default ones
+// plus groups, which create their tables. The register and activate pages
+// are left to the lot 14 E2E fixture, as they replace wp-login.php's form.
+if ( is_dir( WP_PLUGIN_DIR . '/buddypress' ) ) {
+	foreach ( array( 'xprofile', 'settings', 'activity', 'notifications', 'groups' ) as $sortcapy_component ) {
+		if ( ! function_exists( 'bp_is_active' ) || ! bp_is_active( $sortcapy_component ) ) {
+			WP_CLI::runcommand( 'bp component activate ' . $sortcapy_component, array( 'exit_error' => false ) );
+		}
+	}
+	delete_transient( '_bp_activation_redirect' );
+	delete_transient( '_bp_is_new_install' );
+}
+
+// bbPress opens its welcome page after activation.
+delete_transient( '_bbp_activation_redirect' );
+
 // WPForms opens its welcome page after activation (class-welcome.php).
 delete_transient( 'wpforms_activation_redirect' );
 update_option( 'wpforms_activation_redirect', true );
