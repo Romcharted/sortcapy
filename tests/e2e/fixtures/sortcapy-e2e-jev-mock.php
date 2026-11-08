@@ -146,6 +146,14 @@ add_filter(
 					} elseif ( str_contains( $all_text, 'sortcapy-e2e-unsure' ) ) {
 						$score = 0.4;
 					}
+				} elseif ( in_array( 'normal', $labels, true ) && in_array( 'suspicious', $labels, true ) ) {
+					// Orders (lot 13): a throwaway e-mail domain or countries that differ.
+					$choice = 'normal';
+					$score  = 0.95;
+					if ( 'disposable' === ( $state['email_domain'] ?? '' ) || false === ( $state['countries_match'] ?? null ) ) {
+						$choice = 'suspicious';
+						$score  = 0.94;
+					}
 				} elseif ( in_array( 'none', $labels, true ) ) {
 					// Posts: the first term whose name appears in the title or the text.
 					$choice  = 'none';
