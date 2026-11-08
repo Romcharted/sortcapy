@@ -6,7 +6,7 @@ import { Plus, Trash2 } from 'lucide-react';
 /**
  * WordPress dependencies
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -115,12 +115,18 @@ export function FlagEditor( {
 			>
 				{ sprintf(
 					/* translators: 1: number of labels, 2: most labels. */
-					__(
-						'%1$d of %2$d labels. Each label is one more yes/no question per order, in the same request: about 30 more input tokens, depending on its sentence. Cost estimates include them.',
+					_n(
+						'%1$d label of %2$d.',
+						'%1$d labels of %2$d.',
+						flags.length,
 						'sortcapy'
 					),
 					flags.length,
 					max
+				) }{ ' ' }
+				{ __(
+					'Each label is one more yes/no question per order, in the same request: about 30 more input tokens, depending on its sentence. Cost estimates include them.',
+					'sortcapy'
 				) }
 			</p>
 

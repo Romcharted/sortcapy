@@ -87,7 +87,7 @@ describe( 'FlagEditor', () => {
 		// The same example is not offered twice.
 		expect( screen.getByRole( 'button', { name: 'Gift' } ) ).toBeDisabled();
 		expect( screen.getByTestId( 'sortcapy-flags-cost' ) ).toHaveTextContent(
-			'1 of 10 labels. Each label is one more yes/no question per order'
+			'1 label of 10. Each label is one more yes/no question per order'
 		);
 	} );
 
@@ -123,7 +123,7 @@ describe( 'FlagEditor', () => {
 			screen.getByRole( 'button', { name: 'Urgent' } )
 		).toBeDisabled();
 		expect( screen.getByTestId( 'sortcapy-flags-cost' ) ).toHaveTextContent(
-			'2 of 2 labels'
+			'2 labels of 2.'
 		);
 	} );
 } );
