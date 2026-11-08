@@ -80,7 +80,7 @@ msgid "SortCapy sources"
 msgstr "Sources SortCapy"
 
 #: src/Admin/Menu.php:103
-#: build/index.js:69
+#: build/index.js:72
 msgid "Sources"
 msgstr "Sources"
 
@@ -265,12 +265,12 @@ msgid "Demo mode"
 msgstr "Mode démo"
 
 #: src/Admin/SiteHealth.php:226
-#: build/index.js:67
+#: build/index.js:70
 msgid "On"
 msgstr "Activé"
 
 #: src/Admin/SiteHealth.php:226
-#: build/index.js:67
+#: build/index.js:70
 msgid "Off"
 msgstr "Désactivé"
 
@@ -641,12 +641,12 @@ msgstr "Estimation affichée avant le lancement, conservée avec la tâche."
 #: src/Rest/JobsController.php:157
 #: src/Rest/OnboardingController.php:122
 #: src/Rest/SettingsController.php:132
-#: src/Rest/SourcesController.php:114
+#: src/Rest/SourcesController.php:115
 msgid "Sorry, you are not allowed to manage SortCapy."
 msgstr "Désolé, vous n’avez pas l’autorisation de gérer SortCapy."
 
 #: src/Rest/JobsController.php:366
-#: src/Rest/SourcesController.php:356
+#: src/Rest/SourcesController.php:428
 msgid "Source identifier."
 msgstr "Identifiant de la source."
 
@@ -832,56 +832,56 @@ msgstr "Si le mode démo peut être activé (aucune clé d’API n’existe)."
 msgid "API key description. The key itself is never returned."
 msgstr "Description de la clé d’API. La clé elle-même n’est jamais renvoyée."
 
-#: src/Rest/SourcesController.php:250
+#: src/Rest/SourcesController.php:267
 msgid "This source does not exist."
 msgstr "Cette source n’existe pas."
 
-#: src/Rest/SourcesController.php:262
+#: src/Rest/SourcesController.php:279
 msgid "Whether the source classifies new items."
 msgstr "Si la source classe les nouveaux éléments."
 
-#: src/Rest/SourcesController.php:266
+#: src/Rest/SourcesController.php:283
 msgid "Confidence at or above which the category action is applied automatically."
 msgstr "Confiance à partir de laquelle l’action de la catégorie est appliquée automatiquement."
 
-#: src/Rest/SourcesController.php:272
+#: src/Rest/SourcesController.php:289
 msgid "Confidence below which items are held for review."
 msgstr "Confiance en dessous de laquelle les éléments sont retenus pour une revue."
 
-#: src/Rest/SourcesController.php:278
+#: src/Rest/SourcesController.php:295
 msgid "Categories, in display order."
 msgstr "Catégories, dans l’ordre d’affichage."
 
-#: src/Rest/SourcesController.php:285
+#: src/Rest/SourcesController.php:302
 msgid "Values of the source's own settings, checked against its fields."
 msgstr "Valeurs des réglages propres à la source, vérifiées d’après ses champs."
 
-#: src/Rest/SourcesController.php:319
+#: src/Rest/SourcesController.php:342
 msgid "Values of the source's category fields (Source API 1.4), checked against them."
 msgstr "Valeurs des champs de catégorie de la source (API des Sources 1.4), vérifiées d’après ceux-ci."
 
-#: src/Rest/SourcesController.php:369
+#: src/Rest/SourcesController.php:441
 msgid "Whether every plugin the source needs is active."
 msgstr "Si chaque extension dont la source a besoin est active."
 
-#: src/Rest/SourcesController.php:386
+#: src/Rest/SourcesController.php:458
 msgid "Settings of the source besides its thresholds and categories."
 msgstr "Réglages de la source en plus de ses seuils et catégories."
 
-#: src/Rest/SourcesController.php:406
+#: src/Rest/SourcesController.php:478
 msgid "Fields every category carries (Source API 1.4): an e-mail address or a URL, optional."
 msgstr "Champs que porte chaque catégorie (API des Sources 1.4) : une adresse e-mail ou une URL, facultative."
 
-#: src/Rest/SourcesController.php:423
+#: src/Rest/SourcesController.php:495
 msgid "False when the categories are computed from the settings (the terms of a taxonomy)."
 msgstr "False quand les catégories sont calculées à partir des réglages (les termes d’une taxonomie)."
 
-#: src/Rest/SourcesController.php:458
+#: src/Rest/SourcesController.php:565
 #: src/Rest/StatsController.php:135
 msgid "Whether an API key is configured for the selected provider."
 msgstr "Si une clé d’API est configurée pour le fournisseur choisi."
 
-#: src/Rest/SourcesController.php:466
+#: src/Rest/SourcesController.php:573
 msgid "Sources that could not be registered, and why."
 msgstr "Sources qui n’ont pas pu être enregistrées, et pourquoi."
 
@@ -1103,7 +1103,7 @@ msgstr "Filtrer"
 
 #: src/Review/UsersListTable.php:125
 #: src/Sources/Comments/CommentsSource.php:123
-#: build/index.js:69
+#: build/index.js:72
 msgid "Approve"
 msgstr "Approuver"
 
@@ -1128,7 +1128,7 @@ msgstr "Ce modèle n’est pas disponible pour le fournisseur choisi."
 
 #: src/Sources/Comments/CommentsSource.php:94
 #: build/index.js:1
-#: build/index.js:69
+#: build/index.js:72
 msgid "Comments"
 msgstr "Commentaires"
 
@@ -1137,12 +1137,12 @@ msgid "Sorts comments on posts and pages as they are posted: legitimate comments
 msgstr "Trie les commentaires des articles et des pages dès leur publication : les commentaires légitimes sont approuvés, les indésirables vont dans le dossier des indésirables, les commentaires agressifs attendent la modération."
 
 #: src/Sources/Comments/CommentsSource.php:124
-#: build/index.js:69
+#: build/index.js:72
 msgid "Hold for moderation"
 msgstr "Mettre en attente de modération"
 
 #: src/Sources/Comments/CommentsSource.php:125
-#: build/index.js:69
+#: build/index.js:72
 msgid "Mark as spam"
 msgstr "Marquer comme indésirable"
 
@@ -1163,7 +1163,7 @@ msgstr "Légitime"
 #: src/Sources/Forms/ForminatorSource.php:378
 #: src/Sources/Forms/FormSource.php:125
 #: build/index.js:1
-#: build/index.js:69
+#: build/index.js:72
 msgid "Spam"
 msgstr "Indésirable"
 
@@ -1252,7 +1252,7 @@ msgstr "Saisissez une adresse https:// valide pour « %s », ou laissez le cha
 #: src/Sources/Forms/ContactForm7Source.php:58
 #: src/Sources/Forms/ContactForm7Source.php:325
 #: build/index.js:1
-#: build/index.js:69
+#: build/index.js:72
 msgid "Contact Form 7"
 msgstr "Contact Form 7"
 
@@ -1303,7 +1303,7 @@ msgid "Active"
 msgstr "Actif"
 
 #: src/Sources/Forms/FormSource.php:108
-#: build/index.js:69
+#: build/index.js:72
 msgid "Deliver"
 msgstr "Distribuer"
 
@@ -1316,7 +1316,7 @@ msgid "Quote request"
 msgstr "Demande de devis"
 
 #: src/Sources/Forms/FormSource.php:123
-#: build/index.js:69
+#: build/index.js:72
 msgid "Support"
 msgstr "Support"
 
@@ -1355,6 +1355,7 @@ msgid "The notification subject starts with the category, for example \"[Quote r
 msgstr "L’objet de la notification commence par la catégorie, par exemple « [Demande de devis] », ou « [À revoir] » quand le modèle n’est pas sûr."
 
 #: src/Sources/Forms/FormSource.php:187
+#: src/Sources/WooCommerce/OrdersSource.php:278
 msgid "Send to"
 msgstr "Envoyer à"
 
@@ -1363,6 +1364,7 @@ msgid "Addresses that receive the notification instead of the form's own, separa
 msgstr "Adresses qui reçoivent la notification à la place de celles du formulaire, séparées par des virgules. Laissez vide pour garder celles du formulaire."
 
 #: src/Sources/Forms/FormSource.php:194
+#: src/Sources/WooCommerce/OrdersSource.php:279
 msgid "Webhook"
 msgstr "Webhook"
 
@@ -1465,7 +1467,7 @@ msgid "Suggest: the term is shown in the list of posts, an editor confirms it. A
 msgstr "Suggérer : le terme s’affiche dans la liste des articles, un éditeur le confirme. Ajouter : le terme est ajouté automatiquement à partir du seuil automatique."
 
 #: src/Sources/Posts/PostsSource.php:124
-#: src/Sources/WooCommerce/OrdersSource.php:194
+#: src/Sources/WooCommerce/OrdersSource.php:215
 msgid "Hold for review"
 msgstr "Retenir pour une revue"
 
@@ -1477,12 +1479,12 @@ msgstr "Quand SortCapy n’est pas sûr, les contenus publiés par les auteurs e
 msgid "None of these"
 msgstr "Aucun de ceux-ci"
 
-#: src/Sources/Posts/TermsSource.php:813
+#: src/Sources/Posts/TermsSource.php:814
 #: build/index.js:1
 msgid "Published"
 msgstr "Publiés"
 
-#: src/Sources/Posts/TermsSource.php:814
+#: src/Sources/Posts/TermsSource.php:815
 msgid "Published, scheduled, pending, private and drafts"
 msgstr "Publiés, planifiés, en attente, privés et brouillons"
 
@@ -1501,7 +1503,7 @@ msgstr "Votre compte attend l’approbation du responsable du site. Vous pourrez
 
 #: src/Sources/Registrations/RegistrationsSource.php:101
 #: build/index.js:1
-#: build/index.js:69
+#: build/index.js:72
 msgid "Registrations"
 msgstr "Inscriptions"
 
@@ -1534,7 +1536,7 @@ msgid "Genuine person"
 msgstr "Personne réelle"
 
 #: src/Sources/Registrations/RegistrationsSource.php:163
-#: src/Sources/WooCommerce/OrdersSource.php:208
+#: src/Sources/WooCommerce/OrdersSource.php:229
 msgid "Suspicious"
 msgstr "Suspect"
 
@@ -1599,54 +1601,55 @@ msgstr "%1$s a besoin de la version %2$s de l’API des sources de SortCapy ; c
 msgid "Requires %s. Install and activate it to use this source."
 msgstr "Nécessite %s. Installez-la et activez-la pour utiliser cette source."
 
-#: src/Sources/SourceSettings.php:190
+#: src/Sources/SourceSettings.php:217
 msgid "The review threshold must not be higher than the automatic threshold."
 msgstr "Le seuil de revue ne doit pas dépasser le seuil automatique."
 
-#: src/Sources/SourceSettings.php:257
+#: src/Sources/SourceSettings.php:376
 msgid "Thresholds are numbers between 0 and 1."
 msgstr "Les seuils sont des nombres entre 0 et 1."
 
 #. translators: 1: minimum number of categories, 2: maximum number.
-#: src/Sources/SourceSettings.php:278
+#: src/Sources/SourceSettings.php:397
 #, php-format
 msgid "A source needs between %1$d and %2$d categories."
 msgstr "Une source a besoin de %1$d à %2$d catégories."
 
-#: src/Sources/SourceSettings.php:289
+#: src/Sources/SourceSettings.php:408
 msgid "Each category needs an identifier, a name, a description and an action."
 msgstr "Chaque catégorie a besoin d’un identifiant, d’un nom, d’une description et d’une action."
 
-#: src/Sources/SourceSettings.php:297
+#: src/Sources/SourceSettings.php:416
 msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
 msgstr "Les identifiants de catégorie utilisent 1 à 32 lettres minuscules, chiffres ou tirets bas."
 
 #. translators: %s: category identifier.
-#: src/Sources/SourceSettings.php:301
+#: src/Sources/SourceSettings.php:420
 #, php-format
 msgid "The category identifier \"%s\" is used twice."
 msgstr "L’identifiant de catégorie « %s » est utilisé deux fois."
 
 #. translators: %d: maximum length.
-#: src/Sources/SourceSettings.php:305
+#: src/Sources/SourceSettings.php:424
 #, php-format
 msgid "Category names have 1 to %d characters."
 msgstr "Les noms de catégorie font de 1 à %d caractères."
 
 #. translators: %d: maximum length.
-#: src/Sources/SourceSettings.php:309
+#: src/Sources/SourceSettings.php:428
 #, php-format
 msgid "Category descriptions have 1 to %d characters."
 msgstr "Les descriptions de catégorie font de 1 à %d caractères."
 
 #. translators: %s: action identifier.
-#: src/Sources/SourceSettings.php:313
+#: src/Sources/SourceSettings.php:299
+#: src/Sources/SourceSettings.php:432
 #, php-format
 msgid "Unknown action \"%s\" for this source."
 msgstr "Action « %s » inconnue pour cette source."
 
 #: build/index.js:1
-#: build/index.js:69
+#: build/index.js:72
 msgid "Question"
 msgstr "Question"
 
@@ -1663,7 +1666,7 @@ msgid "Great post. My cousin earns 500 dollars a day from home, see example.com/
 msgstr "Super article. Mon cousin gagne 500 dollars par jour depuis chez lui, voyez example.com/cash"
 
 #: build/index.js:1
-#: build/index.js:69
+#: build/index.js:72
 msgid "Sales"
 msgstr "Ventes"
 
@@ -1676,7 +1679,7 @@ msgid "Hello, could you send me a quote for 40 garden chairs? [provided]"
 msgstr "Bonjour, pourriez-vous m’envoyer un devis pour 40 chaises de jardin ? [provided]"
 
 #: build/index.js:1
-#: build/index.js:69
+#: build/index.js:72
 msgid "Bot"
 msgstr "Robot"
 
@@ -2059,6 +2062,7 @@ msgstr "Info"
 
 #: build/index.js:23
 #: build/index.js:64
+#: build/index.js:67
 msgid "Name"
 msgstr "Nom"
 
@@ -2413,7 +2417,7 @@ msgstr "SortCapy cessera d’appeler %s jusqu’à ce que vous saisissiez à nou
 
 #: build/index.js:38
 #: build/index.js:53
-#: build/index.js:67
+#: build/index.js:70
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -3050,12 +3054,14 @@ msgid "The test uses the key typed above without saving it."
 msgstr "Le test utilise la clé saisie ci-dessus sans l’enregistrer."
 
 #: build/index.js:64
-#: build/index.js:68
+#: build/index.js:71
 msgid "Categories"
 msgstr "Catégories"
 
 #. translators: %s: category identifier, e.g. spam.
+#. translators: %s: label identifier, e.g. gift.
 #: build/index.js:65
+#: build/index.js:68
 #, js-format
 msgid "Identifier: %s"
 msgstr "Identifiant : %s"
@@ -3065,7 +3071,9 @@ msgid "Action"
 msgstr "Action"
 
 #. translators: %s: category name or number.
+#. translators: %s: label name or number.
 #: build/index.js:66
+#: build/index.js:69
 #, js-format
 msgid "Remove %s"
 msgstr "Retirer %s"
@@ -3074,117 +3082,117 @@ msgstr "Retirer %s"
 msgid "Add a category"
 msgstr "Ajouter une catégorie"
 
-#: build/index.js:66
+#: build/index.js:69
 msgid "Nothing to choose from."
 msgstr "Rien à choisir."
 
-#: build/index.js:66
+#: build/index.js:69
 msgid "The source could not be saved."
 msgstr "La source n’a pas pu être enregistrée."
 
 #. translators: %s: source name, e.g. Comments.
-#: build/index.js:67
+#: build/index.js:70
 #, js-format
 msgid "Configure %s"
 msgstr "Configurer %s"
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "Act automatically from (%)"
 msgstr "Agir automatiquement à partir de (%)"
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "The category action is applied as is."
 msgstr "L’action de la catégorie est appliquée telle quelle."
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "Hold for review below (%)"
 msgstr "Retenir pour une revue en dessous de (%)"
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "In between, spam is held instead of deleted and legitimate items keep WordPress’ decision."
 msgstr "Entre les deux, les indésirables sont retenus au lieu d’être supprimés et les éléments légitimes gardent la décision de WordPress."
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "Use numbers from 0 to 100, with the review threshold not above the automatic one."
 msgstr "Utilisez des nombres de 0 à 100, avec le seuil de revue au plus égal au seuil automatique."
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "Restore defaults"
 msgstr "Rétablir les valeurs par défaut"
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "Save"
 msgstr "Enregistrer"
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "The terms of the chosen taxonomies, edited in WordPress. Adding or renaming a term changes the questions: accuracy is then measured for the new version. Save to refresh the list."
 msgstr "Les termes des taxonomies choisies, modifiés dans WordPress. Ajouter ou renommer un terme change les questions : la précision est alors mesurée pour la nouvelle version. Enregistrez pour actualiser la liste."
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "Unavailable"
 msgstr "Indisponible"
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "Sort new items"
 msgstr "Trier les nouveaux éléments"
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "The source could not be updated."
 msgstr "La source n’a pas pu être mise à jour."
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "Saving…"
 msgstr "Enregistrement…"
 
 #. translators: 1: confidence percentage, e.g. 85%, 2: confidence percentage, e.g. 60%.
-#: build/index.js:68
+#: build/index.js:71
 #, js-format
 msgid "Acts on its own from %1$s confidence, applies a cautious action from %2$s, and holds anything less certain for a human."
 msgstr "Agit seul à partir de %1$s de confiance, applique une action prudente à partir de %2$s, et retient tout ce qui est moins sûr pour un humain."
 
 #. translators: 1: category name, 2: action name.
-#: build/index.js:69
+#: build/index.js:72
 #, js-format
 msgid "%1$s → %2$s"
 msgstr "%1$s → %2$s"
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "Configure"
 msgstr "Configurer"
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "The sources could not be loaded."
 msgstr "Les sources n’ont pas pu être chargées."
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "Loading sources…"
 msgstr "Chargement des sources…"
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "A source sorts one kind of content as it arrives. Each one has its own categories, actions and confidence thresholds."
 msgstr "Une source trie un type de contenu à son arrivée. Chacune a ses propres catégories, actions et seuils de confiance."
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "No API key yet"
 msgstr "Pas encore de clé d’API"
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "Sources do nothing until an API key is saved: WordPress keeps moderating as usual."
 msgstr "Les sources ne font rien tant qu’aucune clé d’API n’est enregistrée : WordPress continue de modérer comme d’habitude."
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "Add a key in Settings"
 msgstr "Ajouter une clé dans les Réglages"
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "Some sources could not be loaded"
 msgstr "Certaines sources n’ont pas pu être chargées"
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "Genuine"
 msgstr "Authentique"
 
-#: build/index.js:69
+#: build/index.js:72
 msgid "Block"
 msgstr "Bloquer"
 
@@ -3402,11 +3410,11 @@ msgstr "Le modèle choisit une catégorie par élément. La description est ce q
 msgid "Description sent to the model"
 msgstr "Description envoyée au modèle"
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "The model answers with a confidence between 0 and 100%. The two thresholds decide when SortCapy acts on its own and when a human decides."
 msgstr "Le modèle répond avec une confiance entre 0 et 100 %. Les deux seuils décident quand SortCapy agit seul et quand un humain décide."
 
-#: build/index.js:67
+#: build/index.js:70
 msgid "Options sent to the model"
 msgstr "Options envoyées au modèle"
 
@@ -3452,22 +3460,22 @@ msgstr "Classé comme indésirable par SortCapy"
 msgid "Submitted"
 msgstr "Envoyée"
 
-#: src/Sources/WooCommerce/OrderSignals.php:240
+#: src/Sources/WooCommerce/OrderSignals.php:280
 msgid "throwaway e-mail domain"
 msgstr "domaine d’adresse jetable"
 
-#: src/Sources/WooCommerce/OrderSignals.php:243
+#: src/Sources/WooCommerce/OrderSignals.php:283
 msgid "countries differ"
 msgstr "pays différents"
 
 #. translators: %s: how many times the store's average order, e.g. 4.2.
-#: src/Sources/WooCommerce/OrderSignals.php:248
+#: src/Sources/WooCommerce/OrderSignals.php:288
 #, php-format
 msgid "%s × the average order"
 msgstr "%s × la commande moyenne"
 
 #. translators: %d: number of orders.
-#: src/Sources/WooCommerce/OrderSignals.php:253
+#: src/Sources/WooCommerce/OrderSignals.php:293
 #, php-format
 msgid "%d other order from the same IP address today"
 msgid_plural "%d other orders from the same IP address today"
@@ -3475,106 +3483,100 @@ msgstr[0] "%d autre commande depuis la même adresse IP aujourd’hui"
 msgstr[1] "%d autres commandes depuis la même adresse IP aujourd’hui"
 
 #. translators: %d: number of orders.
-#: src/Sources/WooCommerce/OrderSignals.php:258
+#: src/Sources/WooCommerce/OrderSignals.php:298
 #, php-format
 msgid "%d failed order today"
 msgid_plural "%d failed orders today"
 msgstr[0] "%d commande échouée aujourd’hui"
 msgstr[1] "%d commandes échouées aujourd’hui"
 
-#: src/Sources/WooCommerce/OrderSignals.php:261
+#: src/Sources/WooCommerce/OrderSignals.php:301
 msgid "shipped to another address"
 msgstr "livrée à une autre adresse"
 
-#: src/Sources/WooCommerce/OrdersSource.php:144
+#: src/Sources/WooCommerce/OrdersSource.php:165
 msgid "WooCommerce orders"
 msgstr "Commandes WooCommerce"
 
-#: src/Sources/WooCommerce/OrdersSource.php:151
+#: src/Sources/WooCommerce/OrdersSource.php:172
 msgid "Scores the fraud risk of new orders from signals that contain no personal data: a private note on each order, and risky paid orders put on hold for review. Never cancels or refunds."
 msgstr "Évalue le risque de fraude des nouvelles commandes à partir de signaux sans aucune donnée personnelle : une note privée sur chaque commande, et les commandes payées risquées mises en attente pour une revue. N’annule et ne rembourse jamais."
 
-#: src/Sources/WooCommerce/OrdersSource.php:193
+#: src/Sources/WooCommerce/OrdersSource.php:214
 msgid "Accept (note only)"
 msgstr "Accepter (note seulement)"
 
-#: src/Sources/WooCommerce/OrdersSource.php:207
+#: src/Sources/WooCommerce/OrdersSource.php:228
 msgid "Looks normal"
 msgstr "Semble normale"
 
-#: src/Sources/WooCommerce/OrdersSource.php:231
+#: src/Sources/WooCommerce/OrdersSource.php:252
 msgid "Put risky paid orders on hold"
 msgstr "Mettre en attente les commandes payées risquées"
 
-#: src/Sources/WooCommerce/OrdersSource.php:231
+#: src/Sources/WooCommerce/OrdersSource.php:252
 msgid "Only orders paid online and still Processing, when the model is sure (the automatic threshold): they wait On hold until someone checks them, without an e-mail to the customer. Unpaid orders (cash on delivery, bank transfer, cheque) only get a note. Either way they are listed on SortCapy > Review. SortCapy never cancels or refunds an order."
 msgstr "Seulement les commandes payées en ligne et encore « En cours », quand le modèle est sûr (le seuil automatique) : elles restent « En attente » jusqu’à ce que quelqu’un les vérifie, sans e-mail au client. Les commandes non payées (paiement à la livraison, virement, chèque) reçoivent seulement une note. Dans les deux cas, elles apparaissent dans SortCapy > Revue. SortCapy n’annule ni ne rembourse jamais une commande."
 
-#: src/Sources/WooCommerce/OrdersSource.php:232
+#: src/Sources/WooCommerce/OrdersSource.php:253
 msgid "Add a note to every order"
 msgstr "Ajouter une note à chaque commande"
 
-#: src/Sources/WooCommerce/OrdersSource.php:232
+#: src/Sources/WooCommerce/OrdersSource.php:253
 msgid "A private note with the risk score, normal orders included. Risky orders always get one. Customers never see these notes."
 msgstr "Une note privée avec le score de risque, commandes normales comprises. Les commandes risquées en reçoivent toujours une. Les clients ne voient jamais ces notes."
 
 #. translators: %s: category and risk.
-#: src/Sources/WooCommerce/OrdersSource.php:372
-#: src/Sources/WooCommerce/OrdersSource.php:384
+#: src/Sources/WooCommerce/OrdersSource.php:497
+#: src/Sources/WooCommerce/OrdersSource.php:507
 #, php-format
 msgid "SortCapy is unsure: %s. Listed on SortCapy > Review."
 msgstr "SortCapy n’est pas sûr : %s. Listée dans SortCapy > Revue."
 
 #. translators: %s: category and risk.
-#: src/Sources/WooCommerce/OrdersSource.php:379
+#: src/Sources/WooCommerce/OrdersSource.php:503
 #, php-format
 msgid "SortCapy: possibly risky, %s. Not sure enough to hold the order."
 msgstr "SortCapy : peut-être risquée, %s. Pas assez sûr pour mettre la commande en attente."
 
 #. translators: %s: category and risk.
-#: src/Sources/WooCommerce/OrdersSource.php:390
+#: src/Sources/WooCommerce/OrdersSource.php:511
 #, php-format
 msgid "SortCapy: %s. Its status was changed by hand since the checkout, so SortCapy left it unchanged. Listed on SortCapy > Review."
 msgstr "SortCapy : %s. Son état a été changé à la main depuis la validation de la commande, SortCapy ne l’a donc pas modifié. Listée dans SortCapy > Revue."
 
 #. translators: %s: category and risk.
-#: src/Sources/WooCommerce/OrdersSource.php:393
+#: src/Sources/WooCommerce/OrdersSource.php:515
 #, php-format
 msgid "SortCapy: %s. Not paid online, so the status is unchanged. Listed on SortCapy > Review."
 msgstr "SortCapy : %s. Pas payée en ligne, l’état reste donc inchangé. Listée dans SortCapy > Revue."
 
 #. translators: %s: category and risk.
-#: src/Sources/WooCommerce/OrdersSource.php:396
+#: src/Sources/WooCommerce/OrdersSource.php:519
 #, php-format
 msgid "SortCapy: %s. \"Put risky paid orders on hold\" is off, so the status is unchanged. Listed on SortCapy > Review."
 msgstr "SortCapy : %s. « Mettre en attente les commandes payées risquées » est désactivé, l’état reste donc inchangé. Listée dans SortCapy > Revue."
 
-#. translators: %s: category and risk.
-#: src/Sources/WooCommerce/OrdersSource.php:399
-#, php-format
-msgid "SortCapy: %s. Put on hold until someone checks it on SortCapy > Review."
-msgstr "SortCapy : %s. Mise en attente jusqu’à ce que quelqu’un la vérifie dans SortCapy > Revue."
-
-#: src/Sources/WooCommerce/OrdersSource.php:419
+#: src/Sources/WooCommerce/OrdersSource.php:675
 msgid "SortCapy: a reviewer put this order on hold."
 msgstr "SortCapy : un réviseur a mis cette commande en attente."
 
-#: src/Sources/WooCommerce/OrdersSource.php:421
+#: src/Sources/WooCommerce/OrdersSource.php:677
 msgid "SortCapy: a reviewer marked this order as risky."
 msgstr "SortCapy : un réviseur a signalé cette commande comme risquée."
 
 #. translators: %s: order status, e.g. Processing.
-#: src/Sources/WooCommerce/OrdersSource.php:433
+#: src/Sources/WooCommerce/OrdersSource.php:689
 #, php-format
 msgid "SortCapy: a reviewer confirmed this order is legitimate; status put back to %s."
 msgstr "SortCapy : un réviseur a confirmé que cette commande est légitime ; état remis à « %s »."
 
-#: src/Sources/WooCommerce/OrdersSource.php:435
+#: src/Sources/WooCommerce/OrdersSource.php:691
 msgid "SortCapy: a reviewer confirmed this order is legitimate."
 msgstr "SortCapy : un réviseur a confirmé que cette commande est légitime."
 
 #. translators: 1: number of items, 2: order total, 3: payment method.
-#: src/Sources/WooCommerce/OrdersSource.php:461
+#: src/Sources/WooCommerce/OrdersSource.php:717
 #, php-format
 msgid "%1$d item, %2$s, %3$s"
 msgid_plural "%1$d items, %2$s, %3$s"
@@ -3582,31 +3584,31 @@ msgstr[0] "%1$d article, %2$s, %3$s"
 msgstr[1] "%1$d articles, %2$s, %3$s"
 
 #. translators: %s: order number.
-#: src/Sources/WooCommerce/OrdersSource.php:468
+#: src/Sources/WooCommerce/OrdersSource.php:724
 #, php-format
 msgid "Order #%s"
 msgstr "Commande n° %s"
 
-#: src/Sources/WooCommerce/OrdersSource.php:483
+#: src/Sources/WooCommerce/OrdersSource.php:739
 msgid "Processing"
 msgstr "En cours"
 
-#: src/Sources/WooCommerce/OrdersSource.php:484
+#: src/Sources/WooCommerce/OrdersSource.php:740
 msgid "On hold"
 msgstr "En attente"
 
-#: src/Sources/WooCommerce/OrdersSource.php:485
+#: src/Sources/WooCommerce/OrdersSource.php:741
 msgid "Processing, on hold and completed"
 msgstr "En cours, en attente et terminées"
 
 #. translators: %s: category and risk.
-#: src/Sources/WooCommerce/OrdersSource.php:526
+#: src/Sources/WooCommerce/OrdersSource.php:783
 #, php-format
 msgid "SortCapy (bulk check): %s. The status is unchanged."
 msgstr "SortCapy (vérification en masse) : %s. L’état est inchangé."
 
 #. translators: 1: category, e.g. Suspicious, 2: risk in percent.
-#: src/Sources/WooCommerce/OrdersSource.php:603
+#: src/Sources/WooCommerce/OrdersSource.php:868
 #, php-format
 msgid "%1$s, risk %2$d%%"
 msgstr "%1$s, risque %2$d %%"
@@ -3630,3 +3632,232 @@ msgstr "Envoyés au modèle avec le titre, la description, le type de produit, l
 #: build/index.js:59
 msgid "Flagged for a check"
 msgstr "Signalé pour vérification"
+
+#: src/Rest/SourcesController.php:307
+msgid "Labels the owner defined (Source API 1.8), in display order."
+msgstr "Étiquettes définies par le propriétaire (Source API 1.8), dans l’ordre d’affichage."
+
+#: src/Rest/SourcesController.php:371
+msgid "The yes/no statement the model reads, in English."
+msgstr "L’affirmation oui/non que lit le modèle, en anglais."
+
+#: src/Rest/SourcesController.php:377
+msgid "Probability of \"yes\" from which the label is set."
+msgstr "Probabilité de « oui » à partir de laquelle l’étiquette est posée."
+
+#: src/Rest/SourcesController.php:387
+msgid "Values of the source's label fields, checked against them."
+msgstr "Valeurs des champs d’étiquette de la source, vérifiées par ces champs."
+
+#: src/Rest/SourcesController.php:500
+msgid "Actions a label can take (Source API 1.8); empty when the source takes no labels."
+msgstr "Actions possibles d’une étiquette (Source API 1.8) ; vide quand la source n’a pas d’étiquettes."
+
+#: src/Rest/SourcesController.php:512
+msgid "Fields every label carries: an e-mail address or a URL, optional."
+msgstr "Champs de chaque étiquette : une adresse e-mail ou une URL, facultatives."
+
+#: src/Rest/SourcesController.php:518
+msgid "Labels the screen offers to add in one click."
+msgstr "Étiquettes que l’écran propose d’ajouter en un clic."
+
+#: src/Rest/SourcesController.php:530
+msgid "Most labels of the source (0: no labels)."
+msgstr "Nombre maximal d’étiquettes de la source (0 : aucune étiquette)."
+
+#: src/Review/OrdersListTable.php:137
+msgid "Filter by order label"
+msgstr "Filtrer par étiquette de commande"
+
+#: src/Review/OrdersListTable.php:138
+msgid "All order labels"
+msgstr "Toutes les étiquettes de commande"
+
+#: src/Sources/SourceSettings.php:248
+msgid "Labels are a list."
+msgstr "Les étiquettes forment une liste."
+
+#: src/Sources/SourceSettings.php:251
+msgid "This source does not take labels."
+msgstr "Cette source n’a pas d’étiquettes."
+
+#. translators: %d: maximum number of labels.
+#: src/Sources/SourceSettings.php:255
+#, php-format
+msgid "A source has at most %d labels."
+msgstr "Une source a au plus %d étiquettes."
+
+#: src/Sources/SourceSettings.php:262
+msgid "Each label needs an identifier, a name and a sentence for the model."
+msgstr "Chaque étiquette a besoin d’un identifiant, d’un nom et d’une phrase pour le modèle."
+
+#: src/Sources/SourceSettings.php:270
+msgid "Label identifiers use 1 to 32 lowercase letters, digits or underscores."
+msgstr "Les identifiants d’étiquette comptent 1 à 32 lettres minuscules, chiffres ou tirets bas."
+
+#. translators: %s: label identifier.
+#: src/Sources/SourceSettings.php:274
+#, php-format
+msgid "The label identifier \"%s\" is used twice."
+msgstr "L’identifiant d’étiquette « %s » est utilisé deux fois."
+
+#. translators: %d: maximum length.
+#: src/Sources/SourceSettings.php:278
+#, php-format
+msgid "Label names have 1 to %d characters."
+msgstr "Les noms d’étiquette comptent 1 à %d caractères."
+
+#. translators: %d: maximum length.
+#: src/Sources/SourceSettings.php:282
+#, php-format
+msgid "The sentence of a label has 1 to %d characters."
+msgstr "La phrase d’une étiquette compte 1 à %d caractères."
+
+#. translators: 1: lowest threshold, 2: highest threshold, in percent.
+#: src/Sources/SourceSettings.php:288
+#, php-format
+msgid "The threshold of a label is between %1$d %% and %2$d %%."
+msgstr "Le seuil d’une étiquette est compris entre %1$d %% et %2$d %%."
+
+#: src/Sources/WooCommerce/OrdersSource.php:264
+msgid "Add a private note"
+msgstr "Ajouter une note privée"
+
+#: src/Sources/WooCommerce/OrdersSource.php:265
+msgid "Send an e-mail"
+msgstr "Envoyer un e-mail"
+
+#: src/Sources/WooCommerce/OrdersSource.php:266
+msgid "Call the webhook"
+msgstr "Appeler le webhook"
+
+#: src/Sources/WooCommerce/OrdersSource.php:267
+msgid "Put the order on hold (orders paid online only)"
+msgstr "Mettre la commande en attente (commandes payées en ligne seulement)"
+
+#: src/Sources/WooCommerce/OrdersSource.php:278
+msgid "Addresses that receive the e-mail of this label, separated by commas."
+msgstr "Adresses qui reçoivent l’e-mail de cette étiquette, séparées par des virgules."
+
+#: src/Sources/WooCommerce/OrdersSource.php:279
+msgid "An https:// address called with the order number and the label (never the customer), signed with the site's webhook secret."
+msgstr "Une adresse https:// appelée avec le numéro de commande et l’étiquette (jamais le client), signée avec le secret de webhook du site."
+
+#: src/Sources/WooCommerce/OrdersSource.php:291
+msgid "Gift"
+msgstr "Cadeau"
+
+#: src/Sources/WooCommerce/OrdersSource.php:295
+msgid "Urgent"
+msgstr "Urgent"
+
+#: src/Sources/WooCommerce/OrdersSource.php:299
+msgid "Special instructions"
+msgstr "Instructions particulières"
+
+#: src/Sources/WooCommerce/OrdersSource.php:303
+msgid "Business customer"
+msgstr "Client professionnel"
+
+#: src/Sources/WooCommerce/OrdersSource.php:452
+#: src/Sources/WooCommerce/OrdersSource.php:459
+msgid "the fraud risk"
+msgstr "le risque de fraude"
+
+#. translators: %s: label name, e.g. Urgent.
+#: src/Sources/WooCommerce/OrdersSource.php:455
+#, php-format
+msgid "the label \"%s\""
+msgstr "l’étiquette « %s »"
+
+#: src/Sources/WooCommerce/OrdersSource.php:460
+msgid "Put on hold until someone checks it on SortCapy > Review."
+msgstr "Mise en attente jusqu’à ce que quelqu’un la vérifie dans SortCapy > Revue."
+
+#. translators: %s: who asked, e.g. the fraud risk, the label "Urgent".
+#: src/Sources/WooCommerce/OrdersSource.php:462
+#, php-format
+msgid "Put on hold, as asked by %s."
+msgstr "Mise en attente, à la demande de %s."
+
+#. translators: %s: who asked, e.g. the label "Urgent".
+#: src/Sources/WooCommerce/OrdersSource.php:467
+#, php-format
+msgid "Asked to hold the order (%s), but it is not paid online or its status was changed by hand, so the status is unchanged."
+msgstr "Mise en attente demandée (%s), mais la commande n’est pas payée en ligne ou son état a été changé à la main, l’état reste donc inchangé."
+
+#. translators: 1: label name, 2: probability in percent.
+#: src/Sources/WooCommerce/OrdersSource.php:565
+#, php-format
+msgid "%1$s (%2$d %%)"
+msgstr "%1$s (%2$d %%)"
+
+#. translators: %s: labels with their probability, e.g. Gift (93 %).
+#: src/Sources/WooCommerce/OrdersSource.php:585
+#, php-format
+msgid "SortCapy labels: %s."
+msgstr "Étiquettes SortCapy : %s."
+
+#. translators: 1: label name, 2: order number, 3: site name.
+#: src/Sources/WooCommerce/OrdersSource.php:616
+#, php-format
+msgid "[%1$s] Order #%2$s on %3$s"
+msgstr "[%1$s] Commande n° %2$s sur %3$s"
+
+#. translators: 1: label name, 2: probability in percent, 3: order number.
+#: src/Sources/WooCommerce/OrdersSource.php:620
+#, php-format
+msgid "SortCapy set the label \"%1$s\" (%2$d %%) on order #%3$s."
+msgstr "SortCapy a posé l’étiquette « %1$s » (%2$d %%) sur la commande n° %3$s."
+
+#. translators: %s: label names.
+#: src/Sources/WooCommerce/OrdersSource.php:622
+#, php-format
+msgid "Labels of this order: %s."
+msgstr "Étiquettes de cette commande : %s."
+
+#. translators: %s: the customer's note, personal data removed.
+#: src/Sources/WooCommerce/OrdersSource.php:626
+#, php-format
+msgid "Customer's note (personal data removed): %s"
+msgstr "Note du client (données personnelles retirées) : %s"
+
+#: build/index.js:66
+msgid "Labels"
+msgstr "Étiquettes"
+
+#: build/index.js:66
+msgid "Labels are independent of the categories and of each other: an order can be a gift and urgent at once. The sentence is what the model reads, in plain English; a label is set when the model says yes with at least its threshold. Below it, nothing happens."
+msgstr "Les étiquettes sont indépendantes des catégories et entre elles : une commande peut être à la fois un cadeau et urgente. La phrase est ce que lit le modèle, en anglais simple ; une étiquette est posée quand le modèle répond oui avec au moins son seuil. En dessous, rien ne se passe."
+
+#: build/index.js:67
+msgid "Examples:"
+msgstr "Exemples :"
+
+#: build/index.js:68
+msgid "Threshold (%)"
+msgstr "Seuil (%)"
+
+#: build/index.js:68
+msgid "Sentence the model reads"
+msgstr "Phrase lue par le modèle"
+
+#: build/index.js:68
+msgid "When it is set"
+msgstr "Quand elle est posée"
+
+#: build/index.js:69
+msgid "Add a label"
+msgstr "Ajouter une étiquette"
+
+#. translators: 1: number of labels, 2: most labels.
+#: build/index.js:67
+#, js-format
+msgid "%1$d label of %2$d."
+msgid_plural "%1$d labels of %2$d."
+msgstr[0] "%1$d étiquette sur %2$d."
+msgstr[1] "%1$d étiquettes sur %2$d."
+
+#: build/index.js:67
+msgid "Each label is one more yes/no question per order, in the same request: about 30 more input tokens, depending on its sentence. Cost estimates include them."
+msgstr "Chaque étiquette est une question oui/non de plus par commande, dans la même requête : environ 30 jetons d’entrée de plus, selon sa phrase. Les estimations de coût en tiennent compte."
