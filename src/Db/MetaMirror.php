@@ -346,10 +346,34 @@ final class MetaMirror {
 					'post_status' => 'any',
 				)
 			),
-			default   => array(),
+			// Source API 1.9: a meta table a plugin registered (BuddyPress
+			// activities, `activity` in $wpdb->activitymeta).
+			default   => self::pending_in_meta_table( $type, $before, $limit ),
 		};//end match
 
 		return is_array( $ids ) ? array_values( array_map( 'intval', $ids ) ) : array();
+	}
+
+	/**
+	 * Objects waiting for a decision in another meta table that follows the
+	 * WordPress layout (`{$type}_id`, `meta_key`, `meta_value`), oldest first.
+	 * Empty for a type without a meta table.
+	 *
+	 * @param string $type   Meta type.
+	 * @param int    $before Unix time.
+	 * @param int    $limit  Maximum number of identifiers.
+	 * @return list<int>
+	 */
+	private static function pending_in_meta_table( string $type, int $before, int $limit ): array {
+		global $wpdb;
+		$table = _get_meta_table( $type );
+		if ( false === $table ) {
+			return array();
+		}
+		$column = sanitize_key( $type . '_id' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table and column names come from the meta API; a handful of rows at most.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE meta_key = %s AND CAST( meta_value AS UNSIGNED ) < %d ORDER BY CAST( meta_value AS UNSIGNED ) ASC LIMIT %d", self::PENDING, $before, max( 1, $limit ) ) );
+		return array_values( array_map( 'intval', $ids ) );
 	}
 
 	/**
