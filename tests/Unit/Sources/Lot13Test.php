@@ -95,7 +95,16 @@ final class Lot13Test extends TestCase {
 			array( 'throwaway e-mail domain', 'countries differ', '4.2 × the average order', '3 other orders from the same IP address today', '2 failed orders today', 'shipped to another address' ),
 			$flags
 		);
-		$this->assertSame( array(), OrderSignals::flags( array( 'email_domain' => 'free webmail', 'countries_match' => true, 'total_vs_store_average' => 1.1 ) ) );
+		$this->assertSame(
+			array(),
+			OrderSignals::flags(
+				array(
+					'email_domain'           => 'free webmail',
+					'countries_match'        => true,
+					'total_vs_store_average' => 1.1,
+				)
+			)
+		);
 	}
 
 	public function test_texts_sent_with_an_order_lose_their_emails_and_phone_numbers(): void {

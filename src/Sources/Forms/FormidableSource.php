@@ -143,7 +143,7 @@ final class FormidableSource extends FormSource {
 		if ( ! class_exists( 'FrmForm' ) ) {
 			return $forms;
 		}
-		$rows  = \FrmForm::getAll(
+		$rows = \FrmForm::getAll(
 			array(
 				'is_template' => 0,
 				'status'      => 'published',

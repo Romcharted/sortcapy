@@ -93,7 +93,15 @@ if ( 'form' === $sortcapy_task ) {
 }
 
 if ( 'paid-order' === $sortcapy_task ) {
-	$sortcapy_product = wc_get_product( (int) wc_get_products( array( 'name' => 'Gift card (lot 13)', 'limit' => 1, 'return' => 'ids' ) )[0] ?? 0 );
+	$sortcapy_product = wc_get_product(
+		(int) wc_get_products(
+			array(
+				'name'   => 'Gift card (lot 13)',
+				'limit'  => 1,
+				'return' => 'ids',
+			)
+		)[0] ?? 0
+	);
 	if ( ! $sortcapy_product ) {
 		$sortcapy_product = new WC_Product_Simple();
 		$sortcapy_product->set_name( 'Gift card (lot 13)' );

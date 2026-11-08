@@ -61,7 +61,12 @@ final class FormsFormidableTest extends FormsTestCase {
 			)
 		);
 		$this->assertGreaterThan( 0, $form_id );
-		foreach ( array( 'name' => array( 'name', 'Your name' ), 'email' => array( 'email', 'Email' ), 'subject' => array( 'text', 'Subject' ), 'message' => array( 'textarea', 'Message' ) ) as $key => $field ) {
+		foreach ( array(
+			'name'    => array( 'name', 'Your name' ),
+			'email'   => array( 'email', 'Email' ),
+			'subject' => array( 'text', 'Subject' ),
+			'message' => array( 'textarea', 'Message' ),
+		) as $key => $field ) {
 			$this->fields[ $key ] = (int) \FrmField::create(
 				array(
 					'form_id'     => $form_id,
@@ -119,7 +124,7 @@ final class FormsFormidableTest extends FormsTestCase {
 		global $frm_vars;
 		$frm_vars = array();
 		\FrmSpamEntriesHelper::reset_flags();
-		$_POST = array(
+		$_POST    = array(
 			'form_id'    => (string) $this->form_id,
 			'frm_action' => 'create',
 			'item_key'   => '',

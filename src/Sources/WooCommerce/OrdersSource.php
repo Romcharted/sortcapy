@@ -91,7 +91,7 @@ final class OrdersSource extends Source {
 	 * Customer e-mails SortCapy keeps quiet, by the status they announce.
 	 */
 	private const QUIET_EMAILS = array(
-		'woocommerce_email_enabled_customer_on_hold_order'    => 'on-hold',
+		'woocommerce_email_enabled_customer_on_hold_order' => 'on-hold',
 		'woocommerce_email_enabled_customer_processing_order' => 'processing',
 	);
 
