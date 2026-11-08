@@ -79,7 +79,7 @@ docs/                architecture.md, cloud-dev.md, screenshots/<lot>/
 - `tools/cloud/setup.sh` adapte la session cloud (limite Docker Hub, certificat du proxy, root, API GitHub refusée) ; il ne s'exécute jamais en local ni en CI. `npm run env:start` le lance automatiquement s'il détecte le cloud. Détails : `docs/cloud-dev.md`.
 - En cloud, exporter `COMPOSER_ALLOW_SUPERUSER=1` avant Composer.
 - Si un téléchargement est bloqué par le réseau, s'arrêter et donner le domaine exact à autoriser au propriétaire, sans contourner.
-- Travailler sur la branche du lot (`lot-N/<nom>`), jamais sur `main` ; pousser régulièrement ; finir par une pull request vers `main` avec le compte rendu et des captures Playwright dans `docs/screenshots/<lot>/`.
+- Travailler **directement sur `main`** : pas de branche de lot, pas de pull request. Pousser `main` seulement avec l'accord du propriétaire. Le compte rendu va dans Notion, les captures Playwright dans `docs/screenshots/<lot>/`. Avant de clore un lot, vérifier qu'aucun travail n'est resté sur une autre branche.
 
 ## Fin de lot
 
