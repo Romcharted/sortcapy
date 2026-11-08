@@ -154,6 +154,9 @@ final class MigrationsTest extends TestCase {
 		$this->drop_tables();
 		delete_option( Migrator::OPTION );
 
+		// BuddyPress loads its components with require on plugins_loaded:
+		// running it twice would redeclare their functions.
+		remove_action( 'plugins_loaded', 'bp_loaded', 10 );
 		do_action( 'plugins_loaded' );
 
 		$this->assertSame( Migrator::VERSION, $this->migrator->installed_version() );

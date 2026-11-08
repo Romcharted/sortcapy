@@ -41,6 +41,16 @@ $sortcapy_form_plugins = array(
 	'ninja-forms/ninja-forms.php',
 	'advanced-custom-fields/acf.php',
 	'formidable/formidable.php',
+	// The community Sources (lot 14).
+	'bbpress/bbpress.php',
+	'buddypress/bp-loader.php',
+);
+
+// BuddyPress reads its components from an option the test site does not
+// have: the ones wp-env turns on (tools/wp-env/after-start.php).
+tests_add_filter(
+	'pre_option_bp-active-components',
+	static fn (): array => array_fill_keys( array( 'members', 'xprofile', 'settings', 'activity', 'notifications', 'groups' ), '1' )
 );
 
 tests_add_filter(
@@ -87,6 +97,22 @@ tests_add_filter(
 			( new NF_Database_Migrations() )->migrate();
 		}
 	}
+);
+
+// BuddyPress' tables (activity, signups, groups, opt-outs…), which its
+// updater would create on the first wp-admin page. Their names are set on
+// bp_init (bp_setup_globals): after init.
+tests_add_filter(
+	'init',
+	static function (): void {
+		if ( function_exists( 'buddypress' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+			require_once buddypress()->plugin_dir . 'bp-core/admin/bp-core-admin-schema.php';
+			bp_core_install( bp_get_option( 'bp-active-components' ) );
+			bp_core_install_signups();
+		}
+	},
+	99
 );
 
 WPIntegration\bootstrap_it();
