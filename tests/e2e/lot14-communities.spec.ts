@@ -235,7 +235,9 @@ test.describe( 'Lot 14: bbPress and BuddyPress', () => {
 			'admin.php',
 			'page=bp-activity&activity_status=spam'
 		);
-		const cell = page.locator( `#activity-${ activity.id } td.column-sortcapy` );
+		const cell = page.locator(
+			`#activity-${ activity.id } td.column-sortcapy`
+		);
 		await expect( cell ).toContainText( 'Aggressive' );
 		await expect( cell ).toContainText( 'Held for review' );
 		await screenshot( page, 'en-04-activity-held' );
@@ -253,7 +255,10 @@ test.describe( 'Lot 14: bbPress and BuddyPress', () => {
 			await visitor.locator( '#signup_email' ).fill( email );
 			// BuddyPress fills in a strong password itself.
 			await visitor
-				.getByRole( 'textbox', { name: 'Name (required)', exact: true } )
+				.getByRole( 'textbox', {
+					name: 'Name (required)',
+					exact: true,
+				} )
 				.fill( 'Pat Doe' );
 			await visitor
 				.getByRole( 'button', { name: 'Complete Sign Up' } )
@@ -266,9 +271,14 @@ test.describe( 'Lot 14: bbPress and BuddyPress', () => {
 			visitor.getByText( 'This registration could not be accepted.' )
 		).toBeVisible();
 		await screenshot( visitor, 'en-05-register-refused' );
-		expect( fixture< { id: number } >( 'signup', 'lot14bot' ).id ).toBe( 0 );
+		expect( fixture< { id: number } >( 'signup', 'lot14bot' ).id ).toBe(
+			0
+		);
 
-		await register( 'lot14-sortcapy-e2e-suspicious', 'lot14pat@example.org' );
+		await register(
+			'lot14-sortcapy-e2e-suspicious',
+			'lot14pat@example.org'
+		);
 		await visitor.context().close();
 		const signup = fixture< { id: number; state: string } >(
 			'signup',

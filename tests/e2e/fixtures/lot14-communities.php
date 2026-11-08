@@ -29,7 +29,6 @@ $sortcapy_task = (string) ( $sortcapy_args[0] ?? '' );
 
 const SORTCAPY_LOT14_FORUM  = 'Gardening help (lot 14)';
 const SORTCAPY_LOT14_MEMBER = 'lot14member';
-const SORTCAPY_LOT14_PAGES  = 'sortcapy_e2e_lot14_pages';
 
 /**
  * Prints a JSON answer.
@@ -42,11 +41,8 @@ function sortcapy_lot14_print( array $data ): void {
 
 if ( 'setup' === $sortcapy_task ) {
 	update_option( 'users_can_register', 1 );
-	// Pages BuddyPress adds for registration, removed by teardown.
-	$sortcapy_before = bp_core_get_directory_page_ids( 'all' );
+	// BuddyPress' register and activate pages, removed by teardown.
 	bp_core_add_page_mappings( bp_get_option( 'bp-active-components' ), 'keep' );
-	$sortcapy_after = bp_core_get_directory_page_ids( 'all' );
-	update_option( SORTCAPY_LOT14_PAGES, array_values( array_diff( $sortcapy_after, $sortcapy_before ) ), false );
 	flush_rewrite_rules( false );
 
 	$sortcapy_forum = get_posts(
@@ -94,16 +90,15 @@ if ( 'setup' === $sortcapy_task ) {
 
 if ( 'teardown' === $sortcapy_task ) {
 	update_option( 'users_can_register', 0 );
-	$sortcapy_created = (array) get_option( SORTCAPY_LOT14_PAGES, array() );
-	$sortcapy_pages   = (array) bp_get_option( 'bp-pages', array() );
-	foreach ( $sortcapy_pages as $sortcapy_component => $sortcapy_page ) {
-		if ( in_array( (int) $sortcapy_page, array_map( 'intval', $sortcapy_created ), true ) ) {
-			wp_delete_post( (int) $sortcapy_page, true );
+	// The test site has no registration pages otherwise (after-start.php).
+	$sortcapy_pages = (array) bp_get_option( 'bp-pages', array() );
+	foreach ( array( 'register', 'activate' ) as $sortcapy_component ) {
+		if ( isset( $sortcapy_pages[ $sortcapy_component ] ) ) {
+			wp_delete_post( (int) $sortcapy_pages[ $sortcapy_component ], true );
 			unset( $sortcapy_pages[ $sortcapy_component ] );
 		}
 	}
 	bp_update_option( 'bp-pages', $sortcapy_pages );
-	delete_option( SORTCAPY_LOT14_PAGES );
 	flush_rewrite_rules( false );
 
 	foreach ( get_posts(
@@ -141,7 +136,7 @@ if ( 'latest-topic' === $sortcapy_task ) {
 }
 
 if ( 'latest-activity' === $sortcapy_task ) {
-	$sortcapy_found = bp_activity_get(
+	$sortcapy_found    = bp_activity_get(
 		array(
 			'filter'   => array( 'user_id' => (int) ( $sortcapy_args[1] ?? 0 ) ),
 			'spam'     => 'all',

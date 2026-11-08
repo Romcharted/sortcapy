@@ -463,7 +463,8 @@ test.describe( 'Without review_sortcapy', () => {
 	async function editorPage( browser: Browser ): Promise< Page > {
 		const context = await browser.newContext( VISITOR );
 		const page = await context.newPage();
-		await page.goto( '/wp-login.php' );
+		// bbPress (lot 14) sends a login without redirect_to to the home page.
+		await page.goto( '/wp-login.php?redirect_to=%2Fwp-admin%2F' );
 		await page.locator( '#user_login' ).fill( username );
 		await page.locator( '#user_pass' ).fill( password );
 		await Promise.all( [

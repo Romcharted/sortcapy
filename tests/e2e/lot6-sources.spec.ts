@@ -55,6 +55,12 @@ async function registerAsVisitor(
 		baseURL: BASE_URL,
 		storageState: { cookies: [], origins: [] },
 	} );
+	// BuddyPress (installed for lot 14) redirects wp-login.php's registration
+	// form to its own page while registrations are open: these tests use
+	// WordPress' form (switch of tests/e2e/fixtures/sortcapy-e2e-jev-mock.php).
+	await context.addCookies( [
+		{ name: 'sortcapy_e2e_wp_register', value: '1', url: BASE_URL },
+	] );
 	const page = await context.newPage();
 	await page.goto( '/wp-login.php?action=register' );
 	await page.locator( '#user_login' ).fill( login );

@@ -23,6 +23,20 @@ if ( isset( $_COOKIE['sortcapy_e2e_constant'] ) && ! defined( 'SORTCAPY_VERCEL_A
 	define( 'SORTCAPY_VERCEL_API_KEY', 'vck-e2e-valid-constant-key-from-wp-config' );
 }
 
+// The sortcapy_e2e_wp_register cookie keeps wp-login.php's registration form:
+// BuddyPress (lot 14) redirects it to its own registration page whenever
+// registrations are open (bp_core_wpsignup_redirect() on bp_init).
+// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- Read-only test switch.
+if ( isset( $_COOKIE['sortcapy_e2e_wp_register'] ) ) {
+	add_action(
+		'plugins_loaded',
+		static function (): void {
+			remove_action( 'bp_init', 'bp_core_wpsignup_redirect' );
+		},
+		99
+	);
+}
+
 // The sortcapy_e2e_locale cookie switches the locale (fr_FR only), as a user
 // language would, without installing WordPress' own language pack: SortCapy's
 // screens are then in French, the rest of wp-admin stays in English.
