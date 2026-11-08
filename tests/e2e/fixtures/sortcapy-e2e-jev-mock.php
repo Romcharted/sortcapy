@@ -213,6 +213,21 @@ add_filter(
 				);
 				continue;
 			}
+			// Order labels (lot 13): yes when the customer's note and the
+			// label's sentence share a theme.
+			if ( str_starts_with( (string) $id, 'flag_' ) && is_array( $question ) ) {
+				$note     = strtolower( is_array( $body ) && is_string( $body['state']['customer_note'] ?? null ) ? $body['state']['customer_note'] : '' );
+				$sentence = strtolower( is_string( $question['instructions'] ?? null ) ? $question['instructions'] : '' );
+				$yes      = false;
+				foreach ( array( '/gift/', '/urgent|fast|hurry|asap/', '/company|invoice|vat/', '/instruction|leave|door|ring/' ) as $theme ) {
+					$yes = $yes || ( 1 === preg_match( $theme, $note ) && 1 === preg_match( $theme, $sentence ) );
+				}
+				$answers[ $id ] = array(
+					'type' => 'noul',
+					'noul' => $yes ? 0.94 : 0.04,
+				);
+				continue;
+			}
 			$answers[ $id ] = array(
 				'type' => 'noul',
 				'noul' => 0.97,

@@ -4,7 +4,8 @@
  *
  * - `form` creates a Formidable form (with a site notification and a copy to
  *   the visitor) on its own page and prints {form, page};
- * - `paid-order <email>` creates an order as the checkout does, pays it
+ * - `paid-order <email> [note]` creates an order as the checkout does (with
+ *   the customer's note, if given), pays it
  *   online and prints {order};
  * - `product <category id>` publishes a product with attributes as
  *   WooCommerce's own screens do and prints {product};
@@ -125,6 +126,7 @@ if ( 'paid-order' === $sortcapy_task ) {
 	$sortcapy_order->set_shipping_country( 'NG' );
 	$sortcapy_order->set_payment_method( 'stripe' );
 	$sortcapy_order->set_payment_method_title( 'Credit card (Stripe)' );
+	$sortcapy_order->set_customer_note( (string) ( $sortcapy_args[2] ?? '' ) );
 	$sortcapy_order->calculate_totals();
 	$sortcapy_order->save();
 	do_action( 'woocommerce_checkout_order_processed', $sortcapy_order->get_id(), array(), $sortcapy_order );

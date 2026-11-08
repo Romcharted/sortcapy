@@ -348,13 +348,95 @@ test.describe( 'Lot 13: WooCommerce and Formidable Forms', () => {
 		await screenshot( page, 'en-08-formidable-spam' );
 	} );
 
+	test( 'order labels are set from the customer note, shown and filtered', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		await reset( requestUtils, 'orders', { enabled: true, flags: [] } );
+		const dialog = await openConfigure( admin, page, 'orders' );
+		const labels = dialog.getByTestId( 'sortcapy-flags' );
+		await labels.getByRole( 'button', { name: 'Gift' } ).click();
+		await labels.getByRole( 'button', { name: 'Urgent' } ).click();
+		await expect( labels.getByTestId( 'sortcapy-flag' ) ).toHaveCount( 2 );
+		await expect(
+			labels.getByTestId( 'sortcapy-flags-cost' )
+		).toContainText( '2 labels of 10.' );
+		await labels
+			.getByTestId( 'sortcapy-flag' )
+			.first()
+			.getByRole( 'checkbox', { name: 'Send an e-mail' } )
+			.check();
+		await labels.getByLabel( 'Send to' ).fill( 'shop@example.com' );
+		await labels.scrollIntoViewIfNeeded();
+		await shot( page, 'en-09-configure-labels' );
+		await dialog.getByRole( 'button', { name: 'Save' } ).click();
+		await expect( dialog ).toHaveCount( 0 );
+
+		const saved = await requestUtils.rest< {
+			sources: Array< {
+				id: string;
+				settings: { flags: Array< { id: string; actions: string[] } > };
+			} >;
+		} >( { path: '/sortcapy/v1/sources' } );
+		const orders = saved.sources.find( ( item ) => item.id === 'orders' );
+		expect( orders?.settings.flags.map( ( flag ) => flag.id ) ).toEqual( [
+			'gift',
+			'urgent',
+		] );
+		expect( orders?.settings.flags[ 0 ].actions ).toEqual( [
+			'note',
+			'email',
+		] );
+
+		const { order: gift } = fixture< { order: number } >(
+			'paid-order',
+			'paul@example.org',
+			'It is a gift for my sister, please hurry!'
+		);
+		const { order: plain } = fixture< { order: number } >(
+			'paid-order',
+			'anne@example.org'
+		);
+		classify( 'orders', gift );
+		classify( 'orders', plain );
+		expect( notes( gift ) ).toContain(
+			'SortCapy labels: Gift (94 %), Urgent (94 %).'
+		);
+		expect( notes( plain ) ).not.toContain( 'SortCapy labels' );
+
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await admin.visitAdminPage(
+			'admin.php',
+			'page=wc-orders&sortcapy_flag=gift'
+		);
+		await expect( page.locator( '#sortcapy_flag' ) ).toHaveValue( 'gift' );
+		await expect( page.locator( `#order-${ gift }` ) ).toContainText(
+			'Urgent'
+		);
+		await expect( page.locator( `#order-${ plain }` ) ).toHaveCount( 0 );
+		await screenshot( page, 'en-10-orders-labels' );
+	} );
+
 	test( 'the new settings are in French', async ( {
 		admin,
 		context,
 		page,
 		requestUtils,
 	} ) => {
-		await reset( requestUtils, 'orders', { enabled: true } );
+		await reset( requestUtils, 'orders', {
+			enabled: true,
+			flags: [
+				{
+					id: 'gift',
+					label: 'Cadeau',
+					description: 'The customer says the order is a gift.',
+					threshold: 0.85,
+					actions: [ 'note', 'email' ],
+					options: { notify_to: 'boutique@example.com' },
+				},
+			],
+		} );
 		await context.addCookies( [
 			{ name: 'sortcapy_e2e_locale', value: 'fr_FR', url: SITE },
 		] );
@@ -374,6 +456,11 @@ test.describe( 'Lot 13: WooCommerce and Formidable Forms', () => {
 			)
 		).toBeVisible();
 		await shot( page, 'fr-02-configure-orders' );
+		await expect(
+			dialog.getByText( 'Étiquettes', { exact: true } )
+		).toBeVisible();
+		await dialog.getByTestId( 'sortcapy-flags' ).scrollIntoViewIfNeeded();
+		await shot( page, 'fr-04-configure-labels' );
 
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
 		await expect( page.getByText( /Commande n°/ ).first() ).toBeVisible();
