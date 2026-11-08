@@ -62,6 +62,10 @@ final class ClassifyCommand {
 	 * default: 50
 	 * ---
 	 *
+	 * [--state]
+	 * : Print, as JSON, exactly what would be sent to the model about each
+	 * object (the state), without sending anything. No API key is needed.
+	 *
 	 * [--format=<format>]
 	 * : Output format.
 	 * ---
@@ -76,6 +80,7 @@ final class ClassifyCommand {
 	 *
 	 *     wp sortcapy classify comments 42
 	 *     wp sortcapy classify comments --pending
+	 *     wp sortcapy classify posts 12 --state
 	 *
 	 * @param string[]              $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Options.
@@ -90,12 +95,28 @@ final class ClassifyCommand {
 		if ( ! $this->registry->is_available( $source ) ) {
 			WP_CLI::error( sprintf( 'The %s source is unavailable: a plugin it needs is missing.', $source->id() ) );
 		}
+		$type = $source->object_type();
+		$ids  = array_values( array_filter( array_map( 'intval', array_slice( $args, 1 ) ), static fn ( int $id ): bool => $id > 0 ) );
+
+		if ( isset( $assoc_args['state'] ) ) {
+			if ( array() === $ids ) {
+				WP_CLI::error( 'Give the object IDs whose state to print.' );
+			}
+			$states = array();
+			foreach ( $ids as $id ) {
+				$item     = $source->load( $id );
+				$states[] = array(
+					'id'    => $id,
+					'state' => null === $item ? null : $item->state,
+				);
+			}
+			WP_CLI::log( (string) wp_json_encode( $states, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) );
+			return;
+		}
+
 		if ( ! $this->gate->is_configured() ) {
 			WP_CLI::error( 'No API key is configured: run wp sortcapy key set <provider> first.' );
 		}
-
-		$type = $source->object_type();
-		$ids  = array_values( array_filter( array_map( 'intval', array_slice( $args, 1 ) ), static fn ( int $id ): bool => $id > 0 ) );
 		if ( isset( $assoc_args['pending'] ) ) {
 			$limit = max( 1, (int) ( $assoc_args['limit'] ?? self::DEFAULT_LIMIT ) );
 			$ids   = array_values( array_unique( array_merge( $ids, $this->meta->pending_ids( $type, time() + 1, $limit ) ) ) );
