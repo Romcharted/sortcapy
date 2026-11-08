@@ -135,6 +135,9 @@ if ( 'paid-order' === $sortcapy_task ) {
 		array(
 			'order'   => $sortcapy_order->get_id(),
 			'product' => $sortcapy_product->get_id(),
+			// Read now: the queued classification may run in a cron request
+			// before the test reads the order again.
+			'status'  => $sortcapy_order->get_status(),
 		)
 	);
 	return;

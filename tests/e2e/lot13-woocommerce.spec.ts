@@ -199,11 +199,13 @@ test.describe( 'Lot 13: WooCommerce and Formidable Forms', () => {
 		requestUtils,
 	} ) => {
 		await reset( requestUtils, 'orders', { enabled: true } );
-		const { order } = fixture< { order: number } >(
-			'paid-order',
-			'jeanne@mailinator.com'
-		);
-		expect( status( order ) ).toBe( 'processing' );
+		const { order, status: created } = fixture< {
+			order: number;
+			status: string;
+		} >( 'paid-order', 'jeanne@mailinator.com' );
+		// As paid: the queued classification may already have run in a cron
+		// request, so the status is the one the fixture read.
+		expect( created ).toBe( 'processing' );
 
 		classify( 'orders', order );
 
