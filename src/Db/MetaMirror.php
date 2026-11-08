@@ -70,7 +70,7 @@ final class MetaMirror {
 	 */
 	private function get( string $type, int $object_id, string $key, bool $single ): mixed {
 		if ( self::ORDER !== $type ) {
-			return get_metadata( $type, $object_id, $key, $single );
+			return self::with_key_column( $type, static fn () => get_metadata( $type, $object_id, $key, $single ) );
 		}
 		$order = self::order( $object_id );
 		return null === $order ? '' : $order->get_meta( $key, true, 'edit' );
@@ -87,7 +87,7 @@ final class MetaMirror {
 	 */
 	private function update( string $type, int $object_id, string $key, mixed $value ): void {
 		if ( self::ORDER !== $type ) {
-			update_metadata( $type, $object_id, $key, $value );
+			self::with_key_column( $type, static fn () => update_metadata( $type, $object_id, $key, $value ) );
 			return;
 		}
 		$order = self::order( $object_id );
@@ -106,7 +106,7 @@ final class MetaMirror {
 	 */
 	private function delete( string $type, int $object_id, string $key ): bool {
 		if ( self::ORDER !== $type ) {
-			return delete_metadata( $type, $object_id, $key );
+			return (bool) self::with_key_column( $type, static fn () => delete_metadata( $type, $object_id, $key ) );
 		}
 		$order = self::order( $object_id );
 		if ( null === $order || '' === $order->get_meta( $key, true, 'edit' ) ) {
@@ -115,6 +115,72 @@ final class MetaMirror {
 		$order->delete_meta_data( $key );
 		$order->save_meta_data();
 		return true;
+	}
+
+	/**
+	 * Runs a metadata API call. WordPress' meta functions name the key column
+	 * of every meta table but the users' one `meta_id`; BuddyPress' tables
+	 * (`activity`, Source API 1.9) call it `id`, and BuddyPress rewrites its
+	 * own queries the same way (`bp_filter_metaid_column_name()`). For such a
+	 * table, the queries of the call get `id` instead.
+	 *
+	 * @param string   $type Meta type.
+	 * @param callable $call Metadata API call.
+	 * @return mixed What the call returns.
+	 */
+	private static function with_key_column( string $type, callable $call ): mixed {
+		if ( ! self::key_column_is_id( $type ) ) {
+			return $call();
+		}
+		$rename = array( self::class, 'rename_key_column' );
+		add_filter( 'query', $rename );
+		try {
+			return $call();
+		} finally {
+			remove_filter( 'query', $rename );
+		}
+	}
+
+	/**
+	 * Whether the meta table of a type has an `id` key column instead of
+	 * `meta_id` (checked once per request).
+	 *
+	 * @param string $type Meta type.
+	 */
+	private static function key_column_is_id( string $type ): bool {
+		static $known = array();
+		if ( in_array( $type, array( 'post', 'comment', 'term', 'user', 'site', 'blog' ), true ) ) {
+			return false;
+		}
+		if ( ! array_key_exists( $type, $known ) ) {
+			global $wpdb;
+			$table          = _get_meta_table( $type );
+			$columns        = false === $table ? array() : $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the meta API; once per request.
+			$known[ $type ] = ! in_array( 'meta_id', $columns, true ) && in_array( 'id', $columns, true );
+		}
+		return $known[ $type ];
+	}
+
+	/**
+	 * Renames `meta_id` to `id` in a query, outside quoted values.
+	 *
+	 * @param mixed $query SQL query (filter value).
+	 * @return mixed
+	 */
+	public static function rename_key_column( mixed $query ): mixed {
+		if ( ! is_string( $query ) ) {
+			return $query;
+		}
+		$parts = preg_split( "/('[^'\\\\]*(?:\\\\.[^'\\\\]*)*')/s", $query, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( false === $parts ) {
+			return $query;
+		}
+		foreach ( $parts as $index => $part ) {
+			if ( 0 === $index % 2 ) {
+				$parts[ $index ] = str_replace( 'meta_id', 'id', $part );
+			}
+		}
+		return implode( '', $parts );
 	}
 
 	/**

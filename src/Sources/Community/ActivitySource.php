@@ -279,6 +279,10 @@ class ActivitySource extends Source {
 		$activity = $args[0] ?? null;
 		$target   = $this->target( $decision );
 		if ( 'approve' !== $target && $activity instanceof BP_Activity_Activity ) {
+			// bp_activity_mark_as_spam() clears the cache of the activity's
+			// ID, which a new activity does not have yet (null is not a valid
+			// cache key); 0 keeps save() inserting it.
+			$activity->id = (int) $activity->id;
 			bp_activity_mark_as_spam( $activity, 'sortcapy' );
 		}
 		return new Applied( $activity, $target );
