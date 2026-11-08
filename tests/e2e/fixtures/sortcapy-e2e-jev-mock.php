@@ -152,7 +152,10 @@ add_filter(
 					$score   = 0.9;
 					$content = strtolower( ( is_string( $state['title'] ?? null ) ? $state['title'] : '' ) . ' ' . $text );
 					foreach ( $criteria as $label => $description ) {
-						$name = strtolower( trim( (string) strstr( (string) $description, ':', true ) ) );
+						$name = (string) strstr( (string) $description, ':', true );
+						// A child term ("Parent › Child", lot 12): its own name.
+						$path = explode( '›', $name );
+						$name = strtolower( trim( (string) end( $path ) ) );
 						if ( 'none' !== $label && '' !== $name && str_contains( $content, $name ) ) {
 							$choice = (string) $label;
 							$score  = 0.93;
