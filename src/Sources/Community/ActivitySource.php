@@ -574,7 +574,7 @@ class ActivitySource extends Source {
 	 */
 	public static function state_label( BP_Activity_Activity $activity ): string {
 		if ( empty( $activity->is_spam ) ) {
-			return __( 'Published', 'sortcapy' );
+			return _x( 'Published', 'state of one message', 'sortcapy' );
 		}
 		return self::is_held( (int) $activity->id ) ? __( 'Held for review', 'sortcapy' ) : __( 'Spam', 'sortcapy' );
 	}

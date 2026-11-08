@@ -425,7 +425,7 @@ class ForumsSource extends Source {
 			? (string) get_the_author_meta( 'display_name', (int) $post->post_author )
 			: (string) get_post_meta( $post->ID, '_bbp_anonymous_name', true );
 		$states   = array(
-			'publish'              => __( 'Published', 'sortcapy' ),
+			'publish'              => _x( 'Published', 'state of one message', 'sortcapy' ),
 			self::pending_status() => __( 'Pending', 'sortcapy' ),
 			self::spam_status()    => __( 'Spam', 'sortcapy' ),
 			'trash'                => __( 'Trash', 'sortcapy' ),

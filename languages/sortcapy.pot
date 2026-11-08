@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-08T15:49:28+00:00\n"
+"POT-Creation-Date: 2026-11-08T20:15:26+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
@@ -502,7 +502,7 @@ msgid "Category"
 msgstr ""
 
 #: src/Privacy/Exporter.php:113
-#: src/Review/ListTable.php:384
+#: src/Review/ListTable.php:397
 msgid "Confidence"
 msgstr ""
 
@@ -999,6 +999,23 @@ msgstr ""
 msgid "When the oldest item waiting for review was classified."
 msgstr ""
 
+#. translators: %s: category name, e.g. Spam.
+#: src/Review/ActivityListTable.php:118
+#, php-format
+msgid "SortCapy: %s"
+msgstr ""
+
+#: src/Review/ActivityListTable.php:124
+#: build/index.js:31
+msgid "Waiting for review"
+msgstr ""
+
+#: src/Review/ActivityListTable.php:135
+#: src/Sources/Community/ActivitySource.php:579
+#: build/index.js:27
+msgid "Held for review"
+msgstr ""
+
 #: src/Review/ListTable.php:131
 msgid "Not classified"
 msgstr ""
@@ -1047,28 +1064,28 @@ msgstr ""
 msgid "Change SortCapy label to"
 msgstr ""
 
-#: src/Review/ListTable.php:364
+#: src/Review/ListTable.php:377
 #: build/index.js:27
 msgid "Applied automatically"
 msgstr ""
 
-#: src/Review/ListTable.php:365
+#: src/Review/ListTable.php:378
 msgid "Suggested"
 msgstr ""
 
-#: src/Review/ListTable.php:366
+#: src/Review/ListTable.php:379
 msgid "Needs review"
 msgstr ""
 
-#: src/Review/ListTable.php:367
+#: src/Review/ListTable.php:380
 msgid "Not classified (error)"
 msgstr ""
 
-#: src/Review/ListTable.php:368
+#: src/Review/ListTable.php:381
 msgid "Confirmed"
 msgstr ""
 
-#: src/Review/ListTable.php:369
+#: src/Review/ListTable.php:382
 msgid "Corrected"
 msgstr ""
 
@@ -1239,26 +1256,36 @@ msgid "Sorts comments on posts and pages as they are posted: legitimate comments
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:124
+#: src/Sources/Community/ForumsSource.php:139
 #: build/index.js:72
 msgid "Hold for moderation"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:125
+#: src/Sources/Community/ActivitySource.php:154
+#: src/Sources/Community/ForumsSource.php:140
 #: build/index.js:72
 msgid "Mark as spam"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:126
+#: src/Sources/Community/ForumsSource.php:141
 msgid "Move to trash"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:157
+#: src/Sources/Community/ActivitySource.php:167
+#: src/Sources/Community/ForumsSource.php:154
 msgid "Legitimate"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:158
 #: src/Sources/Comments/CommentsSource.php:464
 #: src/Sources/Comments/ReviewsSource.php:77
+#: src/Sources/Community/ActivitySource.php:168
+#: src/Sources/Community/ActivitySource.php:579
+#: src/Sources/Community/ForumsSource.php:155
+#: src/Sources/Community/ForumsSource.php:430
 #: src/Sources/Forms/ContactForm7Source.php:329
 #: src/Sources/Forms/FluentFormsSource.php:359
 #: src/Sources/Forms/FormidableSource.php:362
@@ -1270,10 +1297,13 @@ msgid "Spam"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:159
+#: src/Sources/Community/ActivitySource.php:169
+#: src/Sources/Community/ForumsSource.php:156
 msgid "Aggressive"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:190
+#: src/Sources/Community/ForumsSource.php:474
 #: build/index.js:1
 msgid "Waiting for moderation"
 msgstr ""
@@ -1291,11 +1321,13 @@ msgid "Approved"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:463
+#: src/Sources/Community/ForumsSource.php:429
 #: build/index.js:1
 msgid "Pending"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:465
+#: src/Sources/Community/ForumsSource.php:431
 #: src/Sources/Forms/FluentFormsSource.php:360
 msgid "Trash"
 msgstr ""
@@ -1314,6 +1346,182 @@ msgstr ""
 
 #: src/Sources/Comments/ReviewsSource.php:78
 msgid "Abusive"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:99
+msgid "Activity (BuddyPress)"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:106
+msgid "Sorts new BuddyPress activity updates and replies as they are posted: legitimate ones are published, spam is marked as spam, aggressive ones are hidden until you review them (BuddyPress has no moderation queue, so they are listed under Activity > Spam as \"Held for review\"). When the model cannot be reached, the activity is published, as without SortCapy, and classified again in the background."
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:152
+#: src/Sources/Community/ForumsSource.php:138
+msgid "Publish"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:153
+msgid "Hide until reviewed"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:184
+#: src/Sources/Community/ForumsSource.php:171
+msgid "What to classify"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:185
+msgid "New activity updates, replies to them, or both."
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:190
+msgid "Activity updates"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:194
+msgid "Replies to updates"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:548
+msgid "Reply to an activity update"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:548
+msgid "Activity update"
+msgstr ""
+
+#. translators: 1: "Activity update" or "Reply to an activity update", 2: group name.
+#: src/Sources/Community/ActivitySource.php:551
+#, php-format
+msgid "%1$s in %2$s"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:577
+#: src/Sources/Community/ForumsSource.php:428
+msgctxt "state of one message"
+msgid "Published"
+msgstr ""
+
+#: src/Sources/Community/ActivitySource.php:599
+#: src/Sources/Community/ForumsSource.php:475
+msgid "Published (label only)"
+msgstr ""
+
+#: src/Sources/Community/ForumsSource.php:84
+msgid "Forums (bbPress)"
+msgstr ""
+
+#: src/Sources/Community/ForumsSource.php:91
+msgid "Sorts new bbPress topics and replies as they are posted: legitimate messages are published, spam goes to the spam folder, aggressive messages wait for moderation. When the model cannot be reached, the message waits for moderation and is classified again in the background."
+msgstr ""
+
+#: src/Sources/Community/ForumsSource.php:172
+msgid "New topics, new replies, or both."
+msgstr ""
+
+#: src/Sources/Community/ForumsSource.php:177
+msgid "Topics"
+msgstr ""
+
+#: src/Sources/Community/ForumsSource.php:181
+msgid "Replies"
+msgstr ""
+
+#: src/Sources/Community/ForumsSource.php:432
+msgid "Closed"
+msgstr ""
+
+#: src/Sources/Community/ForumsSource.php:476
+msgid "Waiting and published"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:92
+msgid "Registrations (BuddyPress)"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:99
+msgid "Sorts sign-ups on the BuddyPress registration page: bots are refused, suspicious sign-ups get no activation e-mail and wait for you on Users > Pending accounts. When the model cannot be reached, the sign-up goes on as without SortCapy (the activation e-mail is sent) and is marked for review."
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:144
+msgid "Accept the sign-up"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:145
+#: src/Sources/Registrations/RegistrationsSource.php:146
+msgid "Accept and mark for review"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:146
+#: src/Sources/Registrations/RegistrationsSource.php:148
+msgid "Hold for manual approval"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:147
+#: src/Sources/Registrations/RegistrationsSource.php:149
+msgid "Refuse the registration"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:160
+#: src/Sources/Registrations/RegistrationsSource.php:162
+msgid "Genuine person"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:161
+#: src/Sources/Registrations/RegistrationsSource.php:163
+#: src/Sources/WooCommerce/OrdersSource.php:229
+msgid "Suspicious"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:162
+#: src/Sources/Registrations/RegistrationsSource.php:164
+msgid "Bot or fake account"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:234
+#: src/Sources/Registrations/RegistrationsSource.php:257
+msgid "This registration could not be accepted. If you are a person, please contact the site owner."
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:432
+#: src/Sources/Registrations/AccountGate.php:42
+#: src/Sources/Registrations/RegistrationsSource.php:258
+msgid "Error:"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:453
+msgid "Your registration is waiting for the approval of the site owner."
+msgstr ""
+
+#. translators: 1: e-mail domain, e.g. example.org, 2: registration date.
+#: src/Sources/Community/SignupsSource.php:478
+#, php-format
+msgid "E-mail domain: %1$s. Signed up on %2$s."
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:493
+msgid "Activated"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:504
+#: src/Sources/Registrations/RegistrationsSource.php:488
+msgid "Marked for review"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:505
+msgid "Awaiting your approval (no activation e-mail)"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:506
+msgid "Refused (no activation e-mail)"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:507
+msgid "Waiting for activation"
+msgstr ""
+
+#: src/Sources/Community/SignupsSource.php:539
+msgid "Not activated yet (label only)"
 msgstr ""
 
 #: src/Sources/Field.php:125
@@ -1548,46 +1756,46 @@ msgstr ""
 msgid "Sorts WPForms messages: spam is refused with a neutral message, the others reach the right inbox. WPForms Lite keeps no entries, so decisions are logged but not reviewed."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:38
+#: src/Sources/Posts/PostsSource.php:39
 msgid "Posts and custom post types"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:45
+#: src/Sources/Posts/PostsSource.php:46
 msgid "Files new content in your categories, tags or custom taxonomies when it is published: SortCapy suggests the best term, or adds it."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:110
+#: src/Sources/Posts/PostsSource.php:111
 msgid "Content type"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:110
+#: src/Sources/Posts/PostsSource.php:111
 msgid "Content of this type is classified when it is published for the first time."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:111
+#: src/Sources/Posts/PostsSource.php:112
 #: src/Sources/WooCommerce/ProductsSource.php:150
 msgid "Taxonomies"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:111
+#: src/Sources/Posts/PostsSource.php:112
 msgid "Their terms are the options the model chooses from (the 19 most used)."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:116
+#: src/Sources/Posts/PostsSource.php:117
 #: src/Sources/WooCommerce/ProductsSource.php:155
 msgid "Custom fields"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:117
+#: src/Sources/Posts/PostsSource.php:118
 msgid "Sent to the model with the title and the text, within the maximum text length. Nothing is sent unless you check it, and fields that look personal (e-mail, phone, name, address…) are not offered. With at least one field, new content is classified about 30 seconds after it is published, once its fields are saved."
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:124
+#: src/Sources/Posts/PostsSource.php:125
 #: src/Sources/WooCommerce/OrdersSource.php:215
 msgid "Hold for review"
 msgstr ""
 
-#: src/Sources/Posts/PostsSource.php:124
+#: src/Sources/Posts/PostsSource.php:125
 msgid "When SortCapy is not sure, content published by authors and contributors is saved as \"Pending\" for an editor. Editors and administrators are never held."
 msgstr ""
 
@@ -1642,11 +1850,6 @@ msgstr ""
 msgid "Published, scheduled, pending, private and drafts"
 msgstr ""
 
-#: src/Sources/Registrations/AccountGate.php:42
-#: src/Sources/Registrations/RegistrationsSource.php:258
-msgid "Error:"
-msgstr ""
-
 #: src/Sources/Registrations/AccountGate.php:43
 msgid "This account has been disabled. Contact the site owner if you think this is a mistake."
 msgstr ""
@@ -1669,37 +1872,8 @@ msgstr ""
 msgid "Accept the account"
 msgstr ""
 
-#: src/Sources/Registrations/RegistrationsSource.php:146
-msgid "Accept and mark for review"
-msgstr ""
-
 #: src/Sources/Registrations/RegistrationsSource.php:147
 msgid "Accept without a role"
-msgstr ""
-
-#: src/Sources/Registrations/RegistrationsSource.php:148
-msgid "Hold for manual approval"
-msgstr ""
-
-#: src/Sources/Registrations/RegistrationsSource.php:149
-msgid "Refuse the registration"
-msgstr ""
-
-#: src/Sources/Registrations/RegistrationsSource.php:162
-msgid "Genuine person"
-msgstr ""
-
-#: src/Sources/Registrations/RegistrationsSource.php:163
-#: src/Sources/WooCommerce/OrdersSource.php:229
-msgid "Suspicious"
-msgstr ""
-
-#: src/Sources/Registrations/RegistrationsSource.php:164
-msgid "Bot or fake account"
-msgstr ""
-
-#: src/Sources/Registrations/RegistrationsSource.php:257
-msgid "This registration could not be accepted. If you are a person, please contact the site owner."
 msgstr ""
 
 #: src/Sources/Registrations/RegistrationsSource.php:323
@@ -1714,10 +1888,6 @@ msgstr ""
 
 #: src/Sources/Registrations/RegistrationsSource.php:405
 msgid "none"
-msgstr ""
-
-#: src/Sources/Registrations/RegistrationsSource.php:488
-msgid "Marked for review"
 msgstr ""
 
 #: src/Sources/Registrations/RegistrationsSource.php:489
@@ -2628,10 +2798,6 @@ msgid "Suggested (cautious action)"
 msgstr ""
 
 #: build/index.js:27
-msgid "Held for review"
-msgstr ""
-
-#: build/index.js:27
 msgid "No answer (error)"
 msgstr ""
 
@@ -2688,10 +2854,6 @@ msgstr ""
 #: build/index.js:31
 #, js-format
 msgid "95th percentile: %1$s, over %2$s calls"
-msgstr ""
-
-#: build/index.js:31
-msgid "Waiting for review"
 msgstr ""
 
 #. translators: %s: age of the oldest item, e.g. "3 days".
