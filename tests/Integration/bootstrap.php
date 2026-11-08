@@ -64,6 +64,13 @@ tests_add_filter(
 	static function (): void {
 		if ( class_exists( 'WC_Install' ) ) {
 			WC_Install::install();
+			// The HPOS order tables, created here rather than by the first
+			// test that switches the order storage: creating a table there
+			// would commit that test's transaction and leave its rows behind.
+			$sortcapy_sync = wc_get_container()->get( \Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer::class );
+			if ( ! $sortcapy_sync->check_orders_table_exists() ) {
+				$sortcapy_sync->create_database_tables();
+			}
 		}
 		// Fluent Forms creates its tables on activation, which the test
 		// site (wptests_ tables) never runs.

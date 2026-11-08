@@ -362,12 +362,14 @@ final class OrdersSourceTest extends SourceTestCase {
 	 */
 	private static function forget_orders(): void {
 		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test cleanup of WooCommerce's tables, inside the test's transaction.
 		foreach ( array( 'wc_orders', 'wc_orders_meta', 'wc_order_addresses', 'wc_order_operational_data', 'woocommerce_order_items', 'woocommerce_order_itemmeta' ) as $table ) {
 			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->prefix . $table ) ) ) {
-				$wpdb->query( "DELETE FROM {$wpdb->prefix}{$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Test cleanup of WooCommerce's tables.
+				$wpdb->query( "DELETE FROM {$wpdb->prefix}{$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- A constant table name.
 			}
 		}
 		$wpdb->query( "DELETE FROM {$wpdb->posts} WHERE post_type IN ( 'shop_order', 'shop_order_placehold' )" );
+		// phpcs:enable
 	}
 
 	private function source(): OrdersSource {
