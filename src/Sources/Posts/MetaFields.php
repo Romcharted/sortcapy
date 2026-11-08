@@ -390,7 +390,7 @@ final class MetaFields {
 
 		$text = self::text( implode( ', ', array_filter( array_map( 'strval', $parts ), static fn ( string $part ): bool => '' !== trim( $part ) ) ) );
 		// An address typed in a free text field is not sent either.
-		return (string) preg_replace( '/[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}/iu', PersonalData::PROVIDED, $text );
+		return PersonalData::scrub_emails( $text );
 	}
 
 	/**

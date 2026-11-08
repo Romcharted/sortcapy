@@ -68,6 +68,8 @@ final class PersonalData {
 		'listcountry',
 		// Forminator: its other personal types are listed above.
 		'upload',
+		// Formidable Forms (Pro types, in case the site has them).
+		'credit_card',
 	);
 
 	/**
@@ -123,7 +125,52 @@ final class PersonalData {
 		'page-break',
 		'stripe',
 		'paypal',
+		// Formidable Forms.
+		'user_id',
+		'break',
+		'end_divider',
+		'summary',
 	);
+
+	/**
+	 * An e-mail address anywhere in a text.
+	 */
+	private const EMAIL_IN_TEXT = '/[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}/iu';
+
+	/**
+	 * A run that may be a phone number: digits, spaces, dots, dashes and
+	 * brackets, with at least PHONE_DIGITS digits (checked by scrub()).
+	 */
+	private const PHONE_IN_TEXT = '/\+?\(?\d[\d\s().\-\/]{5,}\d/u';
+
+	/**
+	 * Fewest digits of a run read as a phone number.
+	 */
+	public const PHONE_DIGITS = 8;
+
+	/**
+	 * Replaces the e-mail addresses in a text by "[provided]".
+	 *
+	 * @param string $text Text.
+	 */
+	public static function scrub_emails( string $text ): string {
+		return (string) preg_replace( self::EMAIL_IN_TEXT, self::PROVIDED, $text );
+	}
+
+	/**
+	 * Replaces the e-mail addresses and what may be phone numbers in a text
+	 * by "[provided]": for short texts that should hold none (a product or
+	 * shipping method name sent with an order).
+	 *
+	 * @param string $text Text.
+	 */
+	public static function scrub( string $text ): string {
+		return (string) preg_replace_callback(
+			self::PHONE_IN_TEXT,
+			static fn ( array $found ): string => (int) preg_match_all( '/\d/', $found[0] ) >= self::PHONE_DIGITS ? self::PROVIDED : $found[0],
+			self::scrub_emails( $text )
+		);
+	}
 
 	/**
 	 * Whether the field's value is personal.

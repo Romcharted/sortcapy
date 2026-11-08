@@ -31,6 +31,11 @@ final class MetaMirror {
 	public const ATTEMPTS    = '_sortcapy_attempts';
 
 	/**
+	 * Object type of WooCommerce orders (Orders Source, lot 13).
+	 */
+	public const ORDER = 'shop_order';
+
+	/**
 	 * Every key this class writes (used on uninstall).
 	 *
 	 * @return list<string>
@@ -40,14 +45,93 @@ final class MetaMirror {
 	}
 
 	/**
-	 * Whether the type has a WordPress meta table (comment, post, user…).
-	 * Objects stored elsewhere (Fluent Forms entries, Source API 1.4) are not
-	 * mirrored: writes do nothing and read() takes the latest decision row.
+	 * Whether the type has a WordPress meta table (comment, post, user…) or
+	 * is a WooCommerce order (lot 13), whose meta lives in the order tables
+	 * (HPOS) or in post meta, depending on the store. Objects stored
+	 * elsewhere (Fluent Forms entries, Source API 1.4) are not mirrored:
+	 * writes do nothing and read() takes the latest decision row.
 	 *
 	 * @param string $type Object type.
 	 */
 	public function supports( string $type ): bool {
+		if ( self::ORDER === $type ) {
+			return function_exists( 'wc_get_order' );
+		}
 		return false !== _get_meta_table( $type );
+	}
+
+	/**
+	 * One mirror value.
+	 *
+	 * @param string $type      Object type.
+	 * @param int    $object_id Object identifier.
+	 * @param string $key       Meta key.
+	 * @param bool   $single    Always true: one value.
+	 */
+	private function get( string $type, int $object_id, string $key, bool $single ): mixed {
+		if ( self::ORDER !== $type ) {
+			return get_metadata( $type, $object_id, $key, $single );
+		}
+		$order = self::order( $object_id );
+		return null === $order ? '' : $order->get_meta( $key, true, 'edit' );
+	}
+
+	/**
+	 * Writes one mirror value. An order saves its meta only, so that no
+	 * order hook (status, e-mails, sync) runs because of SortCapy.
+	 *
+	 * @param string $type      Object type.
+	 * @param int    $object_id Object identifier.
+	 * @param string $key       Meta key.
+	 * @param mixed  $value     Value.
+	 */
+	private function update( string $type, int $object_id, string $key, mixed $value ): void {
+		if ( self::ORDER !== $type ) {
+			update_metadata( $type, $object_id, $key, $value );
+			return;
+		}
+		$order = self::order( $object_id );
+		if ( null !== $order ) {
+			$order->update_meta_data( $key, $value );
+			$order->save_meta_data();
+		}
+	}
+
+	/**
+	 * Removes one mirror value.
+	 *
+	 * @param string $type      Object type.
+	 * @param int    $object_id Object identifier.
+	 * @param string $key       Meta key.
+	 */
+	private function delete( string $type, int $object_id, string $key ): bool {
+		if ( self::ORDER !== $type ) {
+			return delete_metadata( $type, $object_id, $key );
+		}
+		$order = self::order( $object_id );
+		if ( null === $order || '' === $order->get_meta( $key, true, 'edit' ) ) {
+			return false;
+		}
+		$order->delete_meta_data( $key );
+		$order->save_meta_data();
+		return true;
+	}
+
+	/**
+	 * Whether WooCommerce keeps its orders in its own tables (HPOS).
+	 */
+	private static function hpos(): bool {
+		return function_exists( 'wc_get_orders' ) && class_exists( \Automattic\WooCommerce\Utilities\OrderUtil::class ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+	}
+
+	/**
+	 * A WooCommerce order (not a refund).
+	 *
+	 * @param int $order_id Order identifier.
+	 */
+	private static function order( int $order_id ): ?\WC_Order {
+		$order = $order_id > 0 && function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : false;
+		return $order instanceof \WC_Order ? $order : null;
 	}
 
 	/**
@@ -63,21 +147,21 @@ final class MetaMirror {
 		if ( ! $this->supports( $type ) ) {
 			return;
 		}
-		update_metadata( $type, $object_id, self::STATUS, $decision->status );
-		update_metadata( $type, $object_id, self::DECISION_ID, $decision_id );
+		$this->update( $type, $object_id, self::STATUS, $decision->status );
+		$this->update( $type, $object_id, self::DECISION_ID, $decision_id );
 
 		if ( null === $decision->label ) {
-			delete_metadata( $type, $object_id, self::LABEL );
-			delete_metadata( $type, $object_id, self::CONFIDENCE );
+			$this->delete( $type, $object_id, self::LABEL );
+			$this->delete( $type, $object_id, self::CONFIDENCE );
 		} else {
-			update_metadata( $type, $object_id, self::LABEL, $decision->label );
-			update_metadata( $type, $object_id, self::CONFIDENCE, (string) round( (float) $decision->confidence, 4 ) );
+			$this->update( $type, $object_id, self::LABEL, $decision->label );
+			$this->update( $type, $object_id, self::CONFIDENCE, (string) round( (float) $decision->confidence, 4 ) );
 		}
 
 		if ( null === $applied_action ) {
-			delete_metadata( $type, $object_id, self::ACTION );
+			$this->delete( $type, $object_id, self::ACTION );
 		} else {
-			update_metadata( $type, $object_id, self::ACTION, $applied_action );
+			$this->update( $type, $object_id, self::ACTION, $applied_action );
 		}
 	}
 
@@ -96,10 +180,10 @@ final class MetaMirror {
 		if ( ! $this->supports( $type ) ) {
 			return;
 		}
-		update_metadata( $type, $object_id, self::LABEL, $label );
-		update_metadata( $type, $object_id, self::STATUS, $status );
+		$this->update( $type, $object_id, self::LABEL, $label );
+		$this->update( $type, $object_id, self::STATUS, $status );
 		if ( null !== $applied ) {
-			update_metadata( $type, $object_id, self::ACTION, $applied );
+			$this->update( $type, $object_id, self::ACTION, $applied );
 		}
 	}
 
@@ -114,13 +198,13 @@ final class MetaMirror {
 		if ( ! $this->supports( $type ) ) {
 			return self::latest_row( $type, $object_id );
 		}
-		$confidence = get_metadata( $type, $object_id, self::CONFIDENCE, true );
+		$confidence = $this->get( $type, $object_id, self::CONFIDENCE, true );
 		return array(
-			'status'      => (string) get_metadata( $type, $object_id, self::STATUS, true ),
-			'label'       => (string) get_metadata( $type, $object_id, self::LABEL, true ),
+			'status'      => (string) $this->get( $type, $object_id, self::STATUS, true ),
+			'label'       => (string) $this->get( $type, $object_id, self::LABEL, true ),
 			'confidence'  => is_numeric( $confidence ) ? (float) $confidence : null,
-			'decision_id' => (int) get_metadata( $type, $object_id, self::DECISION_ID, true ),
-			'action'      => (string) get_metadata( $type, $object_id, self::ACTION, true ),
+			'decision_id' => (int) $this->get( $type, $object_id, self::DECISION_ID, true ),
+			'action'      => (string) $this->get( $type, $object_id, self::ACTION, true ),
 			'pending'     => $this->pending_since( $type, $object_id ),
 		);
 	}
@@ -137,7 +221,7 @@ final class MetaMirror {
 			return;
 		}
 		if ( 0 === $this->pending_since( $type, $object_id ) ) {
-			update_metadata( $type, $object_id, self::PENDING, $time );
+			$this->update( $type, $object_id, self::PENDING, $time );
 		}
 	}
 
@@ -151,7 +235,7 @@ final class MetaMirror {
 		if ( ! $this->supports( $type ) ) {
 			return 0;
 		}
-		$value = get_metadata( $type, $object_id, self::PENDING, true );
+		$value = $this->get( $type, $object_id, self::PENDING, true );
 		return is_numeric( $value ) ? (int) $value : 0;
 	}
 
@@ -165,8 +249,8 @@ final class MetaMirror {
 		if ( ! $this->supports( $type ) ) {
 			return;
 		}
-		delete_metadata( $type, $object_id, self::PENDING );
-		delete_metadata( $type, $object_id, self::ATTEMPTS );
+		$this->delete( $type, $object_id, self::PENDING );
+		$this->delete( $type, $object_id, self::ATTEMPTS );
 	}
 
 	/**
@@ -182,7 +266,7 @@ final class MetaMirror {
 		}
 		$removed = 0;
 		foreach ( self::keys() as $key ) {
-			$removed += delete_metadata( $type, $object_id, $key ) ? 1 : 0;
+			$removed += $this->delete( $type, $object_id, $key ) ? 1 : 0;
 		}
 		return $removed;
 	}
@@ -197,8 +281,8 @@ final class MetaMirror {
 		if ( ! $this->supports( $type ) ) {
 			return 1;
 		}
-		$attempts = (int) get_metadata( $type, $object_id, self::ATTEMPTS, true ) + 1;
-		update_metadata( $type, $object_id, self::ATTEMPTS, $attempts );
+		$attempts = (int) $this->get( $type, $object_id, self::ATTEMPTS, true ) + 1;
+		$this->update( $type, $object_id, self::ATTEMPTS, $attempts );
 		return $attempts;
 	}
 
@@ -239,8 +323,31 @@ final class MetaMirror {
 				)
 			),
 			'user'    => get_users( $query + array( 'number' => $limit ) ),
+			// Orders: wc_get_orders() reads meta_query in the HPOS tables only.
+			self::ORDER => self::hpos() ? wc_get_orders(
+				array(
+					'type'       => 'shop_order',
+					'status'     => 'any',
+					'limit'      => $limit,
+					'return'     => 'ids',
+					'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A handful of rows at most.
+						array(
+							'key'     => self::PENDING,
+							'value'   => (string) $before,
+							'compare' => '<',
+							'type'    => 'UNSIGNED',
+						),
+					),
+				)
+			) : get_posts(
+				$query + array(
+					'numberposts' => $limit,
+					'post_type'   => 'shop_order',
+					'post_status' => 'any',
+				)
+			),
 			default   => array(),
-		};
+		};//end match
 
 		return is_array( $ids ) ? array_values( array_map( 'intval', $ids ) ) : array();
 	}

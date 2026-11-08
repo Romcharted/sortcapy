@@ -48,6 +48,13 @@ abstract class Source {
 	public const QUESTION = 'category';
 
 	/**
+	 * Source API 1.7: an applied action that asks for a human. A decision
+	 * recorded with it joins the review queue whatever its confidence (the
+	 * Orders Source returns it for a risky order, held or not).
+	 */
+	public const REVIEW = 'review';
+
+	/**
 	 * Identifier: 1 to 32 lowercase letters, digits or underscores.
 	 */
 	abstract public function id(): string;
