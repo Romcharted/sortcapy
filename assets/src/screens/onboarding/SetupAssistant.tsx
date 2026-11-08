@@ -15,11 +15,13 @@ import { __ } from '@wordpress/i18n';
 import { finishOnboarding } from '@/api/onboarding';
 import {
 	deleteKey,
+	isAccountId,
 	saveSettings,
 	testKey,
 	type KeyTestResult,
 	type ProviderId,
 	type Settings,
+	type SettingsUpdate,
 } from '@/api/settings';
 import { Illustration } from '@/components/brand/Illustration';
 import { ScreenTitle } from '@/components/brand/ScreenTitle';
@@ -30,7 +32,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useSettings } from '@/hooks/useSettings';
 import { errorMessage } from '@/lib/errors';
 import { page } from '@/lib/page';
+import { AccountField } from '../settings/AccountField';
 import { ApiKeyField } from '../settings/ApiKeyField';
+import { ModelPicker } from '../settings/ModelPicker';
 import { ProviderPicker } from '../settings/ProviderPicker';
 import { TestResult } from '../settings/TestResult';
 import { CostStep } from './CostStep';
@@ -264,7 +268,7 @@ function WelcomeStep( {
 				<div className="sc:flex sc:flex-col sc:gap-3">
 					<p>
 						{ __(
-							'SortCapy sorts your comments, form messages, new accounts and posts with Jev, an AI model that answers precise questions: is this spam, which category, does it need a human?',
+							'SortCapy sorts your comments, form messages, new accounts and posts with a decision model (Jev, or Cloudflare’s Clef), an AI model that answers precise questions: is this spam, which category, does it need a human?',
 							'sortcapy'
 						) }
 					</p>
@@ -370,7 +374,7 @@ function ProviderStep( {
 		<>
 			<p className="sc:text-muted-foreground">
 				{ __(
-					'The same Jev model is available from three providers, at the same price. OpenRouter is the quickest to start with: no waiting list, one key.',
+					'The same Jev model is available from four providers, at the same price. Cloudflare also offers its own Clef models. OpenRouter is the quickest to start with: no waiting list, one key.',
 					'sortcapy'
 				) }
 			</p>
@@ -461,6 +465,10 @@ function KeyStep( {
 		settings.providers.find( ( item ) => item.id === settings.provider ) ??
 		settings.providers[ 0 ];
 	const [ draft, setDraft ] = useState( '' );
+	const [ account, setAccount ] = useState(
+		provider?.account.account_id ?? ''
+	);
+	const [ model, setModel ] = useState( settings.model );
 	const [ busy, setBusy ] = useState( false );
 	const [ result, setResult ] = useState< KeyTestResult | null >( null );
 	const [ error, setError ] = useState< string | null >( null );
@@ -468,9 +476,20 @@ function KeyStep( {
 		return null;
 	}
 	const saved = provider.key.has_key && provider.key.status === 'ok';
+	// Cloudflare puts the account ID in its URL: it is asked here, unless
+	// wp-config.php defines it.
+	const editableAccount =
+		provider.account.required && ! provider.account.constant_defined;
+	const typedAccount = account.trim().toLowerCase();
+	const accountChanged =
+		editableAccount &&
+		typedAccount !== ( provider.account.account_id ?? '' );
+	const accountMissing = editableAccount && ! isAccountId( typedAccount );
+	const accountSaved =
+		! provider.account.required || provider.account.account_id !== null;
 
-	// Test first with the typed key, then save it only if the provider
-	// accepted it: a wrong key is never stored.
+	// Test first with what was typed, then save it only if the provider
+	// accepted it: a wrong key or account ID is never stored.
 	const testAndSave = async () => {
 		setBusy( true );
 		setError( null );
@@ -479,11 +498,18 @@ function KeyStep( {
 			const typed = draft.trim();
 			const tested = await testKey( {
 				provider: provider.id,
+				...( model !== settings.model ? { model } : {} ),
 				...( typed !== '' ? { api_key: typed } : {} ),
+				...( accountChanged ? { account_id: typedAccount } : {} ),
 			} );
 			setResult( tested );
-			if ( tested.ok && typed !== '' ) {
-				onSaved( await saveSettings( { api_key: typed } ) );
+			const update: SettingsUpdate = {
+				...( typed !== '' ? { api_key: typed } : {} ),
+				...( accountChanged ? { account_id: typedAccount } : {} ),
+				...( model !== settings.model ? { model } : {} ),
+			};
+			if ( tested.ok && Object.keys( update ).length > 0 ) {
+				onSaved( await saveSettings( update ) );
 				setDraft( '' );
 			}
 		} catch ( caught ) {
@@ -500,6 +526,13 @@ function KeyStep( {
 
 	return (
 		<>
+			{ provider.account.required && (
+				<AccountField
+					provider={ provider }
+					value={ account }
+					onChange={ setAccount }
+				/>
+			) }
 			<ApiKeyField
 				provider={ provider }
 				draft={ draft }
@@ -510,12 +543,26 @@ function KeyStep( {
 					void deleteKey( provider.id ).then( onSaved );
 				} }
 			/>
+			{ /* Only where the choice matters: Jev or Clef (Cloudflare). */ }
+			{ provider.models.some(
+				( item ) => item.family !== provider.models[ 0 ]?.family
+			) && (
+				<ModelPicker
+					provider={ provider }
+					value={ model }
+					onChange={ setModel }
+				/>
+			) }
 			<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
 				<Button
 					type="button"
 					variant={ result?.ok ? 'outline' : 'default' }
 					onClick={ () => void testAndSave() }
-					disabled={ busy || ( draft.trim() === '' && ! saved ) }
+					disabled={
+						busy ||
+						accountMissing ||
+						( draft.trim() === '' && ! saved )
+					}
 					data-testid="sortcapy-setup-test"
 				>
 					{ busy && (
@@ -539,7 +586,7 @@ function KeyStep( {
 			<Nav
 				onBack={ onBack }
 				onNext={ onNext }
-				nextDisabled={ ! ( result?.ok && saved ) }
+				nextDisabled={ ! ( result?.ok && saved && accountSaved ) }
 			/>
 		</>
 	);

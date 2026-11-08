@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
 import type { MonthlyEstimate } from '@/api/onboarding';
-import type { KeyDescription, ProviderInfo, Settings } from '@/api/settings';
+import type {
+	KeyDescription,
+	ModelInfo,
+	ProviderInfo,
+	Settings,
+} from '@/api/settings';
 import { page } from '@/lib/page';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
@@ -26,46 +31,92 @@ function key( has: boolean ): KeyDescription {
 	};
 }
 
-function provider( id: ProviderInfo[ 'id' ], has = false ): ProviderInfo {
+function model(
+	id: string,
+	family: ModelInfo[ 'family' ] = 'jev',
+	price = 0.042
+): ModelInfo {
+	return {
+		id,
+		label: id,
+		family,
+		context_tokens: 32000,
+		list_price: price,
+		price,
+		text_limit: 30000,
+	};
+}
+
+const ACCOUNT_ID = '0123456789abcdef0123456789abcdef';
+
+function provider(
+	id: ProviderInfo[ 'id' ],
+	has = false,
+	accountId: string | null = null
+): ProviderInfo {
 	const labels = {
 		openrouter: 'OpenRouter',
 		typesafe: 'TypeSafe',
 		vercel: 'Vercel AI Gateway',
+		cloudflare: 'Cloudflare',
 	};
 	const urls = {
 		openrouter: 'https://openrouter.ai/settings/keys',
 		typesafe: 'https://console.typesafe.ai/keys',
 		vercel: 'https://vercel.com/docs/ai-gateway/authentication-and-byok',
+		cloudflare: 'https://dash.cloudflare.com/profile/api-tokens',
 	};
+	const cloudflare = id === 'cloudflare';
+	const first = cloudflare ? 'typesafe/jev-1.14.0' : 'typesafe/jev-1.14';
 	return {
 		id,
 		label: labels[ id ],
-		models: [ 'typesafe/jev-1.14' ],
-		default_model: 'typesafe/jev-1.14',
-		model: 'typesafe/jev-1.14',
+		models: cloudflare
+			? [ model( first ), model( '@cf/cloudflare/clef-flash', 'clef' ) ]
+			: [ model( first ) ],
+		default_model: first,
+		model: first,
 		key_url: urls[ id ],
 		privacy_url: 'https://example.com/privacy',
 		key: key( has ),
+		account: {
+			required: cloudflare,
+			account_id: accountId,
+			source: accountId ? 'database' : 'none',
+			constant_name: cloudflare ? 'SORTCAPY_CLOUDFLARE_ACCOUNT_ID' : null,
+			constant_defined: false,
+		},
 	};
 }
 
-function settings( has = false ): Settings {
-	const providers = [
-		provider( 'openrouter', has ),
-		provider( 'typesafe' ),
-		provider( 'vercel' ),
-	];
+function settings(
+	has = false,
+	selected: ProviderInfo[ 'id' ] = 'openrouter',
+	accountId: string | null = null
+): Settings {
+	const providers = (
+		[ 'openrouter', 'typesafe', 'vercel', 'cloudflare' ] as const
+	 ).map( ( id ) =>
+		provider(
+			id,
+			has && id === selected,
+			id === 'cloudflare' ? accountId : null
+		)
+	);
+	const current = providers.find( ( item ) => item.id === selected )!;
 	return {
-		provider: 'openrouter',
-		model: 'typesafe/jev-1.14',
+		provider: selected,
+		model: current.model,
 		privacy: {
 			openrouter_zdr: true,
 			openrouter_deny_data_collection: true,
 			vercel_disallow_prompt_training: true,
 			vercel_zero_data_retention: false,
+			cloudflare_skip_payload_logs: true,
 		},
 		price: 0.042,
-		key: providers[ 0 ]!.key,
+		text_limit: 30000,
+		key: current.key,
 		providers,
 		retention: { raw_days: 15, decision_days: 90, feedback_days: 0 },
 		demo: false,
@@ -245,6 +296,73 @@ describe( 'SetupAssistant', () => {
 		).toBeInTheDocument();
 		expect( calls( 'POST', '/sortcapy/v1/settings' ) ).toHaveLength( 0 );
 		expect( screen.getByTestId( 'sortcapy-setup-next' ) ).toBeDisabled();
+	} );
+
+	it( 'asks Cloudflare for the account ID and the model', async () => {
+		const user = userEvent.setup();
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => settings(),
+			'POST /sortcapy/v1/settings/test-key': () => ( {
+				ok: true,
+				provider: 'cloudflare',
+				model_requested: '@cf/cloudflare/clef-flash',
+				model_served: 'clef-flash',
+				latency_ms: 210,
+				usage: { input_tokens: 269, output_tokens: 0, cost: null },
+				error: null,
+			} ),
+			'POST /sortcapy/v1/settings': ( call ) =>
+				call.data?.provider
+					? settings( false, 'cloudflare' )
+					: settings( true, 'cloudflare', ACCOUNT_ID ),
+		} );
+		render( <App screen="home" onboarding /> );
+
+		await user.click( screen.getByTestId( 'sortcapy-setup-start' ) );
+		await user.click(
+			await screen.findByRole( 'radio', { name: /^Cloudflare/ } )
+		);
+		await user.click( screen.getByTestId( 'sortcapy-setup-next' ) );
+		expect( calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data ).toEqual( {
+			provider: 'cloudflare',
+		} );
+
+		// Guide: Cloudflare's own steps and pages, not Vercel's.
+		expect(
+			await screen.findByText( /Workers AI › Read/ )
+		).toBeInTheDocument();
+		for ( const link of screen.getAllByRole( 'link' ) ) {
+			expect( link.getAttribute( 'href' ) ).toMatch(
+				/^https:\/\/(dash|developers)\.cloudflare\.com(\/|$)/
+			);
+		}
+		await user.click(
+			screen.getByRole( 'button', { name: 'I have my key' } )
+		);
+
+		// Key: nothing can be tested without a valid account ID.
+		await user.type( await screen.findByLabelText( 'API key' ), FAKE_KEY );
+		expect( screen.getByTestId( 'sortcapy-setup-test' ) ).toBeDisabled();
+		await user.type(
+			screen.getByLabelText( 'Account ID' ),
+			ACCOUNT_ID.toUpperCase()
+		);
+		expect( screen.getByTestId( 'sortcapy-setup-test' ) ).toBeEnabled();
+		await user.click( screen.getByTestId( 'sortcapy-setup-test' ) );
+		await waitFor( () =>
+			expect( screen.getByTestId( 'sortcapy-setup-next' ) ).toBeEnabled()
+		);
+		expect(
+			calls( 'POST', '/sortcapy/v1/settings/test-key' )[ 0 ]?.data
+		).toEqual( {
+			provider: 'cloudflare',
+			api_key: FAKE_KEY,
+			account_id: ACCOUNT_ID,
+		} );
+		expect( calls( 'POST', '/sortcapy/v1/settings' )[ 1 ]?.data ).toEqual( {
+			api_key: FAKE_KEY,
+			account_id: ACCOUNT_ID,
+		} );
 	} );
 
 	it( 'starts the demo from the welcome step', async () => {

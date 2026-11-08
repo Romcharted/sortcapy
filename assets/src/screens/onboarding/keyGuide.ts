@@ -80,6 +80,40 @@ export function keyGuide( provider: ProviderInfo ): GuideStep[] {
 			},
 		];
 	}
+	if ( provider.id === 'cloudflare' ) {
+		return [
+			{
+				text: __(
+					'Create a Cloudflare account, or sign in, and copy your account ID: 32 characters shown under Account home or in the address bar.',
+					'sortcapy'
+				),
+				link: {
+					url: 'https://dash.cloudflare.com',
+					label: __( 'Open the Cloudflare dashboard', 'sortcapy' ),
+				},
+			},
+			{
+				text: __(
+					'Create an API token with the permission Account › Workers AI › Read, and copy it: Cloudflare shows it only once.',
+					'sortcapy'
+				),
+				link: {
+					url: provider.key_url,
+					label: __( 'Open the API Tokens page', 'sortcapy' ),
+				},
+			},
+			{
+				text: __(
+					'Jev through Cloudflare is paid from your Cloudflare credit: add some in AI Gateway first. The Clef models need no credit purchase to start.',
+					'sortcapy'
+				),
+				link: {
+					url: 'https://developers.cloudflare.com/ai-gateway/features/unified-billing/',
+					label: __( 'Read Cloudflare’s billing guide', 'sortcapy' ),
+				},
+			},
+		];
+	}
 	return [
 		{
 			text: __( 'Create a Vercel account, or sign in.', 'sortcapy' ),
