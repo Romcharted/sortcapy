@@ -143,7 +143,7 @@ final class Lot13Test extends TestCase {
 	}
 
 	public function test_orders_and_products_need_the_new_api_and_the_posts_source_does_not(): void {
-		$this->assertSame( '1.7', self::orders()->min_core_version() );
+		$this->assertSame( '1.8', self::orders()->min_core_version() );
 		$this->assertSame( MetaMirror::ORDER, self::orders()->object_type() );
 		$this->assertSame( array(), self::orders()->hooks(), 'Never in the checkout request.' );
 		$this->assertSame( '1.6', Lot12PostsTest::source()->min_core_version() );
@@ -152,8 +152,16 @@ final class Lot13Test extends TestCase {
 	}
 
 	private static function orders(): OrdersSource {
-		$gate = ( new ReflectionClass( RealtimeGate::class ) )->newInstanceWithoutConstructor();
-		return new OrdersSource( new SourceSettingsStore(), new MetaMirror(), new Scheduler(), $gate, new OrderSignals( new OrderTables() ), new OrderTables() );
+		return self::orders_source();
+	}
+
+	/**
+	 * An orders Source whose collaborators are never called by unit tests.
+	 */
+	public static function orders_source(): OrdersSource {
+		$gate    = ( new ReflectionClass( RealtimeGate::class ) )->newInstanceWithoutConstructor();
+		$webhook = ( new ReflectionClass( \SortCapy\Sources\Forms\Webhook::class ) )->newInstanceWithoutConstructor();
+		return new OrdersSource( new SourceSettingsStore(), new MetaMirror(), new Scheduler(), $gate, new OrderSignals( new OrderTables() ), new OrderTables(), $webhook );
 	}
 
 	private static function decision( string $label, float $confidence, ChoiceAnswer $answer ): Decision {

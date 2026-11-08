@@ -18,6 +18,8 @@ use SortCapy\Sources\Applied;
 use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Category;
 use SortCapy\Sources\Field;
+use SortCapy\Sources\Flag;
+use SortCapy\Sources\Forms\Webhook;
 use SortCapy\Sources\Item;
 use SortCapy\Sources\Preview;
 use SortCapy\Sources\Requirement;
@@ -74,6 +76,23 @@ final class OrdersSource extends Source {
 	public const TOUCHED = '_sortcapy_touched';
 
 	/**
+	 * Order meta: one row per label SortCapy set (Source API 1.8), for the
+	 * orders list filter.
+	 */
+	public const FLAG = '_sortcapy_flag';
+
+	/**
+	 * Order meta: the labels set and their probability (JSON).
+	 */
+	public const FLAGS = '_sortcapy_flags';
+
+	/**
+	 * Order meta: the labels whose actions already ran on this order (JSON
+	 * list): each label acts once per order.
+	 */
+	public const FLAGS_DONE = '_sortcapy_flags_done';
+
+	/**
 	 * Payment methods paid on delivery or by hand: their orders are never
 	 * held, only noted.
 	 */
@@ -119,6 +138,7 @@ final class OrdersSource extends Source {
 	 * @param RealtimeGate        $gate     Whether a key is configured.
 	 * @param OrderSignals        $signals  Signals.
 	 * @param OrderTables         $tables   Order queries.
+	 * @param Webhook             $webhook  Signed webhook queue (labels).
 	 */
 	public function __construct(
 		private SourceSettingsStore $settings,
@@ -127,6 +147,7 @@ final class OrdersSource extends Source {
 		private RealtimeGate $gate,
 		private OrderSignals $signals,
 		private OrderTables $tables,
+		private Webhook $webhook,
 	) {
 	}
 
@@ -152,10 +173,10 @@ final class OrdersSource extends Source {
 	}
 
 	/**
-	 * Source API 1.7: the `review` applied action.
+	 * Source API 1.8: the `review` applied action (1.7) and labels (1.8).
 	 */
 	public function min_core_version(): string {
-		return '1.7';
+		return '1.8';
 	}
 
 	/**
@@ -230,6 +251,58 @@ final class OrdersSource extends Source {
 		return array(
 			new Field( 'hold', Field::TOGGLE, __( 'Put risky paid orders on hold', 'sortcapy' ), __( 'Only orders paid online and still Processing, when the model is sure (the automatic threshold): they wait On hold until someone checks them, without an e-mail to the customer. Unpaid orders (cash on delivery, bank transfer, cheque) only get a note. Either way they are listed on SortCapy > Review. SortCapy never cancels or refunds an order.', 'sortcapy' ), true ),
 			new Field( 'note_all', Field::TOGGLE, __( 'Add a note to every order', 'sortcapy' ), __( 'A private note with the risk score, normal orders included. Risky orders always get one. Customers never see these notes.', 'sortcapy' ), true ),
+		);
+	}
+
+	/**
+	 * Source API 1.8: what a label can do.
+	 *
+	 * @return array<string, string>
+	 */
+	public function flag_actions(): array {
+		return array(
+			'note'    => __( 'Add a private note', 'sortcapy' ),
+			'email'   => __( 'Send an e-mail', 'sortcapy' ),
+			'webhook' => __( 'Call the webhook', 'sortcapy' ),
+			'hold'    => __( 'Put the order on hold (orders paid online only)', 'sortcapy' ),
+		);
+	}
+
+	/**
+	 * Source API 1.8: the addresses and the webhook of each label.
+	 *
+	 * @return list<Field>
+	 */
+	public function flag_fields(): array {
+		return array(
+			new Field( 'notify_to', Field::EMAIL, __( 'Send to', 'sortcapy' ), __( 'Addresses that receive the e-mail of this label, separated by commas.', 'sortcapy' ), '' ),
+			new Field( 'webhook', Field::URL, __( 'Webhook', 'sortcapy' ), __( 'An https:// address called with the order number and the label (never the customer), signed with the site\'s webhook secret.', 'sortcapy' ), '' ),
+		);
+	}
+
+	/**
+	 * Source API 1.8: labels to add in one click.
+	 *
+	 * @return list<array{label: string, description: string}>
+	 */
+	public function flag_examples(): array {
+		return array(
+			array(
+				'label'       => __( 'Gift', 'sortcapy' ),
+				'description' => 'The customer says the order is a gift, or asks for gift wrapping or a gift message.',
+			),
+			array(
+				'label'       => __( 'Urgent', 'sortcapy' ),
+				'description' => 'The customer asks for fast delivery, or needs the order by a given date.',
+			),
+			array(
+				'label'       => __( 'Special instructions', 'sortcapy' ),
+				'description' => 'The customer gives special instructions for the delivery or the preparation of the order.',
+			),
+			array(
+				'label'       => __( 'Business customer', 'sortcapy' ),
+				'description' => 'The order is placed for a company or for professional use: a company name is given, or the note mentions a purchase order, an invoice or a VAT number.',
+			),
 		);
 	}
 
@@ -333,7 +406,12 @@ final class OrdersSource extends Source {
 	 */
 	public function load( int $object_id ): ?Item {
 		$order = self::order( $object_id );
-		return null === $order ? null : new Item( $this->signals->state( $order ), 'order:' . $object_id, $object_id );
+		if ( null === $order ) {
+			return null;
+		}
+		// The customer's note only matters to labels: sent only when there are some.
+		$labels = array() !== $this->settings->get( $this )->flags;
+		return new Item( $this->signals->state( $order, $labels ), 'order:' . $object_id, $object_id );
 	}
 
 	/**
@@ -366,39 +444,217 @@ final class OrdersSource extends Source {
 			$order->save_meta_data();
 		}
 
-		$summary = $this->summary( $decision, $settings, $item->state );
+		$fraud  = $this->fraud( $decision, $settings, $item->state, $order, $touched );
+		$labels = $this->set_flags( $order, $decision, $settings, true );
+		$lines  = array_values( array_filter( array( $fraud['note'], $labels['note'] ) ) );
+
+		// One hold at most, whoever asked for it: the fraud risk, labels or both.
+		$askers = $fraud['hold'] ? array( __( 'the fraud risk', 'sortcapy' ) ) : array();
+		foreach ( $labels['hold'] as $flag ) {
+			/* translators: %s: label name, e.g. Urgent. */
+			$askers[] = sprintf( __( 'the label "%s"', 'sortcapy' ), $flag->label );
+		}
+		if ( array() !== $askers ) {
+			if ( ! $touched && self::paid_online( $order ) ) {
+				$lines[] = array( __( 'the fraud risk', 'sortcapy' ) ) === $askers
+					? __( 'Put on hold until someone checks it on SortCapy > Review.', 'sortcapy' )
+					/* translators: %s: who asked, e.g. the fraud risk, the label "Urgent". */
+					: sprintf( __( 'Put on hold, as asked by %s.', 'sortcapy' ), implode( ', ', $askers ) );
+				$this->hold( $order, implode( ' ', $lines ) );
+				return $fraud['action'];
+			}
+			/* translators: %s: who asked, e.g. the label "Urgent". */
+			$lines[] = sprintf( __( 'Asked to hold the order (%s), but it is not paid online or its status was changed by hand, so the status is unchanged.', 'sortcapy' ), implode( ', ', $askers ) );
+		}
+		if ( array() !== $lines ) {
+			$this->note( $order, implode( ' ', $lines ) );
+		}
+		return $fraud['action'];
+	}
+
+	/**
+	 * Part A, the fraud risk: the note it leaves, whether it asks for a hold,
+	 * and the action recorded.
+	 *
+	 * @param Decision             $decision Decision.
+	 * @param SourceSettings       $settings Settings.
+	 * @param array<string, mixed> $state    State sent.
+	 * @param WC_Order             $order    Order.
+	 * @param bool                 $touched  Whether a person changed its status meanwhile.
+	 * @return array{note: string|null, hold: bool, action: string}
+	 */
+	private function fraud( Decision $decision, SourceSettings $settings, array $state, WC_Order $order, bool $touched ): array {
+		$summary = $this->summary( $decision, $settings, $state );
+		$result  = static fn ( ?string $note, bool $hold, string $action ): array => array(
+			'note'   => $note,
+			'hold'   => $hold,
+			'action' => $action,
+		);
+
 		if ( self::REVIEW !== $decision->action ) {
 			if ( Decision::AUTO !== $decision->status || $settings->option_bool( 'note_all' ) ) {
-				$this->note( $order, Decision::PENDING_REVIEW === $decision->status ? sprintf( /* translators: %s: category and risk. */ __( 'SortCapy is unsure: %s. Listed on SortCapy > Review.', 'sortcapy' ), $summary ) : 'SortCapy: ' . $summary . '.' );
+				/* translators: %s: category and risk. */
+				return $result( Decision::PENDING_REVIEW === $decision->status ? sprintf( __( 'SortCapy is unsure: %s. Listed on SortCapy > Review.', 'sortcapy' ), $summary ) : 'SortCapy: ' . $summary . '.', false, self::ACCEPT );
 			}
-			return self::ACCEPT;
+			return $result( null, false, self::ACCEPT );
 		}
-
 		if ( Decision::SUGGESTED === $decision->status ) {
 			/* translators: %s: category and risk. */
-			$this->note( $order, sprintf( __( 'SortCapy: possibly risky, %s. Not sure enough to hold the order.', 'sortcapy' ), $summary ) );
-			return self::ACCEPT;
+			return $result( sprintf( __( 'SortCapy: possibly risky, %s. Not sure enough to hold the order.', 'sortcapy' ), $summary ), false, self::ACCEPT );
 		}
 		if ( Decision::AUTO !== $decision->status ) {
 			/* translators: %s: category and risk. */
-			$this->note( $order, sprintf( __( 'SortCapy is unsure: %s. Listed on SortCapy > Review.', 'sortcapy' ), $summary ) );
-			return self::ACCEPT;
+			return $result( sprintf( __( 'SortCapy is unsure: %s. Listed on SortCapy > Review.', 'sortcapy' ), $summary ), false, self::ACCEPT );
 		}
-
 		if ( $touched ) {
 			/* translators: %s: category and risk. */
-			$this->note( $order, sprintf( __( 'SortCapy: %s. Its status was changed by hand since the checkout, so SortCapy left it unchanged. Listed on SortCapy > Review.', 'sortcapy' ), $summary ) );
-		} elseif ( ! self::paid_online( $order ) ) {
-			/* translators: %s: category and risk. */
-			$this->note( $order, sprintf( __( 'SortCapy: %s. Not paid online, so the status is unchanged. Listed on SortCapy > Review.', 'sortcapy' ), $summary ) );
-		} elseif ( ! $settings->option_bool( 'hold' ) ) {
-			/* translators: %s: category and risk. */
-			$this->note( $order, sprintf( __( 'SortCapy: %s. "Put risky paid orders on hold" is off, so the status is unchanged. Listed on SortCapy > Review.', 'sortcapy' ), $summary ) );
-		} else {
-			/* translators: %s: category and risk. */
-			$this->hold( $order, sprintf( __( 'SortCapy: %s. Put on hold until someone checks it on SortCapy > Review.', 'sortcapy' ), $summary ) );
+			return $result( sprintf( __( 'SortCapy: %s. Its status was changed by hand since the checkout, so SortCapy left it unchanged. Listed on SortCapy > Review.', 'sortcapy' ), $summary ), false, self::REVIEW );
 		}
-		return self::REVIEW;
+		if ( ! self::paid_online( $order ) ) {
+			/* translators: %s: category and risk. */
+			return $result( sprintf( __( 'SortCapy: %s. Not paid online, so the status is unchanged. Listed on SortCapy > Review.', 'sortcapy' ), $summary ), false, self::REVIEW );
+		}
+		if ( ! $settings->option_bool( 'hold' ) ) {
+			/* translators: %s: category and risk. */
+			return $result( sprintf( __( 'SortCapy: %s. "Put risky paid orders on hold" is off, so the status is unchanged. Listed on SortCapy > Review.', 'sortcapy' ), $summary ), false, self::REVIEW );
+		}
+		return $result( 'SortCapy: ' . $summary . '.', true, self::REVIEW );
+	}
+
+	/**
+	 * Part B, the labels (Source API 1.8): stores the labels the model set
+	 * (one `_sortcapy_flag` meta each, replaced on every classification, and
+	 * their probabilities in `_sortcapy_flags`) and takes the actions of each
+	 * label once per order (`_sortcapy_flags_done`): a new classification of
+	 * the order never sends the same e-mail or webhook again. A bulk job
+	 * ($send false) only notes and stores.
+	 *
+	 * @param WC_Order       $order    Order.
+	 * @param Decision       $decision Decision.
+	 * @param SourceSettings $settings Settings.
+	 * @param bool           $send     Whether e-mails, webhooks and holds may follow.
+	 * @return array{note: string|null, hold: list<Flag>}
+	 */
+	private function set_flags( WC_Order $order, Decision $decision, SourceSettings $settings, bool $send ): array {
+		if ( array() === $settings->flags || null === $decision->result ) {
+			return array(
+				'note' => null,
+				'hold' => array(),
+			);
+		}
+		$found = $this->flags( $decision->result, $settings );
+		$done  = json_decode( (string) $order->get_meta( self::FLAGS_DONE, true, 'edit' ), true );
+		$done  = is_array( $done ) ? array_values( array_filter( $done, 'is_string' ) ) : array();
+
+		$order->delete_meta_data( self::FLAG );
+		foreach ( array_keys( $found ) as $id ) {
+			$order->add_meta_data( self::FLAG, $id, false );
+		}
+		$order->update_meta_data( self::FLAGS, (string) wp_json_encode( $found ) );
+
+		$noted = array();
+		$hold  = array();
+		foreach ( $found as $id => $probability ) {
+			$flag = $settings->flag( $id );
+			if ( null === $flag || in_array( $id, $done, true ) ) {
+				continue;
+			}
+			$done[] = $id;
+			if ( $flag->has_action( 'note' ) ) {
+				/* translators: 1: label name, 2: probability in percent. */
+				$noted[] = sprintf( __( '%1$s (%2$d %%)', 'sortcapy' ), $flag->label, (int) round( 100 * $probability ) );
+			}
+			if ( ! $send ) {
+				continue;
+			}
+			if ( $flag->has_action( 'email' ) ) {
+				$this->mail( $order, $flag, $probability, $found, $settings );
+			}
+			if ( $flag->has_action( 'webhook' ) && '' !== $flag->option( 'webhook' ) ) {
+				$this->webhook->queue( $flag->option( 'webhook' ), $this->webhook_payload( $order, $flag, $probability, $found ) );
+			}
+			if ( $flag->has_action( 'hold' ) ) {
+				$hold[] = $flag;
+			}
+		}//end foreach
+		$order->update_meta_data( self::FLAGS_DONE, (string) wp_json_encode( $done ) );
+		$order->save_meta_data();
+
+		return array(
+			/* translators: %s: labels with their probability, e.g. Gift (93 %). */
+			'note' => array() === $noted ? null : sprintf( __( 'SortCapy labels: %s.', 'sortcapy' ), implode( ', ', $noted ) ),
+			'hold' => $hold,
+		);
+	}
+
+	/**
+	 * The e-mail of a label: the order number, its labels and the customer's
+	 * note without personal data, with a link to the order.
+	 *
+	 * @param WC_Order             $order       Order.
+	 * @param Flag                 $flag        Label.
+	 * @param float                $probability Probability of "yes".
+	 * @param array<string, float> $found       Every label set on the order.
+	 * @param SourceSettings       $settings    Settings.
+	 */
+	private function mail( WC_Order $order, Flag $flag, float $probability, array $found, SourceSettings $settings ): void {
+		$to = array();
+		foreach ( explode( ',', $flag->option( 'notify_to' ) ) as $address ) {
+			$address = sanitize_email( trim( $address ) );
+			if ( '' !== $address && false !== is_email( $address ) ) {
+				$to[] = $address;
+			}
+		}
+		if ( array() === $to ) {
+			return;
+		}
+		$names = array();
+		foreach ( array_keys( $found ) as $id ) {
+			$names[] = null === $settings->flag( $id ) ? $id : $settings->flag( $id )->label;
+		}
+		/* translators: 1: label name, 2: order number, 3: site name. */
+		$subject = sprintf( __( '[%1$s] Order #%2$s on %3$s', 'sortcapy' ), $flag->label, $order->get_order_number(), wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
+		$note    = OrderSignals::masked_note( $order );
+		$lines   = array(
+			/* translators: 1: label name, 2: probability in percent, 3: order number. */
+			sprintf( __( 'SortCapy set the label "%1$s" (%2$d %%) on order #%3$s.', 'sortcapy' ), $flag->label, (int) round( 100 * $probability ), $order->get_order_number() ),
+			/* translators: %s: label names. */
+			sprintf( __( 'Labels of this order: %s.', 'sortcapy' ), implode( ', ', $names ) ),
+		);
+		if ( '' !== $note ) {
+			/* translators: %s: the customer's note, personal data removed. */
+			$lines[] = sprintf( __( 'Customer\'s note (personal data removed): %s', 'sortcapy' ), $note );
+		}
+		$lines[] = $order->get_edit_order_url();
+		wp_mail( $to, (string) preg_replace( '/[\r\n]+/', ' ', $subject ), implode( "\n\n", $lines ) );
+	}
+
+	/**
+	 * Body of the label webhook: what was decided, never the customer.
+	 *
+	 * @param WC_Order             $order       Order.
+	 * @param Flag                 $flag        Label.
+	 * @param float                $probability Probability of "yes".
+	 * @param array<string, float> $found       Every label set on the order.
+	 * @return array<string, mixed>
+	 */
+	private function webhook_payload( WC_Order $order, Flag $flag, float $probability, array $found ): array {
+		return array(
+			'event'       => Webhook::ORDER_EVENT,
+			'source'      => $this->id(),
+			'site'        => home_url( '/' ),
+			'order'       => array(
+				'id'     => $order->get_id(),
+				'number' => (string) $order->get_order_number(),
+			),
+			'label'       => array(
+				'id'    => $flag->id,
+				'label' => $flag->label,
+			),
+			'probability' => $probability,
+			'labels'      => array_keys( $found ),
+			'created_at'  => gmdate( 'c' ),
+		);
 	}
 
 	/**
@@ -521,9 +777,18 @@ final class OrdersSource extends Source {
 		}
 		$settings = $this->settings->get( $this );
 		$risky    = self::REVIEW === $decision->action;
+		$lines    = array();
 		if ( $risky || $settings->option_bool( 'note_all' ) ) {
 			/* translators: %s: category and risk. */
-			$this->note( $order, sprintf( __( 'SortCapy (bulk check): %s. The status is unchanged.', 'sortcapy' ), $this->summary( $decision, $settings, $item->state ) ) );
+			$lines[] = sprintf( __( 'SortCapy (bulk check): %s. The status is unchanged.', 'sortcapy' ), $this->summary( $decision, $settings, $item->state ) );
+		}
+		// Labels: stored and noted, never an e-mail, a webhook or a hold.
+		$labels = $this->set_flags( $order, $decision, $settings, false );
+		if ( null !== $labels['note'] ) {
+			$lines[] = $labels['note'];
+		}
+		if ( array() !== $lines ) {
+			$this->note( $order, implode( ' ', $lines ) );
 		}
 		return $risky && Decision::AUTO === $decision->status ? self::REVIEW : self::ACCEPT;
 	}

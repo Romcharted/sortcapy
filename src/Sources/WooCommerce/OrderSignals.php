@@ -152,12 +152,50 @@ final class OrderSignals {
 	}
 
 	/**
+	 * Most characters of the customer's note sent.
+	 */
+	public const NOTE_MAX = 500;
+
+	/**
+	 * The customer's note, plain text, without the personal data a simple
+	 * check can find: e-mail addresses and phone numbers (PersonalData::scrub())
+	 * and the order's own names, company and address, found as they are in the
+	 * text, whatever their case. At most NOTE_MAX characters.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function masked_note( WC_Order $order ): string {
+		$note = CommentsSource::normalize( (string) $order->get_customer_note() );
+		if ( '' === $note ) {
+			return '';
+		}
+		$known = array();
+		foreach ( array( 'billing', 'shipping' ) as $kind ) {
+			foreach ( array( 'first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'postcode' ) as $part ) {
+				$getter = 'get_' . $kind . '_' . $part;
+				$value  = is_callable( array( $order, $getter ) ) ? trim( (string) $order->$getter() ) : '';
+				if ( mb_strlen( $value ) >= 2 ) {
+					$known[ $value ] = mb_strlen( $value );
+				}
+			}
+		}
+		// The longest first: "12 rue des Lilas" before "Lilas".
+		arsort( $known );
+		foreach ( array_keys( $known ) as $value ) {
+			$note = (string) preg_replace( '/(?<![\p{L}\p{N}])' . preg_quote( (string) $value, '/' ) . '(?![\p{L}\p{N}])/iu', PersonalData::PROVIDED, $note );
+		}
+		return mb_substr( PersonalData::scrub( $note ), 0, self::NOTE_MAX );
+	}
+
+	/**
 	 * The state sent to the model.
 	 *
 	 * @param WC_Order $order Order.
+	 * @param bool     $note  Whether the customer's note is sent (only when
+	 *                        the shop has labels, Source API 1.8), masked.
 	 * @return array<string, mixed>
 	 */
-	public function state( WC_Order $order ): array {
+	public function state( WC_Order $order, bool $note = false ): array {
 		$billing  = (string) $order->get_billing_country();
 		$shipping = $order->has_shipping_address() ? (string) $order->get_shipping_country() : '';
 		$ip       = (string) $order->get_meta( self::IP_COUNTRY, true, 'edit' );
@@ -203,6 +241,7 @@ final class OrderSignals {
 			'shipping_country'                => $shipping,
 			'ip_country'                      => $ip,
 			'countries_match'                 => count( $known ) < 2 ? null : 1 === count( array_unique( $known ) ),
+			'company_given'                   => '' !== trim( (string) $order->get_billing_company() ),
 			'shipping_same_as_billing'        => $order->has_shipping_address() ? self::same_address( self::address( $order, 'billing' ), self::address( $order, 'shipping' ) ) : null,
 			'payment_method'                  => self::clean( (string) $order->get_payment_method_title() ),
 			'shipping_method'                 => self::clean( (string) $order->get_shipping_method() ),
@@ -210,7 +249,8 @@ final class OrderSignals {
 			'discount_percent'                => $subtotal > 0 && $discount > 0 ? (int) round( 100 * $discount / $subtotal ) : null,
 			'orders_same_ip_24h'              => $this->recent( $order, 'customer_ip_address', (string) $order->get_customer_ip_address(), array() ),
 			'failed_orders_same_customer_24h' => $this->recent( $order, 'billing_email', (string) $order->get_billing_email(), array( 'failed', 'cancelled' ) ),
-			'has_customer_note'               => '' !== trim( (string) $order->get_customer_note() ),
+			'has_customer_note'               => $note ? null : '' !== trim( (string) $order->get_customer_note() ),
+			'customer_note'                   => $note ? self::masked_note( $order ) : null,
 			'local_hour'                      => null === $created ? null : (int) $created->date_i18n( 'G' ),
 			'channel'                         => (string) $order->get_created_via(),
 		);

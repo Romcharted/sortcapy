@@ -40,6 +40,8 @@ namespace {
 		/** @return void */
 		public function delete_meta_data( $key ) {}
 		/** @return void */
+		public function add_meta_data( $key, $value, $unique = false ) {}
+		/** @return void */
 		public function save_meta_data() {}
 		/** @return int */
 		public function save() {}
@@ -111,6 +113,8 @@ namespace {
 		public function get_shipping_country( $context = 'view' ) {}
 		/** @return string */
 		public function get_billing_email( $context = 'view' ) {}
+		/** @return string */
+		public function get_billing_company( $context = 'view' ) {}
 		/** @return bool */
 		public function has_shipping_address() {}
 		/** @return string */

@@ -210,6 +210,8 @@ final class ReviewLinks {
 			. '.sortcapy-correct{display:inline-block}'
 			. '.sortcapy-correct summary{cursor:pointer;color:#2271b1;display:inline}'
 			. '.sortcapy-correct ul{margin:4px 0 0 1em}'
-			. '.sortcapy-correct li{margin:0}';
+			. '.sortcapy-correct li{margin:0}'
+			. '.sortcapy-flags{margin-top:2px}'
+			. '.sortcapy-flag{display:inline-block;margin:0 4px 2px 0;padding:0 6px;border:1px solid #c3c4c7;border-radius:3px;font-size:11px;line-height:18px;color:#1d2327}';
 	}
 }

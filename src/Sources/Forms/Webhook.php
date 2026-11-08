@@ -43,6 +43,22 @@ final class Webhook {
 
 	public const EVENT = 'sortcapy.form_entry';
 
+	/**
+	 * Event of a label set on a WooCommerce order (lot 13).
+	 */
+	public const ORDER_EVENT = 'sortcapy.order_labelled';
+
+	/**
+	 * The event a payload announces in X-SortCapy-Event: its own `event`
+	 * when it is one of SortCapy's, the form event otherwise.
+	 *
+	 * @param array<string, mixed> $payload Body.
+	 */
+	private static function event( array $payload ): string {
+		$event = $payload['event'] ?? null;
+		return in_array( $event, array( self::EVENT, self::ORDER_EVENT ), true ) ? $event : self::EVENT;
+	}
+
 	public const MAX_ATTEMPTS = 3;
 
 	public const TIMEOUT = 5;
@@ -131,7 +147,7 @@ final class Webhook {
 				'user-agent'  => 'SortCapy/' . SORTCAPY_VERSION,
 				'headers'     => array(
 					'Content-Type'         => 'application/json; charset=utf-8',
-					'X-SortCapy-Event'     => self::EVENT,
+					'X-SortCapy-Event'     => self::event( $payload ),
 					'X-SortCapy-Timestamp' => $timestamp,
 					'X-SortCapy-Signature' => 'sha256=' . self::signature( $timestamp, $body, $this->secret() ),
 				),
