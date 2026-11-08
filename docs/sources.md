@@ -1,6 +1,6 @@
 # Writing a Source
 
-A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask the decision model (Jev or Clef, whichever the site owner selected) and which WordPress hooks to listen to; the core does everything else (calling the model, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.7** (`SORTCAPY_API_VERSION`).
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask the decision model (Jev or Clef, whichever the site owner selected) and which WordPress hooks to listen to; the core does everything else (calling the model, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.8** (`SORTCAPY_API_VERSION`).
 
 | Version | Added |
 | --- | --- |
@@ -11,7 +11,8 @@ A **Source** plugs one kind of content into SortCapy's engine: comments, product
 | 1.4 | `category_fields()` (`Field::EMAIL`, `Field::URL`, values in `Category::$options`), `boot()`, `Applied::$is_final`, post-stage items about object 0 and object types without a WordPress meta table, each with a default or backward compatible. The form Sources need them and return `'1.4'`. |
 | 1.5 | `personal_objects()` (WordPress personal data exporter and eraser) and `recent_count()` (monthly cost estimate of the setup assistant), each with a default: a Source without them simply has no personal data to export and is "not counted". |
 | 1.6 | `choice()` (the answer the decision is made from, for a Source that asks several questions about one state) and `Field::MULTISELECT` with `min: 0` (may stay empty), both backward compatible: the default `choice()` reads the `category` answer as before, and a multiselect without `min` still needs one value. The Posts Source needs them and returns `'1.6'`. |
-| 1.7 | `Source::REVIEW` (`'review'`): an action `apply_later()`, `apply_bulk()` or `apply()` returns to ask for a human. The decision joins the review queue whatever its confidence, and SortCapy > Review shows it as "Flagged for a check". Backward compatible: no built-in Source used that action before. The Orders Source needs it and returns `'1.7'`. |
+| 1.7 | `Source::REVIEW` (`'review'`): an action `apply_later()`, `apply_bulk()` or `apply()` returns to ask for a human. The decision joins the review queue whatever its confidence, and SortCapy > Review shows it as "Flagged for a check". Backward compatible: no built-in Source used that action before. The Orders Source needs it. |
+| 1.8 | Labels the owner defines: `flag_actions()`, `flag_fields()`, `flag_examples()`, `flag_questions()` and `flags()`, with `SourceSettings::$flags` (at most 10). All have defaults: a Source whose `flag_actions()` is empty (every Source but Orders) has no labels and asks nothing more. The Orders Source needs them and returns `'1.8'`. |
 
 The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/TermsSource.php` with `PostsSource.php` and `src/Sources/WooCommerce/ProductsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/WooCommerce/OrdersSource.php` (no real-time stage, objects stored in WooCommerce's order tables), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all).
 
@@ -61,6 +62,11 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 | `default_settings()` | `SourceSettings` | Disabled, thresholds (0.85 / 0.6) and default categories. The owner can edit them. |
 | `instructions()` | `string` | The instruction of the Choice question, in English. |
 | `questions( $settings )` | `QuestionSet` | Default: one Choice question, `category`, whose options are the categories. Override only if you need more (the Posts Source adds `subcategory` for "Parent, then child"): every question is about the same state and billed in the same request. |
+| `flag_actions()` | `array<string, string>` | **1.8.** What a label can do, id => label. A Source that returns some accepts labels the owner defines (at most `SourceSettings::MAX_FLAGS`, 10): each one is a yes/no question asked about every item in the same request as the Source's own questions, and the core validates and stores them with the settings (`flags`, `GET/POST /sortcapy/v1/sources`). Default: none, no labels. |
+| `flag_fields()` | `list<Field>` | **1.8.** Fields every label carries (`Field::EMAIL`, `Field::URL`), like `category_fields()`; read them with `$flag->option( $id )`. Default: none. |
+| `flag_examples()` | `list<array{label, description}>` | **1.8.** Labels the Configure dialog offers to add in one click: a translated name and the English sentence the model reads. Default: none. |
+| `flag_questions( $settings, $set )` | `QuestionSet` | **1.8.** Adds one `NoulQuestion` `flag_{id}` per label to a set. The default `questions()` calls it; **a Source that redefines `questions()` must call it too**, or its labels are never asked. |
+| `flags( $result, $settings )` | `array<string, float>` | **1.8.** The labels the model set: label id => probability of yes, for those at or above their own threshold. A missing answer (an outage) sets nothing. The Source decides what to do with them, usually in `apply_later()` and `apply_bulk()`. |
 | `choice( $result, $settings )` | `?ChoiceAnswer` | **1.6.** The answer the decision is made from: its choice must be a category, and the thresholds apply to its confidence. Default: the answer to `category`. Override it when `questions()` asks more than one question (the Posts Source combines the parent and the child term, see below). Bulk jobs call it on each object's share of a packed answer. |
 | `extract( $stage, $args )` | `?Item` | Builds the item from the hook arguments, or `null` when the call is not for you. **1.4:** a post-stage item whose `object_id` is 0 means the object was not stored (CF7 without Flamingo, WPForms Lite): the decision is recorded as a log row, never waits for review and is never classified again. |
 | `load( $object_id )` | `?Item` | Rebuilds the item from a stored object, `null` if it no longer exists. |
@@ -357,3 +363,35 @@ The free version 7.0 has a real spam folder: an entry whose `is_draft` is 4 (`Fr
 - The risk score in the notes is the share of the model's probabilities on the `review` categories (`OrdersSource::risk()`).
 - Queries that `wc_get_orders()` cannot do cheaply (keyset pagination, the average) have two forms in `OrderTables`, chosen with `OrderUtil::custom_orders_table_usage_is_enabled()`.
 - A "SortCapy" column on the orders list (`woocommerce_shop_order_list_table_columns` and `_custom_column` for HPOS, `manage_edit-shop_order_columns` for posts).
+
+### Order labels (Source API 1.8)
+
+Besides the fraud risk, the owner can define up to 10 labels in the Configure dialog ("Labels", none by default; Gift, Urgent, Special instructions and Business customer can be added in one click). A label is independent of the fraud category and of the other labels: an order can be suspicious, a gift and urgent at once.
+
+- **A label** is a name, the English sentence the model reads ("The customer says the order is a gift."), a threshold (50 % to 99 %, 85 % by default) and its actions: `note` (a private note), `email` (to the label's `notify_to` addresses, checked like the form Sources' ones), `webhook` (the label's `webhook` URL) and `hold`.
+- **Questions.** Each label is a `NoulQuestion` `flag_{id}` in the same request as the fraud `category` question: one state, several questions (about 30 more input tokens per label; the estimates include them since they count `questions()`).
+- **State.** With at least one label, the state gets `customer_note` (instead of `has_customer_note`): the customer's note, at most 500 characters, after `OrderSignals::masked_note()` replaced e-mail addresses, phone numbers and the order's own names, company and address found in it by `[provided]`. Without labels, the note is not sent.
+- **Set.** A label is set when the probability of yes reaches its threshold; below, nothing happens and nothing joins the review queue. On an outage, no label is set.
+- **Stored.** One `_sortcapy_flag` order meta per label set (non-unique, in the HPOS tables or post meta), their probabilities in `_sortcapy_flags` (JSON). A new classification of the order replaces both.
+- **Once per label and per order.** `_sortcapy_flags_done` lists the labels whose actions already ran on the order: a "Reclassify" or a recheck never sends the same e-mail or webhook again, nor adds the same note, nor holds again.
+- **Hold.** Same guards as the fraud hold: only an order paid online, still Processing, whose status nobody changed meanwhile, without e-mail to the customer, its previous status kept in `_sortcapy_held_from`. When the fraud risk and labels all ask for it, the order is held once, and the note says who asked: "Put on hold, as asked by the fraud risk, the label "Urgent"." A hold asked by labels only does not put the order in the review queue: the merchant releases it in WooCommerce.
+- **Bulk.** A bulk job stores the labels and notes them, but never sends an e-mail or a webhook nor holds an order (the labels it sets count as done).
+- **Orders list.** The labels appear as badges in the SortCapy column, and a "All order labels" filter lists the labels defined now (`sortcapy_flag`; HPOS: `woocommerce_order_list_table_restrict_manage_orders` and `woocommerce_order_list_table_prepare_items_query_args`, posts: `restrict_manage_posts` and `pre_get_posts`).
+- **A label deleted from the settings** keeps its meta on the orders it was set on (the column shows its identifier), but it is no longer asked, no longer offered in the filter and its actions never run again.
+
+**Webhook.** The same queue, signature and headers as the form webhooks (`X-SortCapy-Timestamp`, `X-SortCapy-Signature: sha256=` + HMAC-SHA256 of `"{timestamp}.{body}"` with the site's webhook secret), with `X-SortCapy-Event: sortcapy.order_labelled`. One call per label set, with decisions only, never the customer or the note:
+
+```json
+{
+  "event": "sortcapy.order_labelled",
+  "source": "orders",
+  "site": "https://shop.example.com/",
+  "order": { "id": 1824, "number": "1824" },
+  "label": { "id": "urgent", "label": "Urgent" },
+  "probability": 0.94,
+  "labels": [ "gift", "urgent" ],
+  "created_at": "2026-11-08T14:31:07+00:00"
+}
+```
+
+**E-mail.** Subject "[Gift] Order #1824 on My shop"; body: the label and its probability, every label of the order, the masked note and the link to the order in wp-admin.

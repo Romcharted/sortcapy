@@ -48,7 +48,7 @@ Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container
 
 ### Bootstrap
 
-`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.7'` since lot 13, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
+`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.8'` since lot 13, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
 
 ### Action Scheduler
 
@@ -548,6 +548,12 @@ Orders live in WooCommerce's own tables (HPOS, the default since 8.2) or as `sho
 ### Signals, not personal data
 
 The order state is built by `OrderSignals` from the order, but holds none of its personal data: the e-mail address becomes a type of domain, the addresses become country codes and "same address or not", the IP address becomes a count of orders and, when WooCommerce can geolocate it locally at checkout, a country code. The texts that remain (product, payment and shipping method names) go through `PersonalData::scrub()`. A test builds an order full of personal data and checks that none of it is in the request.
+
+### Order labels: independent yes/no questions (Source API 1.8)
+
+The merchant defines up to 10 labels (Gift, Urgent, Business customer…), each a sentence the model reads, a threshold and actions (note, e-mail, signed webhook, hold). They are a generic concept of the Source contract, not an orders feature: `SourceSettings::$flags` stores them with the categories, `Source::flag_actions()` says whether a Source takes any, and the default `questions()` adds one `NoulQuestion` per label to the Source's own questions. Everything that reads `questions()` follows without a change: the request (one state, several questions), `prompt_version`, the cost estimates and the bulk packing (`Jobs\Pack` already splits any question type per object). `Source::flags()` returns the labels at or above their threshold; the Source acts on them.
+
+The orders Source sends the customer's note only when at least one label exists (it is what gives labels their value, and the fraud score does not need it), masked first: e-mail addresses and phone numbers, and the order's own names, company and address found as they are in the text. It stores the labels set in order meta (one row each, for the list filter) and remembers which labels already acted on an order, so that a new classification replaces the labels without sending the same e-mail or webhook twice. A hold asked by the fraud risk and by labels is one hold, with one saved status and a note that names who asked.
 
 ### Products share the posts' code
 
