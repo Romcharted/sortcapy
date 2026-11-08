@@ -301,7 +301,7 @@ test.describe( 'Lot 11: French', () => {
 			{
 				name: 'sortcapy_e2e_locale',
 				value: 'fr_FR',
-				url: 'http://localhost:8889',
+				url: process.env.WP_BASE_URL ?? 'http://localhost:8889',
 			},
 		] );
 	} );

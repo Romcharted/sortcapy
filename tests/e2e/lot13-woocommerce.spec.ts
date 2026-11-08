@@ -21,7 +21,7 @@ import { test, expect, screenshot, screenshotOptions } from './fixtures';
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const FIXTURE =
 	'wp-content/plugins/sortcapy/tests/e2e/fixtures/lot13-woocommerce.php';
-const SITE = 'http://localhost:8889';
+const SITE = process.env.WP_BASE_URL ?? 'http://localhost:8889';
 
 /**
  * Runs a WP-CLI command on the test site and returns its output.

@@ -149,7 +149,7 @@ test.describe( 'SortCapy settings', () => {
 			{
 				name: 'sortcapy_e2e_constant',
 				value: '1',
-				url: 'http://localhost:8889',
+				url: process.env.WP_BASE_URL ?? 'http://localhost:8889',
 			},
 		] );
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );

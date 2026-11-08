@@ -279,7 +279,7 @@ test.describe( 'Lot 12: custom fields and parent then child terms', () => {
 			{
 				name: 'sortcapy_e2e_locale',
 				value: 'fr_FR',
-				url: 'http://localhost:8889',
+				url: process.env.WP_BASE_URL ?? 'http://localhost:8889',
 			},
 		] );
 		const dialog = await openConfigure( admin, page );
