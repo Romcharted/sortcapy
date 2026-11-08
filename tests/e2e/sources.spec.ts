@@ -88,7 +88,7 @@ test.describe( 'SortCapy sources', () => {
 		const added = dialog.getByTestId( 'sortcapy-category' ).last();
 		await added.getByLabel( 'Name' ).fill( 'Self-promotion' );
 		await added
-			.getByLabel( 'Description sent to Jev' )
+			.getByLabel( 'Description sent to the model' )
 			.fill( 'The author mainly promotes their own product or site.' );
 
 		// The action Select opens above the dialog.

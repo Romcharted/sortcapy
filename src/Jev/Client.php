@@ -17,9 +17,10 @@ use WP_Error;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
 /**
- * Sends one POST /v1/systemone with {model, state, questions} to the selected
- * provider. The same body works at TypeSafe, OpenRouter and Vercel; only the
- * base URL, the model identifier and the privacy fields change.
+ * Sends one System One request (a state and typed questions) to the selected
+ * provider and model. The provider profile gives the URL, the body shape
+ * (native, or wrapped in `input` on Cloudflare's universal endpoint) and the
+ * privacy fields and headers; the answers are the same everywhere.
  *
  * Security: the key travels only in the Authorization header, over verified
  * HTTPS, with redirects disabled (a redirect would carry the header to another
@@ -106,11 +107,7 @@ final class Client {
 			throw new InvalidArgumentException( 'A Jev request needs a non-empty state.' );
 		}
 
-		$payload = array(
-			'model'     => $connection->model,
-			'state'     => $state,
-			'questions' => $questions->to_wire(),
-		) + $connection->profile->privacy_fields( $connection->privacy );
+		$payload = $connection->profile->payload( $connection->model_profile, $state, $questions->to_wire(), $connection->privacy );
 
 		$body = wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION );
 		if ( false === $body ) {
@@ -131,7 +128,7 @@ final class Client {
 	private function send( Connection $connection, string $body, QuestionSet $questions, RequestOptions $options ): Result {
 		$provider = $connection->profile->label;
 		$response = wp_safe_remote_post(
-			$connection->profile->endpoint(),
+			$connection->endpoint(),
 			array(
 				'timeout'             => $options->timeout,
 				'redirection'         => 0,
@@ -139,11 +136,7 @@ final class Client {
 				'httpversion'         => '1.1',
 				'user-agent'          => 'SortCapy/' . SORTCAPY_VERSION,
 				'limit_response_size' => self::MAX_RESPONSE_BYTES,
-				'headers'             => array(
-					'Authorization' => $connection->authorization(),
-					'Content-Type'  => 'application/json',
-					'Accept'        => 'application/json',
-				),
+				'headers'             => $connection->headers(),
 				'body'                => $body,
 				'data_format'         => 'body',
 			)
@@ -188,9 +181,9 @@ final class Client {
 	}
 
 	/**
-	 * Human-readable detail from the three error shapes: TypeSafe
+	 * Human-readable detail from the four error shapes: TypeSafe
 	 * {detail: string|object|[{loc, msg}]}, OpenRouter {error: {message}},
-	 * Vercel {message, error_type}.
+	 * Vercel {message, error_type}, Cloudflare {errors: [{code, message}]}.
 	 *
 	 * @param string $body Error body.
 	 */
@@ -205,6 +198,15 @@ final class Client {
 		}
 		if ( isset( $data['message'] ) && is_string( $data['message'] ) ) {
 			return $data['message'];
+		}
+		if ( isset( $data['errors'] ) && is_array( $data['errors'] ) && array() !== $data['errors'] ) {
+			$parts = array();
+			foreach ( $data['errors'] as $item ) {
+				if ( is_array( $item ) && isset( $item['message'] ) && is_string( $item['message'] ) ) {
+					$parts[] = isset( $item['code'] ) && is_scalar( $item['code'] ) ? $item['code'] . ': ' . $item['message'] : $item['message'];
+				}
+			}
+			return implode( '; ', $parts );
 		}
 
 		$detail = $data['detail'] ?? null;

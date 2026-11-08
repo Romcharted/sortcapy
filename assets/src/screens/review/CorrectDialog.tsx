@@ -88,13 +88,13 @@ export function CorrectDialog( {
 								? sprintf(
 										/* translators: %s: category chosen by the model. */
 										__(
-											'Jev chose “%s”. Choose the right category: its action is applied to the item and the correction is recorded.',
+											'The model chose “%s”. Choose the right category: its action is applied to the item and the correction is recorded.',
 											'sortcapy'
 										),
 										item.label_name
 									)
 								: __(
-										'Jev could not classify this item. Choose its category: its action is applied and your choice is recorded.',
+										'The model could not classify this item. Choose its category: its action is applied and your choice is recorded.',
 										'sortcapy'
 									) }
 						</DialogDescription>
@@ -127,7 +127,7 @@ export function CorrectDialog( {
 										{ category.id === item?.label && (
 											<span className="sc:text-xs sc:font-normal sc:text-muted-foreground">
 												{ __(
-													'(chosen by Jev)',
+													'(chosen by the model)',
 													'sortcapy'
 												) }
 											</span>

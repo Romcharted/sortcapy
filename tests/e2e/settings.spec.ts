@@ -19,7 +19,12 @@ test.use( screenshotOptions );
 
 test.describe( 'SortCapy settings', () => {
 	test.beforeEach( async ( { requestUtils } ) => {
-		for ( const provider of [ 'openrouter', 'typesafe', 'vercel' ] ) {
+		for ( const provider of [
+			'openrouter',
+			'typesafe',
+			'vercel',
+			'cloudflare',
+		] ) {
 			await requestUtils.rest( {
 				method: 'DELETE',
 				path: '/sortcapy/v1/settings/key',
@@ -37,6 +42,7 @@ test.describe( 'SortCapy settings', () => {
 					openrouter_deny_data_collection: true,
 					vercel_disallow_prompt_training: true,
 					vercel_zero_data_retention: false,
+					cloudflare_skip_payload_logs: true,
 				},
 			},
 		} );
@@ -102,7 +108,7 @@ test.describe( 'SortCapy settings', () => {
 
 		await root.getByRole( 'button', { name: 'Test connection' } ).click();
 		const result = root.getByTestId( 'sortcapy-test-result' );
-		await expect( result ).toContainText( 'Connected to Jev' );
+		await expect( result ).toContainText( 'Connected to the model' );
 		await expect( result ).toContainText(
 			'Answered by typesafe/jev-1.14-20261014'
 		);
@@ -200,12 +206,12 @@ test.describe( 'SortCapy settings', () => {
 		} );
 		expect( zIndex ).toBeGreaterThanOrEqual( 100000 );
 		await expect( listbox.getByRole( 'option' ) ).toHaveText( [
-			'typesafe/jev-1.14 (recommended)',
-			'typesafe/jev-1.13',
+			'Jev 1.14 · typesafe/jev-1.14 (recommended)',
+			'Jev 1.13 · typesafe/jev-1.13',
 		] );
 
 		await listbox
-			.getByRole( 'option', { name: 'typesafe/jev-1.13' } )
+			.getByRole( 'option', { name: 'Jev 1.13 · typesafe/jev-1.13' } )
 			.click();
 		await root.getByRole( 'button', { name: 'Save settings' } ).click();
 		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();

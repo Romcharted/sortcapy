@@ -100,7 +100,7 @@ export function CategoryEditor( {
 			</legend>
 			<p className="sc:text-sm sc:text-muted-foreground">
 				{ __(
-					'Jev picks one category per item. The description is what Jev reads: say what belongs in the category, in plain English.',
+					'The model picks one category per item. The description is what it reads: say what belongs in the category, in plain English.',
 					'sortcapy'
 				) }
 			</p>
@@ -172,7 +172,10 @@ export function CategoryEditor( {
 						</div>
 						<div className="sc:flex sc:flex-col sc:gap-1.5 sc:sm:col-span-2">
 							<Label htmlFor={ `${ prefix }-description` }>
-								{ __( 'Description sent to Jev', 'sortcapy' ) }
+								{ __(
+									'Description sent to the model',
+									'sortcapy'
+								) }
 							</Label>
 							<Textarea
 								id={ `${ prefix }-description` }

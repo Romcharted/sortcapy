@@ -10,12 +10,14 @@ declare(strict_types=1);
 namespace SortCapy\Tests\Integration;
 
 use SortCapy\Db\DecisionRepository;
+use SortCapy\Jev\ProviderProfiles;
 use SortCapy\Jobs\BulkJobs;
 use SortCapy\Jobs\BulkRunner;
 use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Jobs\Estimator;
 use SortCapy\Jobs\Job;
 
+use SortCapy\Settings\Settings;
 use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Field;
 use SortCapy\Sources\Source;
@@ -242,7 +244,7 @@ final class BulkPackTest extends SourceTestCase {
 
 		$this->assertSame( 2, $job->processed );
 		$this->assertCount( 2, $this->http->requests, 'Together they pass Pack::MAX_BYTES.' );
-		$this->assertSame( Field::TEXT_LENGTH_MAX, mb_strlen( $this->http->sent_body( 1 )['state']['text'] ) );
+		$this->assertSame( ProviderProfiles::JEV_TEXT_LIMIT, mb_strlen( $this->http->sent_body( 1 )['state']['text'] ), 'Never more than Jev reads, whatever the setting.' );
 	}
 
 	public function test_the_estimate_sends_the_sample_as_the_job_will(): void {
@@ -288,7 +290,7 @@ final class BulkPackTest extends SourceTestCase {
 			$field = Field::TEXT_LENGTH === $candidate->id ? $candidate : $field;
 		}
 		$this->assertNotNull( $field );
-		$this->assertSame( array( Field::NUMBER, 2000, 200, 30000 ), array( $field->type, $field->initial, $field->min, $field->max ) );
+		$this->assertSame( array( Field::NUMBER, 2000, 200, 58000 ), array( $field->type, $field->initial, $field->min, $field->max ) );
 
 		$long = self::factory()->post->create( array( 'post_content' => str_repeat( 'Gardening on a balcony. ', 400 ) ) );
 		$item = $posts->load( $long );
@@ -300,7 +302,7 @@ final class BulkPackTest extends SourceTestCase {
 		$this->assertNotNull( $item );
 		$this->assertSame( 500, mb_strlen( $item->state['text'] ) );
 
-		foreach ( array( 199, 30001, 'many', 12.5 ) as $invalid ) {
+		foreach ( array( 199, 58001, 'many', 12.5 ) as $invalid ) {
 			try {
 				$store->update( $posts, array( 'options' => array( Field::TEXT_LENGTH => $invalid ) ) );
 				$this->fail( 'Refused: ' . wp_json_encode( $invalid ) );
@@ -321,5 +323,24 @@ final class BulkPackTest extends SourceTestCase {
 		$item    = $comments->load( $comment );
 		$this->assertNotNull( $item );
 		$this->assertSame( 300, mb_strlen( $item->state['text'] ) );
+
+		// The selected model caps the setting: Clef Flash reads 22,000 characters, Clef 58,000.
+		$huge = self::factory()->post->create( array( 'post_content' => str_repeat( 'Gardening on a balcony. ', 2600 ) ) );
+		$store->update( $posts, array( 'options' => array( Field::TEXT_LENGTH => 58000 ) ) );
+		$lengths = array();
+		foreach ( array( 'typesafe/jev-1.14.0', '@cf/cloudflare/clef-flash', '@cf/cloudflare/clef' ) as $model ) {
+			update_option(
+				Settings::OPTION,
+				array(
+					'provider' => 'cloudflare',
+					'models'   => array( 'cloudflare' => $model ),
+				)
+			);
+			$item = $posts->load( $huge );
+			$this->assertNotNull( $item );
+			$lengths[] = mb_strlen( $item->state['text'] );
+		}
+		delete_option( Settings::OPTION );
+		$this->assertSame( array( 30000, 22000, 58000 ), $lengths );
 	}
 }

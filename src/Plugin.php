@@ -17,6 +17,7 @@ use SortCapy\Cli\BulkCommand;
 use SortCapy\Cli\ClassifyCommand;
 use SortCapy\Cli\DecisionsCommand;
 use SortCapy\Cli\KeyCommand;
+use SortCapy\Cli\ProviderCommand;
 use SortCapy\Cli\PurgeCommand;
 use SortCapy\Cli\WebhookCommand;
 use SortCapy\Db\Migrator;
@@ -292,6 +293,7 @@ final class Plugin {
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'sortcapy key', $this->container->get( KeyCommand::class ) );
+			\WP_CLI::add_command( 'sortcapy provider', $this->container->get( ProviderCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy classify', $this->container->get( ClassifyCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy decisions', $this->container->get( DecisionsCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy bulk', $this->container->get( BulkCommand::class ) );

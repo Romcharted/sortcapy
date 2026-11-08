@@ -195,6 +195,7 @@ final class BulkRunner {
 		}
 
 		$per_request = max( 1, min( Pack::MAX_ITEMS, $job->per_request ) );
+		$max_bytes   = Pack::max_bytes( $connection->model_profile );
 		$clean       = true;
 
 		// Stores the decision about one object and moves the cursor past it.
@@ -252,7 +253,7 @@ final class BulkRunner {
 					continue;
 				}
 				$size = Pack::size( $item->state );
-				if ( array() !== $sending && $bytes + $size > Pack::MAX_BYTES ) {
+				if ( array() !== $sending && $bytes + $size > $max_bytes ) {
 					break;
 				}
 				$chunk[]   = array( $id, $item );

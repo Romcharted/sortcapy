@@ -104,9 +104,10 @@ final class SettingsController extends WP_REST_Controller {
 					'callback'            => array( $this, 'test_key' ),
 					'permission_callback' => array( $this, 'permissions_check' ),
 					'args'                => array(
-						'provider' => $this->provider_arg( false ),
-						'model'    => $this->model_arg(),
-						'api_key'  => $this->api_key_arg(),
+						'provider'   => $this->provider_arg( false ),
+						'model'      => $this->model_arg(),
+						'api_key'    => $this->api_key_arg(),
+						'account_id' => $this->account_arg(),
 					),
 				),
 				'schema' => array( $this, 'get_test_schema' ),
@@ -159,6 +160,7 @@ final class SettingsController extends WP_REST_Controller {
 		$privacy  = $request->get_param( 'privacy' );
 		$price    = $request->get_param( 'price' );
 		$api_key  = $request->get_param( 'api_key' );
+		$account  = $request->get_param( 'account_id' );
 
 		$target = $provider ?? $this->settings->provider();
 
@@ -187,7 +189,8 @@ final class SettingsController extends WP_REST_Controller {
 				$provider,
 				is_string( $model ) ? $model : null,
 				is_array( $privacy ) ? array_map( 'boolval', $privacy ) : null,
-				is_numeric( $price ) ? (float) $price : null
+				is_numeric( $price ) ? (float) $price : null,
+				is_string( $account ) ? $account : null
 			);
 			$this->settings->update_data(
 				is_array( $retention ) ? $retention : null,
@@ -197,7 +200,8 @@ final class SettingsController extends WP_REST_Controller {
 		} catch ( DemoRefusedException $error ) {
 			return new WP_Error( 'sortcapy_demo_refused', $error->getMessage(), array( 'status' => 409 ) );
 		} catch ( \InvalidArgumentException $error ) {
-			return new WP_Error( is_numeric( $price ) || is_array( $retention ) ? 'sortcapy_invalid_settings' : 'sortcapy_invalid_model', $error->getMessage(), array( 'status' => 400 ) );
+			$code = is_string( $model ) && ! $this->settings->connection_profile( $target )->supports_model( $model ) ? 'sortcapy_invalid_model' : 'sortcapy_invalid_settings';
+			return new WP_Error( $code, $error->getMessage(), array( 'status' => 400 ) );
 		}
 
 		if ( $has_key ) {
@@ -240,10 +244,11 @@ final class SettingsController extends WP_REST_Controller {
 		$provider = $this->request_provider( $request ) ?? $this->settings->provider();
 		$model    = $request->get_param( 'model' );
 		$api_key  = $request->get_param( 'api_key' );
+		$account  = $request->get_param( 'account_id' );
 
 		try {
 			$key        = is_string( $api_key ) && '' !== $api_key ? ApiKeyStore::validate( $api_key ) : null;
-			$connection = $this->settings->connection( $provider, is_string( $model ) ? $model : null, $key );
+			$connection = $this->settings->connection( $provider, is_string( $model ) ? $model : null, $key, is_string( $account ) && '' !== $account ? $account : null );
 		} catch ( InvalidKeyException $error ) {
 			return $this->key_error( $error );
 		} catch ( JevException $error ) {
@@ -264,7 +269,8 @@ final class SettingsController extends WP_REST_Controller {
 				200
 			);
 		} catch ( \InvalidArgumentException $error ) {
-			return new WP_Error( 'sortcapy_invalid_model', $error->getMessage(), array( 'status' => 400 ) );
+			$code = is_string( $account ) && '' !== $account ? 'sortcapy_invalid_settings' : 'sortcapy_invalid_model';
+			return new WP_Error( $code, $error->getMessage(), array( 'status' => 400 ) );
 		}//end try
 
 		return new WP_REST_Response( $this->tester->test( $connection ), 200 );
@@ -279,15 +285,20 @@ final class SettingsController extends WP_REST_Controller {
 		$provider  = $this->settings->provider();
 		$providers = array();
 		foreach ( $this->profiles->all() as $profile ) {
+			$models = array();
+			foreach ( $profile->models as $model ) {
+				$models[] = $model->to_array() + array( 'price' => $this->settings->price( $profile->id, $model->id ) );
+			}
 			$providers[] = array(
 				'id'            => $profile->id->value,
 				'label'         => $profile->label,
-				'models'        => $profile->models,
+				'models'        => $models,
 				'default_model' => $profile->default_model(),
 				'model'         => $this->settings->model( $profile->id ),
 				'key_url'       => $profile->key_url,
 				'privacy_url'   => $profile->privacy_url,
 				'key'           => $this->keys->describe( $profile->id ),
+				'account'       => $this->settings->describe_account( $profile->id ),
 			);
 		}
 
@@ -296,6 +307,7 @@ final class SettingsController extends WP_REST_Controller {
 			'model'              => $this->settings->model( $provider ),
 			'privacy'            => $this->settings->privacy()->to_array(),
 			'price'              => $this->settings->price(),
+			'text_limit'         => $this->settings->model_profile()->text_limit,
 			'key'                => $this->keys->describe( $provider ),
 			'providers'          => $providers,
 			'retention'          => $this->settings->retention()->to_array(),
@@ -348,12 +360,13 @@ final class SettingsController extends WP_REST_Controller {
 				'additionalProperties' => false,
 			),
 			'price'              => array(
-				'description' => __( 'Unit price used for estimates and when the provider returns no cost, in USD per million input tokens.', 'sortcapy' ),
+				'description' => __( 'Unit price of the provider\'s model, used for estimates and when the provider returns no cost, in USD per million input tokens.', 'sortcapy' ),
 				'type'        => 'number',
 				'minimum'     => 0,
 				'maximum'     => Settings::MAX_PRICE,
 			),
 			'api_key'            => $this->api_key_arg(),
+			'account_id'         => $this->account_arg(),
 			'retention'          => array(
 				'description'          => __( 'Retention periods in days. feedback_days 0 keeps the feedback without limit.', 'sortcapy' ),
 				'type'                 => 'object',
@@ -368,6 +381,20 @@ final class SettingsController extends WP_REST_Controller {
 				'description' => __( 'Erase everything SortCapy stored when the plugin is deleted.', 'sortcapy' ),
 				'type'        => 'boolean',
 			),
+		);
+	}
+
+	/**
+	 * Account identifier argument ('' removes it on update). Validated by
+	 * Settings, which accepts only 32 hexadecimal characters.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function account_arg(): array {
+		return array(
+			'description' => __( 'Account ID, for providers that need one (Cloudflare).', 'sortcapy' ),
+			'type'        => 'string',
+			'maxLength'   => 64,
 		);
 	}
 
@@ -476,8 +503,14 @@ final class SettingsController extends WP_REST_Controller {
 					'context'     => array( 'view', 'edit' ),
 				),
 				'price'              => array(
-					'description' => __( 'Unit price used for estimates and when the provider returns no cost, in USD per million input tokens.', 'sortcapy' ),
+					'description' => __( 'Unit price of the selected model, used for estimates and when the provider returns no cost, in USD per million input tokens.', 'sortcapy' ),
 					'type'        => 'number',
+					'context'     => array( 'view', 'edit' ),
+				),
+				'text_limit'         => array(
+					'description' => __( 'Most characters of text the selected model reads in every language.', 'sortcapy' ),
+					'type'        => 'integer',
+					'readonly'    => true,
 					'context'     => array( 'view', 'edit' ),
 				),
 				'key'                => self::key_schema(),
@@ -493,7 +526,31 @@ final class SettingsController extends WP_REST_Controller {
 							'label'         => array( 'type' => 'string' ),
 							'models'        => array(
 								'type'  => 'array',
-								'items' => array( 'type' => 'string' ),
+								'items' => array(
+									'type'       => 'object',
+									'properties' => array(
+										'id'             => array( 'type' => 'string' ),
+										'label'          => array( 'type' => 'string' ),
+										'family'         => array( 'type' => 'string' ),
+										'context_tokens' => array( 'type' => 'integer' ),
+										'list_price'     => array( 'type' => 'number' ),
+										'price'          => array( 'type' => 'number' ),
+										'text_limit'     => array( 'type' => 'integer' ),
+									),
+								),
+							),
+							'account'       => array(
+								'type'       => 'object',
+								'properties' => array(
+									'required'         => array( 'type' => 'boolean' ),
+									'account_id'       => array( 'type' => array( 'string', 'null' ) ),
+									'source'           => array(
+										'type' => 'string',
+										'enum' => array( 'constant', 'database', 'none' ),
+									),
+									'constant_name'    => array( 'type' => array( 'string', 'null' ) ),
+									'constant_defined' => array( 'type' => 'boolean' ),
+								),
 							),
 							'default_model' => array( 'type' => 'string' ),
 							'model'         => array( 'type' => 'string' ),

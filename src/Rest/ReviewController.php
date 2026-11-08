@@ -335,7 +335,7 @@ final class ReviewController extends WP_REST_Controller {
 	private function review_args(): array {
 		return array(
 			'action' => array(
-				'description' => __( 'confirm the label, correct it, or reclassify the item with Jev.', 'sortcapy' ),
+				'description' => __( 'confirm the label, correct it, or reclassify the item with the model.', 'sortcapy' ),
 				'type'        => 'string',
 				'required'    => true,
 				'enum'        => Reviewer::actions(),
@@ -406,7 +406,7 @@ final class ReviewController extends WP_REST_Controller {
 					'enum'     => array( Decision::CONTEXT_REALTIME, Decision::CONTEXT_RECHECK ),
 					'readonly' => true,
 				),
-				'label'          => array( 'description' => __( 'Category chosen by Jev, null when the attempt failed.', 'sortcapy' ) ) + $nullable_string,
+				'label'          => array( 'description' => __( 'Category chosen by the model, null when the attempt failed.', 'sortcapy' ) ) + $nullable_string,
 				'label_name'     => $nullable_string,
 				'confidence'     => array(
 					'type'     => array( 'number', 'null' ),

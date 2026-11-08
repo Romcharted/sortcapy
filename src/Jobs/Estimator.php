@@ -99,7 +99,7 @@ final class Estimator {
 		}
 
 		// The sample is sent as the job will send it: per_request at a time.
-		foreach ( self::groups( $states, max( 1, min( Pack::MAX_ITEMS, $per_request ) ) ) as $group ) {
+		foreach ( self::groups( $states, max( 1, min( Pack::MAX_ITEMS, $per_request ) ), Pack::max_bytes( $connection->model_profile ) ) as $group ) {
 			$size = count( $group );
 			try {
 				$result = 1 === $size
@@ -153,20 +153,21 @@ final class Estimator {
 	}
 
 	/**
-	 * Consecutive states, at most `per_request` and Pack::MAX_BYTES together
-	 * (a larger state goes alone), as BulkRunner groups them.
+	 * Consecutive states, at most `per_request` and `max_bytes` together (a
+	 * larger state goes alone), as BulkRunner groups them.
 	 *
 	 * @param list<array<string, mixed>> $states      States.
 	 * @param int                        $per_request Most states in a group.
+	 * @param int                        $max_bytes   Most bytes of states in a group (Pack::max_bytes() of the model).
 	 * @return list<non-empty-list<array<string, mixed>>>
 	 */
-	public static function groups( array $states, int $per_request ): array {
+	public static function groups( array $states, int $per_request, int $max_bytes = Pack::MAX_BYTES ): array {
 		$groups  = array();
 		$current = array();
 		$bytes   = 0;
 		foreach ( $states as $state ) {
 			$size = Pack::size( $state );
-			if ( array() !== $current && ( count( $current ) >= $per_request || $bytes + $size > Pack::MAX_BYTES ) ) {
+			if ( array() !== $current && ( count( $current ) >= $per_request || $bytes + $size > $max_bytes ) ) {
 				$groups[] = $current;
 				$current  = array();
 				$bytes    = 0;

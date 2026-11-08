@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace SortCapy\Sources;
 
 use InvalidArgumentException;
+use SortCapy\Jev\ProviderProfiles;
+use SortCapy\Settings\Settings;
 
 // Exception messages are translated plain text, escaped where rendered.
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
@@ -62,12 +64,12 @@ final class Field {
 	public const TEXT_LENGTH_MIN = 200;
 
 	/**
-	 * Longest text length: Jev reads at most 32k tokens per question (the
-	 * state plus one question). Chinese and Japanese use about one token per
-	 * character (English about 0.22), so 30 000 characters fit in every
-	 * language with room for the other fields and the question.
+	 * Longest text length: the most any offered model reads in every language
+	 * (Clef and Clef Omni, 64k tokens; Chinese and Japanese use about one
+	 * token per character, English about 0.22). Sources never send more than
+	 * the selected model reads (Settings::text_limit(): 30 000 for Jev).
 	 */
-	public const TEXT_LENGTH_MAX = 30000;
+	public const TEXT_LENGTH_MAX = ProviderProfiles::CLEF_TEXT_LIMIT;
 
 	/**
 	 * Builds a field.
@@ -108,9 +110,10 @@ final class Field {
 	}
 
 	/**
-	 * The "Maximum text length" field: characters of each text sent to Jev.
-	 * Fewer cost less (input tokens are paid), more read further into long
-	 * texts. Read it with SourceSettings::option_int( Field::TEXT_LENGTH, … ).
+	 * The "Maximum text length" field: characters of each text sent to the
+	 * model. Fewer cost less (input tokens are paid), more read further into
+	 * long texts. Read it with SourceSettings::text_length(), which also
+	 * applies the selected model's limit.
 	 *
 	 * @param int $initial Default length.
 	 */
@@ -120,10 +123,11 @@ final class Field {
 			self::NUMBER,
 			__( 'Maximum text length', 'sortcapy' ),
 			sprintf(
-				/* translators: 1: smallest length, 2: largest length. */
-				__( 'Characters of each text sent to Jev; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s (the most Jev reads in every language).', 'sortcapy' ),
+				/* translators: 1: smallest length, 2: largest length, 3: limit of the selected model. */
+				__( 'Characters of each text sent to the model; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s; the selected model reads at most %3$s in every language, so longer texts are cut there.', 'sortcapy' ),
 				number_format_i18n( self::TEXT_LENGTH_MIN ),
-				number_format_i18n( self::TEXT_LENGTH_MAX )
+				number_format_i18n( self::TEXT_LENGTH_MAX ),
+				number_format_i18n( Settings::text_limit() )
 			),
 			$initial,
 			array(),

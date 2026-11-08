@@ -213,6 +213,76 @@ final class ClientHttpTest extends TestCase {
 		$this->assertSame( array( 'gateway' => array( 'disallowPromptTraining' => true ) ), $this->http->sent_body()['providerOptions'] );
 	}
 
+	public function test_cloudflare_wraps_jev_and_sends_clef_natively(): void {
+		$account    = '0123456789abcdef0123456789abcdef';
+		$cloudflare = ( new ProviderProfiles() )->get( ProviderId::Cloudflare );
+		$wire       = array(
+			'is_test' => array(
+				'type'         => 'noul',
+				'instructions' => 'Is this a test?',
+			),
+		);
+
+		// Jev: universal endpoint, body in `input`, answer in the REST envelope.
+		$this->http->respond(
+			200,
+			(string) wp_json_encode(
+				array(
+					'result'  => json_decode( FakeHttp::noul_body( 'is_test', 0.9, 'jev-1.14.0' ), true ),
+					'success' => true,
+					'errors'  => array(),
+				)
+			)
+		);
+		$jev = $this->client()->system_one( new Connection( $cloudflare, 'typesafe/jev-1.14.0', new Privacy(), self::KEY, $account ), 'Hello', $this->questions() );
+
+		$this->assertSame( 'https://api.cloudflare.com/client/v4/accounts/' . $account . '/ai/run', $this->http->requests[0]['url'] );
+		$this->assertSame(
+			array(
+				'model' => 'typesafe/jev-1.14.0',
+				'input' => array(
+					'state'     => 'Hello',
+					'questions' => $wire,
+				),
+			),
+			$this->http->sent_body( 0 )
+		);
+		$this->assertSame( 'false', $this->http->requests[0]['args']['headers']['cf-aig-collect-log-payload'] );
+		$this->assertSame( 'Bearer ' . self::KEY, $this->http->requests[0]['args']['headers']['Authorization'] );
+		$this->assertSame( 'jev-1.14.0', $jev->model );
+		$this->assertSame( 0.9, $jev->answer( 'is_test' )->probability );
+
+		// Clef: one path per model, native body, bare answer.
+		$this->http->respond( 200, FakeHttp::noul_body( 'is_test', 0.2, 'clef-flash' ) );
+		$clef = $this->client()->system_one( new Connection( $cloudflare, '@cf/cloudflare/clef-flash', new Privacy(), self::KEY, $account ), 'Hello', $this->questions() );
+
+		$this->assertSame( 'https://api.cloudflare.com/client/v4/accounts/' . $account . '/ai/run/@cf/cloudflare/clef-flash', $this->http->requests[1]['url'] );
+		$this->assertSame(
+			array(
+				'model'     => 'clef-flash',
+				'state'     => 'Hello',
+				'questions' => $wire,
+			),
+			$this->http->sent_body( 1 )
+		);
+		$this->assertSame( 'clef-flash', $clef->model );
+		$this->assertSame( 0.2, $clef->answer( 'is_test' )->probability );
+	}
+
+	public function test_cloudflare_errors_are_read(): void {
+		$this->http->respond( 403, '{"result":null,"success":false,"errors":[{"code":10000,"message":"Authentication error"}],"messages":[]}' );
+
+		$cloudflare = ( new ProviderProfiles() )->get( ProviderId::Cloudflare );
+		try {
+			$this->client()->system_one( new Connection( $cloudflare, '@cf/cloudflare/clef', new Privacy(), self::KEY, '0123456789abcdef0123456789abcdef' ), 'Hello', $this->questions() );
+			$this->fail( 'A 403 is an error.' );
+		} catch ( JevException $error ) {
+			$this->assertSame( ErrorKind::Forbidden, $error->kind );
+			$this->assertSame( 'Cloudflare', $error->provider );
+			$this->assertSame( '10000: Authentication error', $error->detail );
+		}
+	}
+
 	public function test_401_is_an_authentication_error_without_retry(): void {
 		$this->http->respond( 401, '{"error":{"code":401,"message":"User not found."}}' );
 

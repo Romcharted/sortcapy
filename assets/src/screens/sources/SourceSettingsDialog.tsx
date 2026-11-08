@@ -170,7 +170,7 @@ export function SourceSettingsDialog( {
 						</DialogTitle>
 						<DialogDescription>
 							{ __(
-								'Jev answers with a confidence between 0 and 100%. The two thresholds decide when SortCapy acts on its own and when a human decides.',
+								'The model answers with a confidence between 0 and 100%. The two thresholds decide when SortCapy acts on its own and when a human decides.',
 								'sortcapy'
 							) }
 						</DialogDescription>
@@ -349,7 +349,7 @@ function DerivedCategories( { source }: { source: SourceInfo } ) {
 				id="sortcapy-derived-categories"
 				className="sc:text-sm sc:font-medium"
 			>
-				{ __( 'Options sent to Jev', 'sortcapy' ) }
+				{ __( 'Options sent to the model', 'sortcapy' ) }
 			</h3>
 			<p className="sc:text-sm sc:text-muted-foreground">
 				{ __(

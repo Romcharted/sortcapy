@@ -7,16 +7,18 @@ import { CircleAlert, CircleCheck, Loader2 } from 'lucide-react';
 /**
  * WordPress dependencies
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
  */
 import {
 	deleteKey,
+	isAccountId,
 	saveSettings,
 	testKey,
 	type KeyTestResult,
+	type ProviderInfo,
 	type Privacy,
 	type ProviderId,
 	type Settings,
@@ -35,17 +37,12 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@/components/ui/select';
 import { useSettings } from '@/hooks/useSettings';
 import { errorMessage } from '@/lib/errors';
+import { AccountField } from './settings/AccountField';
 import { ApiKeyField } from './settings/ApiKeyField';
 import { DataSettings } from './settings/DataSettings';
+import { ModelPicker } from './settings/ModelPicker';
 import { PrivacyOptions } from './settings/PrivacyOptions';
 import { ProviderPicker } from './settings/ProviderPicker';
 import { TestResult } from './settings/TestResult';
@@ -54,26 +51,70 @@ type Form = {
 	provider: ProviderId;
 	models: Record< ProviderId, string >;
 	privacy: Privacy;
-	/** Unit price as typed, USD per million input tokens. */
-	price: string;
+	/** Prices as typed, per `provider|model`, USD per million input tokens. */
+	prices: Record< string, string >;
+	/** Account IDs as typed, for providers that need one. */
+	accounts: Record< ProviderId, string >;
 	/** Typed key, sent once on save or test, then cleared. */
 	apiKey: string;
 };
 
 type Notice = { kind: 'success' | 'error'; message: string } | null;
 
+/**
+ * Key of a model in Form.prices.
+ *
+ * @param provider Provider.
+ * @param model    Model identifier.
+ */
+function priceKey( provider: ProviderId, model: string ): string {
+	return `${ provider }|${ model }`;
+}
+
 function formFrom( settings: Settings ): Form {
 	const models = {} as Record< ProviderId, string >;
+	const accounts = {} as Record< ProviderId, string >;
+	const prices: Record< string, string > = {};
 	for ( const provider of settings.providers ) {
 		models[ provider.id ] = provider.model;
+		accounts[ provider.id ] = provider.account.account_id ?? '';
+		for ( const model of provider.models ) {
+			prices[ priceKey( provider.id, model.id ) ] = String( model.price );
+		}
 	}
 	return {
 		provider: settings.provider,
 		models,
 		privacy: { ...settings.privacy },
-		price: String( settings.price ),
+		prices,
+		accounts,
 		apiKey: '',
 	};
+}
+
+/**
+ * Price saved for a provider's model.
+ *
+ * @param provider Provider.
+ * @param model    Model identifier.
+ */
+function savedPrice( provider: ProviderInfo, model: string ): number | null {
+	return provider.models.find( ( item ) => item.id === model )?.price ?? null;
+}
+
+/**
+ * Whether the provider's account ID can be edited here and was changed.
+ *
+ * @param form     Form.
+ * @param provider Provider.
+ */
+function accountChanged( form: Form, provider: ProviderInfo ): boolean {
+	return (
+		provider.account.required &&
+		! provider.account.constant_defined &&
+		form.accounts[ provider.id ].trim().toLowerCase() !==
+			( provider.account.account_id ?? '' )
+	);
 }
 
 /**
@@ -95,12 +136,18 @@ function isDirty( form: Form, settings: Settings ): boolean {
 	if ( form.apiKey.trim() !== '' || form.provider !== settings.provider ) {
 		return true;
 	}
-	if ( parsePrice( form.price ) !== settings.price ) {
-		return true;
-	}
 	if (
 		settings.providers.some(
-			( provider ) => form.models[ provider.id ] !== provider.model
+			( provider ) =>
+				form.models[ provider.id ] !== provider.model ||
+				accountChanged( form, provider ) ||
+				provider.models.some(
+					( model ) =>
+						parsePrice(
+							form.prices[ priceKey( provider.id, model.id ) ] ??
+								''
+						) !== model.price
+				)
 		)
 	) {
 		return true;
@@ -176,22 +223,36 @@ function SettingsForm( {
 		return null;
 	}
 
+	const model = form.models[ form.provider ];
+	const price = form.prices[ priceKey( form.provider, model ) ] ?? '';
+	const account = form.accounts[ form.provider ].trim();
+	const accountInvalid =
+		provider.account.required &&
+		! provider.account.constant_defined &&
+		account !== '' &&
+		! isAccountId( account );
 	const dirty = isDirty( form, settings );
 	const canTest =
-		form.apiKey.trim() !== '' ||
-		( provider.key.has_key && provider.key.status === 'ok' );
+		( form.apiKey.trim() !== '' ||
+			( provider.key.has_key && provider.key.status === 'ok' ) ) &&
+		( ! provider.account.required ||
+			provider.account.account_id !== null ||
+			isAccountId( account ) );
 
 	const save = async () => {
 		setBusy( 'save' );
 		setNotice( null );
 		const update: SettingsUpdate = {
 			provider: form.provider,
-			model: form.models[ form.provider ],
+			model,
 			privacy: form.privacy,
 		};
-		const price = parsePrice( form.price );
-		if ( price !== null ) {
-			update.price = price;
+		const typed = parsePrice( price );
+		if ( typed !== null && typed !== savedPrice( provider, model ) ) {
+			update.price = typed;
+		}
+		if ( accountChanged( form, provider ) ) {
+			update.account_id = account.toLowerCase();
 		}
 		if ( form.apiKey.trim() !== '' ) {
 			update.api_key = form.apiKey.trim();
@@ -224,9 +285,13 @@ function SettingsForm( {
 			setResult(
 				await testKey( {
 					provider: form.provider,
-					model: form.models[ form.provider ],
+					model,
 					...( form.apiKey.trim() !== ''
 						? { api_key: form.apiKey.trim() }
+						: {} ),
+					...( accountChanged( form, provider ) &&
+					isAccountId( account )
+						? { account_id: account.toLowerCase() }
 						: {} ),
 				} )
 			);
@@ -279,7 +344,7 @@ function SettingsForm( {
 				<ScreenTitle>{ __( 'Settings', 'sortcapy' ) }</ScreenTitle>
 				<p className="sc:text-muted-foreground">
 					{ __(
-						'Connect SortCapy to Jev, the decision model that sorts your content. You bring your own API key.',
+						'Connect SortCapy to a decision model that sorts your content: TypeSafe’s Jev, or Cloudflare’s Clef. You bring your own API key.',
 						'sortcapy'
 					) }
 				</p>
@@ -290,7 +355,7 @@ function SettingsForm( {
 					<CardTitle>{ __( 'Provider', 'sortcapy' ) }</CardTitle>
 					<CardDescription>
 						{ __(
-							'The same Jev model is available from three providers, at the same price.',
+							'The same Jev model is available from four providers, at the same price. Cloudflare also offers its own Clef models.',
 							'sortcapy'
 						) }
 					</CardDescription>
@@ -318,6 +383,21 @@ function SettingsForm( {
 					</CardTitle>
 				</CardHeader>
 				<CardContent className="sc:flex sc:flex-col sc:gap-6">
+					{ provider.account.required && (
+						<AccountField
+							provider={ provider }
+							value={ form.accounts[ form.provider ] }
+							onChange={ ( value ) =>
+								setForm( ( current ) => ( {
+									...current,
+									accounts: {
+										...current.accounts,
+										[ current.provider ]: value,
+									},
+								} ) )
+							}
+						/>
+					) }
 					<ApiKeyField
 						provider={ provider }
 						draft={ form.apiKey }
@@ -328,49 +408,19 @@ function SettingsForm( {
 						onRemove={ () => void remove() }
 					/>
 
-					<div className="sc:flex sc:flex-col sc:gap-2">
-						<Label htmlFor="sortcapy-model">
-							{ __( 'Model', 'sortcapy' ) }
-						</Label>
-						<Select
-							value={ form.models[ form.provider ] }
-							onValueChange={ ( model ) =>
-								setForm( ( current ) => ( {
-									...current,
-									models: {
-										...current.models,
-										[ current.provider ]: model,
-									},
-								} ) )
-							}
-						>
-							<SelectTrigger
-								id="sortcapy-model"
-								className="sc:w-full sc:max-w-md"
-								data-testid="sortcapy-model"
-							>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{ provider.models.map( ( model ) => (
-									<SelectItem key={ model } value={ model }>
-										{ model === provider.default_model
-											? `${ model } (${ __(
-													'recommended',
-													'sortcapy'
-												) })`
-											: model }
-									</SelectItem>
-								) ) }
-							</SelectContent>
-						</Select>
-						<p className="sc:text-sm sc:text-muted-foreground">
-							{ __(
-								'Versions are pinned: answers do not change behind your back when a new Jev release ships.',
-								'sortcapy'
-							) }
-						</p>
-					</div>
+					<ModelPicker
+						provider={ provider }
+						value={ model }
+						onChange={ ( value ) =>
+							setForm( ( current ) => ( {
+								...current,
+								models: {
+									...current.models,
+									[ current.provider ]: value,
+								},
+							} ) )
+						}
+					/>
 				</CardContent>
 			</Card>
 
@@ -406,16 +456,22 @@ function SettingsForm( {
 					<CardTitle>{ __( 'Cost', 'sortcapy' ) }</CardTitle>
 					<CardDescription>
 						{ __(
-							'Used to estimate bulk jobs, and for the cost of a request when the provider does not return one. Jev’s list price is $0.042 per million input tokens; output is free.',
+							'Price of the selected model, used to estimate bulk jobs and for the cost of a request when the provider does not return one (TypeSafe and Cloudflare do not). Output tokens are free.',
 							'sortcapy'
 						) }
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="sc:flex sc:flex-col sc:gap-1.5">
 					<Label htmlFor="sortcapy-price">
-						{ __(
-							'Price per million input tokens (USD)',
-							'sortcapy'
+						{ sprintf(
+							/* translators: %s: model name. */
+							__(
+								'Price of %s per million input tokens (USD)',
+								'sortcapy'
+							),
+							provider.models.find(
+								( item ) => item.id === model
+							)?.label ?? model
 						) }
 					</Label>
 					<Input
@@ -426,17 +482,23 @@ function SettingsForm( {
 						max={ 100 }
 						step={ 0.001 }
 						className="sc:w-40"
-						value={ form.price }
-						aria-invalid={ parsePrice( form.price ) === null }
+						value={ price }
+						aria-invalid={ parsePrice( price ) === null }
 						onChange={ ( event ) => {
 							const value = event.target.value;
 							setForm( ( current ) => ( {
 								...current,
-								price: value,
+								prices: {
+									...current.prices,
+									[ priceKey(
+										current.provider,
+										current.models[ current.provider ]
+									) ]: value,
+								},
 							} ) );
 						} }
 					/>
-					{ parsePrice( form.price ) === null && (
+					{ parsePrice( price ) === null && (
 						<p className="sc:text-sm sc:text-destructive">
 							{ __(
 								'Enter a number between 0 and 100.',
@@ -448,7 +510,15 @@ function SettingsForm( {
 			</Card>
 
 			<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
-				<Button type="submit" disabled={ busy !== null || ! dirty }>
+				<Button
+					type="submit"
+					disabled={
+						busy !== null ||
+						! dirty ||
+						accountInvalid ||
+						parsePrice( price ) === null
+					}
+				>
 					{ busy === 'save' && (
 						<Loader2
 							className="sc:animate-spin"

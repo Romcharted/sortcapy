@@ -31,6 +31,10 @@ final class ResponseParser {
 	 */
 	public function parse( string $body, QuestionSet $questions, string $model, string $provider ): Result {
 		$data = json_decode( $body, true );
+		// Cloudflare's REST API may wrap the answer: {result: {…}, success, errors}.
+		if ( is_array( $data ) && ! isset( $data['answers'] ) && isset( $data['result'] ) && is_array( $data['result'] ) ) {
+			$data = $data['result'];
+		}
 		if ( ! is_array( $data ) || ! isset( $data['answers'] ) || ! is_array( $data['answers'] ) ) {
 			throw $this->invalid( $provider, 'The response has no answers object.' );
 		}

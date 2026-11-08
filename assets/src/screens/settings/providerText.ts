@@ -29,5 +29,10 @@ export function providerDescription( id: ProviderId ): string {
 				'Through Vercel AI Gateway, with the gateway credit of your Vercel team.',
 				'sortcapy'
 			);
+		case 'cloudflare':
+			return __(
+				'Jev, or Cloudflare’s own Clef models, with a Cloudflare API token and your account ID.',
+				'sortcapy'
+			);
 	}
 }

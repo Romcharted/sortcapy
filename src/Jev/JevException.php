@@ -29,6 +29,12 @@ final class JevException extends RuntimeException {
 	private const DETAIL_MAX = 300;
 
 	/**
+	 * Detail of a NotConfigured error when the account identifier, not the
+	 * key, is missing.
+	 */
+	public const ACCOUNT_MISSING = 'account_id';
+
+	/**
 	 * Provider detail (redacted, single line, truncated).
 	 *
 	 * @var string
@@ -95,7 +101,10 @@ final class JevException extends RuntimeException {
 			/* translators: %s: provider name. */
 			ErrorKind::InvalidResponse => sprintf( __( '%s sent an answer SortCapy could not read.', 'sortcapy' ), $provider ),
 			ErrorKind::CircuitOpen     => __( 'SortCapy paused its requests after repeated errors from the provider. It will try again automatically in a moment.', 'sortcapy' ),
-			ErrorKind::NotConfigured   => __( 'No API key is set for this provider.', 'sortcapy' ),
+			ErrorKind::NotConfigured   => self::ACCOUNT_MISSING === $this->detail
+				/* translators: %s: provider name, e.g. Cloudflare. */
+				? sprintf( __( 'No %s account ID is set.', 'sortcapy' ), $provider )
+				: __( 'No API key is set for this provider.', 'sortcapy' ),
 			ErrorKind::KeyUnreadable   => __( 'The saved API key can no longer be decrypted, because the site\'s security keys changed. Enter the key again.', 'sortcapy' ),
 		};//end match
 	}

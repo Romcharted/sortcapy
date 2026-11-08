@@ -325,7 +325,7 @@ function Figures( { report }: { report: StatsReport } ) {
 				</h2>
 				<p className="sc:text-sm sc:text-muted-foreground">
 					{ __(
-						'Share of reviewed decisions where Jev chose the category the reviewer kept (confirmations, corrections and moderation in WordPress; the latest answer counts). Editing the categories of a source sends new questions, so each version is measured on its own.',
+						'Share of reviewed decisions where the model chose the category the reviewer kept (confirmations, corrections and moderation in WordPress; the latest answer counts). Editing the categories of a source sends new questions, so each version is measured on its own.',
 						'sortcapy'
 					) }
 				</p>
@@ -347,7 +347,7 @@ function Figures( { report }: { report: StatsReport } ) {
 					<CardTitle>{ __( 'Calibration', 'sortcapy' ) }</CardTitle>
 					<CardDescription>
 						{ __(
-							'For each confidence band, how often Jev was right. A well-calibrated model is right about as often as it is confident: the bar reaches the tick. Use it to set the thresholds of each source.',
+							'For each confidence band, how often the model was right. A well-calibrated model is right about as often as it is confident: the bar reaches the tick. Use it to set the thresholds of each source.',
 							'sortcapy'
 						) }
 					</CardDescription>

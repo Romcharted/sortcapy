@@ -168,7 +168,7 @@ abstract class ListTable {
 		$choices[] = sprintf(
 			'<li><a href="%s" class="sortcapy-reclassify">%s</a></li>',
 			esc_url( $this->links->url( $mirror['decision_id'], Reviewer::RECLASSIFY ) ),
-			esc_html__( 'Reclassify with Jev', 'sortcapy' )
+			esc_html__( 'Reclassify', 'sortcapy' )
 		);
 		$links[]   = '<details class="sortcapy-correct"><summary>' . esc_html__( 'Correct', 'sortcapy' ) . '</summary><ul>' . implode( '', $choices ) . '</ul></details>';
 

@@ -18,7 +18,7 @@ use SortCapy\Settings\Settings;
 use WP_CLI;
 
 /**
- * Tests, stores and removes the Jev API key.
+ * Tests, stores and removes the provider's API key (Cloudflare: API token).
  *
  * The key is never accepted as an argument (it would land in the shell
  * history and the process list): `set` reads it from standard input.
@@ -51,6 +51,7 @@ final class KeyCommand {
 	 *   - openrouter
 	 *   - typesafe
 	 *   - vercel
+	 *   - cloudflare
 	 * ---
 	 *
 	 * ## EXAMPLES
@@ -99,7 +100,7 @@ final class KeyCommand {
 				WP_CLI::log( sprintf( 'Cost:        $%s', number_format( $report['usage']['cost'], 8 ) ) );
 			}
 		}
-		WP_CLI::success( 'Jev answered: the key works.' );
+		WP_CLI::success( 'The model answered: the key works.' );
 	}
 
 	/**
@@ -114,6 +115,7 @@ final class KeyCommand {
 	 *   - openrouter
 	 *   - typesafe
 	 *   - vercel
+	 *   - cloudflare
 	 * ---
 	 *
 	 * ## EXAMPLES
@@ -154,6 +156,7 @@ final class KeyCommand {
 	 *   - openrouter
 	 *   - typesafe
 	 *   - vercel
+	 *   - cloudflare
 	 * ---
 	 *
 	 * ## EXAMPLES

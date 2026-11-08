@@ -173,6 +173,26 @@ final class ResponseParserTest extends TestCase {
 		$this->assertSame( 0.00001155, $result->usage->cost );
 	}
 
+	public function test_cloudflare_answers_are_read_bare_or_in_the_rest_envelope(): void {
+		$bare = $this->parse( $this->body( array( 'model' => 'clef' ) ) );
+		$this->assertSame( 'clef', $bare->model );
+		$this->assertNull( $bare->usage->cost, 'Cloudflare returns no cost.' );
+
+		$wrapped = $this->parse(
+			(string) json_encode(
+				array(
+					'result'   => json_decode( $this->body( array( 'model' => 'clef' ) ), true ),
+					'success'  => true,
+					'errors'   => array(),
+					'messages' => array(),
+				)
+			)
+		);
+		$this->assertSame( 'clef', $wrapped->model );
+		$this->assertSame( 410, $wrapped->usage->input_tokens );
+		$this->assertSame( 'spam', $wrapped->answers['category']->choice );
+	}
+
 	public function test_served_model_falls_back_to_the_requested_one(): void {
 		$data = json_decode( $this->body(), true );
 		unset( $data['model'] );

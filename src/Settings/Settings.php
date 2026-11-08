@@ -12,6 +12,8 @@ namespace SortCapy\Settings;
 use SortCapy\Jev\Connection;
 use SortCapy\Jev\ErrorKind;
 use SortCapy\Jev\JevException;
+use SortCapy\Jev\Model;
+use SortCapy\Jev\ModelFamily;
 use SortCapy\Jev\Privacy;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Jev\ProviderProfile;
@@ -22,8 +24,9 @@ use SortCapy\Privacy\Retention;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
 /**
- * Provider, model per provider and privacy options, in one small autoloaded
- * option. Keys live in ApiKeyStore, never here.
+ * Provider, model per provider, account identifiers, prices per model and
+ * privacy options, in one small autoloaded option. Keys live in ApiKeyStore,
+ * never here.
  */
 final class Settings {
 
@@ -37,7 +40,7 @@ final class Settings {
 	/**
 	 * Jev's list price, in USD per million input tokens (output is free).
 	 */
-	public const DEFAULT_PRICE = 0.042;
+	public const DEFAULT_PRICE = ProviderProfiles::JEV_PRICE;
 
 	/**
 	 * Highest price accepted, in USD per million input tokens.
@@ -65,8 +68,7 @@ final class Settings {
 	 * Selected provider.
 	 */
 	public function provider(): ProviderId {
-		$stored = $this->stored()['provider'] ?? null;
-		return ( is_string( $stored ) ? ProviderId::tryFrom( $stored ) : null ) ?? self::DEFAULT_PROVIDER;
+		return self::stored_provider( $this->stored() );
 	}
 
 	/**
@@ -76,10 +78,18 @@ final class Settings {
 	 * @param ProviderId $id Provider.
 	 */
 	public function model( ProviderId $id ): string {
-		$profile = $this->profiles->get( $id );
-		$models  = $this->stored()['models'] ?? array();
-		$model   = is_array( $models ) ? ( $models[ $id->value ] ?? null ) : null;
-		return is_string( $model ) && $profile->supports_model( $model ) ? $model : $profile->default_model();
+		return self::stored_model( $this->stored(), $this->profiles->get( $id ) );
+	}
+
+	/**
+	 * Catalogue entry of the model selected for a provider (the selected
+	 * provider by default).
+	 *
+	 * @param ProviderId|null $id Provider.
+	 */
+	public function model_profile( ?ProviderId $id = null ): Model {
+		$id = $id ?? $this->provider();
+		return $this->profiles->get( $id )->model( $this->model( $id ) );
 	}
 
 	/**
@@ -91,51 +101,118 @@ final class Settings {
 	}
 
 	/**
-	 * Unit price used for estimates, and for the cost of a request when the
-	 * provider does not return one: USD per million input tokens.
+	 * Account identifier of a provider that puts one in its URL: the
+	 * wp-config.php constant wins over the setting.
+	 *
+	 * @param ProviderId $id Provider.
 	 */
-	public function price(): float {
-		return self::stored_price( $this->stored() );
+	public function account_id( ProviderId $id ): ?string {
+		$profile  = $this->profiles->get( $id );
+		$constant = $this->constant_account( $profile );
+		if ( null !== $constant ) {
+			return $constant;
+		}
+		$accounts = $this->stored()['accounts'] ?? array();
+		$account  = is_array( $accounts ) ? ( $accounts[ $id->value ] ?? null ) : null;
+		return is_string( $account ) && ProviderProfile::is_account_id( $account ) ? $account : null;
 	}
 
 	/**
-	 * Unit price in nanodollars per input token (0.042 $/M = 42).
+	 * Public description of the account identifier (it is not a secret).
+	 *
+	 * @param ProviderId $id Provider.
+	 * @return array{required: bool, account_id: string|null, source: string, constant_name: string|null, constant_defined: bool}
+	 */
+	public function describe_account( ProviderId $id ): array {
+		$profile  = $this->profiles->get( $id );
+		$constant = $this->constant_account( $profile );
+		$account  = $this->account_id( $id );
+
+		return array(
+			'required'         => $profile->needs_account(),
+			'account_id'       => $account,
+			'source'           => null !== $constant ? KeySource::Constant->value : ( null === $account ? KeySource::None->value : KeySource::Database->value ),
+			'constant_name'    => $profile->account_constant,
+			'constant_defined' => null !== $constant,
+		);
+	}
+
+	/**
+	 * Unit price of a model (the selected provider's selected model by
+	 * default), used for estimates and for the cost of a request when the
+	 * provider does not return one: USD per million input tokens.
+	 *
+	 * @param ProviderId|null $provider Provider.
+	 * @param string|null     $model    Model identifier.
+	 */
+	public function price( ?ProviderId $provider = null, ?string $model = null ): float {
+		$provider = $provider ?? $this->provider();
+		$profile  = $this->profiles->get( $provider );
+		return self::stored_price( $this->stored(), $provider, $profile->model( $model ?? $this->model( $provider ) ) );
+	}
+
+	/**
+	 * Unit price of the selected model, in nanodollars per input token
+	 * (0.042 $/M = 42).
 	 */
 	public static function nanos_per_token(): float {
-		$stored = get_option( self::OPTION, array() );
-		return self::stored_price( is_array( $stored ) ? $stored : array() ) * 1000;
+		$stored   = self::stored_option();
+		$provider = self::stored_provider( $stored );
+		$profile  = ( new ProviderProfiles() )->get( $provider );
+		return self::stored_price( $stored, $provider, $profile->model( self::stored_model( $stored, $profile ) ) ) * 1000;
+	}
+
+	/**
+	 * Most characters of text the selected model reads in every language:
+	 * Sources never send more, whatever their "Maximum text length".
+	 */
+	public static function text_limit(): int {
+		$stored  = self::stored_option();
+		$profile = ( new ProviderProfiles() )->get( self::stored_provider( $stored ) );
+		return $profile->model( self::stored_model( $stored, $profile ) )->text_limit;
 	}
 
 	/**
 	 * Applies a partial update. Values are validated before anything is
 	 * written.
 	 *
-	 * @param ProviderId|null          $provider New provider.
-	 * @param string|null              $model    New model for that provider.
-	 * @param array<string, bool>|null $privacy  Privacy options to change.
-	 * @param float|null               $price    New unit price, USD per million input tokens.
-	 * @throws \InvalidArgumentException When the model is not offered by the provider, or the price is out of range.
+	 * @param ProviderId|null          $provider   New provider.
+	 * @param string|null              $model      New model for that provider.
+	 * @param array<string, bool>|null $privacy    Privacy options to change.
+	 * @param float|null               $price      New unit price of that provider's model, USD per million input tokens.
+	 * @param string|null              $account_id New account identifier of that provider ('' removes it).
+	 * @throws \InvalidArgumentException When the model is not offered by the provider, or the price or the account identifier is invalid.
 	 */
-	public function update( ?ProviderId $provider = null, ?string $model = null, ?array $privacy = null, ?float $price = null ): void {
+	public function update( ?ProviderId $provider = null, ?string $model = null, ?array $privacy = null, ?float $price = null, ?string $account_id = null ): void {
 		$stored   = $this->stored();
 		$provider = $provider ?? $this->provider();
-
-		if ( null !== $price ) {
-			if ( ! is_finite( $price ) || $price < 0 || $price > self::MAX_PRICE ) {
-				throw new \InvalidArgumentException( __( 'The price must be a number between 0 and 100 dollars per million tokens.', 'sortcapy' ) );
-			}
-			$stored['price'] = round( $price, 6 );
-		}
+		$profile  = $this->profiles->get( $provider );
 
 		$models = array();
 		foreach ( ProviderId::cases() as $id ) {
 			$models[ $id->value ] = $this->model( $id );
 		}
 		if ( null !== $model ) {
-			if ( ! $this->profiles->get( $provider )->supports_model( $model ) ) {
+			if ( ! $profile->supports_model( $model ) ) {
 				throw new \InvalidArgumentException( __( 'This model is not available for the selected provider.', 'sortcapy' ) );
 			}
 			$models[ $provider->value ] = $model;
+		}
+
+		if ( null !== $price ) {
+			if ( ! is_finite( $price ) || $price < 0 || $price > self::MAX_PRICE ) {
+				throw new \InvalidArgumentException( __( 'The price must be a number between 0 and 100 dollars per million tokens.', 'sortcapy' ) );
+			}
+			$prices = isset( $stored['prices'] ) && is_array( $stored['prices'] ) ? $stored['prices'] : array();
+			$own    = isset( $prices[ $provider->value ] ) && is_array( $prices[ $provider->value ] ) ? $prices[ $provider->value ] : array();
+
+			$own[ $models[ $provider->value ] ] = round( $price, 6 );
+			$prices[ $provider->value ]         = $own;
+			$stored['prices']                   = $prices;
+		}
+
+		if ( null !== $account_id ) {
+			$stored['accounts'] = $this->accounts_with( $stored, $profile, $account_id );
 		}
 
 		$current = $this->privacy()->to_array();
@@ -219,10 +296,11 @@ final class Settings {
 	 * @param ProviderId|null $provider Provider (the selected one by default).
 	 * @param string|null     $model    Model (the provider's selected one by default).
 	 * @param string|null     $api_key  Key to use instead of the stored one (key test).
-	 * @throws JevException             When no usable key exists.
-	 * @throws \InvalidArgumentException When the model is not offered by the provider.
+	 * @param string|null     $account  Account identifier to use instead of the stored one (key test).
+	 * @throws JevException             When no usable key or account identifier exists.
+	 * @throws \InvalidArgumentException When the model is not offered by the provider, or the account identifier is malformed.
 	 */
-	public function connection( ?ProviderId $provider = null, ?string $model = null, #[\SensitiveParameter] ?string $api_key = null ): Connection {
+	public function connection( ?ProviderId $provider = null, ?string $model = null, #[\SensitiveParameter] ?string $api_key = null, ?string $account = null ): Connection {
 		$provider = $provider ?? $this->provider();
 		$profile  = $this->profiles->get( $provider );
 
@@ -241,7 +319,18 @@ final class Settings {
 			throw new JevException( ErrorKind::NotConfigured, $profile->label );
 		}
 
-		return new Connection( $profile, $model ?? $this->model( $provider ), $this->privacy(), $api_key );
+		if ( null !== $account ) {
+			$account = strtolower( trim( $account ) );
+			if ( ! ProviderProfile::is_account_id( $account ) ) {
+				throw new \InvalidArgumentException( __( 'The account ID is the 32 characters (0-9, a-f) shown in the Cloudflare dashboard.', 'sortcapy' ) );
+			}
+		}
+		$account = $account ?? $this->account_id( $provider );
+		if ( $profile->needs_account() && null === $account ) {
+			throw new JevException( ErrorKind::NotConfigured, $profile->label, 0, JevException::ACCOUNT_MISSING );
+		}
+
+		return new Connection( $profile, $model ?? $this->model( $provider ), $this->privacy(), $api_key, $account ?? '' );
 	}
 
 	/**
@@ -254,13 +343,114 @@ final class Settings {
 	}
 
 	/**
-	 * The stored unit price, or the list price.
+	 * The stored accounts with one provider's identifier changed.
+	 *
+	 * @param array<mixed>    $stored     Stored settings.
+	 * @param ProviderProfile $profile    Provider.
+	 * @param string          $account_id New identifier ('' removes it).
+	 * @return array<string, string>
+	 * @throws \InvalidArgumentException When the provider has no account, a constant defines it, or the identifier is malformed.
+	 */
+	private function accounts_with( array $stored, ProviderProfile $profile, string $account_id ): array {
+		if ( ! $profile->needs_account() ) {
+			throw new \InvalidArgumentException( __( 'This provider does not use an account ID.', 'sortcapy' ) );
+		}
+		if ( null !== $this->constant_account( $profile ) ) {
+			throw new \InvalidArgumentException(
+				sprintf(
+					/* translators: %s: PHP constant name. */
+					__( 'This account ID is defined in wp-config.php (%s). Change it there.', 'sortcapy' ),
+					(string) $profile->account_constant
+				)
+			);
+		}
+
+		$account_id = strtolower( trim( $account_id ) );
+		if ( '' !== $account_id && ! ProviderProfile::is_account_id( $account_id ) ) {
+			throw new \InvalidArgumentException( __( 'The account ID is the 32 characters (0-9, a-f) shown in the Cloudflare dashboard.', 'sortcapy' ) );
+		}
+
+		$accounts = array();
+		foreach ( isset( $stored['accounts'] ) && is_array( $stored['accounts'] ) ? $stored['accounts'] : array() as $id => $value ) {
+			if ( is_string( $id ) && is_string( $value ) ) {
+				$accounts[ $id ] = $value;
+			}
+		}
+		if ( '' === $account_id ) {
+			unset( $accounts[ $profile->id->value ] );
+		} else {
+			$accounts[ $profile->id->value ] = $account_id;
+		}
+		return $accounts;
+	}
+
+	/**
+	 * The account identifier from the wp-config.php constant, if defined and valid.
+	 *
+	 * @param ProviderProfile $profile Provider.
+	 */
+	private function constant_account( ProviderProfile $profile ): ?string {
+		if ( null === $profile->account_constant || ! defined( $profile->account_constant ) ) {
+			return null;
+		}
+		$value = constant( $profile->account_constant );
+		$value = is_string( $value ) ? strtolower( trim( $value ) ) : '';
+		return ProviderProfile::is_account_id( $value ) ? $value : null;
+	}
+
+	/**
+	 * The stored provider, or the default one.
 	 *
 	 * @param array<mixed> $stored Stored settings.
 	 */
-	private static function stored_price( array $stored ): float {
-		$price = $stored['price'] ?? null;
-		return is_numeric( $price ) && (float) $price >= 0 && (float) $price <= self::MAX_PRICE ? (float) $price : self::DEFAULT_PRICE;
+	private static function stored_provider( array $stored ): ProviderId {
+		$provider = $stored['provider'] ?? null;
+		return ( is_string( $provider ) ? ProviderId::tryFrom( $provider ) : null ) ?? self::DEFAULT_PROVIDER;
+	}
+
+	/**
+	 * The stored model of a provider, or its pinned default.
+	 *
+	 * @param array<mixed>    $stored  Stored settings.
+	 * @param ProviderProfile $profile Provider.
+	 */
+	private static function stored_model( array $stored, ProviderProfile $profile ): string {
+		$models = $stored['models'] ?? array();
+		$model  = is_array( $models ) ? ( $models[ $profile->id->value ] ?? null ) : null;
+		return is_string( $model ) && $profile->supports_model( $model ) ? $model : $profile->default_model();
+	}
+
+	/**
+	 * The price of a model: the one set for it, else the single price of
+	 * earlier versions for Jev models (every model was Jev then), else the
+	 * list price.
+	 *
+	 * @param array<mixed> $stored   Stored settings.
+	 * @param ProviderId   $provider Provider.
+	 * @param Model        $model    Model.
+	 */
+	private static function stored_price( array $stored, ProviderId $provider, Model $model ): float {
+		$valid = static fn ( mixed $price ): bool => is_numeric( $price ) && (float) $price >= 0 && (float) $price <= self::MAX_PRICE;
+
+		$price = $stored['prices'][ $provider->value ][ $model->id ] ?? null;
+		if ( $valid( $price ) ) {
+			return (float) $price;
+		}
+		$legacy = $stored['price'] ?? null;
+		if ( ModelFamily::Jev === $model->family && $valid( $legacy ) ) {
+			return (float) $legacy;
+		}
+		return $model->price;
+	}
+
+	/**
+	 * Raw stored array.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function stored_option(): array {
+		$stored = get_option( self::OPTION, array() );
+		return is_array( $stored ) ? $stored : array();
 	}
 
 	/**
@@ -269,7 +459,6 @@ final class Settings {
 	 * @return array<mixed>
 	 */
 	private function stored(): array {
-		$stored = get_option( self::OPTION, array() );
-		return is_array( $stored ) ? $stored : array();
+		return self::stored_option();
 	}
 }

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SortCapy\Jobs;
 
+use SortCapy\Jev\Model;
+use SortCapy\Jev\ProviderProfiles;
 use SortCapy\Jev\QuestionSet;
 use SortCapy\Jev\Result;
 use SortCapy\Jev\Usage;
@@ -38,13 +40,23 @@ final class Pack {
 	public const MAX_ITEMS = 10;
 
 	/**
-	 * Most bytes of JSON states in one request. Jev reads at most 32k tokens
-	 * per question (the whole state plus that question); 30 000 bytes stay
-	 * below it in every language (English: about 0.22 token per byte, Chinese
-	 * and Japanese: about 0.34, three bytes per character). An object larger
-	 * than this is sent on its own.
+	 * Most bytes of JSON states in one request to Jev. Jev reads at most 32k
+	 * tokens per question (the whole state plus that question); 30 000 bytes
+	 * stay below it in every language (English: about 0.22 token per byte,
+	 * Chinese and Japanese: about 0.34, three bytes per character). An object
+	 * larger than this is sent on its own. Other models: max_bytes().
 	 */
-	public const MAX_BYTES = 30000;
+	public const MAX_BYTES = ProviderProfiles::JEV_TEXT_LIMIT;
+
+	/**
+	 * Most bytes of JSON states in one request to a model: its text limit,
+	 * which keeps the same margin under its context window.
+	 *
+	 * @param Model $model Model.
+	 */
+	public static function max_bytes( Model $model ): int {
+		return $model->text_limit;
+	}
 
 	/**
 	 * Size of a state, as counted against MAX_BYTES.

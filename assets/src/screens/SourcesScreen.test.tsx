@@ -237,7 +237,7 @@ describe( 'SourcesScreen', () => {
 			'Self-promotion'
 		);
 		await user.type(
-			within( added ).getByLabelText( 'Description sent to Jev' ),
+			within( added ).getByLabelText( 'Description sent to the model' ),
 			'The author promotes their own product.'
 		);
 		expect( added ).toHaveTextContent( 'Identifier: self_promotion' );

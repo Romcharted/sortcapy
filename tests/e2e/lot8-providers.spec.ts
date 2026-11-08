@@ -1,0 +1,275 @@
+/**
+ * Lot 8: Cloudflare as a provider (Jev wrapped in `input`, Clef natively),
+ * account ID, price and text limit per model.
+ *
+ * Every Cloudflare response comes from the mu-plugin
+ * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php (tokens starting with
+ * "cf-e2e-valid" succeed): no request leaves the test site. Set
+ * SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
+ * (docs/screenshots/lot-8).
+ */
+import { execFileSync } from 'node:child_process';
+
+import { test, expect, screenshot, screenshotOptions } from './fixtures';
+
+const TOKEN = 'cf-e2e-valid-token-for-playwright-0001';
+const WRONG_TOKEN = 'cf-e2e-wrong-token-for-playwright-0002';
+const ACCOUNT = '0123456789abcdef0123456789abcdef';
+
+type Model = { id: string; price: number; text_limit: number };
+type Provider = {
+	id: string;
+	models: Model[];
+	account: { account_id: string | null };
+	key: { has_key: boolean };
+};
+type SettingsResponse = {
+	provider: string;
+	model: string;
+	price: number;
+	text_limit: number;
+	providers: Provider[];
+};
+
+/**
+ * Runs a WP-CLI command on the test site and returns its output.
+ * @param args Command and arguments after `wp`.
+ */
+function wp( ...args: string[] ): string {
+	return execFileSync(
+		'npx',
+		[ 'wp-env', '--config=.wp-env.test.json', 'run', 'cli', 'wp', ...args ],
+		{ encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ] }
+	);
+}
+
+test.use( screenshotOptions );
+
+test.describe( 'Lot 8 providers', () => {
+	test.beforeEach( async ( { requestUtils } ) => {
+		await requestUtils.rest( {
+			method: 'DELETE',
+			path: '/sortcapy/v1/settings/key',
+			params: { provider: 'cloudflare' },
+		} );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/settings',
+			data: {
+				provider: 'cloudflare',
+				model: 'typesafe/jev-1.14.0',
+				account_id: '',
+			},
+		} );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/settings',
+			data: { provider: 'openrouter', model: 'typesafe/jev-1.14' },
+		} );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.rest( {
+			method: 'DELETE',
+			path: '/sortcapy/v1/settings/key',
+			params: { provider: 'cloudflare' },
+		} );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/settings',
+			data: { provider: 'openrouter', model: 'typesafe/jev-1.14' },
+		} );
+	} );
+
+	test( 'connects Cloudflare with an account ID and a Clef model', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
+		const root = page.locator( '#sortcapy-root' );
+
+		await root.getByRole( 'radio', { name: /Cloudflare/ } ).click();
+		const account = root.getByLabel( 'Account ID', { exact: true } );
+		await expect( account ).toBeVisible();
+		await expect(
+			root.getByTestId( 'sortcapy-key-cloudflare-hint' )
+		).toContainText( 'Account › Workers AI › Read' );
+		await expect(
+			root.getByRole( 'switch', {
+				name: 'Keep content out of gateway logs',
+			} )
+		).toBeChecked();
+
+		// A malformed account ID is refused before anything is sent.
+		await account.fill( 'not-my-account' );
+		await expect(
+			root.getByText(
+				'An account ID has 32 characters, digits and letters a to f.'
+			)
+		).toBeVisible();
+		await expect(
+			root.getByRole( 'button', { name: 'Save settings' } )
+		).toBeDisabled();
+
+		await account.fill( ACCOUNT );
+		await root.getByLabel( 'API key', { exact: true } ).fill( TOKEN );
+
+		await root.getByTestId( 'sortcapy-model' ).click();
+		const listbox = page.getByRole( 'listbox' );
+		await expect( listbox.getByRole( 'option' ) ).toHaveText( [
+			'Jev 1.14 · typesafe/jev-1.14.0 (recommended)',
+			'Clef Flash · @cf/cloudflare/clef-flash',
+			'Clef · @cf/cloudflare/clef',
+			'Clef Omni · @cf/cloudflare/clef-omni',
+		] );
+		await listbox
+			.getByRole( 'option', {
+				name: 'Clef Flash · @cf/cloudflare/clef-flash',
+			} )
+			.click();
+		await expect( listbox ).toHaveCount( 0 );
+		await expect( root.getByTestId( 'sortcapy-model-facts' ) ).toHaveText(
+			'Reads 24,576 tokens; SortCapy sends at most 22,000 characters of text per object. List price: $0.038 per million input tokens, output free.'
+		);
+		await expect(
+			root.getByText( /Cloudflare publishes Clef without a version/ )
+		).toBeVisible();
+		await expect(
+			root.getByLabel(
+				'Price of Clef Flash per million input tokens (USD)'
+			)
+		).toHaveValue( '0.038' );
+		await screenshot( page, '01-cloudflare-settings' );
+
+		await root.getByRole( 'button', { name: 'Save settings' } ).click();
+		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
+		expect( await page.content() ).not.toContain( TOKEN );
+
+		const settings = await requestUtils.rest< SettingsResponse >( {
+			path: '/sortcapy/v1/settings',
+		} );
+		expect( JSON.stringify( settings ) ).not.toContain( TOKEN );
+		expect( settings ).toMatchObject( {
+			provider: 'cloudflare',
+			model: '@cf/cloudflare/clef-flash',
+			price: 0.038,
+			text_limit: 22000,
+		} );
+		const cloudflare = settings.providers.find(
+			( provider ) => provider.id === 'cloudflare'
+		);
+		expect( cloudflare?.account.account_id ).toBe( ACCOUNT );
+		expect( cloudflare?.key.has_key ).toBe( true );
+
+		await root.getByRole( 'button', { name: 'Test connection' } ).click();
+		const result = root.getByTestId( 'sortcapy-test-result' );
+		await expect( result ).toContainText( 'Connected to the model' );
+		await expect( result ).toContainText( 'Answered by clef-flash' );
+		await screenshot( page, '02-clef-tested' );
+
+		// Jev through Cloudflare: the body is wrapped in `input`.
+		await root.getByTestId( 'sortcapy-model' ).click();
+		await page
+			.getByRole( 'listbox' )
+			.getByRole( 'option', {
+				name: 'Jev 1.14 · typesafe/jev-1.14.0 (recommended)',
+			} )
+			.click();
+		await root.getByRole( 'button', { name: 'Test connection' } ).click();
+		await expect(
+			root.getByTestId( 'sortcapy-test-result' )
+		).toContainText( 'Answered by jev-1.14.0' );
+	} );
+
+	test( 'a wrong Cloudflare token gets a clear message', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
+		const root = page.locator( '#sortcapy-root' );
+
+		await root.getByRole( 'radio', { name: /Cloudflare/ } ).click();
+		await root.getByLabel( 'Account ID', { exact: true } ).fill( ACCOUNT );
+		await root.getByLabel( 'API key', { exact: true } ).fill( WRONG_TOKEN );
+		await root.getByRole( 'button', { name: 'Test connection' } ).click();
+
+		const result = root.getByTestId( 'sortcapy-test-result' );
+		await expect( result ).toContainText( 'Connection failed' );
+		await expect( result ).toContainText(
+			'Cloudflare rejected this API key'
+		);
+		await expect( result ).toContainText( 'HTTP 401' );
+		await screenshot( page, '03-wrong-token' );
+	} );
+
+	test( 'the selected model caps the text length of every source', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/settings',
+			data: {
+				provider: 'cloudflare',
+				model: '@cf/cloudflare/clef-flash',
+				account_id: ACCOUNT,
+				api_key: TOKEN,
+			},
+		} );
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
+		await page
+			.getByTestId( 'sortcapy-source-comments' )
+			.getByRole( 'button', { name: 'Configure' } )
+			.click();
+		const dialog = page.getByRole( 'dialog' );
+		await expect(
+			dialog.getByRole( 'spinbutton', { name: 'Maximum text length' } )
+		).toHaveAttribute( 'max', '58000' );
+		await expect(
+			dialog.getByText( /the selected model reads at most 22,000/ )
+		).toBeVisible();
+		await screenshot( page, '04-text-limit-per-model' );
+		await dialog.getByRole( 'button', { name: 'Cancel' } ).click();
+	} );
+
+	test( 'WP-CLI lists the models and tests the Cloudflare token', async ( {
+		requestUtils,
+	} ) => {
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/settings',
+			data: {
+				provider: 'cloudflare',
+				model: '@cf/cloudflare/clef',
+				account_id: ACCOUNT,
+				api_key: TOKEN,
+			},
+		} );
+
+		const list = JSON.parse(
+			wp( 'sortcapy', 'provider', 'list', '--format=json' )
+		) as Array< Record< string, string | number > >;
+		expect(
+			list.filter( ( row ) => row.provider === 'cloudflare' )
+		).toHaveLength( 4 );
+		expect( list.find( ( row ) => row.selected === 'yes' ) ).toMatchObject(
+			{
+				provider: 'cloudflare',
+				model: '@cf/cloudflare/clef',
+				context: 65536,
+				text_limit: 58000,
+				price: 0.24,
+			}
+		);
+
+		const output = wp( 'sortcapy', 'key', 'test', '--provider=cloudflare' );
+		expect( output ).toContain( 'Served by:   clef' );
+		expect( output ).not.toContain( TOKEN );
+
+		expect( wp( 'sortcapy', 'provider', 'use', 'openrouter' ) ).toContain(
+			'SortCapy now uses OpenRouter with typesafe/jev-1.14.'
+		);
+	} );
+} );
