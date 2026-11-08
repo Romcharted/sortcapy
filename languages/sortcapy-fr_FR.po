@@ -1,5 +1,3 @@
-# French translation of SortCapy.
-# This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
 "Project-Id-Version: SortCapy 0.1.0\n"
@@ -11,13 +9,24 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-11-07T20:52:52+00:00\n"
 "PO-Revision-Date: 2026-11-07 21:00+0000\n"
+"Language: fr_FR\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
-"Language: fr_FR\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #. Plugin Name of the plugin
-#: sortcapy.php src/Admin/Menu.php:71 src/Admin/Menu.php:72 src/Admin/Menu.php:85 src/Admin/SiteHealth.php:185 src/Admin/SiteHealth.php:259 src/Privacy/Eraser.php:48 src/Privacy/Exporter.php:43 src/Privacy/PolicyText.php:36 src/Review/ListTable.php:113 src/Review/ListTable.php:118 build/index.js:32
+#: sortcapy.php
+#: src/Admin/Menu.php:71
+#: src/Admin/Menu.php:72
+#: src/Admin/Menu.php:85
+#: src/Admin/SiteHealth.php:196
+#: src/Admin/SiteHealth.php:270
+#: src/Privacy/Eraser.php:48
+#: src/Privacy/Exporter.php:43
+#: src/Privacy/PolicyText.php:36
+#: src/Review/ListTable.php:113
+#: src/Review/ListTable.php:118
+#: build/index.js:32
 msgid "SortCapy"
 msgstr "SortCapy"
 
@@ -61,7 +70,8 @@ msgstr "Tableau de bord"
 msgid "SortCapy review"
 msgstr "Revue SortCapy"
 
-#: src/Admin/Menu.php:94 build/index.js:59
+#: src/Admin/Menu.php:94
+#: build/index.js:62
 msgid "Review"
 msgstr "Revue"
 
@@ -69,7 +79,8 @@ msgstr "Revue"
 msgid "SortCapy sources"
 msgstr "Sources SortCapy"
 
-#: src/Admin/Menu.php:103 build/index.js:65
+#: src/Admin/Menu.php:103
+#: build/index.js:69
 msgid "Sources"
 msgstr "Sources"
 
@@ -77,7 +88,8 @@ msgstr "Sources"
 msgid "SortCapy bulk"
 msgstr "Traitement en masse SortCapy"
 
-#: src/Admin/Menu.php:112 build/index.js:21
+#: src/Admin/Menu.php:112
+#: build/index.js:21
 msgid "Bulk"
 msgstr "En masse"
 
@@ -85,7 +97,8 @@ msgstr "En masse"
 msgid "SortCapy settings"
 msgstr "Réglages SortCapy"
 
-#: src/Admin/Menu.php:121 build/index.js:60
+#: src/Admin/Menu.php:121
+#: build/index.js:63
 msgid "Settings"
 msgstr "Réglages"
 
@@ -160,126 +173,141 @@ msgid "Add an API key for %s in SortCapy > Settings, or run the setup assistant:
 msgstr "Ajoutez une clé d’API pour %s dans SortCapy > Réglages, ou lancez l’assistant de configuration : rien n’est trié d’ici là."
 
 #. translators: %s: provider name.
-#: src/Admin/SiteHealth.php:111
+#: src/Admin/SiteHealth.php:122
 #, php-format
 msgid "SortCapy has an API key for %s"
 msgstr "SortCapy a une clé d’API pour %s"
 
-#: src/Admin/SiteHealth.php:112
+#: src/Admin/SiteHealth.php:123
 msgid "The key is stored encrypted, or read from wp-config.php. It is never displayed or sent back to the browser."
 msgstr "La clé est enregistrée chiffrée, ou lue depuis wp-config.php. Elle n’est jamais affichée ni renvoyée au navigateur."
 
-#: src/Admin/SiteHealth.php:123
+#: src/Admin/SiteHealth.php:134
 msgid "SortCapy uses WP-Cron for its background work"
 msgstr "SortCapy utilise WP-Cron pour ses tâches de fond"
 
-#: src/Admin/SiteHealth.php:123
+#: src/Admin/SiteHealth.php:134
 msgid "Action Scheduler is not ready, so new attempts and the daily purge rely on WP-Cron, which only runs when the site has visitors."
 msgstr "Action Scheduler n’est pas prêt : les nouvelles tentatives et la purge quotidienne dépendent de WP-Cron, qui ne tourne que lorsque le site reçoit des visites."
 
-#: src/Admin/SiteHealth.php:136
+#: src/Admin/SiteHealth.php:147
 msgid "SortCapy background actions are late"
 msgstr "Des actions de fond de SortCapy sont en retard"
 
-#: src/Admin/SiteHealth.php:136
+#: src/Admin/SiteHealth.php:147
 msgid "Some SortCapy actions should have run more than an hour ago. Check that WP-Cron runs, or look for failed actions in Tools > Scheduled Actions."
 msgstr "Certaines actions de SortCapy auraient dû s’exécuter il y a plus d’une heure. Vérifiez que WP-Cron tourne, ou cherchez les actions en échec dans Outils > Actions planifiées."
 
-#: src/Admin/SiteHealth.php:138
+#: src/Admin/SiteHealth.php:149
 msgid "SortCapy background actions run on time"
 msgstr "Les actions de fond de SortCapy s’exécutent à l’heure"
 
-#: src/Admin/SiteHealth.php:138
+#: src/Admin/SiteHealth.php:149
 msgid "New attempts, bulk jobs and the daily purge run through Action Scheduler."
 msgstr "Les nouvelles tentatives, les traitements en masse et la purge quotidienne passent par Action Scheduler."
 
-#: src/Admin/SiteHealth.php:151
+#: src/Admin/SiteHealth.php:162
 msgid "SortCapy paused its calls to the provider"
 msgstr "SortCapy a suspendu ses appels au fournisseur"
 
 #. translators: %d: seconds.
-#: src/Admin/SiteHealth.php:154
+#: src/Admin/SiteHealth.php:165
 #, php-format
 msgid "The provider refused or failed several requests, so SortCapy waits %d seconds before trying again. Meanwhile new items wait for moderation instead of being sorted."
 msgstr "Le fournisseur a refusé ou raté plusieurs requêtes, SortCapy attend donc %d secondes avant de réessayer. En attendant, les nouveaux éléments attendent la modération au lieu d’être triés."
 
-#: src/Admin/SiteHealth.php:159
+#: src/Admin/SiteHealth.php:170
 msgid "SortCapy can reach its provider"
 msgstr "SortCapy peut joindre son fournisseur"
 
-#: src/Admin/SiteHealth.php:159
+#: src/Admin/SiteHealth.php:170
 msgid "No recent failure paused the calls to the provider."
 msgstr "Aucun échec récent n’a suspendu les appels au fournisseur."
 
-#: src/Admin/SiteHealth.php:188
+#: src/Admin/SiteHealth.php:199
 msgid "Version"
 msgstr "Version"
 
-#: src/Admin/SiteHealth.php:192 build/index.js:23
+#: src/Admin/SiteHealth.php:203
+#: build/index.js:23
 msgid "Source API version"
 msgstr "Version de l’API des Sources"
 
-#: src/Admin/SiteHealth.php:196
+#: src/Admin/SiteHealth.php:207
 msgid "Database schema version"
 msgstr "Version du schéma de base de données"
 
-#: src/Admin/SiteHealth.php:200 src/Privacy/Exporter.php:116 build/index.js:38 build/index.js:48 build/index.js:60
+#: src/Admin/SiteHealth.php:211
+#: src/Privacy/Exporter.php:116
+#: build/index.js:41
+#: build/index.js:51
+#: build/index.js:63
 msgid "Provider"
 msgstr "Fournisseur"
 
-#: src/Admin/SiteHealth.php:205 src/Privacy/Exporter.php:117 build/index.js:28 build/index.js:60
+#: src/Admin/SiteHealth.php:216
+#: src/Privacy/Exporter.php:117
+#: build/index.js:28
+#: build/index.js:40
 msgid "Model"
 msgstr "Modèle"
 
-#: src/Admin/SiteHealth.php:209 build/index.js:34 build/index.js:35
+#: src/Admin/SiteHealth.php:220
+#: build/index.js:35
+#: build/index.js:36
 msgid "API key"
 msgstr "Clé d’API"
 
-#: src/Admin/SiteHealth.php:214 build/index.js:1 build/index.js:60
+#: src/Admin/SiteHealth.php:225
+#: build/index.js:1
+#: build/index.js:63
 msgid "Demo mode"
 msgstr "Mode démo"
 
-#: src/Admin/SiteHealth.php:215 build/index.js:63
+#: src/Admin/SiteHealth.php:226
+#: build/index.js:67
 msgid "On"
 msgstr "Activé"
 
-#: src/Admin/SiteHealth.php:215 build/index.js:63
+#: src/Admin/SiteHealth.php:226
+#: build/index.js:67
 msgid "Off"
 msgstr "Désactivé"
 
-#: src/Admin/SiteHealth.php:219
+#: src/Admin/SiteHealth.php:230
 msgid "Privacy options"
 msgstr "Options de confidentialité"
 
-#: src/Admin/SiteHealth.php:223
+#: src/Admin/SiteHealth.php:234
 msgid "Retention (days)"
 msgstr "Conservation (jours)"
 
-#: src/Admin/SiteHealth.php:227
+#: src/Admin/SiteHealth.php:238
 msgid "Erase data on uninstall"
 msgstr "Effacer les données à la désinstallation"
 
-#: src/Admin/SiteHealth.php:228
+#: src/Admin/SiteHealth.php:239
 msgid "Yes"
 msgstr "Oui"
 
-#: src/Admin/SiteHealth.php:228
+#: src/Admin/SiteHealth.php:239
 msgid "No"
 msgstr "Non"
 
-#: src/Admin/SiteHealth.php:232
+#: src/Admin/SiteHealth.php:243
 msgid "Active sources"
 msgstr "Sources actives"
 
-#: src/Admin/SiteHealth.php:233 build/index.js:32
+#: src/Admin/SiteHealth.php:244
+#: build/index.js:32
 msgid "None"
 msgstr "Aucune"
 
-#: src/Admin/SiteHealth.php:236
+#: src/Admin/SiteHealth.php:247
 msgid "Stored rows"
 msgstr "Lignes enregistrées"
 
-#: src/Admin/SiteHealth.php:263
+#: src/Admin/SiteHealth.php:274
 msgid "Open the SortCapy settings"
 msgstr "Ouvrir les réglages de SortCapy"
 
@@ -300,86 +328,86 @@ msgid "Purged: %1$d raw answers, %2$d decisions, %3$d jobs, %4$d feedback rows."
 msgstr "Purgé : %1$d réponses détaillées, %2$d décisions, %3$d tâches, %4$d retours."
 
 #. translators: %s: provider name, e.g. OpenRouter.
-#: src/Jev/JevException.php:74
+#: src/Jev/JevException.php:80
 #, php-format
 msgid "%s rejected this API key. Check that you copied the whole key, for the provider selected above, and that it has not been revoked or expired."
 msgstr "%s a refusé cette clé d’API. Vérifiez que vous avez copié la clé entière, pour le fournisseur choisi ci-dessus, et qu’elle n’a été ni révoquée ni expirée."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:76
+#: src/Jev/JevException.php:82
 #, php-format
 msgid "%s says the account has no credit left. Add credit on the provider's website, then test again."
 msgstr "%s indique que le compte n’a plus de crédit. Ajoutez du crédit sur le site du fournisseur, puis testez à nouveau."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:78
+#: src/Jev/JevException.php:84
 #, php-format
 msgid "%s accepted the key but refused the request. Check the key's permissions and the account settings."
 msgstr "%s a accepté la clé mais refusé la requête. Vérifiez les droits de la clé et les réglages du compte."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:80
+#: src/Jev/JevException.php:86
 #, php-format
 msgid "%s does not know this model or endpoint. Pick another model."
 msgstr "%s ne connaît pas ce modèle ou ce point d’accès. Choisissez un autre modèle."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:82
+#: src/Jev/JevException.php:88
 #, php-format
 msgid "%s refused the request. If you enabled a privacy option, the account may not support it."
 msgstr "%s a refusé la requête. Si vous avez activé une option de confidentialité, le compte ne la prend peut-être pas en charge."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:84
+#: src/Jev/JevException.php:90
 #, php-format
 msgid "%s could not read the request. This is a SortCapy bug: please report it."
 msgstr "%s n’a pas pu lire la requête. C’est un bug de SortCapy : merci de le signaler."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:86
+#: src/Jev/JevException.php:92
 #, php-format
 msgid "%s is limiting requests right now. Wait a minute and try again."
 msgstr "%s limite les requêtes en ce moment. Attendez une minute et réessayez."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:88
+#: src/Jev/JevException.php:94
 #, php-format
 msgid "%s is overloaded right now. Try again in a few minutes."
 msgstr "%s est surchargé en ce moment. Réessayez dans quelques minutes."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:90
+#: src/Jev/JevException.php:96
 #, php-format
 msgid "%s had a server error. Try again in a few minutes."
 msgstr "%s a rencontré une erreur serveur. Réessayez dans quelques minutes."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:92
+#: src/Jev/JevException.php:98
 #, php-format
 msgid "%s did not answer in time. Try again in a few minutes."
 msgstr "%s n’a pas répondu à temps. Réessayez dans quelques minutes."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:94
+#: src/Jev/JevException.php:100
 #, php-format
 msgid "Your site could not reach %s. Check that the server can make outgoing HTTPS requests."
 msgstr "Votre site n’a pas pu joindre %s. Vérifiez que le serveur peut faire des requêtes HTTPS sortantes."
 
 #. translators: %s: provider name.
-#: src/Jev/JevException.php:96
+#: src/Jev/JevException.php:102
 #, php-format
 msgid "%s sent an answer SortCapy could not read."
 msgstr "%s a envoyé une réponse que SortCapy n’a pas pu lire."
 
-#: src/Jev/JevException.php:97
+#: src/Jev/JevException.php:103
 msgid "SortCapy paused its requests after repeated errors from the provider. It will try again automatically in a moment."
 msgstr "SortCapy a suspendu ses requêtes après des erreurs répétées du fournisseur. Il réessaiera automatiquement dans un instant."
 
-#: src/Jev/JevException.php:98
+#: src/Jev/JevException.php:107
 msgid "No API key is set for this provider."
 msgstr "Aucune clé d’API n’est définie pour ce fournisseur."
 
-#: src/Jev/JevException.php:99
+#: src/Jev/JevException.php:108
 msgid "The saved API key can no longer be decrypted, because the site's security keys changed. Enter the key again."
 msgstr "La clé d’API enregistrée ne peut plus être déchiffrée, car les clés de sécurité du site ont changé. Saisissez à nouveau la clé."
 
@@ -387,7 +415,8 @@ msgstr "La clé d’API enregistrée ne peut plus être déchiffrée, car les cl
 msgid "A job is already running or paused for this source. Resume or cancel it first."
 msgstr "Une tâche est déjà en cours ou en pause pour cette source. Reprenez-la ou annulez-la d’abord."
 
-#: src/Jobs/BulkJobs.php:88 build/index.js:18
+#: src/Jobs/BulkJobs.php:88
+#: build/index.js:18
 msgid "Nothing matches this selection."
 msgstr "Rien ne correspond à cette sélection."
 
@@ -415,7 +444,8 @@ msgstr "Cette tâche est déjà terminée."
 msgid "This source is no longer available (disabled, or a plugin it needs is missing)."
 msgstr "Cette source n’est plus disponible (désactivée, ou une extension dont elle a besoin manque)."
 
-#: src/Jobs/BulkJobs.php:248 src/Rest/JobsController.php:206
+#: src/Jobs/BulkJobs.php:248
+#: src/Rest/JobsController.php:206
 msgid "This job does not exist."
 msgstr "Cette tâche n’existe pas."
 
@@ -431,23 +461,37 @@ msgstr "Décisions de SortCapy"
 msgid "How SortCapy sorted your comments, messages, posts or account. SortCapy keeps no text: only the category, the confidence and the model that answered."
 msgstr "Comment SortCapy a trié vos commentaires, messages, articles ou votre compte. SortCapy ne garde aucun texte : seulement la catégorie, la confiance et le modèle qui a répondu."
 
-#: src/Privacy/Exporter.php:110 src/Privacy/Exporter.php:139 src/Privacy/Exporter.php:163 build/index.js:17 build/index.js:21 build/index.js:28 build/index.js:44 build/index.js:59
+#: src/Privacy/Exporter.php:110
+#: src/Privacy/Exporter.php:139
+#: src/Privacy/Exporter.php:163
+#: build/index.js:17
+#: build/index.js:21
+#: build/index.js:28
+#: build/index.js:47
+#: build/index.js:62
 msgid "Source"
 msgstr "Source"
 
-#: src/Privacy/Exporter.php:111 build/index.js:56
+#: src/Privacy/Exporter.php:111
+#: build/index.js:59
 msgid "Item"
 msgstr "Élément"
 
-#: src/Privacy/Exporter.php:112 build/index.js:23 build/index.js:50
+#: src/Privacy/Exporter.php:112
+#: build/index.js:23
+#: build/index.js:53
 msgid "Category"
 msgstr "Catégorie"
 
-#: src/Privacy/Exporter.php:113 src/Review/ListTable.php:384
+#: src/Privacy/Exporter.php:113
+#: src/Review/ListTable.php:384
 msgid "Confidence"
 msgstr "Confiance"
 
-#: src/Privacy/Exporter.php:114 src/Privacy/Exporter.php:164 build/index.js:21 build/index.js:23
+#: src/Privacy/Exporter.php:114
+#: src/Privacy/Exporter.php:164
+#: build/index.js:21
+#: build/index.js:23
 msgid "Status"
 msgstr "État"
 
@@ -455,7 +499,8 @@ msgstr "État"
 msgid "Action applied"
 msgstr "Action appliquée"
 
-#: src/Privacy/Exporter.php:118 src/Privacy/Exporter.php:143
+#: src/Privacy/Exporter.php:118
+#: src/Privacy/Exporter.php:143
 msgid "Date (UTC)"
 msgstr "Date (UTC)"
 
@@ -593,11 +638,15 @@ msgstr "Dossier d’extension qui fournit la copie active."
 msgid "Estimate shown before starting, kept with the job."
 msgstr "Estimation affichée avant le lancement, conservée avec la tâche."
 
-#: src/Rest/JobsController.php:157 src/Rest/OnboardingController.php:122 src/Rest/SettingsController.php:131 src/Rest/SourcesController.php:114
+#: src/Rest/JobsController.php:157
+#: src/Rest/OnboardingController.php:122
+#: src/Rest/SettingsController.php:132
+#: src/Rest/SourcesController.php:114
 msgid "Sorry, you are not allowed to manage SortCapy."
 msgstr "Désolé, vous n’avez pas l’autorisation de gérer SortCapy."
 
-#: src/Rest/JobsController.php:366 src/Rest/SourcesController.php:356
+#: src/Rest/JobsController.php:366
+#: src/Rest/SourcesController.php:356
 msgid "Source identifier."
 msgstr "Identifiant de la source."
 
@@ -629,11 +678,13 @@ msgstr "Cette source ne peut pas être classée en masse sur ce site."
 msgid "How the assistant ended."
 msgstr "Comment l’assistant s’est terminé."
 
-#: src/Rest/ReviewController.php:124 src/Review/ReviewLinks.php:75
+#: src/Rest/ReviewController.php:124
+#: src/Review/ReviewLinks.php:75
 msgid "Sorry, you are not allowed to review SortCapy decisions."
 msgstr "Désolé, vous n’avez pas l’autorisation de revoir les décisions de SortCapy."
 
-#: src/Rest/ReviewController.php:171 src/Review/Reviewer.php:95
+#: src/Rest/ReviewController.php:171
+#: src/Review/Reviewer.php:95
 msgid "This decision does not exist."
 msgstr "Cette décision n’existe pas."
 
@@ -673,10 +724,6 @@ msgstr "Seulement la dernière décision de chaque objet."
 msgid "pending_review (low confidence) or error (no answer), both by default; blocked lists the spam blocked with confidence instead."
 msgstr "pending_review (confiance faible) ou error (pas de réponse), les deux par défaut ; blocked liste à la place les indésirables bloqués avec confiance."
 
-#: src/Rest/ReviewController.php:338
-msgid "confirm the label, correct it, or reclassify the item with Jev."
-msgstr "confirm valide la catégorie, correct la corrige, reclassify reclasse l’élément avec Jev."
-
 #: src/Rest/ReviewController.php:344
 msgid "Decision identifiers."
 msgstr "Identifiants des décisions."
@@ -688,10 +735,6 @@ msgstr "Catégorie choisie par le réviseur (correct uniquement)."
 #: src/Rest/ReviewController.php:383
 msgid "Decision identifier."
 msgstr "Identifiant de la décision."
-
-#: src/Rest/ReviewController.php:409
-msgid "Category chosen by Jev, null when the attempt failed."
-msgstr "Catégorie choisie par Jev, null si la tentative a échoué."
 
 #: src/Rest/ReviewController.php:427
 msgid "Model version that answered."
@@ -729,63 +772,63 @@ msgstr "GET : chaque source et les catégories qu’un réviseur peut choisir."
 msgid "POST: the action applied."
 msgstr "POST : l’action appliquée."
 
-#: src/Rest/SettingsController.php:182 src/Settings/Settings.php:194
+#: src/Rest/SettingsController.php:184
+#: src/Settings/Settings.php:271
 msgid "The demo mode is only available while no API key is set. Delete the key first, or keep using SortCapy with real results."
 msgstr "Le mode démo n’est disponible que tant qu’aucune clé d’API n’est définie. Supprimez d’abord la clé, ou continuez à utiliser SortCapy avec de vrais résultats."
 
-#: src/Rest/SettingsController.php:345 src/Rest/SettingsController.php:473
+#: src/Rest/SettingsController.php:357
+#: src/Rest/SettingsController.php:500
 msgid "Privacy options sent with each request."
 msgstr "Options de confidentialité envoyées avec chaque requête."
 
-#: src/Rest/SettingsController.php:351 src/Rest/SettingsController.php:479
-msgid "Unit price used for estimates and when the provider returns no cost, in USD per million input tokens."
-msgstr "Prix unitaire utilisé pour les estimations et quand le fournisseur ne renvoie pas de coût, en USD par million de jetons d’entrée."
-
-#: src/Rest/SettingsController.php:358 src/Rest/SettingsController.php:513
+#: src/Rest/SettingsController.php:371
+#: src/Rest/SettingsController.php:570
 msgid "Retention periods in days. feedback_days 0 keeps the feedback without limit."
 msgstr "Durées de conservation en jours. feedback_days à 0 conserve les retours sans limite."
 
-#: src/Rest/SettingsController.php:364
+#: src/Rest/SettingsController.php:377
 msgid "Show sample data and simulated results. Refused while an API key exists."
 msgstr "Afficher des données d’exemple et des résultats simulés. Refusé tant qu’une clé d’API existe."
 
-#: src/Rest/SettingsController.php:368 src/Rest/SettingsController.php:530
+#: src/Rest/SettingsController.php:381
+#: src/Rest/SettingsController.php:587
 msgid "Erase everything SortCapy stored when the plugin is deleted."
 msgstr "Effacer tout ce que SortCapy a enregistré quand l’extension est supprimée."
 
-#: src/Rest/SettingsController.php:407
+#: src/Rest/SettingsController.php:434
 msgid "Provider identifier."
 msgstr "Identifiant du fournisseur."
 
-#: src/Rest/SettingsController.php:421
+#: src/Rest/SettingsController.php:448
 msgid "Pinned model identifier offered by the provider."
 msgstr "Identifiant de modèle épinglé proposé par le fournisseur."
 
-#: src/Rest/SettingsController.php:435
+#: src/Rest/SettingsController.php:462
 msgid "API key (write-only, never returned)."
 msgstr "Clé d’API (en écriture seule, jamais renvoyée)."
 
-#: src/Rest/SettingsController.php:462
+#: src/Rest/SettingsController.php:489
 msgid "Selected provider."
 msgstr "Fournisseur choisi."
 
-#: src/Rest/SettingsController.php:468
+#: src/Rest/SettingsController.php:495
 msgid "Model of the selected provider."
 msgstr "Modèle du fournisseur choisi."
 
-#: src/Rest/SettingsController.php:485
+#: src/Rest/SettingsController.php:518
 msgid "Supported providers."
 msgstr "Fournisseurs pris en charge."
 
-#: src/Rest/SettingsController.php:519
+#: src/Rest/SettingsController.php:576
 msgid "Whether the admin shows sample data and simulated results."
 msgstr "Si l’administration affiche des données d’exemple et des résultats simulés."
 
-#: src/Rest/SettingsController.php:524
+#: src/Rest/SettingsController.php:581
 msgid "Whether the demo mode can be turned on (no API key exists)."
 msgstr "Si le mode démo peut être activé (aucune clé d’API n’existe)."
 
-#: src/Rest/SettingsController.php:583
+#: src/Rest/SettingsController.php:640
 msgid "API key description. The key itself is never returned."
 msgstr "Description de la clé d’API. La clé elle-même n’est jamais renvoyée."
 
@@ -833,7 +876,8 @@ msgstr "Champs que porte chaque catégorie (API des Sources 1.4) : une adresse 
 msgid "False when the categories are computed from the settings (the terms of a taxonomy)."
 msgstr "False quand les catégories sont calculées à partir des réglages (les termes d’une taxonomie)."
 
-#: src/Rest/SourcesController.php:458 src/Rest/StatsController.php:135
+#: src/Rest/SourcesController.php:458
+#: src/Rest/StatsController.php:135
 msgid "Whether an API key is configured for the selected provider."
 msgstr "Si une clé d’API est configurée pour le fournisseur choisi."
 
@@ -885,15 +929,14 @@ msgstr "Date de classement du plus ancien élément en attente de revue."
 msgid "Not classified"
 msgstr "Non classé"
 
-#: src/Review/ListTable.php:153 build/index.js:57 build/index.js:60
+#: src/Review/ListTable.php:153
+#: build/index.js:60
+#: build/index.js:63
 msgid "Confirm"
 msgstr "Confirmer"
 
-#: src/Review/ListTable.php:171
-msgid "Reclassify with Jev"
-msgstr "Reclasser avec Jev"
-
-#: src/Review/ListTable.php:173 build/index.js:58
+#: src/Review/ListTable.php:173
+#: build/index.js:61
 msgid "Correct"
 msgstr "Corriger"
 
@@ -925,7 +968,8 @@ msgstr "Reclasser avec SortCapy"
 msgid "Change SortCapy label to"
 msgstr "Changer la catégorie SortCapy en"
 
-#: src/Review/ListTable.php:364 build/index.js:27
+#: src/Review/ListTable.php:364
+#: build/index.js:27
 msgid "Applied automatically"
 msgstr "Appliqué automatiquement"
 
@@ -1057,7 +1101,9 @@ msgstr "Réessayez."
 msgid "Filter"
 msgstr "Filtrer"
 
-#: src/Review/UsersListTable.php:125 src/Sources/Comments/CommentsSource.php:123 build/index.js:65
+#: src/Review/UsersListTable.php:125
+#: src/Sources/Comments/CommentsSource.php:123
+#: build/index.js:69
 msgid "Approve"
 msgstr "Approuver"
 
@@ -1071,15 +1117,18 @@ msgstr "Cette clé est définie dans wp-config.php (%s). Modifiez-la là-bas."
 msgid "This does not look like an API key: paste the whole key, without spaces."
 msgstr "Cela ne ressemble pas à une clé d’API : collez la clé entière, sans espaces."
 
-#: src/Settings/Settings.php:125
+#: src/Settings/Settings.php:204
 msgid "The price must be a number between 0 and 100 dollars per million tokens."
 msgstr "Le prix doit être un nombre entre 0 et 100 dollars par million de jetons."
 
-#: src/Settings/Settings.php:136 src/Settings/Settings.php:230
+#: src/Settings/Settings.php:197
+#: src/Settings/Settings.php:308
 msgid "This model is not available for the selected provider."
 msgstr "Ce modèle n’est pas disponible pour le fournisseur choisi."
 
-#: src/Sources/Comments/CommentsSource.php:94 build/index.js:1 build/index.js:65
+#: src/Sources/Comments/CommentsSource.php:94
+#: build/index.js:1
+#: build/index.js:69
 msgid "Comments"
 msgstr "Commentaires"
 
@@ -1087,11 +1136,13 @@ msgstr "Commentaires"
 msgid "Sorts comments on posts and pages as they are posted: legitimate comments are approved, spam goes to the spam folder, aggressive comments wait for moderation."
 msgstr "Trie les commentaires des articles et des pages dès leur publication : les commentaires légitimes sont approuvés, les indésirables vont dans le dossier des indésirables, les commentaires agressifs attendent la modération."
 
-#: src/Sources/Comments/CommentsSource.php:124 build/index.js:65
+#: src/Sources/Comments/CommentsSource.php:124
+#: build/index.js:69
 msgid "Hold for moderation"
 msgstr "Mettre en attente de modération"
 
-#: src/Sources/Comments/CommentsSource.php:125 build/index.js:65
+#: src/Sources/Comments/CommentsSource.php:125
+#: build/index.js:69
 msgid "Mark as spam"
 msgstr "Marquer comme indésirable"
 
@@ -1103,7 +1154,15 @@ msgstr "Mettre à la corbeille"
 msgid "Legitimate"
 msgstr "Légitime"
 
-#: src/Sources/Comments/CommentsSource.php:158 src/Sources/Comments/CommentsSource.php:464 src/Sources/Comments/ReviewsSource.php:77 src/Sources/Forms/ContactForm7Source.php:329 src/Sources/Forms/FluentFormsSource.php:359 src/Sources/Forms/ForminatorSource.php:378 src/Sources/Forms/FormSource.php:125 build/index.js:1 build/index.js:65
+#: src/Sources/Comments/CommentsSource.php:158
+#: src/Sources/Comments/CommentsSource.php:464
+#: src/Sources/Comments/ReviewsSource.php:77
+#: src/Sources/Forms/ContactForm7Source.php:329
+#: src/Sources/Forms/FluentFormsSource.php:359
+#: src/Sources/Forms/ForminatorSource.php:378
+#: src/Sources/Forms/FormSource.php:125
+#: build/index.js:1
+#: build/index.js:69
 msgid "Spam"
 msgstr "Indésirable"
 
@@ -1111,7 +1170,8 @@ msgstr "Indésirable"
 msgid "Aggressive"
 msgstr "Agressif"
 
-#: src/Sources/Comments/CommentsSource.php:190 build/index.js:1
+#: src/Sources/Comments/CommentsSource.php:190
+#: build/index.js:1
 msgid "Waiting for moderation"
 msgstr "En attente de modération"
 
@@ -1127,11 +1187,13 @@ msgstr "En attente et approuvés"
 msgid "Approved"
 msgstr "Approuvé"
 
-#: src/Sources/Comments/CommentsSource.php:463 build/index.js:1
+#: src/Sources/Comments/CommentsSource.php:463
+#: build/index.js:1
 msgid "Pending"
 msgstr "En attente"
 
-#: src/Sources/Comments/CommentsSource.php:465 src/Sources/Forms/FluentFormsSource.php:360
+#: src/Sources/Comments/CommentsSource.php:465
+#: src/Sources/Forms/FluentFormsSource.php:360
 msgid "Trash"
 msgstr "Corbeille"
 
@@ -1151,47 +1213,45 @@ msgstr "Avis authentique"
 msgid "Abusive"
 msgstr "Abusif"
 
-#: src/Sources/Field.php:121
+#: src/Sources/Field.php:124
 msgid "Maximum text length"
 msgstr "Longueur maximale du texte"
 
-#. translators: 1: smallest length, 2: largest length.
-#: src/Sources/Field.php:124
-#, php-format
-msgid "Characters of each text sent to Jev; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s (the most Jev reads in every language)."
-msgstr "Caractères de chaque texte envoyé à Jev ; le reste est coupé. Moins de caractères coûtent moins cher, davantage lisent plus loin dans les textes longs. Entre %1$s et %2$s (le maximum que Jev lit, dans toutes les langues)."
-
 #. translators: 1: smallest value, 2: largest value, 3: setting name.
-#: src/Sources/Field.php:161
+#: src/Sources/Field.php:165
 #, php-format
 msgid "Enter a whole number between %1$s and %2$s for \"%3$s\"."
 msgstr "Saisissez un nombre entier entre %1$s et %2$s pour « %3$s »."
 
 #. translators: %s: setting name.
-#: src/Sources/Field.php:176
+#: src/Sources/Field.php:180
 #, php-format
 msgid "Choose a valid value for \"%s\"."
 msgstr "Choisissez une valeur valide pour « %s »."
 
 #. translators: %s: setting name.
-#: src/Sources/Field.php:183 src/Sources/Field.php:188
+#: src/Sources/Field.php:187
+#: src/Sources/Field.php:192
 #, php-format
 msgid "Choose one or more values for \"%s\"."
 msgstr "Choisissez une ou plusieurs valeurs pour « %s »."
 
 #. translators: 1: setting name, 2: most addresses.
-#: src/Sources/Field.php:222
+#: src/Sources/Field.php:226
 #, php-format
 msgid "Enter valid e-mail addresses for \"%1$s\", separated by commas (at most %2$d), or leave it empty."
 msgstr "Saisissez des adresses e-mail valides pour « %1$s », séparées par des virgules (%2$d au plus), ou laissez le champ vide."
 
 #. translators: %s: setting name.
-#: src/Sources/Field.php:248
+#: src/Sources/Field.php:252
 #, php-format
 msgid "Enter a valid https:// address for \"%s\", or leave it empty."
 msgstr "Saisissez une adresse https:// valide pour « %s », ou laissez le champ vide."
 
-#: src/Sources/Forms/ContactForm7Source.php:58 src/Sources/Forms/ContactForm7Source.php:325 build/index.js:1 build/index.js:65
+#: src/Sources/Forms/ContactForm7Source.php:58
+#: src/Sources/Forms/ContactForm7Source.php:325
+#: build/index.js:1
+#: build/index.js:69
 msgid "Contact Form 7"
 msgstr "Contact Form 7"
 
@@ -1205,11 +1265,13 @@ msgstr "Trie les messages de Contact Form 7 : les indésirables sont bloqués, 
 msgid "SortCapy classified this message as %1$s (confidence %2$s%%)."
 msgstr "SortCapy a classé ce message en %1$s (confiance %2$s %%)."
 
-#: src/Sources/Forms/ContactForm7Source.php:329 build/index.js:1
+#: src/Sources/Forms/ContactForm7Source.php:329
+#: build/index.js:1
 msgid "Inbox"
 msgstr "Boîte de réception"
 
-#: src/Sources/Forms/FluentFormsSource.php:86 src/Sources/Forms/FluentFormsSource.php:364
+#: src/Sources/Forms/FluentFormsSource.php:86
+#: src/Sources/Forms/FluentFormsSource.php:364
 msgid "Fluent Forms"
 msgstr "Fluent Forms"
 
@@ -1225,7 +1287,8 @@ msgstr "Non lu"
 msgid "Read"
 msgstr "Lu"
 
-#: src/Sources/Forms/ForminatorSource.php:79 src/Sources/Forms/ForminatorSource.php:374
+#: src/Sources/Forms/ForminatorSource.php:79
+#: src/Sources/Forms/ForminatorSource.php:374
 msgid "Forminator"
 msgstr "Forminator"
 
@@ -1233,11 +1296,13 @@ msgstr "Forminator"
 msgid "Sorts Forminator form messages: spam is kept as spam without notification (or refused), the others reach the right inbox."
 msgstr "Trie les messages des formulaires Forminator : les indésirables sont gardés comme spam sans notification (ou refusés), les autres arrivent dans la bonne boîte."
 
-#: src/Sources/Forms/ForminatorSource.php:378 src/Sources/Registrations/RegistrationsSource.php:492
+#: src/Sources/Forms/ForminatorSource.php:378
+#: src/Sources/Registrations/RegistrationsSource.php:492
 msgid "Active"
 msgstr "Actif"
 
-#: src/Sources/Forms/FormSource.php:108 build/index.js:65
+#: src/Sources/Forms/FormSource.php:108
+#: build/index.js:69
 msgid "Deliver"
 msgstr "Distribuer"
 
@@ -1249,7 +1314,8 @@ msgstr "Bloquer comme indésirable"
 msgid "Quote request"
 msgstr "Demande de devis"
 
-#: src/Sources/Forms/FormSource.php:123 build/index.js:65
+#: src/Sources/Forms/FormSource.php:123
+#: build/index.js:69
 msgid "Support"
 msgstr "Support"
 
@@ -1337,7 +1403,8 @@ msgstr "Le refuser avec un message neutre"
 msgid "Your message could not be sent. Please try again later or contact us another way."
 msgstr "Votre message n’a pas pu être envoyé. Merci de réessayer plus tard ou de nous contacter autrement."
 
-#: src/Sources/Forms/NinjaFormsSource.php:68 src/Sources/Forms/NinjaFormsSource.php:346
+#: src/Sources/Forms/NinjaFormsSource.php:68
+#: src/Sources/Forms/NinjaFormsSource.php:346
 msgid "Ninja Forms"
 msgstr "Ninja Forms"
 
@@ -1361,11 +1428,13 @@ msgstr "Articles et types de contenu personnalisés"
 msgid "Files new content in your categories, tags or custom taxonomies when it is published: SortCapy suggests the best term, or adds it."
 msgstr "Range les nouveaux contenus dans vos catégories, étiquettes ou taxonomies personnalisées à leur publication : SortCapy suggère le meilleur terme, ou l’ajoute."
 
-#: src/Sources/Posts/PostsSource.php:146 src/Sources/Posts/PostsSource.php:218
+#: src/Sources/Posts/PostsSource.php:146
+#: src/Sources/Posts/PostsSource.php:218
 msgid "Add the term"
 msgstr "Ajouter le terme"
 
-#: src/Sources/Posts/PostsSource.php:147 src/Sources/Posts/PostsSource.php:214
+#: src/Sources/Posts/PostsSource.php:147
+#: src/Sources/Posts/PostsSource.php:214
 msgid "Suggest the term"
 msgstr "Suggérer le terme"
 
@@ -1384,10 +1453,6 @@ msgstr "Les contenus de ce type sont classés à leur première publication."
 #: src/Sources/Posts/PostsSource.php:204
 msgid "Taxonomies"
 msgstr "Taxonomies"
-
-#: src/Sources/Posts/PostsSource.php:204
-msgid "Their terms are the options Jev chooses from (the 19 most used)."
-msgstr "Leurs termes sont les options parmi lesquelles Jev choisit (les 19 plus utilisés)."
 
 #: src/Sources/Posts/PostsSource.php:208
 msgid "Mode"
@@ -1409,7 +1474,8 @@ msgstr "Quand SortCapy n’est pas sûr, les contenus publiés par les auteurs e
 msgid "None of these"
 msgstr "Aucun de ceux-ci"
 
-#: src/Sources/Posts/PostsSource.php:435 build/index.js:1
+#: src/Sources/Posts/PostsSource.php:435
+#: build/index.js:1
 msgid "Published"
 msgstr "Publiés"
 
@@ -1417,7 +1483,8 @@ msgstr "Publiés"
 msgid "Published, scheduled, pending, private and drafts"
 msgstr "Publiés, planifiés, en attente, privés et brouillons"
 
-#: src/Sources/Registrations/AccountGate.php:42 src/Sources/Registrations/RegistrationsSource.php:258
+#: src/Sources/Registrations/AccountGate.php:42
+#: src/Sources/Registrations/RegistrationsSource.php:258
 msgid "Error:"
 msgstr "Erreur :"
 
@@ -1429,7 +1496,9 @@ msgstr "Ce compte a été désactivé. Contactez le responsable du site si vous 
 msgid "Your account is waiting for approval by the site owner. You will be able to log in once it is approved."
 msgstr "Votre compte attend l’approbation du responsable du site. Vous pourrez vous connecter une fois qu’il sera approuvé."
 
-#: src/Sources/Registrations/RegistrationsSource.php:101 build/index.js:1 build/index.js:65
+#: src/Sources/Registrations/RegistrationsSource.php:101
+#: build/index.js:1
+#: build/index.js:69
 msgid "Registrations"
 msgstr "Inscriptions"
 
@@ -1495,7 +1564,8 @@ msgstr "Marqué pour une revue"
 msgid "No role"
 msgstr "Sans rôle"
 
-#: src/Sources/Registrations/RegistrationsSource.php:490 build/index.js:1
+#: src/Sources/Registrations/RegistrationsSource.php:490
+#: build/index.js:1
 msgid "Awaiting approval"
 msgstr "En attente d’approbation"
 
@@ -1525,53 +1595,54 @@ msgstr "%1$s a besoin de la version %2$s de l’API des sources de SortCapy ; c
 msgid "Requires %s. Install and activate it to use this source."
 msgstr "Nécessite %s. Installez-la et activez-la pour utiliser cette source."
 
-#: src/Sources/SourceSettings.php:179
+#: src/Sources/SourceSettings.php:190
 msgid "The review threshold must not be higher than the automatic threshold."
 msgstr "Le seuil de revue ne doit pas dépasser le seuil automatique."
 
-#: src/Sources/SourceSettings.php:246
+#: src/Sources/SourceSettings.php:257
 msgid "Thresholds are numbers between 0 and 1."
 msgstr "Les seuils sont des nombres entre 0 et 1."
 
 #. translators: 1: minimum number of categories, 2: maximum number.
-#: src/Sources/SourceSettings.php:267
+#: src/Sources/SourceSettings.php:278
 #, php-format
 msgid "A source needs between %1$d and %2$d categories."
 msgstr "Une source a besoin de %1$d à %2$d catégories."
 
-#: src/Sources/SourceSettings.php:278
+#: src/Sources/SourceSettings.php:289
 msgid "Each category needs an identifier, a name, a description and an action."
 msgstr "Chaque catégorie a besoin d’un identifiant, d’un nom, d’une description et d’une action."
 
-#: src/Sources/SourceSettings.php:286
+#: src/Sources/SourceSettings.php:297
 msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
 msgstr "Les identifiants de catégorie utilisent 1 à 32 lettres minuscules, chiffres ou tirets bas."
 
 #. translators: %s: category identifier.
-#: src/Sources/SourceSettings.php:290
+#: src/Sources/SourceSettings.php:301
 #, php-format
 msgid "The category identifier \"%s\" is used twice."
 msgstr "L’identifiant de catégorie « %s » est utilisé deux fois."
 
 #. translators: %d: maximum length.
-#: src/Sources/SourceSettings.php:294
+#: src/Sources/SourceSettings.php:305
 #, php-format
 msgid "Category names have 1 to %d characters."
 msgstr "Les noms de catégorie font de 1 à %d caractères."
 
 #. translators: %d: maximum length.
-#: src/Sources/SourceSettings.php:298
+#: src/Sources/SourceSettings.php:309
 #, php-format
 msgid "Category descriptions have 1 to %d characters."
 msgstr "Les descriptions de catégorie font de 1 à %d caractères."
 
 #. translators: %s: action identifier.
-#: src/Sources/SourceSettings.php:302
+#: src/Sources/SourceSettings.php:313
 #, php-format
 msgid "Unknown action \"%s\" for this source."
 msgstr "Action « %s » inconnue pour cette source."
 
-#: build/index.js:1 build/index.js:65
+#: build/index.js:1
+#: build/index.js:69
 msgid "Question"
 msgstr "Question"
 
@@ -1587,7 +1658,8 @@ msgstr "L’astuce 4 marche-t-elle aussi sur un balcon exposé au nord ? Merci 
 msgid "Great post. My cousin earns 500 dollars a day from home, see example.com/cash"
 msgstr "Super article. Mon cousin gagne 500 dollars par jour depuis chez lui, voyez example.com/cash"
 
-#: build/index.js:1 build/index.js:65
+#: build/index.js:1
+#: build/index.js:69
 msgid "Sales"
 msgstr "Ventes"
 
@@ -1599,7 +1671,8 @@ msgstr "Formulaire de contact"
 msgid "Hello, could you send me a quote for 40 garden chairs? [provided]"
 msgstr "Bonjour, pourriez-vous m’envoyer un devis pour 40 chaises de jardin ? [provided]"
 
-#: build/index.js:1 build/index.js:65
+#: build/index.js:1
+#: build/index.js:69
 msgid "Bot"
 msgstr "Robot"
 
@@ -1690,7 +1763,8 @@ msgstr[0] "%d jour"
 msgstr[1] "%d jours"
 
 #. translators: %d: number of hours.
-#: build/index.js:8 build/index.js:11
+#: build/index.js:8
+#: build/index.js:11
 #, js-format
 msgid "%d hour"
 msgid_plural "%d hours"
@@ -1698,7 +1772,8 @@ msgstr[0] "%d heure"
 msgstr[1] "%d heures"
 
 #. translators: %d: number of minutes.
-#: build/index.js:9 build/index.js:10
+#: build/index.js:9
+#: build/index.js:10
 #, js-format
 msgid "%d minute"
 msgid_plural "%d minutes"
@@ -1721,7 +1796,8 @@ msgstr "En pause"
 msgid "Cancelled"
 msgstr "Annulée"
 
-#: build/index.js:11 build/index.js:48
+#: build/index.js:11
+#: build/index.js:51
 msgid "Done"
 msgstr "Terminée"
 
@@ -1925,7 +2001,9 @@ msgstr "Traités"
 msgid "%1$s of %2$s"
 msgstr "%1$s sur %2$s"
 
-#: build/index.js:22 build/index.js:30 build/index.js:60
+#: build/index.js:22
+#: build/index.js:30
+#: build/index.js:63
 msgid "Cost"
 msgstr "Coût"
 
@@ -1975,7 +2053,8 @@ msgstr "Erreur"
 msgid "Info"
 msgstr "Info"
 
-#: build/index.js:23 build/index.js:60
+#: build/index.js:23
+#: build/index.js:64
 msgid "Name"
 msgstr "Nom"
 
@@ -2019,7 +2098,8 @@ msgstr "%1$s (%2$d copies enregistrées)"
 msgid "Unknown"
 msgstr "Inconnu"
 
-#: build/index.js:25 build/index.js:26
+#: build/index.js:25
+#: build/index.js:26
 msgid "System status"
 msgstr "État du système"
 
@@ -2049,7 +2129,9 @@ msgstr "Action Scheduler prêt"
 msgid "Action Scheduler not ready"
 msgstr "Action Scheduler pas prêt"
 
-#: build/index.js:26 build/index.js:59 build/index.js:60
+#: build/index.js:26
+#: build/index.js:62
+#: build/index.js:63
 msgid "Loading…"
 msgstr "Chargement…"
 
@@ -2091,11 +2173,14 @@ msgstr "Actuelles"
 msgid "Reviewed"
 msgstr "Revues"
 
-#: build/index.js:28 build/index.js:29 build/index.js:32
+#: build/index.js:28
+#: build/index.js:29
+#: build/index.js:32
 msgid "Accuracy"
 msgstr "Précision"
 
-#: build/index.js:28 build/index.js:32
+#: build/index.js:28
+#: build/index.js:32
 msgid "Decisions"
 msgstr "Décisions"
 
@@ -2152,10 +2237,6 @@ msgid "Decisions by status"
 msgstr "Décisions par état"
 
 #: build/index.js:32
-msgid "Share of reviewed decisions where Jev chose the category the reviewer kept (confirmations, corrections and moderation in WordPress; the latest answer counts). Editing the categories of a source sends new questions, so each version is measured on its own."
-msgstr "Part des décisions revues où Jev a choisi la catégorie gardée par le réviseur (confirmations, corrections et modération dans WordPress ; la dernière réponse compte). Modifier les catégories d’une source envoie de nouvelles questions : chaque version est donc mesurée à part."
-
-#: build/index.js:32
 msgid "Accuracy per source"
 msgstr "Précision par source"
 
@@ -2166,10 +2247,6 @@ msgstr "Aucune décision revue pour l’instant : confirmez ou corrigez des él
 #: build/index.js:32
 msgid "Calibration"
 msgstr "Calibration"
-
-#: build/index.js:32
-msgid "For each confidence band, how often Jev was right. A well-calibrated model is right about as often as it is confident: the bar reaches the tick. Use it to set the thresholds of each source."
-msgstr "Pour chaque tranche de confiance, à quelle fréquence Jev avait raison. Un modèle bien calibré a raison à peu près aussi souvent qu’il est confiant : la barre atteint le repère. Servez-vous-en pour régler les seuils de chaque source."
 
 #: build/index.js:32
 msgid "Accuracy by confidence"
@@ -2229,7 +2306,8 @@ msgstr "Ouvrir les réglages"
 msgid "The statistics could not be loaded"
 msgstr "Les statistiques n’ont pas pu être chargées"
 
-#: build/index.js:33 build/index.js:59
+#: build/index.js:33
+#: build/index.js:62
 msgid "Try again"
 msgstr "Réessayer"
 
@@ -2261,412 +2339,395 @@ msgstr "(terminé)"
 msgid "The settings could not be loaded."
 msgstr "Les réglages n’ont pas pu être chargés."
 
-#: build/index.js:34
+#: build/index.js:35
 msgid "Close"
 msgstr "Fermer"
 
-#: build/index.js:34
+#: build/index.js:35
 msgid "Defined in wp-config.php"
 msgstr "Définie dans wp-config.php"
 
 #. translators: %s: PHP constant name.
-#: build/index.js:35
+#: build/index.js:36
 #, js-format
 msgid "The key comes from the %s constant. To change it, edit wp-config.php."
 msgstr "La clé vient de la constante %s. Pour la changer, modifiez wp-config.php."
 
-#: build/index.js:35
+#: build/index.js:36
 msgid "The saved key cannot be decrypted"
 msgstr "La clé enregistrée ne peut pas être déchiffrée"
 
-#: build/index.js:35
+#: build/index.js:36
 msgid "The site’s security keys changed since the key was saved. Enter the key again."
 msgstr "Les clés de sécurité du site ont changé depuis l’enregistrement de la clé. Saisissez à nouveau la clé."
 
-#: build/index.js:35
+#: build/index.js:36
 msgid "Replace the API key"
 msgstr "Remplacer la clé d’API"
 
-#: build/index.js:35
+#: build/index.js:36
 msgid "Leave empty to keep the saved key"
 msgstr "Laissez vide pour garder la clé enregistrée"
 
-#: build/index.js:35
+#: build/index.js:36
 msgid "Paste your key"
 msgstr "Collez votre clé"
 
-#: build/index.js:35
+#: build/index.js:36
 msgid "The key is encrypted before it is saved and is never displayed again."
 msgstr "La clé est chiffrée avant d’être enregistrée et n’est plus jamais affichée."
 
 #. translators: %s: provider name.
-#: build/index.js:36
+#: build/index.js:37
 #, js-format
 msgid "Create a key on %s"
 msgstr "Créer une clé sur %s"
 
-#: build/index.js:36 build/index.js:48
+#: build/index.js:37
+#: build/index.js:51
 msgid "(opens in a new tab)"
 msgstr "(s’ouvre dans un nouvel onglet)"
 
-#: build/index.js:36
+#: build/index.js:37
 msgid "More secure: define the key in wp-config.php, and it never touches the database:"
 msgstr "Plus sûr : définissez la clé dans wp-config.php, elle ne passe jamais par la base de données :"
 
-#: build/index.js:36 build/index.js:37
+#: build/index.js:37
+#: build/index.js:38
 msgid "Remove key"
 msgstr "Supprimer la clé"
 
-#: build/index.js:36
+#: build/index.js:37
 msgid "Remove the saved key?"
 msgstr "Supprimer la clé enregistrée ?"
 
 #. translators: %s: provider name.
-#: build/index.js:37
+#: build/index.js:38
 #, js-format
 msgid "SortCapy will stop calling %s until you enter a key again."
 msgstr "SortCapy cessera d’appeler %s jusqu’à ce que vous saisissiez à nouveau une clé."
 
-#: build/index.js:37 build/index.js:50 build/index.js:63
+#: build/index.js:38
+#: build/index.js:53
+#: build/index.js:67
 msgid "Cancel"
 msgstr "Annuler"
 
 #. translators: %s: 8 hexadecimal characters identifying the key.
-#: build/index.js:38
+#: build/index.js:39
 #, js-format
 msgid "Key saved · fingerprint %s"
 msgstr "Clé enregistrée · empreinte %s"
 
-#: build/index.js:38
+#: build/index.js:41
 msgid "One OpenRouter key, no waitlist. Billed to your OpenRouter credit."
 msgstr "Une seule clé OpenRouter, sans liste d’attente. Facturé sur votre crédit OpenRouter."
 
-#: build/index.js:38
+#: build/index.js:41
 msgid "Direct access from TypeSafe, the makers of Jev. Sign-ups may be limited."
 msgstr "Accès direct chez TypeSafe, le créateur de Jev. Les inscriptions peuvent être limitées."
 
-#: build/index.js:38
+#: build/index.js:41
 msgid "Through Vercel AI Gateway, with the gateway credit of your Vercel team."
 msgstr "Via Vercel AI Gateway, avec le crédit de passerelle de votre équipe Vercel."
 
-#: build/index.js:38
+#: build/index.js:41
 msgid "wp-config.php"
 msgstr "wp-config.php"
 
-#: build/index.js:38
+#: build/index.js:41
 msgid "Key saved"
 msgstr "Clé enregistrée"
 
-#: build/index.js:38
-msgid "Connected to Jev"
-msgstr "Connecté à Jev"
-
 #. translators: 1: model identifier, 2: duration in milliseconds.
-#: build/index.js:39
+#: build/index.js:42
 #, js-format
 msgid "Answered by %1$s in %2$d ms."
 msgstr "Réponse de %1$s en %2$d ms."
 
 #. translators: 1: number of tokens, 2: cost in US dollars.
-#: build/index.js:40
+#: build/index.js:43
 #, js-format
 msgid "%1$d input tokens, $%2$s."
 msgstr "%1$d jetons d’entrée, %2$s $."
 
 #. translators: %d: number of tokens.
-#: build/index.js:41
+#: build/index.js:44
 #, js-format
 msgid "%d input tokens."
 msgstr "%d jetons d’entrée."
 
-#: build/index.js:41
+#: build/index.js:44
 msgid "Connection failed"
 msgstr "La connexion a échoué"
 
 #. translators: 1: error code, 2: HTTP status.
-#: build/index.js:42
+#: build/index.js:45
 #, js-format
 msgid "Code: %1$s (HTTP %2$d)"
 msgstr "Code : %1$s (HTTP %2$d)"
 
-#: build/index.js:42
+#: build/index.js:45
 msgid "The estimate could not be computed."
 msgstr "L’estimation n’a pas pu être calculée."
 
-#: build/index.js:42
+#: build/index.js:45
 msgid "Counting what your site received…"
 msgstr "Comptage de ce que votre site a reçu…"
 
-#: build/index.js:42
+#: build/index.js:45
 msgid "Finish"
 msgstr "Terminer"
 
-#: build/index.js:42 build/index.js:48
+#: build/index.js:45
+#: build/index.js:51
 msgid "Back"
 msgstr "Retour"
 
 #. translators: 1: lowest monthly cost, 2: highest monthly cost.
-#: build/index.js:43
+#: build/index.js:46
 #, js-format
 msgid "%1$s to %2$s per month"
 msgstr "%1$s à %2$s par mois"
 
 #. translators: 1: number of items, 2: number of days.
-#: build/index.js:44
+#: build/index.js:47
 #, js-format
 msgid "Based on the %1$s items your site received over the last %2$d days."
 msgstr "D’après les %1$s éléments reçus par votre site ces %2$d derniers jours."
 
 #. translators: %d: number of days.
-#: build/index.js:45
+#: build/index.js:48
 #, js-format
 msgid "Items in %d days"
 msgstr "Éléments sur %d jours"
 
-#: build/index.js:45
+#: build/index.js:48
 msgid "Not counted"
 msgstr "Non compté"
 
 #. translators: 1: model identifier, 2: provider name, 3: price in dollars per million tokens.
-#: build/index.js:46
+#: build/index.js:49
 #, js-format
 msgid "Model %1$s at %2$s, $%3$s per million input tokens (output is free)."
 msgstr "Modèle %1$s chez %2$s, %3$s $ par million de jetons d’entrée (la sortie est gratuite)."
 
 #. translators: %d: number of tokens.
-#: build/index.js:47
+#: build/index.js:50
 #, js-format
 msgid "About %d input tokens per item, measured on your past decisions."
 msgstr "Environ %d jetons d’entrée par élément, mesurés sur vos décisions passées."
 
 #. translators: %d: number of tokens.
-#: build/index.js:48
+#: build/index.js:51
 #, js-format
 msgid "About %d input tokens per item, a typical value until your first decisions."
 msgstr "Environ %d jetons d’entrée par élément, une valeur typique en attendant vos premières décisions."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "The estimate assumes one item per request, as when items arrive one by one. Bulk jobs group 5 items per request and cost less."
 msgstr "L’estimation suppose un élément par requête, comme quand les éléments arrivent un par un. Les traitements en masse regroupent 5 éléments par requête et coûtent moins cher."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Sources that keep no history (such as Contact Form 7 without Flamingo) are not counted."
 msgstr "Les sources qui ne gardent pas d’historique (comme Contact Form 7 sans Flamingo) ne sont pas comptées."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Create a free OpenRouter account, or sign in."
 msgstr "Créez un compte OpenRouter gratuit, ou connectez-vous."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Open openrouter.ai"
 msgstr "Ouvrir openrouter.ai"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Add a few dollars of credit: one dollar sorts tens of thousands of comments."
 msgstr "Ajoutez quelques dollars de crédit : un dollar trie des dizaines de milliers de commentaires."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Open the Credits page"
 msgstr "Ouvrir la page Credits"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Create an API key named “SortCapy” and copy it: OpenRouter shows it only once."
 msgstr "Créez une clé d’API nommée « SortCapy » et copiez-la : OpenRouter ne l’affiche qu’une fois."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Open the Keys page"
 msgstr "Ouvrir la page Keys"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "TypeSafe makes Jev. If new sign-ups are paused, choose OpenRouter or Vercel instead: same model, same price."
 msgstr "TypeSafe crée Jev. Si les nouvelles inscriptions sont suspendues, choisissez plutôt OpenRouter ou Vercel : même modèle, même prix."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Open typesafe.ai"
 msgstr "Ouvrir typesafe.ai"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "In the TypeSafe console, create an API key and copy it."
 msgstr "Dans la console TypeSafe, créez une clé d’API et copiez-la."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Open the TypeSafe console"
 msgstr "Ouvrir la console TypeSafe"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Create a Vercel account, or sign in."
 msgstr "Créez un compte Vercel, ou connectez-vous."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Open vercel.com"
 msgstr "Ouvrir vercel.com"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "In your Vercel dashboard, open AI Gateway, then API Keys, and create a key. Vercel’s guide shows where."
 msgstr "Dans votre tableau de bord Vercel, ouvrez AI Gateway, puis API Keys, et créez une clé. Le guide de Vercel montre où."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Open Vercel’s guide"
 msgstr "Ouvrir le guide de Vercel"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Copy the key: Vercel shows it only once."
 msgstr "Copiez la clé : Vercel ne l’affiche qu’une fois."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Welcome"
 msgstr "Bienvenue"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Get a key"
 msgstr "Obtenir une clé"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Test the key"
 msgstr "Tester la clé"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Monthly cost"
 msgstr "Coût mensuel"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Set up SortCapy"
 msgstr "Configurer SortCapy"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Setup steps"
 msgstr "Étapes de la configuration"
 
-#: build/index.js:48 build/index.js:60
+#: build/index.js:51
+#: build/index.js:63
 msgid "Loading settings…"
 msgstr "Chargement des réglages…"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Continue"
 msgstr "Continuer"
 
-#: build/index.js:48
-msgid "SortCapy sorts your comments, form messages, new accounts and posts with Jev, an AI model that answers precise questions: is this spam, which category, does it need a human?"
-msgstr "SortCapy trie vos commentaires, messages de formulaires, nouveaux comptes et articles avec Jev, un modèle d’IA qui répond à des questions précises : est-ce un indésirable, de quelle catégorie, faut-il un humain ?"
-
-#: build/index.js:48
+#: build/index.js:51
 msgid "You bring your own API key: a decision costs a few thousandths of a cent, only the text is sent, and nothing leaves your site until you turn a source on."
 msgstr "Vous apportez votre propre clé d’API : une décision coûte quelques millièmes de centime, seul le texte est envoyé, et rien ne quitte votre site tant que vous n’activez pas une source."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "The demo could not be started."
 msgstr "La démo n’a pas pu démarrer."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Explore the demo first"
 msgstr "Explorer d’abord la démo"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Skip for now"
 msgstr "Passer pour l’instant"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "The demo shows sample data and simulated results, without a key and without changing anything on your site."
 msgstr "La démo affiche des données d’exemple et des résultats simulés, sans clé et sans rien modifier sur votre site."
 
-#: build/index.js:48
-msgid "The same Jev model is available from three providers, at the same price. OpenRouter is the quickest to start with: no waiting list, one key."
-msgstr "Le même modèle Jev est proposé par trois fournisseurs, au même prix. OpenRouter est le plus rapide pour commencer : pas de liste d’attente, une seule clé."
-
-#: build/index.js:48 build/index.js:60
+#: build/index.js:51
+#: build/index.js:63
 msgid "The settings could not be saved."
 msgstr "Les réglages n’ont pas pu être enregistrés."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Keep the key private: SortCapy stores it encrypted and never shows it again."
 msgstr "Gardez la clé secrète : SortCapy l’enregistre chiffrée et ne l’affiche plus jamais."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "I have my key"
 msgstr "J’ai ma clé"
 
-#: build/index.js:48 build/index.js:60
+#: build/index.js:51
+#: build/index.js:64
 msgid "The connection test could not run."
 msgstr "Le test de connexion n’a pas pu se lancer."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Test and save the key"
 msgstr "Tester et enregistrer la clé"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "SortCapy is connected. Turn on a source to start sorting what arrives: new comments, messages or accounts are classified within seconds."
 msgstr "SortCapy est connecté. Activez une source pour commencer à trier ce qui arrive : les nouveaux commentaires, messages ou comptes sont classés en quelques secondes."
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Turn on a source"
 msgstr "Activer une source"
 
-#: build/index.js:48
+#: build/index.js:51
 msgid "Go to the dashboard"
 msgstr "Aller au tableau de bord"
 
 #. translators: %s: confidence, as a percentage.
-#: build/index.js:49
+#: build/index.js:52
 #, js-format
 msgid "Confidence: %s"
 msgstr "Confiance : %s"
 
-#: build/index.js:49
+#: build/index.js:52
 msgid "Correct the category"
 msgstr "Corriger la catégorie"
 
-#. translators: %s: category chosen by the model.
-#: build/index.js:50
-#, js-format
-msgid "Jev chose “%s”. Choose the right category: its action is applied to the item and the correction is recorded."
-msgstr "Jev a choisi « %s ». Choisissez la bonne catégorie : son action est appliquée à l’élément et la correction est enregistrée."
-
-#: build/index.js:50
-msgid "Jev could not classify this item. Choose its category: its action is applied and your choice is recorded."
-msgstr "Jev n’a pas pu classer cet élément. Choisissez sa catégorie : son action est appliquée et votre choix est enregistré."
-
-#: build/index.js:50
-msgid "(chosen by Jev)"
-msgstr "(choisie par Jev)"
-
-#: build/index.js:50 build/index.js:60
+#: build/index.js:53
+#: build/index.js:63
 msgid "Apply"
 msgstr "Appliquer"
 
-#: build/index.js:50
+#: build/index.js:53
 msgid "This item no longer exists."
 msgstr "Cet élément n’existe plus."
 
-#: build/index.js:50
+#: build/index.js:53
 msgid "You are not allowed to see this item."
 msgstr "Vous n’avez pas l’autorisation de voir cet élément."
 
 #. translators: 1: source name, 2: what the item is attached to (post title).
-#: build/index.js:51
+#: build/index.js:54
 #, js-format
 msgid "%1$s · %2$s"
 msgstr "%1$s · %2$s"
 
 #. translators: 1: source name, 2: object identifier.
-#: build/index.js:52
+#: build/index.js:55
 #, js-format
 msgid "%1$s · #%2$d"
 msgstr "%1$s · n° %2$d"
 
-#: build/index.js:52
+#: build/index.js:55
 msgid "Edit"
 msgstr "Modifier"
 
-#: build/index.js:52
+#: build/index.js:55
 msgid "The review queue could not be loaded."
 msgstr "La file de revue n’a pas pu être chargée."
 
-#: build/index.js:52
+#: build/index.js:55
 msgid "Nothing was changed."
 msgstr "Rien n’a été modifié."
 
 #. translators: %d: number of items.
-#: build/index.js:53
+#: build/index.js:56
 #, js-format
 msgid "%d label confirmed."
 msgid_plural "%d labels confirmed."
@@ -2674,7 +2735,7 @@ msgstr[0] "%d catégorie confirmée."
 msgstr[1] "%d catégories confirmées."
 
 #. translators: %d: number of items.
-#: build/index.js:54
+#: build/index.js:57
 #, js-format
 msgid "%d label corrected."
 msgid_plural "%d labels corrected."
@@ -2682,7 +2743,7 @@ msgstr[0] "%d catégorie corrigée."
 msgstr[1] "%d catégories corrigées."
 
 #. translators: %d: number of items.
-#: build/index.js:55
+#: build/index.js:58
 #, js-format
 msgid "%d item queued for a new classification."
 msgid_plural "%d items queued for a new classification."
@@ -2690,477 +2751,657 @@ msgstr[0] "%d élément mis en file pour un nouveau classement."
 msgstr[1] "%d éléments mis en file pour un nouveau classement."
 
 #. translators: 1: number of items, 2: reason.
-#: build/index.js:56
+#: build/index.js:59
 #, js-format
 msgid "%1$d item could not be reviewed: %2$s"
 msgid_plural "%1$d items could not be reviewed: %2$s"
 msgstr[0] "%1$d élément n’a pas pu être revu : %2$s"
 msgstr[1] "%1$d éléments n’ont pas pu être revus : %2$s"
 
-#: build/index.js:56
+#: build/index.js:59
 msgid "The review could not be saved."
 msgstr "La revue n’a pas pu être enregistrée."
 
-#: build/index.js:56
-msgid "Jev chose"
-msgstr "Choix de Jev"
-
-#: build/index.js:56
+#: build/index.js:59
 msgid "Why"
 msgstr "Pourquoi"
 
-#: build/index.js:56 build/index.js:59
+#: build/index.js:59
+#: build/index.js:62
 msgid "No answer"
 msgstr "Pas de réponse"
 
-#: build/index.js:56 build/index.js:59
+#: build/index.js:59
+#: build/index.js:62
 msgid "Blocked as spam"
 msgstr "Bloqué comme indésirable"
 
-#: build/index.js:56 build/index.js:59
+#: build/index.js:59
+#: build/index.js:62
 msgid "Low confidence"
 msgstr "Confiance faible"
 
-#: build/index.js:56
+#: build/index.js:59
 msgid "Waiting for"
 msgstr "En attente depuis"
 
-#: build/index.js:56
+#: build/index.js:59
 msgid "Actions"
 msgstr "Actions"
 
 #. translators: 1: category, 2: item.
-#: build/index.js:57
+#: build/index.js:60
 #, js-format
 msgid "Confirm “%1$s” for %2$s"
 msgstr "Confirmer « %1$s » pour %2$s"
 
 #. translators: %s: item.
-#: build/index.js:58
+#: build/index.js:61
 #, js-format
 msgid "Correct %s"
 msgstr "Corriger %s"
 
 #. translators: %s: item.
-#: build/index.js:59
+#: build/index.js:62
 #, js-format
 msgid "Reclassify %s"
 msgstr "Reclasser %s"
 
-#: build/index.js:59
-msgid "Items SortCapy could not sort on its own, from every source: Jev was not confident enough, or could not be reached. Confirm or correct them: the action of the category is applied, and every answer is recorded to measure the model."
-msgstr "Les éléments que SortCapy n’a pas pu trier seul, toutes sources confondues : Jev n’était pas assez sûr, ou n’a pas pu être joint. Confirmez-les ou corrigez-les : l’action de la catégorie est appliquée, et chaque réponse est enregistrée pour mesurer le modèle."
-
-#: build/index.js:59
+#: build/index.js:62
 msgid "The queue could not be loaded"
 msgstr "La file n’a pas pu être chargée"
 
-#: build/index.js:59
+#: build/index.js:62
 msgid "Nothing to review"
 msgstr "Rien à revoir"
 
-#: build/index.js:59
-msgid "Every item was sorted with enough confidence. Items Jev is unsure about, or that arrive during an outage, will wait here."
-msgstr "Chaque élément a été trié avec assez de confiance. Les éléments dont Jev n’est pas sûr, ou qui arrivent pendant une panne, attendront ici."
-
-#: build/index.js:59
+#: build/index.js:62
 msgid "See the spam blocked with confidence"
 msgstr "Voir les indésirables bloqués avec confiance"
 
-#: build/index.js:59 build/index.js:60
+#: build/index.js:62
+#: build/index.js:63
 msgid "Review queue"
 msgstr "File de revue"
 
-#: build/index.js:59
+#: build/index.js:62
 msgid "All sources"
 msgstr "Toutes les sources"
 
-#: build/index.js:59
+#: build/index.js:62
 msgid "Reason"
 msgstr "Motif"
 
-#: build/index.js:59
+#: build/index.js:62
 msgid "Everything waiting"
 msgstr "Tout ce qui attend"
 
-#: build/index.js:59
+#: build/index.js:62
 msgid "Bulk actions"
 msgstr "Actions groupées"
 
 #. translators: %d: number of selected items.
-#: build/index.js:60
+#: build/index.js:63
 #, js-format
 msgid "%d selected"
 msgid_plural "%d selected"
 msgstr[0] "%d sélectionné"
 msgstr[1] "%d sélectionnés"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "New category"
 msgstr "Nouvelle catégorie"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "One source at a time"
 msgstr "Une source à la fois"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Change category to…"
 msgstr "Changer la catégorie en…"
 
-#: build/index.js:60
+#: src/Review/ListTable.php:171
+#: build/index.js:63
 msgid "Reclassify"
 msgstr "Reclasser"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "No item matches these filters."
 msgstr "Aucun élément ne correspond à ces filtres."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Explore the dashboard, the review queue and bulk jobs with sample data and pre-computed results. Nothing is sent to a provider and nothing on your site changes."
 msgstr "Explorez le tableau de bord, la file de revue et les traitements en masse avec des données d’exemple et des résultats pré-calculés. Rien n’est envoyé à un fournisseur et rien ne change sur votre site."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "The demo mode could not be changed."
 msgstr "Le mode démo n’a pas pu être modifié."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Show sample data"
 msgstr "Afficher des données d’exemple"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Available while no API key is set. Saving a key turns it off."
 msgstr "Disponible tant qu’aucune clé d’API n’est définie. Enregistrer une clé le désactive."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Not available: an API key is set, so SortCapy shows real results only."
 msgstr "Indisponible : une clé d’API est définie, SortCapy n’affiche donc que de vrais résultats."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Data and privacy"
 msgstr "Données et confidentialité"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "SortCapy never stores the text it sends: only the decision, its confidence and the model that answered. Older data is purged every day."
 msgstr "SortCapy n’enregistre jamais le texte qu’il envoie : seulement la décision, sa confiance et le modèle qui a répondu. Les données plus anciennes sont purgées chaque jour."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Detailed answers (days)"
 msgstr "Réponses détaillées (jours)"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "The full answer of the model, kept to explain a decision."
 msgstr "La réponse complète du modèle, conservée pour expliquer une décision."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Decisions (days)"
 msgstr "Décisions (jours)"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Decisions and finished bulk jobs. Items still waiting for a review are kept."
 msgstr "Décisions et traitements en masse terminés. Les éléments qui attendent encore une revue sont conservés."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Reviews (days)"
 msgstr "Revues (jours)"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Confirmations and corrections, used to tune the thresholds. 0 keeps them without limit."
 msgstr "Confirmations et corrections, utilisées pour régler les seuils. 0 les conserve sans limite."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Delete all SortCapy data when the plugin is deleted"
 msgstr "Supprimer toutes les données de SortCapy quand l’extension est supprimée"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Tables, settings, encrypted keys and the marks on your comments, posts and accounts. Turn it off to keep them for a later reinstall."
 msgstr "Tables, réglages, clés chiffrées et marques sur vos commentaires, articles et comptes. Désactivez-le pour les garder en vue d’une réinstallation."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Export personal data"
 msgstr "Exporter les données personnelles"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Erase personal data"
 msgstr "Effacer les données personnelles"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Suggested privacy policy text"
 msgstr "Texte suggéré pour la politique de confidentialité"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Run the setup assistant again"
 msgstr "Relancer l’assistant de configuration"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Data settings saved."
 msgstr "Réglages des données enregistrés."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Save data settings"
 msgstr "Enregistrer les réglages des données"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Enter whole numbers of days, up to 3650."
 msgstr "Saisissez des nombres entiers de jours, jusqu’à 3650."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Zero data retention only"
 msgstr "Rétention zéro uniquement"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Route requests only to endpoints that do not keep prompts."
 msgstr "N’acheminer les requêtes que vers des points d’accès qui ne gardent pas les prompts."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Deny data collection"
 msgstr "Refuser la collecte de données"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Use only providers that do not store or train on your data."
 msgstr "N’utiliser que des fournisseurs qui ne stockent pas vos données et ne s’entraînent pas dessus."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Disallow prompt training"
 msgstr "Interdire l’entraînement sur les prompts"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Use only providers that do not train on your prompts. Free on every plan."
 msgstr "N’utiliser que des fournisseurs qui ne s’entraînent pas sur vos prompts. Gratuit sur toutes les offres."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Zero data retention"
 msgstr "Rétention zéro des données"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Use only providers with zero data retention. Needs a paid Vercel plan or purchased gateway credit, otherwise requests fail."
 msgstr "N’utiliser que des fournisseurs sans rétention de données. Nécessite une offre Vercel payante ou du crédit de passerelle acheté, sinon les requêtes échouent."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "TypeSafe has no per-request privacy option: its data processing agreement applies. TypeSafe states that Jev is not trained on customer requests."
 msgstr "TypeSafe n’a pas d’option de confidentialité par requête : son accord de traitement des données s’applique. TypeSafe indique que Jev n’est pas entraîné sur les requêtes des clients."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Privacy policy"
 msgstr "Politique de confidentialité"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Provider data policy"
 msgstr "Politique de données du fournisseur"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Settings saved."
 msgstr "Réglages enregistrés."
 
-#: build/index.js:60
-msgid "Connect SortCapy to Jev, the decision model that sorts your content. You bring your own API key."
-msgstr "Connectez SortCapy à Jev, le modèle de décision qui trie vos contenus. Vous apportez votre propre clé d’API."
-
-#: build/index.js:60
-msgid "The same Jev model is available from three providers, at the same price."
-msgstr "Le même modèle Jev est proposé par trois fournisseurs, au même prix."
-
-#: build/index.js:60
+#: build/index.js:63
 msgid "API key and model"
 msgstr "Clé d’API et modèle"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Key removed."
 msgstr "Clé supprimée."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "The key could not be removed."
 msgstr "La clé n’a pas pu être supprimée."
 
-#: build/index.js:60
-msgid "recommended"
-msgstr "recommandé"
-
-#: build/index.js:60
+#: build/index.js:41
 msgid "Versions are pinned: answers do not change behind your back when a new Jev release ships."
 msgstr "Les versions sont épinglées : les réponses ne changent pas dans votre dos à la sortie d’une nouvelle version de Jev."
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Privacy"
 msgstr "Confidentialité"
 
-#: build/index.js:60
+#: build/index.js:63
 msgid "Sent with every request. The most protective options that work on every account are on by default."
 msgstr "Envoyées avec chaque requête. Les options les plus protectrices qui fonctionnent sur tous les comptes sont activées par défaut."
 
-#: build/index.js:60
-msgid "Used to estimate bulk jobs, and for the cost of a request when the provider does not return one. Jev’s list price is $0.042 per million input tokens; output is free."
-msgstr "Sert à estimer les traitements en masse, et à calculer le coût d’une requête quand le fournisseur ne le renvoie pas. Le prix catalogue de Jev est de 0,042 $ par million de jetons d’entrée ; la sortie est gratuite."
-
-#: build/index.js:60
-msgid "Price per million input tokens (USD)"
-msgstr "Prix par million de jetons d’entrée (USD)"
-
-#: build/index.js:60
+#: build/index.js:64
 msgid "Enter a number between 0 and 100."
 msgstr "Saisissez un nombre entre 0 et 100."
 
-#: build/index.js:60
+#: build/index.js:64
 msgid "Save settings"
 msgstr "Enregistrer les réglages"
 
-#: build/index.js:60
+#: build/index.js:64
 msgid "Test connection"
 msgstr "Tester la connexion"
 
-#: build/index.js:60
+#: build/index.js:64
 msgid "The test uses the key typed above without saving it."
 msgstr "Le test utilise la clé saisie ci-dessus sans l’enregistrer."
 
-#: build/index.js:60 build/index.js:64
+#: build/index.js:64
+#: build/index.js:68
 msgid "Categories"
 msgstr "Catégories"
 
-#: build/index.js:60
-msgid "Jev picks one category per item. The description is what Jev reads: say what belongs in the category, in plain English."
-msgstr "Jev choisit une catégorie par élément. La description est ce que lit Jev : dites ce qui relève de la catégorie, en anglais simple."
-
 #. translators: %s: category identifier, e.g. spam.
-#: build/index.js:61
+#: build/index.js:65
 #, js-format
 msgid "Identifier: %s"
 msgstr "Identifiant : %s"
 
-#: build/index.js:61
+#: build/index.js:65
 msgid "Action"
 msgstr "Action"
 
-#: build/index.js:61
-msgid "Description sent to Jev"
-msgstr "Description envoyée à Jev"
-
 #. translators: %s: category name or number.
-#: build/index.js:62
+#: build/index.js:66
 #, js-format
 msgid "Remove %s"
 msgstr "Retirer %s"
 
-#: build/index.js:62
+#: build/index.js:66
 msgid "Add a category"
 msgstr "Ajouter une catégorie"
 
-#: build/index.js:62
+#: build/index.js:66
 msgid "Nothing to choose from."
 msgstr "Rien à choisir."
 
-#: build/index.js:62
+#: build/index.js:66
 msgid "The source could not be saved."
 msgstr "La source n’a pas pu être enregistrée."
 
 #. translators: %s: source name, e.g. Comments.
-#: build/index.js:63
+#: build/index.js:67
 #, js-format
 msgid "Configure %s"
 msgstr "Configurer %s"
 
-#: build/index.js:63
-msgid "Jev answers with a confidence between 0 and 100%. The two thresholds decide when SortCapy acts on its own and when a human decides."
-msgstr "Jev répond avec une confiance entre 0 et 100 %. Les deux seuils décident quand SortCapy agit seul et quand un humain décide."
-
-#: build/index.js:63
+#: build/index.js:67
 msgid "Act automatically from (%)"
 msgstr "Agir automatiquement à partir de (%)"
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "The category action is applied as is."
 msgstr "L’action de la catégorie est appliquée telle quelle."
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "Hold for review below (%)"
 msgstr "Retenir pour une revue en dessous de (%)"
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "In between, spam is held instead of deleted and legitimate items keep WordPress’ decision."
 msgstr "Entre les deux, les indésirables sont retenus au lieu d’être supprimés et les éléments légitimes gardent la décision de WordPress."
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "Use numbers from 0 to 100, with the review threshold not above the automatic one."
 msgstr "Utilisez des nombres de 0 à 100, avec le seuil de revue au plus égal au seuil automatique."
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "Restore defaults"
 msgstr "Rétablir les valeurs par défaut"
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "Save"
 msgstr "Enregistrer"
 
-#: build/index.js:63
-msgid "Options sent to Jev"
-msgstr "Options envoyées à Jev"
-
-#: build/index.js:63
+#: build/index.js:67
 msgid "The terms of the chosen taxonomies, edited in WordPress. Adding or renaming a term changes the questions: accuracy is then measured for the new version. Save to refresh the list."
 msgstr "Les termes des taxonomies choisies, modifiés dans WordPress. Ajouter ou renommer un terme change les questions : la précision est alors mesurée pour la nouvelle version. Enregistrez pour actualiser la liste."
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "Unavailable"
 msgstr "Indisponible"
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "Sort new items"
 msgstr "Trier les nouveaux éléments"
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "The source could not be updated."
 msgstr "La source n’a pas pu être mise à jour."
 
-#: build/index.js:63
+#: build/index.js:67
 msgid "Saving…"
 msgstr "Enregistrement…"
 
 #. translators: 1: confidence percentage, e.g. 85%, 2: confidence percentage, e.g. 60%.
-#: build/index.js:64
+#: build/index.js:68
 #, js-format
 msgid "Acts on its own from %1$s confidence, applies a cautious action from %2$s, and holds anything less certain for a human."
 msgstr "Agit seul à partir de %1$s de confiance, applique une action prudente à partir de %2$s, et retient tout ce qui est moins sûr pour un humain."
 
 #. translators: 1: category name, 2: action name.
-#: build/index.js:65
+#: build/index.js:69
 #, js-format
 msgid "%1$s → %2$s"
 msgstr "%1$s → %2$s"
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "Configure"
 msgstr "Configurer"
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "The sources could not be loaded."
 msgstr "Les sources n’ont pas pu être chargées."
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "Loading sources…"
 msgstr "Chargement des sources…"
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "A source sorts one kind of content as it arrives. Each one has its own categories, actions and confidence thresholds."
 msgstr "Une source trie un type de contenu à son arrivée. Chacune a ses propres catégories, actions et seuils de confiance."
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "No API key yet"
 msgstr "Pas encore de clé d’API"
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "Sources do nothing until an API key is saved: WordPress keeps moderating as usual."
 msgstr "Les sources ne font rien tant qu’aucune clé d’API n’est enregistrée : WordPress continue de modérer comme d’habitude."
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "Add a key in Settings"
 msgstr "Ajouter une clé dans les Réglages"
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "Some sources could not be loaded"
 msgstr "Certaines sources n’ont pas pu être chargées"
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "Genuine"
 msgstr "Authentique"
 
-#: build/index.js:65
+#: build/index.js:69
 msgid "Block"
 msgstr "Bloquer"
+
+#. translators: %s: provider name.
+#: src/Admin/SiteHealth.php:112
+#, php-format
+msgid "SortCapy needs the %s account ID"
+msgstr "SortCapy a besoin de l’ID de compte %s"
+
+#. translators: %s: provider name.
+#: src/Admin/SiteHealth.php:114
+#, php-format
+msgid "The API key is set, but %s also needs the account ID. Add it in SortCapy > Settings: nothing is sorted until then."
+msgstr "La clé d’API est enregistrée, mais %s a aussi besoin de l’ID de compte. Ajoutez-le dans SortCapy > Réglages : rien n’est trié d’ici là."
+
+#. translators: %s: provider name, e.g. Cloudflare.
+#: src/Jev/JevException.php:106
+#, php-format
+msgid "No %s account ID is set."
+msgstr "Aucun ID de compte %s n’est défini."
+
+#: src/Rest/ReviewController.php:338
+msgid "confirm the label, correct it, or reclassify the item with the model."
+msgstr "confirm valide la catégorie, correct la corrige, reclassify reclasse l’élément avec le modèle."
+
+#: src/Rest/ReviewController.php:409
+msgid "Category chosen by the model, null when the attempt failed."
+msgstr "Catégorie choisie par le modèle, null quand la tentative a échoué."
+
+#: src/Rest/SettingsController.php:363
+msgid "Unit price of the provider's model, used for estimates and when the provider returns no cost, in USD per million input tokens."
+msgstr "Prix unitaire du modèle du fournisseur, utilisé pour les estimations et quand le fournisseur ne renvoie pas de coût, en USD par million de jetons d’entrée."
+
+#: src/Rest/SettingsController.php:395
+msgid "Account ID, for providers that need one (Cloudflare)."
+msgstr "ID de compte, pour les fournisseurs qui en demandent un (Cloudflare)."
+
+#: src/Rest/SettingsController.php:506
+msgid "Unit price of the selected model, used for estimates and when the provider returns no cost, in USD per million input tokens."
+msgstr "Prix unitaire du modèle choisi, utilisé pour les estimations et quand le fournisseur ne renvoie pas de coût, en USD par million de jetons d’entrée."
+
+#: src/Rest/SettingsController.php:511
+msgid "Most characters of text the selected model reads in every language."
+msgstr "Nombre maximal de caractères de texte que le modèle choisi lit, dans toutes les langues."
+
+#: src/Settings/Settings.php:325
+#: src/Settings/Settings.php:370
+msgid "The account ID is the 32 characters (0-9, a-f) shown in the Cloudflare dashboard."
+msgstr "L’ID de compte est la suite de 32 caractères (0-9, a-f) affichée dans le tableau de bord Cloudflare."
+
+#: src/Settings/Settings.php:356
+msgid "This provider does not use an account ID."
+msgstr "Ce fournisseur n’utilise pas d’ID de compte."
+
+#. translators: %s: PHP constant name.
+#: src/Settings/Settings.php:362
+#, php-format
+msgid "This account ID is defined in wp-config.php (%s). Change it there."
+msgstr "Cet ID de compte est défini dans wp-config.php (%s). Modifiez-le là."
+
+#. translators: 1: smallest length, 2: largest length, 3: limit of the selected model.
+#: src/Sources/Field.php:127
+#, php-format
+msgid "Characters of each text sent to the model; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s; the selected model reads at most %3$s in every language, so longer texts are cut there."
+msgstr "Caractères de chaque texte envoyé au modèle ; le reste est coupé. Moins de caractères coûtent moins cher, davantage lisent plus loin dans les textes longs. Entre %1$s et %2$s ; le modèle choisi lit au plus %3$s dans toutes les langues, les textes plus longs sont donc coupés là."
+
+#: src/Sources/Posts/PostsSource.php:204
+msgid "Their terms are the options the model chooses from (the 19 most used)."
+msgstr "Leurs termes sont les options parmi lesquelles le modèle choisit (les 19 plus utilisés)."
+
+#: build/index.js:32
+msgid "Share of reviewed decisions where the model chose the category the reviewer kept (confirmations, corrections and moderation in WordPress; the latest answer counts). Editing the categories of a source sends new questions, so each version is measured on its own."
+msgstr "Part des décisions revues où le modèle a choisi la catégorie gardée par le réviseur (confirmations, corrections et modération dans WordPress ; la dernière réponse compte). Modifier les catégories d’une source envoie de nouvelles questions : chaque version est donc mesurée à part."
+
+#: build/index.js:32
+msgid "For each confidence band, how often the model was right. A well-calibrated model is right about as often as it is confident: the bar reaches the tick. Use it to set the thresholds of each source."
+msgstr "Pour chaque tranche de confiance, à quelle fréquence le modèle avait raison. Un modèle bien calibré a raison à peu près aussi souvent qu’il est confiant : la barre atteint le repère. Servez-vous-en pour régler les seuils de chaque source."
+
+#: build/index.js:34
+#: build/index.js:35
+msgid "Account ID"
+msgstr "ID de compte"
+
+#. translators: %s: PHP constant name.
+#: build/index.js:35
+#, js-format
+msgid "The account ID comes from the %s constant. To change it, edit wp-config.php."
+msgstr "L’ID de compte vient de la constante %s. Pour le changer, modifiez wp-config.php."
+
+#: build/index.js:35
+msgid "The 32 characters shown in the Cloudflare dashboard, under Account home or in the address bar. It is not a secret."
+msgstr "Les 32 caractères affichés dans le tableau de bord Cloudflare, sous Account home ou dans la barre d’adresse. Ce n’est pas un secret."
+
+#: build/index.js:35
+msgid "An account ID has 32 characters, digits and letters a to f."
+msgstr "Un ID de compte compte 32 caractères, chiffres et lettres de a à f."
+
+#: build/index.js:37
+msgid "For Cloudflare, create an API token with the Account › Workers AI › Read permission, limited to this account."
+msgstr "Pour Cloudflare, créez un jeton d’API avec la permission Account › Workers AI › Read, limité à ce compte."
+
+#. translators: %s: model name.
+#: build/index.js:40
+#, js-format
+msgid "%s (recommended)"
+msgstr "%s (recommandé)"
+
+#. translators: 1: number of tokens, 2: number of characters, 3: price in US dollars.
+#: build/index.js:41
+#, js-format
+msgid "Reads %1$s tokens; SortCapy sends at most %2$s characters of text per object. List price: $%3$s per million input tokens, output free."
+msgstr "Lit %1$s jetons ; SortCapy envoie au plus %2$s caractères de texte par objet. Prix catalogue : %3$s $ par million de jetons d’entrée, sortie gratuite."
+
+#: build/index.js:41
+msgid "Cloudflare publishes Clef without a version number, so it may change without notice: the model that answered is recorded with every decision. Clef was not calibrated like Jev: check the review queue after switching."
+msgstr "Cloudflare publie Clef sans numéro de version : il peut donc changer sans préavis. Le modèle qui a répondu est enregistré avec chaque décision. Clef n’a pas été calibré comme Jev : surveillez la file de revue après le changement."
+
+#: build/index.js:41
+msgid "Jev, or Cloudflare’s own Clef models, with a Cloudflare API token and your account ID."
+msgstr "Jev, ou les modèles Clef de Cloudflare, avec un jeton d’API Cloudflare et votre ID de compte."
+
+#: build/index.js:41
+msgid "Connected to the model"
+msgstr "Connecté au modèle"
+
+#: build/index.js:51
+msgid "Create a Cloudflare account, or sign in, and copy your account ID: 32 characters shown under Account home or in the address bar."
+msgstr "Créez un compte Cloudflare, ou connectez-vous, et copiez votre ID de compte : 32 caractères affichés sous Account home ou dans la barre d’adresse."
+
+#: build/index.js:51
+msgid "Open the Cloudflare dashboard"
+msgstr "Ouvrir le tableau de bord Cloudflare"
+
+#: build/index.js:51
+msgid "Create an API token with the permission Account › Workers AI › Read, and copy it: Cloudflare shows it only once."
+msgstr "Créez un jeton d’API avec la permission Account › Workers AI › Read, et copiez-le : Cloudflare ne l’affiche qu’une fois."
+
+#: build/index.js:51
+msgid "Open the API Tokens page"
+msgstr "Ouvrir la page API Tokens"
+
+#: build/index.js:51
+msgid "Jev through Cloudflare is paid from your Cloudflare credit: add some in AI Gateway first. The Clef models need no credit purchase to start."
+msgstr "Jev via Cloudflare est payé sur votre crédit Cloudflare : ajoutez-en d’abord dans AI Gateway. Les modèles Clef ne demandent aucun achat de crédit pour commencer."
+
+#: build/index.js:51
+msgid "Read Cloudflare’s billing guide"
+msgstr "Lire le guide de facturation de Cloudflare"
+
+#: build/index.js:51
+msgid "SortCapy sorts your comments, form messages, new accounts and posts with a decision model (Jev, or Cloudflare’s Clef), an AI model that answers precise questions: is this spam, which category, does it need a human?"
+msgstr "SortCapy trie vos commentaires, messages de formulaires, nouveaux comptes et articles avec un modèle de décision (Jev, ou Clef de Cloudflare), un modèle d’IA qui répond à des questions précises : est-ce un indésirable, de quelle catégorie, faut-il un humain ?"
+
+#: build/index.js:51
+msgid "The same Jev model is available from four providers, at the same price. Cloudflare also offers its own Clef models. OpenRouter is the quickest to start with: no waiting list, one key."
+msgstr "Le même modèle Jev est proposé par quatre fournisseurs, au même prix. Cloudflare propose aussi ses propres modèles Clef. OpenRouter est le plus rapide pour commencer : pas de liste d’attente, une seule clé."
+
+#. translators: %s: category chosen by the model.
+#: build/index.js:53
+#, js-format
+msgid "The model chose “%s”. Choose the right category: its action is applied to the item and the correction is recorded."
+msgstr "Le modèle a choisi « %s ». Choisissez la bonne catégorie : son action est appliquée à l’élément et la correction est enregistrée."
+
+#: build/index.js:53
+msgid "The model could not classify this item. Choose its category: its action is applied and your choice is recorded."
+msgstr "Le modèle n’a pas pu classer cet élément. Choisissez sa catégorie : son action est appliquée et votre choix est enregistré."
+
+#: build/index.js:53
+msgid "(chosen by the model)"
+msgstr "(choisie par le modèle)"
+
+#: build/index.js:59
+msgid "Model chose"
+msgstr "Choix du modèle"
+
+#: build/index.js:62
+msgid "Items SortCapy could not sort on its own, from every source: the model was not confident enough, or could not be reached. Confirm or correct them: the action of the category is applied, and every answer is recorded to measure the model."
+msgstr "Les éléments que SortCapy n’a pas pu trier seul, toutes sources confondues : le modèle n’était pas assez sûr, ou n’a pas pu être joint. Confirmez-les ou corrigez-les : l’action de la catégorie est appliquée, et chaque réponse est enregistrée pour mesurer le modèle."
+
+#: build/index.js:62
+msgid "Every item was sorted with enough confidence. Items the model is unsure about, or that arrive during an outage, will wait here."
+msgstr "Chaque élément a été trié avec assez de confiance. Les éléments dont le modèle n’est pas sûr, ou qui arrivent pendant une panne, attendront ici."
+
+#: build/index.js:63
+msgid "Keep content out of gateway logs"
+msgstr "Garder les contenus hors des journaux de la passerelle"
+
+#: build/index.js:63
+msgid "AI Gateway logs only the metadata of each request (model, tokens, status, duration), not the text sent or the answers. Clef models are hosted by Cloudflare with zero data retention."
+msgstr "AI Gateway ne journalise que les métadonnées de chaque requête (modèle, jetons, statut, durée), pas le texte envoyé ni les réponses. Les modèles Clef sont hébergés par Cloudflare sans conservation des données."
+
+#: build/index.js:63
+msgid "Connect SortCapy to a decision model that sorts your content: TypeSafe’s Jev, or Cloudflare’s Clef. You bring your own API key."
+msgstr "Connectez SortCapy à un modèle de décision qui trie vos contenus : Jev de TypeSafe, ou Clef de Cloudflare. Vous apportez votre propre clé d’API."
+
+#: build/index.js:63
+msgid "The same Jev model is available from four providers, at the same price. Cloudflare also offers its own Clef models."
+msgstr "Le même modèle Jev est proposé par quatre fournisseurs, au même prix. Cloudflare propose aussi ses propres modèles Clef."
+
+#: build/index.js:63
+msgid "Price of the selected model, used to estimate bulk jobs and for the cost of a request when the provider does not return one (TypeSafe and Cloudflare do not). Output tokens are free."
+msgstr "Prix du modèle choisi, utilisé pour estimer les traitements en masse et pour le coût d’une requête quand le fournisseur ne le renvoie pas (TypeSafe et Cloudflare ne le font pas). Les jetons de sortie sont gratuits."
+
+#. translators: %s: model name.
+#: build/index.js:64
+#, js-format
+msgid "Price of %s per million input tokens (USD)"
+msgstr "Prix de %s par million de jetons d’entrée (USD)"
+
+#: build/index.js:64
+msgid "The model picks one category per item. The description is what it reads: say what belongs in the category, in plain English."
+msgstr "Le modèle choisit une catégorie par élément. La description est ce qu’il lit : dites ce qui relève de la catégorie, en anglais simple."
+
+#: build/index.js:65
+msgid "Description sent to the model"
+msgstr "Description envoyée au modèle"
+
+#: build/index.js:67
+msgid "The model answers with a confidence between 0 and 100%. The two thresholds decide when SortCapy acts on its own and when a human decides."
+msgstr "Le modèle répond avec une confiance entre 0 et 100 %. Les deux seuils décident quand SortCapy agit seul et quand un humain décide."
+
+#: build/index.js:67
+msgid "Options sent to the model"
+msgstr "Options envoyées au modèle"
