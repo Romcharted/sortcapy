@@ -384,7 +384,7 @@ test.describe( 'Lot 13: WooCommerce and Formidable Forms', () => {
 			'gift',
 			'urgent',
 		] );
-		expect( orders?.settings.flags[ 0 ].actions ).toEqual( [
+		expect( orders?.settings.flags[ 0 ]?.actions ).toEqual( [
 			'note',
 			'email',
 		] );
