@@ -9,12 +9,12 @@ declare(strict_types=1);
 
 namespace SortCapy\Review;
 
-use SortCapy\Sources\Posts\PostsSource;
+use SortCapy\Sources\Posts\TermsSource;
 use WP_Query;
 
 /**
- * The list of the post type the Posts Source classifies (edit.php, screen
- * edit-{post_type}). Hooks checked in WordPress 7.1.4:
+ * The list of a post type a terms Source classifies (edit.php, screen
+ * edit-{post_type}): the Posts Source's type, or WooCommerce products. Hooks checked in WordPress 7.1.4:
  * - `manage_{$post_type}_posts_columns` (WP_Posts_List_Table::get_columns(),
  *   class-wp-posts-list-table.php l. 755) and
  *   `manage_{$post_type}_posts_custom_column` (column_default(), l. 1508,
@@ -36,11 +36,22 @@ final class PostsListTable extends ListTable {
 	}
 
 	/**
-	 * Post type classified by the Posts Source ('' when it is not registered).
+	 * Post type of the screen handles() accepted.
+	 *
+	 * @var string
+	 */
+	private string $current = '';
+
+	/**
+	 * Post type handled: the screen's once handles() accepted it, otherwise
+	 * the Posts Source's ('' when it is not registered).
 	 */
 	public function post_type(): string {
+		if ( '' !== $this->current ) {
+			return $this->current;
+		}
 		$source = $this->registry->get( 'posts' );
-		return $source instanceof PostsSource ? $this->settings->get( $source )->option_string( 'post_type' ) : '';
+		return $source instanceof TermsSource ? $source->post_type( $this->settings->get( $source ) ) : '';
 	}
 
 	/**
@@ -93,18 +104,33 @@ final class PostsListTable extends ListTable {
 	 * @param string $label Label stored with the decision (t{term_id}).
 	 */
 	protected function missing_label( string $label ): string {
-		$source = $this->registry->get( 'posts' );
-		$term   = $source instanceof PostsSource ? $source->term_of( $label ) : null;
+		$term = null;
+		foreach ( $this->registry->all() as $source ) {
+			if ( $source instanceof TermsSource ) {
+				$term = $source->term_of( $label );
+				break;
+			}
+		}
 		return null === $term ? __( 'Deleted term', 'sortcapy' ) : $term->name;
 	}
 
 	/**
-	 * Whether this request is the list of the classified post type.
+	 * Whether this request is the list of a classified post type (the Posts
+	 * Source's, or products).
 	 *
 	 * @param string $typenow Post type of the screen.
 	 */
 	public function handles( string $typenow ): bool {
-		return '' !== $typenow && $typenow === $this->post_type();
+		if ( '' === $typenow ) {
+			return false;
+		}
+		foreach ( $this->registry->all() as $source ) {
+			if ( $source instanceof TermsSource && $this->registry->is_available( $source ) && $source->post_type( $this->settings->get( $source ) ) === $typenow ) {
+				$this->current = $typenow;
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

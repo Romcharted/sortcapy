@@ -91,7 +91,7 @@ final class PostFeedback {
 			return;
 		}
 		$source = $this->registry->get( (string) $row['source'] );
-		if ( ! $source instanceof PostsSource ) {
+		if ( ! $source instanceof TermsSource ) {
 			return;
 		}
 
@@ -112,7 +112,7 @@ final class PostFeedback {
 			$predicted = is_string( $row['label'] ?? null ) ? $row['label'] : '';
 			foreach ( $removed as $tt_id ) {
 				if ( '' !== $predicted && self::category_of( $tt_id, $taxonomy ) === $predicted ) {
-					$label = PostsSource::NONE;
+					$label = TermsSource::NONE;
 					break;
 				}
 			}
@@ -143,6 +143,6 @@ final class PostFeedback {
 	 */
 	private static function category_of( int $tt_id, string $taxonomy ): ?string {
 		$term = get_term_by( 'term_taxonomy_id', $tt_id, $taxonomy );
-		return $term instanceof WP_Term ? PostsSource::category_id( $term->term_id ) : null;
+		return $term instanceof WP_Term ? TermsSource::category_id( $term->term_id ) : null;
 	}
 }
