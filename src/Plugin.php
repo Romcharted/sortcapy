@@ -37,6 +37,7 @@ use SortCapy\Rest\SettingsController;
 use SortCapy\Rest\SourcesController;
 use SortCapy\Rest\StatsController;
 use SortCapy\Review\CommentsListTable;
+use SortCapy\Review\OrdersListTable;
 use SortCapy\Review\PostsListTable;
 use SortCapy\Review\ReviewGuard;
 use SortCapy\Review\ReviewLinks;
@@ -60,6 +61,8 @@ use SortCapy\Sources\Registrations\RegistrationsSource;
 use SortCapy\Sources\Registrations\UserFeedback;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Source;
+use SortCapy\Sources\WooCommerce\OrdersSource;
+use SortCapy\Sources\WooCommerce\ProductsSource;
 
 /**
  * Wires SortCapy into WordPress. Holds the container; everything else is a
@@ -361,7 +364,19 @@ final class Plugin {
 					if ( is_string( $typenow ) && $table->handles( $typenow ) ) {
 						$table->register();
 						self::list_table_styles();
+					} elseif ( 'shop_order' === $typenow ) {
+						// WooCommerce orders stored as posts.
+						$this->container->get( OrdersListTable::class )->register();
+						self::list_table_styles();
 					}
+				}
+			);
+			// WooCommerce orders in the HPOS tables.
+			add_action(
+				'load-woocommerce_page_wc-orders',
+				function (): void {
+					$this->container->get( OrdersListTable::class )->register();
+					self::list_table_styles();
 				}
 			);
 			add_action(
@@ -403,6 +418,8 @@ final class Plugin {
 		$registry->add( $this->container->get( CommentsSource::class ) );
 		$registry->add( $this->container->get( ReviewsSource::class ) );
 		$registry->add( $this->container->get( PostsSource::class ) );
+		$registry->add( $this->container->get( ProductsSource::class ) );
+		$registry->add( $this->container->get( OrdersSource::class ) );
 		$registry->add( $this->container->get( RegistrationsSource::class ) );
 		$registry->add( $this->container->get( ContactForm7Source::class ) );
 		$registry->add( $this->container->get( WpFormsSource::class ) );
