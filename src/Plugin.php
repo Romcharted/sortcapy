@@ -36,16 +36,24 @@ use SortCapy\Rest\ReviewController;
 use SortCapy\Rest\SettingsController;
 use SortCapy\Rest\SourcesController;
 use SortCapy\Rest\StatsController;
+use SortCapy\Review\ActivityListTable;
 use SortCapy\Review\CommentsListTable;
+use SortCapy\Review\ForumsListTable;
 use SortCapy\Review\OrdersListTable;
 use SortCapy\Review\PostsListTable;
 use SortCapy\Review\ReviewGuard;
 use SortCapy\Review\ReviewLinks;
+use SortCapy\Review\SignupsListTable;
 use SortCapy\Review\UsersListTable;
 use SortCapy\Sources\Comments\CommentFeedback;
 use SortCapy\Sources\Comments\CommentNotifications;
 use SortCapy\Sources\Comments\CommentsSource;
 use SortCapy\Sources\Comments\ReviewsSource;
+use SortCapy\Sources\Community\ActivityFeedback;
+use SortCapy\Sources\Community\ActivitySource;
+use SortCapy\Sources\Community\ForumFeedback;
+use SortCapy\Sources\Community\ForumsSource;
+use SortCapy\Sources\Community\SignupsSource;
 use SortCapy\Sources\Forms\ContactForm7Source;
 use SortCapy\Sources\Forms\FluentFormsSource;
 use SortCapy\Sources\Forms\FormidableSource;
@@ -360,9 +368,14 @@ final class Plugin {
 				'load-edit.php',
 				function (): void {
 					global $typenow;
-					$table = $this->container->get( PostsListTable::class );
+					$table  = $this->container->get( PostsListTable::class );
+					$forums = $this->container->get( ForumsListTable::class );
 					if ( is_string( $typenow ) && $table->handles( $typenow ) ) {
 						$table->register();
+						self::list_table_styles();
+					} elseif ( is_string( $typenow ) && $forums->handles( $typenow ) ) {
+						// bbPress topics and replies.
+						$forums->register();
 						self::list_table_styles();
 					} elseif ( 'shop_order' === $typenow ) {
 						// WooCommerce orders stored as posts.
@@ -386,6 +399,25 @@ final class Plugin {
 					self::list_table_styles();
 				}
 			);
+			// BuddyPress: the Activity and Pending accounts screens.
+			add_action(
+				'load-toplevel_page_bp-activity',
+				function (): void {
+					if ( $this->source_available( 'activity' ) ) {
+						$this->container->get( ActivityListTable::class )->register();
+						self::list_table_styles();
+					}
+				}
+			);
+			add_action(
+				'load-users_page_bp-signups',
+				function (): void {
+					if ( $this->source_available( 'bp_signups' ) ) {
+						$this->container->get( SignupsListTable::class )->register();
+						self::list_table_styles();
+					}
+				}
+			);
 		}//end if
 	}
 
@@ -401,6 +433,17 @@ final class Plugin {
 				wp_add_inline_style( 'sortcapy-list-table', ReviewLinks::inline_styles() );
 			}
 		);
+	}
+
+	/**
+	 * Whether a Source is registered and its plugin is active.
+	 *
+	 * @param string $id Source identifier.
+	 */
+	private function source_available( string $id ): bool {
+		$registry = $this->container->get( Registry::class );
+		$source   = $registry->get( $id );
+		return null !== $source && $registry->is_available( $source );
 	}
 
 	/**
@@ -427,6 +470,9 @@ final class Plugin {
 		$registry->add( $this->container->get( ForminatorSource::class ) );
 		$registry->add( $this->container->get( NinjaFormsSource::class ) );
 		$registry->add( $this->container->get( FormidableSource::class ) );
+		$registry->add( $this->container->get( ForumsSource::class ) );
+		$registry->add( $this->container->get( ActivitySource::class ) );
+		$registry->add( $this->container->get( SignupsSource::class ) );
 
 		/**
 		 * Fires once so that other plugins can add their Sources.
@@ -439,6 +485,12 @@ final class Plugin {
 			if ( $registry->is_available( $source ) ) {
 				$this->add_source_hooks( $source );
 				$source->boot();
+				// Implicit feedback of the community plugins' moderation.
+				if ( $source instanceof ForumsSource ) {
+					$this->container->get( ForumFeedback::class )->register();
+				} elseif ( $source instanceof ActivitySource ) {
+					$this->container->get( ActivityFeedback::class )->register();
+				}
 			}
 		}
 	}

@@ -20,7 +20,8 @@ use SortCapy\Sources\SourceSettings;
  *
  * With WooCommerce active, products are left to the Products Source: the
  * `product` type is not offered here, so that a product is never classified
- * twice.
+ * twice. With bbPress active, forums, topics and replies are not offered
+ * either: the Forums Source moderates topics and replies.
  */
 class PostsSource extends TermsSource {
 
@@ -128,12 +129,15 @@ class PostsSource extends TermsSource {
 
 	/**
 	 * Whether a post type can be chosen: shown in wp-admin, public, not media,
-	 * and not a WooCommerce product (the Products Source files those).
+	 * not a WooCommerce product (the Products Source files those) and not a
+	 * bbPress forum, topic or reply (the Forums Source moderates them).
 	 *
 	 * @param string $type Post type.
 	 */
 	private static function eligible_type( string $type ): bool {
 		$object = get_post_type_object( $type );
-		return null !== $object && $object->show_ui && $object->public && 'attachment' !== $type && ! ( 'product' === $type && class_exists( 'WooCommerce' ) );
+		return null !== $object && $object->show_ui && $object->public && 'attachment' !== $type
+			&& ! ( 'product' === $type && class_exists( 'WooCommerce' ) )
+			&& ! ( in_array( $type, array( 'forum', 'topic', 'reply' ), true ) && function_exists( 'bbp_get_topic_post_type' ) );
 	}
 }

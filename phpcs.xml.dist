@@ -37,6 +37,17 @@
 		</properties>
 	</rule>
 
+	<!-- Capabilities of bbPress (keep_gate, moderate) and BuddyPress (bp_moderate). -->
+	<rule ref="WordPress.WP.Capabilities">
+		<properties>
+			<property name="custom_capabilities" type="array">
+				<element value="keep_gate"/>
+				<element value="moderate"/>
+				<element value="bp_moderate"/>
+			</property>
+		</properties>
+	</rule>
+
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">

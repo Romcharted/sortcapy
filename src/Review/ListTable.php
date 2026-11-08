@@ -327,15 +327,28 @@ abstract class ListTable {
 	}
 
 	/**
-	 * Categories of every available Source of this meta type: id => name.
-	 * When two Sources share an identifier, the first name wins.
+	 * Sources whose categories this list offers (null: every Source of the
+	 * meta type). The forum screens list posts too, but only the Forums
+	 * Source classifies them.
+	 *
+	 * @return list<string>|null
+	 */
+	protected function source_ids(): ?array {
+		return null;
+	}
+
+	/**
+	 * Categories of every available Source of this meta type (or of
+	 * source_ids()): id => name. When two Sources share an identifier, the
+	 * first name wins.
 	 *
 	 * @return array<string, string>
 	 */
 	public function categories(): array {
 		$categories = array();
+		$only       = $this->source_ids();
 		foreach ( $this->registry->all() as $source ) {
-			if ( $source->object_type() !== $this->object_type() || ! $this->registry->is_available( $source ) ) {
+			if ( $source->object_type() !== $this->object_type() || ! $this->registry->is_available( $source ) || ( null !== $only && ! in_array( $source->id(), $only, true ) ) ) {
 				continue;
 			}
 			foreach ( $this->settings->get( $source )->categories as $category ) {
