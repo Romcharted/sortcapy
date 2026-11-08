@@ -14,6 +14,7 @@ use SortCapy\Capabilities;
 use SortCapy\Pipeline\RealtimeGate;
 use SortCapy\Sources\Category;
 use SortCapy\Sources\Field;
+use SortCapy\Sources\Flag;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Requirement;
 use SortCapy\Sources\Source;
@@ -158,7 +159,7 @@ final class SourcesController extends WP_REST_Controller {
 		}
 
 		$changes = array();
-		foreach ( array( 'enabled', 'auto_threshold', 'review_floor', 'categories', 'options' ) as $name ) {
+		foreach ( array( 'enabled', 'auto_threshold', 'review_floor', 'categories', 'options', 'flags' ) as $name ) {
 			if ( null !== $request->get_param( $name ) ) {
 				$changes[ $name ] = $request->get_param( $name );
 			}
@@ -219,7 +220,19 @@ final class SourcesController extends WP_REST_Controller {
 				$s->categories
 			),
 			'options'        => (object) $s->options,
+			'flags'          => array_map(
+				static fn ( Flag $flag ): array => array( 'options' => (object) $flag->options ) + $flag->to_array(),
+				$s->flags
+			),
 		);
+
+		$flag_actions = array();
+		foreach ( $source->flag_actions() as $id => $label ) {
+			$flag_actions[] = array(
+				'id'    => $id,
+				'label' => $label,
+			);
+		}
 
 		return array(
 			'id'                  => $source->id(),
@@ -240,6 +253,10 @@ final class SourcesController extends WP_REST_Controller {
 			'fields'              => array_map( static fn ( Field $field ): array => $field->to_array(), $source->settings_fields() ),
 			'category_fields'     => array_map( static fn ( Field $field ): array => $field->to_array(), $source->category_fields() ),
 			'categories_editable' => null === $source->derived_categories( $settings ),
+			'flag_actions'        => $flag_actions,
+			'flag_fields'         => array_map( static fn ( Field $field ): array => $field->to_array(), $source->flag_fields() ),
+			'flag_examples'       => $source->flag_examples(),
+			'max_flags'           => array() === $flag_actions ? 0 : SourceSettings::MAX_FLAGS,
 		);
 	}
 
@@ -286,6 +303,12 @@ final class SourcesController extends WP_REST_Controller {
 				'type'                 => 'object',
 				'additionalProperties' => array( 'type' => array( 'boolean', 'integer', 'string', 'array' ) ),
 			),
+			'flags'          => array(
+				'description' => __( 'Labels the owner defined (Source API 1.8), in display order.', 'sortcapy' ),
+				'type'        => 'array',
+				'maxItems'    => SourceSettings::MAX_FLAGS,
+				'items'       => self::flag_schema(),
+			),
 		);
 	}
 
@@ -325,6 +348,51 @@ final class SourcesController extends WP_REST_Controller {
 	}
 
 	/**
+	 * Schema of a label (Source API 1.8).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function flag_schema(): array {
+		return array(
+			'type'                 => 'object',
+			'additionalProperties' => false,
+			'required'             => array( 'id', 'label', 'description' ),
+			'properties'           => array(
+				'id'          => array(
+					'type'    => 'string',
+					'pattern' => '^[a-z0-9_]{1,32}$',
+				),
+				'label'       => array(
+					'type'      => 'string',
+					'minLength' => 1,
+					'maxLength' => Flag::LABEL_MAX,
+				),
+				'description' => array(
+					'description' => __( 'The yes/no statement the model reads, in English.', 'sortcapy' ),
+					'type'        => 'string',
+					'minLength'   => 1,
+					'maxLength'   => Flag::DESCRIPTION_MAX,
+				),
+				'threshold'   => array(
+					'description' => __( 'Probability of "yes" from which the label is set.', 'sortcapy' ),
+					'type'        => 'number',
+					'minimum'     => Flag::MIN_THRESHOLD,
+					'maximum'     => Flag::MAX_THRESHOLD,
+				),
+				'actions'     => array(
+					'type'  => 'array',
+					'items' => array( 'type' => 'string' ),
+				),
+				'options'     => array(
+					'description'          => __( 'Values of the source\'s label fields, checked against them.', 'sortcapy' ),
+					'type'                 => 'object',
+					'additionalProperties' => array( 'type' => 'string' ),
+				),
+			),
+		);
+	}
+
+	/**
 	 * Schema of one Source.
 	 *
 	 * @return array<string, mixed>
@@ -344,6 +412,10 @@ final class SourcesController extends WP_REST_Controller {
 					'items' => self::category_schema(),
 				),
 				'options'        => array( 'type' => 'object' ),
+				'flags'          => array(
+					'type'  => 'array',
+					'items' => self::flag_schema(),
+				),
 			),
 		);
 
@@ -422,6 +494,41 @@ final class SourcesController extends WP_REST_Controller {
 				'categories_editable' => array(
 					'description' => __( 'False when the categories are computed from the settings (the terms of a taxonomy).', 'sortcapy' ),
 					'type'        => 'boolean',
+					'readonly'    => true,
+				),
+				'flag_actions'        => array(
+					'description' => __( 'Actions a label can take (Source API 1.8); empty when the source takes no labels.', 'sortcapy' ),
+					'type'        => 'array',
+					'readonly'    => true,
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'id'    => array( 'type' => 'string' ),
+							'label' => array( 'type' => 'string' ),
+						),
+					),
+				),
+				'flag_fields'         => array(
+					'description' => __( 'Fields every label carries: an e-mail address or a URL, optional.', 'sortcapy' ),
+					'type'        => 'array',
+					'readonly'    => true,
+					'items'       => array( 'type' => 'object' ),
+				),
+				'flag_examples'       => array(
+					'description' => __( 'Labels the screen offers to add in one click.', 'sortcapy' ),
+					'type'        => 'array',
+					'readonly'    => true,
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'label'       => array( 'type' => 'string' ),
+							'description' => array( 'type' => 'string' ),
+						),
+					),
+				),
+				'max_flags'           => array(
+					'description' => __( 'Most labels of the source (0: no labels).', 'sortcapy' ),
+					'type'        => 'integer',
 					'readonly'    => true,
 				),
 				'settings'            => $values,

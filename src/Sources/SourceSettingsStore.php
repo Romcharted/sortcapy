@@ -46,9 +46,9 @@ final class SourceSettingsStore {
 		$base = new SourceSettings( $defaults->enabled, $defaults->auto_threshold, $defaults->review_floor, $defaults->categories, $options );
 
 		try {
-			$settings = SourceSettings::from_array( $stored, $base, $source->outcomes(), $fields, $source->category_fields() );
+			$settings = SourceSettings::from_array( $stored, $base, $source->outcomes(), $fields, $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
 		} catch ( InvalidArgumentException ) {
-			$settings = SourceSettings::from_array( array(), $base, $source->outcomes(), $fields, $source->category_fields() );
+			$settings = SourceSettings::from_array( array(), $base, $source->outcomes(), $fields, $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
 		}
 		return $this->derive( $source, $settings );
 	}
@@ -65,7 +65,7 @@ final class SourceSettingsStore {
 		if ( null !== $source->derived_categories( $current ) ) {
 			unset( $data['categories'] );
 		}
-		$settings = SourceSettings::from_array( $data, $current, $source->outcomes(), $source->settings_fields(), $source->category_fields() );
+		$settings = SourceSettings::from_array( $data, $current, $source->outcomes(), $source->settings_fields(), $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
 		$this->save( $source, $settings );
 		return $this->derive( $source, $settings );
 	}
@@ -77,7 +77,7 @@ final class SourceSettingsStore {
 	 */
 	public function reset( Source $source ): SourceSettings {
 		$defaults = $source->default_settings()->with_enabled( $this->get( $source )->enabled );
-		$settings = SourceSettings::from_array( array(), $defaults, $source->outcomes(), $source->settings_fields(), $source->category_fields() );
+		$settings = SourceSettings::from_array( array(), $defaults, $source->outcomes(), $source->settings_fields(), $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
 		$this->save( $source, $settings );
 		return $this->derive( $source, $settings );
 	}

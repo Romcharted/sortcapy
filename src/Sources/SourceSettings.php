@@ -33,6 +33,12 @@ final class SourceSettings {
 	public const DEFAULT_REVIEW_FLOOR   = 0.6;
 
 	/**
+	 * Most labels of a Source (Source API 1.8): each one is one more question
+	 * per item.
+	 */
+	public const MAX_FLAGS = 10;
+
+	/**
 	 * Builds the settings.
 	 *
 	 * @param bool       $enabled        Whether the Source classifies anything.
@@ -40,9 +46,11 @@ final class SourceSettings {
 	 * @param float      $review_floor   Confidence below which items are held.
 	 * @param Category[] $categories     Categories, in display order.
 	 * @param array      $options        Values of the Source's own fields.
+	 * @param Flag[]     $flags          Labels the owner defined (Source API 1.8), in display order.
 	 *
 	 * @phpstan-param list<Category> $categories
 	 * @phpstan-param array<string, bool|int|string|list<string>> $options
+	 * @phpstan-param list<Flag> $flags
 	 */
 	public function __construct(
 		public readonly bool $enabled,
@@ -50,7 +58,22 @@ final class SourceSettings {
 		public readonly float $review_floor,
 		public readonly array $categories,
 		public readonly array $options = array(),
+		public readonly array $flags = array(),
 	) {
+	}
+
+	/**
+	 * A label by identifier.
+	 *
+	 * @param string $id Label identifier.
+	 */
+	public function flag( string $id ): ?Flag {
+		foreach ( $this->flags as $flag ) {
+			if ( $flag->id === $id ) {
+				return $flag;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -112,7 +135,7 @@ final class SourceSettings {
 	 * @phpstan-param list<Category> $categories
 	 */
 	public function with_categories( array $categories ): self {
-		return new self( $this->enabled, $this->auto_threshold, $this->review_floor, $categories, $this->options );
+		return new self( $this->enabled, $this->auto_threshold, $this->review_floor, $categories, $this->options, $this->flags );
 	}
 
 	/**
@@ -149,13 +172,13 @@ final class SourceSettings {
 	 * @param bool $enabled Enabled.
 	 */
 	public function with_enabled( bool $enabled ): self {
-		return new self( $enabled, $this->auto_threshold, $this->review_floor, $this->categories, $this->options );
+		return new self( $enabled, $this->auto_threshold, $this->review_floor, $this->categories, $this->options, $this->flags );
 	}
 
 	/**
 	 * Plain array (option storage, REST).
 	 *
-	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string, options: array<string, string>}>, options: array<string, bool|int|string|list<string>>}
+	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string, options: array<string, string>}>, options: array<string, bool|int|string|list<string>>, flags: list<array{id: string, label: string, description: string, threshold: float, actions: list<string>, options: array<string, string>}>}
 	 */
 	public function to_array(): array {
 		return array(
@@ -164,6 +187,7 @@ final class SourceSettings {
 			'review_floor'   => $this->review_floor,
 			'categories'     => array_map( static fn ( Category $category ): array => $category->to_array(), $this->categories ),
 			'options'        => $this->options,
+			'flags'          => array_map( static fn ( Flag $flag ): array => $flag->to_array(), $this->flags ),
 		);
 	}
 
@@ -176,12 +200,15 @@ final class SourceSettings {
 	 * @param array<string, string> $outcomes Allowed actions: id => label.
 	 * @param Field[]               $fields   The Source's own fields.
 	 * @param Field[]               $category_fields Fields of each category (Source API 1.4).
+	 * @param array<string, string> $flag_actions    Actions a label can take (Source API 1.8): none, no labels.
+	 * @param Field[]               $flag_fields     Fields of each label (Source API 1.8).
 	 * @throws InvalidArgumentException With a translated message when a value is invalid.
 	 *
 	 * @phpstan-param list<Field> $fields
 	 * @phpstan-param list<Field> $category_fields
+	 * @phpstan-param list<Field> $flag_fields
 	 */
-	public static function from_array( array $data, SourceSettings $base, array $outcomes, array $fields = array(), array $category_fields = array() ): self {
+	public static function from_array( array $data, SourceSettings $base, array $outcomes, array $fields = array(), array $category_fields = array(), array $flag_actions = array(), array $flag_fields = array() ): self {
 		$enabled = array_key_exists( 'enabled', $data ) ? (bool) $data['enabled'] : $base->enabled;
 		$auto    = array_key_exists( 'auto_threshold', $data ) ? self::threshold( $data['auto_threshold'] ) : $base->auto_threshold;
 		$floor   = array_key_exists( 'review_floor', $data ) ? self::threshold( $data['review_floor'] ) : $base->review_floor;
@@ -197,7 +224,99 @@ final class SourceSettings {
 
 		$options = self::options( isset( $data['options'] ) && is_array( $data['options'] ) ? $data['options'] : array(), $base->options, $fields );
 
-		return new self( $enabled, $auto, $floor, $categories, $options );
+		$flags = array() === $flag_actions ? array() : $base->flags;
+		if ( array_key_exists( 'flags', $data ) ) {
+			$flags = self::flags( $data['flags'], $flag_actions, $flag_fields );
+		}
+
+		return new self( $enabled, $auto, $floor, $categories, $options, $flags );
+	}
+
+	/**
+	 * Validated labels (Source API 1.8).
+	 *
+	 * @param mixed                 $value   Input.
+	 * @param array<string, string> $actions Actions a label can take.
+	 * @param Field[]               $fields  Fields of each label.
+	 * @return list<Flag>
+	 * @throws InvalidArgumentException With a translated message when a label is invalid.
+	 *
+	 * @phpstan-param list<Field> $fields
+	 */
+	private static function flags( mixed $value, array $actions, array $fields ): array {
+		if ( ! is_array( $value ) ) {
+			throw new InvalidArgumentException( __( 'Labels are a list.', 'sortcapy' ) );
+		}
+		if ( array() !== $value && array() === $actions ) {
+			throw new InvalidArgumentException( __( 'This source does not take labels.', 'sortcapy' ) );
+		}
+		if ( count( $value ) > self::MAX_FLAGS ) {
+			/* translators: %d: maximum number of labels. */
+			throw new InvalidArgumentException( sprintf( __( 'A source has at most %d labels.', 'sortcapy' ), self::MAX_FLAGS ) );
+		}
+
+		$flags = array();
+		$seen  = array();
+		foreach ( $value as $item ) {
+			if ( ! is_array( $item ) ) {
+				throw new InvalidArgumentException( __( 'Each label needs an identifier, a name and a sentence for the model.', 'sortcapy' ) );
+			}
+			$id          = is_string( $item['id'] ?? null ) ? trim( $item['id'] ) : '';
+			$label       = is_string( $item['label'] ?? null ) ? trim( sanitize_text_field( $item['label'] ) ) : '';
+			$description = is_string( $item['description'] ?? null ) ? trim( sanitize_textarea_field( $item['description'] ) ) : '';
+			$threshold   = $item['threshold'] ?? Flag::DEFAULT_THRESHOLD;
+
+			if ( 1 !== preg_match( Flag::ID_PATTERN, $id ) ) {
+				throw new InvalidArgumentException( __( 'Label identifiers use 1 to 32 lowercase letters, digits or underscores.', 'sortcapy' ) );
+			}
+			if ( isset( $seen[ $id ] ) ) {
+				/* translators: %s: label identifier. */
+				throw new InvalidArgumentException( sprintf( __( 'The label identifier "%s" is used twice.', 'sortcapy' ), $id ) );
+			}
+			if ( '' === $label || mb_strlen( $label ) > Flag::LABEL_MAX ) {
+				/* translators: %d: maximum length. */
+				throw new InvalidArgumentException( sprintf( __( 'Label names have 1 to %d characters.', 'sortcapy' ), Flag::LABEL_MAX ) );
+			}
+			if ( '' === $description || mb_strlen( $description ) > Flag::DESCRIPTION_MAX ) {
+				/* translators: %d: maximum length. */
+				throw new InvalidArgumentException( sprintf( __( 'The sentence of a label has 1 to %d characters.', 'sortcapy' ), Flag::DESCRIPTION_MAX ) );
+			}
+			if ( ! is_numeric( $threshold ) || (float) $threshold < Flag::MIN_THRESHOLD || (float) $threshold > Flag::MAX_THRESHOLD ) {
+				throw new InvalidArgumentException(
+					sprintf(
+						/* translators: 1: lowest threshold, 2: highest threshold, in percent. */
+						__( 'The threshold of a label is between %1$d %% and %2$d %%.', 'sortcapy' ),
+						(int) round( Flag::MIN_THRESHOLD * 100 ),
+						(int) round( Flag::MAX_THRESHOLD * 100 )
+					)
+				);
+			}
+
+			$chosen = array();
+			foreach ( is_array( $item['actions'] ?? null ) ? $item['actions'] : array() as $action ) {
+				if ( ! is_string( $action ) || ! isset( $actions[ $action ] ) ) {
+					/* translators: %s: action identifier. */
+					throw new InvalidArgumentException( sprintf( __( 'Unknown action "%s" for this source.', 'sortcapy' ), is_string( $action ) ? $action : '' ) );
+				}
+				$chosen[ $action ] = true;
+			}
+
+			// Label fields are optional strings (an address, a URL), checked
+			// like category fields; an empty value is dropped.
+			$input   = isset( $item['options'] ) && is_array( $item['options'] ) ? $item['options'] : array();
+			$options = array();
+			foreach ( $fields as $field ) {
+				$option = $field->sanitize( $input[ $field->id ] ?? '' );
+				if ( is_string( $option ) && '' !== $option ) {
+					$options[ $field->id ] = $option;
+				}
+			}
+
+			$seen[ $id ] = true;
+			$flags[]     = new Flag( $id, $label, $description, round( (float) $threshold, 2 ), array_keys( $chosen ), $options );
+		}//end foreach
+
+		return $flags;
 	}
 
 	/**

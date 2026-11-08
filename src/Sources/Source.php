@@ -12,6 +12,8 @@ namespace SortCapy\Sources;
 use SortCapy\Capabilities;
 use SortCapy\Jev\ChoiceAnswer;
 use SortCapy\Jev\ChoiceQuestion;
+use SortCapy\Jev\NoulAnswer;
+use SortCapy\Jev\NoulQuestion;
 use SortCapy\Jev\QuestionSet;
 use SortCapy\Jev\Result;
 use SortCapy\Pipeline\Decision;
@@ -122,7 +124,8 @@ abstract class Source {
 
 	/**
 	 * Questions sent with each item: by default, one Choice question whose
-	 * options are the categories.
+	 * options are the categories, then one yes/no question per label the
+	 * owner defined (Source API 1.8).
 	 *
 	 * @param SourceSettings $settings Current settings.
 	 */
@@ -131,7 +134,77 @@ abstract class Source {
 		foreach ( $settings->categories as $category ) {
 			$criteria[ $category->id ] = $category->description;
 		}
-		return new QuestionSet( array( self::QUESTION => new ChoiceQuestion( $this->instructions(), $criteria ) ) );
+		return $this->flag_questions( $settings, new QuestionSet( array( self::QUESTION => new ChoiceQuestion( $this->instructions(), $criteria ) ) ) );
+	}
+
+	/**
+	 * Source API 1.8: the actions a label can take, id => label. A Source
+	 * that returns some accepts labels: the owner defines them (at most
+	 * SourceSettings::MAX_FLAGS), each one a yes/no question asked about
+	 * every item in the same request. Default: none, no labels.
+	 *
+	 * @return array<string, string>
+	 */
+	public function flag_actions(): array {
+		return array();
+	}
+
+	/**
+	 * Source API 1.8: fields every label carries (Field::EMAIL, Field::URL),
+	 * like category_fields(). Default: none.
+	 *
+	 * @return list<Field>
+	 */
+	public function flag_fields(): array {
+		return array();
+	}
+
+	/**
+	 * Source API 1.8: labels the owner can add in one click, each with a
+	 * translated name and the English sentence the model reads. Default: none.
+	 *
+	 * @return list<array{label: string, description: string}>
+	 */
+	public function flag_examples(): array {
+		return array();
+	}
+
+	/**
+	 * Source API 1.8: adds one yes/no question per label to a set. The default
+	 * questions() calls it; a Source that redefines questions() calls it too,
+	 * or its labels are never asked.
+	 *
+	 * @param SourceSettings $settings Current settings.
+	 * @param QuestionSet    $set      The Source's own questions.
+	 */
+	protected function flag_questions( SourceSettings $settings, QuestionSet $set ): QuestionSet {
+		if ( array() === $this->flag_actions() ) {
+			return $set;
+		}
+		foreach ( $settings->flags as $flag ) {
+			$set->add( $flag->question_id(), new NoulQuestion( $flag->description ) );
+		}
+		return $set;
+	}
+
+	/**
+	 * Source API 1.8: the labels the model set, label id => probability of
+	 * "yes", for those at or above their own threshold. A missing answer
+	 * (an outage, an older result) sets nothing.
+	 *
+	 * @param Result         $result   Model result.
+	 * @param SourceSettings $settings Settings.
+	 * @return array<string, float>
+	 */
+	public function flags( Result $result, SourceSettings $settings ): array {
+		$set = array();
+		foreach ( $settings->flags as $flag ) {
+			$answer = $result->answer( $flag->question_id() );
+			if ( $answer instanceof NoulAnswer && $answer->probability >= $flag->threshold ) {
+				$set[ $flag->id ] = round( $answer->probability, 4 );
+			}
+		}
+		return $set;
 	}
 
 	/**

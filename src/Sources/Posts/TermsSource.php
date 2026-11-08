@@ -432,7 +432,8 @@ abstract class TermsSource extends Source {
 			$below[ self::NONE ] = 'None of these more precise terms fits this content.';
 			$questions->add( self::SUBQUESTION, new ChoiceQuestion( 'Choose the most precise term that describes this ' . $this->subject() . '. Each option starts with the top-level term it belongs to.', $below ) );
 		}
-		return $questions;
+		// Source API 1.8: no labels for terms Sources today, but asked if any.
+		return $this->flag_questions( $settings, $questions );
 	}
 
 	/**
