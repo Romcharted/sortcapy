@@ -107,3 +107,36 @@ namespace WPForms {
 		public function obj( string $name ): ?object {}
 	}
 }
+
+// Formidable Forms 7.0.
+namespace {
+	class FrmForm {
+		/** @return list<object>|object|null */
+		public static function getAll( $where = array(), $order_by = '', $limit = '' ) {}
+		/** @return object|null */
+		public static function getOne( $id, $blog_id = false ) {}
+	}
+
+	class FrmField {
+		/** @return list<object> */
+		public static function get_all_for_form( $form_id, $limit = '', $inc_embed = 'exclude', $inc_repeat = 'include' ) {}
+	}
+
+	class FrmEntry {
+		/** @return object|null */
+		public static function getOne( $id, $meta = false ) {}
+		/** @return void */
+		public static function clear_cache() {}
+	}
+
+	class FrmSpamEntriesHelper {
+		/** @return bool */
+		public static function maybe_flag_submission( $form_id, $source, $reason = '' ) {}
+		/** @return string */
+		public static function get_flagged_source( $values ) {}
+		/** @return bool */
+		public static function try_set_status( $entry_id, $status ) {}
+		/** @return false|int */
+		public static function restore_from_spam( $entry_id ) {}
+	}
+}

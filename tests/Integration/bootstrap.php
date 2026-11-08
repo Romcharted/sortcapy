@@ -29,7 +29,7 @@ require_once $sortcapy_tests_dir . 'includes/functions.php';
 // product reviews Source is tested against the real WC_Comments hooks.
 $sortcapy_woocommerce = getenv( 'SORTCAPY_TESTS_WITHOUT_WOOCOMMERCE' ) ? '' : dirname( $sortcapy_root ) . '/woocommerce/woocommerce.php';
 
-// The form plugins and Advanced Custom Fields that wp-env installs at pinned
+// The form plugins (Formidable Forms too, lot 13) and Advanced Custom Fields that wp-env installs at pinned
 // versions (.wp-env.test.json), so that the form Sources and the custom
 // fields of the Posts Source are tested against the real plugins.
 $sortcapy_form_plugins = array(
@@ -40,6 +40,7 @@ $sortcapy_form_plugins = array(
 	'forminator/forminator.php',
 	'ninja-forms/ninja-forms.php',
 	'advanced-custom-fields/acf.php',
+	'formidable/formidable.php',
 );
 
 tests_add_filter(
@@ -71,6 +72,9 @@ tests_add_filter(
 		}
 		if ( class_exists( 'Forminator_Database_Tables' ) ) {
 			Forminator_Database_Tables::install_database_tables();
+		}
+		if ( class_exists( 'FrmMigrate' ) ) {
+			( new FrmMigrate() )->upgrade();
 		}
 		if ( class_exists( 'NF_Database_Migrations' ) ) {
 			( new NF_Database_Migrations() )->migrate();

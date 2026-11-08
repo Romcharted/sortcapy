@@ -14,6 +14,7 @@ parameters:
 	scanFiles:
 		- tests/phpstan/wp-cli-stubs.php
 		- tests/phpstan/form-plugins-stubs.php
+		- tests/phpstan/woocommerce-stubs.php
 	treatPhpDocTypesAsCertain: false
 	# Defined by sortcapy.php from the install location: never assume the
 	# placeholder values of tests/phpstan-bootstrap.php.
