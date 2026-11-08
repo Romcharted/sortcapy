@@ -29,8 +29,9 @@ require_once $sortcapy_tests_dir . 'includes/functions.php';
 // product reviews Source is tested against the real WC_Comments hooks.
 $sortcapy_woocommerce = getenv( 'SORTCAPY_TESTS_WITHOUT_WOOCOMMERCE' ) ? '' : dirname( $sortcapy_root ) . '/woocommerce/woocommerce.php';
 
-// The form plugins wp-env installs at pinned versions (.wp-env.test.json), so
-// that the form Sources are tested against their real hooks.
+// The form plugins and Advanced Custom Fields that wp-env installs at pinned
+// versions (.wp-env.test.json), so that the form Sources and the custom
+// fields of the Posts Source are tested against the real plugins.
 $sortcapy_form_plugins = array(
 	'contact-form-7/wp-contact-form-7.php',
 	'flamingo/flamingo.php',
@@ -38,6 +39,7 @@ $sortcapy_form_plugins = array(
 	'fluentform/fluentform.php',
 	'forminator/forminator.php',
 	'ninja-forms/ninja-forms.php',
+	'advanced-custom-fields/acf.php',
 );
 
 tests_add_filter(
