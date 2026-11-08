@@ -52,19 +52,23 @@ final class SourceFieldsRouteTest extends SourceTestCase {
 		$posts = $this->source( 'posts' );
 
 		$this->assertFalse( $posts['categories_editable'] );
-		$this->assertSame( array( 'post_type', 'taxonomies', 'mode', 'hold', 'text_max' ), array_column( $posts['fields'], 'id' ) );
-		$this->assertSame( array( 'number', 200, 58000 ), array( $posts['fields'][4]['type'], $posts['fields'][4]['min'], $posts['fields'][4]['max'] ) );
+		$this->assertSame( array( 'post_type', 'taxonomies', 'term_choice', 'meta_fields', 'mode', 'hold', 'text_max' ), array_column( $posts['fields'], 'id' ) );
+		$this->assertSame( array( 'number', 200, 58000 ), array( $posts['fields'][6]['type'], $posts['fields'][6]['min'], $posts['fields'][6]['max'] ) );
 		$this->assertSame( 'post_type', $posts['fields'][1]['depends_on'] );
+		$this->assertSame( array( 'flat', 'hierarchical' ), array_column( $posts['fields'][2]['choices'], 'value' ) );
+		$this->assertSame( array( 'multiselect', 'post_type', 0 ), array( $posts['fields'][3]['type'], $posts['fields'][3]['depends_on'], $posts['fields'][3]['min'] ) );
 		$this->assertContains( 'post', array_column( $posts['fields'][0]['choices'], 'value' ) );
 		$this->assertNotContains( 'attachment', array_column( $posts['fields'][0]['choices'], 'value' ) );
 		$this->assertSame( array( 'Recipes', 'None of these' ), array_column( $posts['settings']['categories'], 'label' ) );
 		$this->assertEquals(
 			(object) array(
-				'post_type'  => 'post',
-				'taxonomies' => array( 'category' ),
-				'mode'       => 'suggest',
-				'hold'       => false,
-				'text_max'   => 2000,
+				'post_type'   => 'post',
+				'taxonomies'  => array( 'category' ),
+				'term_choice' => 'flat',
+				'meta_fields' => array(),
+				'mode'        => 'suggest',
+				'hold'        => false,
+				'text_max'    => 2000,
 			),
 			$posts['settings']['options']
 		);

@@ -34,7 +34,7 @@ final class Lot6SourcesTest extends TestCase {
 	}
 
 	private static function posts(): PostsSource {
-		return new PostsSource( new SourceSettingsStore(), new MetaMirror(), new ReviewGuard() );
+		return Lot12PostsTest::source();
 	}
 
 	public function test_posts_assign_only_at_the_automatic_threshold_in_add_mode(): void {
@@ -48,10 +48,10 @@ final class Lot6SourcesTest extends TestCase {
 		$this->assertSame( 'none', $source->target( Decision::deferred( 'network', 'v', 'openrouter', 'jev' ) ) );
 	}
 
-	public function test_posts_declare_api_1_2_and_their_hooks(): void {
+	public function test_posts_declare_api_1_6_and_their_hooks(): void {
 		$source = self::posts();
 
-		$this->assertSame( '1.2', $source->min_core_version() );
+		$this->assertSame( '1.6', $source->min_core_version() );
 		$this->assertSame( 'post', $source->object_type() );
 		$this->assertSame( array( 'wp_insert_post_data', 'wp_after_insert_post' ), array_map( static fn ( $hook ) => $hook->name, $source->hooks() ) );
 		$this->assertSame( 't42', PostsSource::category_id( 42 ) );
