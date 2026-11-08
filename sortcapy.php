@@ -21,7 +21,7 @@ declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
 define( 'SORTCAPY_VERSION', '0.1.0' );
-define( 'SORTCAPY_API_VERSION', '1.5' );
+define( 'SORTCAPY_API_VERSION', '1.6' );
 define( 'SORTCAPY_FILE', __FILE__ );
 define( 'SORTCAPY_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SORTCAPY_URL', plugin_dir_url( __FILE__ ) );

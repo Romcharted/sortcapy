@@ -77,6 +77,60 @@ describe( 'SourceFields', () => {
 		} );
 	} );
 
+	it( 'lets a multiselect with min 0 become empty', async () => {
+		const metaFields: SourceField = {
+			id: 'meta_fields',
+			type: 'multiselect',
+			label: 'Custom fields',
+			description: 'Sent with the title and the text.',
+			default: [],
+			choices: [
+				{
+					value: 'venue',
+					label: 'Venue (ACF: venue)',
+					parents: [ 'recipe' ],
+				},
+				{ value: 'price', label: 'price', parents: [ 'post' ] },
+			],
+			depends_on: 'post_type',
+			min: 0,
+			max: null,
+		};
+		const all = [ fields[ 0 ]!, metaFields ];
+
+		expect(
+			changeOption(
+				all,
+				{ post_type: 'post', meta_fields: [ 'price' ] },
+				'post_type',
+				'recipe'
+			)
+		).toEqual( { post_type: 'recipe', meta_fields: [] } );
+
+		const onChange = vi.fn();
+		render(
+			<PortalContainer>
+				<SourceFields
+					fields={ all }
+					options={ {
+						post_type: 'recipe',
+						meta_fields: [ 'venue' ],
+					} }
+					onChange={ onChange }
+				/>
+			</PortalContainer>
+		);
+		const venue = screen.getByRole( 'checkbox', {
+			name: 'Venue (ACF: venue)',
+		} );
+		expect( venue ).toBeEnabled();
+		await userEvent.click( venue );
+		expect( onChange ).toHaveBeenLastCalledWith( {
+			post_type: 'recipe',
+			meta_fields: [],
+		} );
+	} );
+
 	it( 'renders a checkbox per taxonomy and a switch, and reports changes', async () => {
 		const onChange = vi.fn();
 		render(

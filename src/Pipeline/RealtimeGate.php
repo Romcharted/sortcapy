@@ -108,7 +108,7 @@ final class RealtimeGate {
 		$start = $this->clock->now();
 		try {
 			$result   = $this->client->system_one( $connection, $item->state, $questions, self::options( $context ) );
-			$decision = $this->policy->decide( $result, $settings, $version, $provider->value, $this->elapsed( $start ), $context );
+			$decision = $this->policy->decide( $result, $settings, $version, $provider->value, $this->elapsed( $start ), $context, $source );
 		} catch ( JevException $error ) {
 			$decision = Decision::deferred( $error->kind->value, $version, $provider->value, $model, $this->elapsed( $start ), $context );
 		} catch ( InvalidArgumentException ) {

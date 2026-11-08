@@ -10,8 +10,10 @@ declare(strict_types=1);
 namespace SortCapy\Sources;
 
 use SortCapy\Capabilities;
+use SortCapy\Jev\ChoiceAnswer;
 use SortCapy\Jev\ChoiceQuestion;
 use SortCapy\Jev\QuestionSet;
+use SortCapy\Jev\Result;
 use SortCapy\Pipeline\Decision;
 
 /**
@@ -22,8 +24,9 @@ use SortCapy\Pipeline\Decision;
  *    min_core_version() against SORTCAPY_API_VERSION and evaluates requires().
  * 2. If it is available and enabled, the core adds the hooks it declares.
  * 3. Pre stage: extract() builds an Item from the filter arguments; the core
- *    asks Jev the questions(), turns the answer into a Decision with the
- *    Source's thresholds, and returns apply()'s value from the filter.
+ *    asks Jev the questions(), turns the answer (choice(), API 1.6) into a
+ *    Decision with the Source's thresholds, and returns apply()'s value
+ *    from the filter.
  * 4. Post stage: extract() identifies the stored object; the core records the
  *    decision and, if none could be made, queues a new attempt. An Item
  *    whose object_id is 0 (API 1.4) means nothing was stored (a form
@@ -353,5 +356,20 @@ abstract class Source {
 		}
 		$status = isset( $statuses['all'] ) ? 'all' : (string) array_key_first( $statuses );
 		return $this->bulk_count( new BulkSelection( $status, gmdate( 'Y-m-d', time() - max( 1, $days ) * DAY_IN_SECONDS ), '', false ) );
+	}
+
+	/**
+	 * Source API 1.6: the answer the decision is made from. The default is
+	 * the answer to the `category` question; a Source that asks more than
+	 * one question about the same state (the Posts Source: a parent term,
+	 * then its child) combines them here. The thresholds are applied to the
+	 * returned confidence, and the returned choice must be a category.
+	 *
+	 * @param Result         $result   Jev result.
+	 * @param SourceSettings $settings Settings the questions were built from.
+	 */
+	public function choice( Result $result, SourceSettings $settings ): ?ChoiceAnswer { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Default: the category question alone.
+		$answer = $result->answer( self::QUESTION );
+		return $answer instanceof ChoiceAnswer ? $answer : null;
 	}
 }

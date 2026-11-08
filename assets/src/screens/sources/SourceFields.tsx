@@ -38,9 +38,18 @@ export function choicesFor( field: SourceField, options: Options ) {
 }
 
 /**
+ * Whether a multiselect may have no value (`min: 0`, Source API 1.6).
+ *
+ * @param field Field.
+ */
+export function mayBeEmpty( field: SourceField ) {
+	return field.type === 'multiselect' && field.min === 0;
+}
+
+/**
  * New values after one field changed: values of dependent fields that no
  * longer apply are dropped, and an emptied multiselect gets its first choice
- * (the server applies the same rules).
+ * unless it may be empty (the server applies the same rules).
  *
  * @param fields  Fields, parents first.
  * @param options Current values.
@@ -68,7 +77,9 @@ export function changeOption(
 				? current.filter( ( item ) => allowed.includes( item ) )
 				: [];
 			next[ field.id ] =
-				kept.length > 0 || first === undefined ? kept : [ first ];
+				kept.length > 0 || first === undefined || mayBeEmpty( field )
+					? kept
+					: [ first ];
 		} else if (
 			field.type === 'select' &&
 			typeof current === 'string' &&
@@ -220,7 +231,8 @@ export function SourceFields( {
 												checked={ checked }
 												disabled={
 													checked &&
-													selected.length === 1
+													selected.length === 1 &&
+													! mayBeEmpty( field )
 												}
 												onCheckedChange={ ( state ) =>
 													set(

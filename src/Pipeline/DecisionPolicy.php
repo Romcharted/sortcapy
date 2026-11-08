@@ -31,10 +31,15 @@ final class DecisionPolicy {
 	 * @param string         $prompt_version Hash of the questions.
 	 * @param string         $provider       Provider identifier.
 	 * @param int            $latency_ms     Call duration.
-	 * @param string         $context        realtime or recheck.
+	 * @param string         $context        realtime, recheck or bulk.
+	 * @param Source|null    $source         Source whose choice() reads the answer (Source API 1.6); without one, the `category` answer.
 	 */
-	public function decide( Result $result, SourceSettings $settings, string $prompt_version, string $provider, int $latency_ms, string $context ): Decision {
-		$answer = $result->answer( Source::QUESTION );
+	public function decide( Result $result, SourceSettings $settings, string $prompt_version, string $provider, int $latency_ms, string $context, ?Source $source = null ): Decision {
+		if ( null !== $source ) {
+			$answer = $source->choice( $result, $settings );
+		} else {
+			$answer = $result->answer( Source::QUESTION );
+		}
 		if ( ! $answer instanceof ChoiceAnswer ) {
 			return new Decision( Decision::PENDING_REVIEW, null, null, null, $result, null, $latency_ms, $prompt_version, $provider, $result->model, $context );
 		}

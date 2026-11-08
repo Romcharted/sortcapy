@@ -22,7 +22,8 @@ use SortCapy\Settings\Settings;
  * Configure dialog of SortCapy > Sources.
  *
  * - select:      one value among the choices;
- * - multiselect: one or more values among the choices;
+ * - multiselect: one or more values among the choices; `min: 0` lets it be
+ *                empty (Source API 1.6);
  * - toggle:      true or false;
  * - number:      a whole number between `min` and `max` (Source API 1.3);
  * - email:       optional, one or more addresses separated by commas, each
@@ -81,7 +82,7 @@ final class Field {
 	 * @param mixed       $initial     Value when nothing is stored.
 	 * @param array       $choices     Choices (select, multiselect).
 	 * @param string|null $depends_on  Field whose value filters the choices.
-	 * @param int|null    $min         Smallest value (number).
+	 * @param int|null    $min         Smallest value (number); 0 lets a multiselect be empty (1.6).
 	 * @param int|null    $max         Largest value (number).
 	 * @throws InvalidArgumentException When the identifier or type is invalid.
 	 *
@@ -187,11 +188,18 @@ final class Field {
 			throw new InvalidArgumentException( sprintf( __( 'Choose one or more values for "%s".', 'sortcapy' ), $this->label ) );
 		}
 		$values = array_values( array_unique( array_filter( $value, static fn ( $item ): bool => is_string( $item ) && in_array( $item, $allowed, true ) ) ) );
-		if ( array() === $values ) {
+		if ( array() === $values && ! $this->may_be_empty() ) {
 			/* translators: %s: setting name. */
 			throw new InvalidArgumentException( sprintf( __( 'Choose one or more values for "%s".', 'sortcapy' ), $this->label ) );
 		}
 		return $values;
+	}
+
+	/**
+	 * Whether a multiselect may have no value (`min: 0`, Source API 1.6).
+	 */
+	public function may_be_empty(): bool {
+		return self::MULTISELECT === $this->type && 0 === $this->min;
 	}
 
 	/**

@@ -200,7 +200,7 @@ final class BulkRunner {
 
 		// Stores the decision about one object and moves the cursor past it.
 		$store = function ( int $id, Item $item, Result $result, int $latency ) use ( $job, $source, $settings, $version, $provider, $price, $type ): void {
-			$decision    = $this->policy->decide( $result, $settings, $version, $provider, $latency, Decision::CONTEXT_BULK );
+			$decision    = $this->policy->decide( $result, $settings, $version, $provider, $latency, Decision::CONTEXT_BULK, $source );
 			$action      = $this->guard->run( static fn (): ?string => $source->apply_bulk( $decision, $item ) );
 			$decision_id = $this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, $action, $job->id );
 			$this->meta->write( $type, $id, $decision_id, $decision, $action );

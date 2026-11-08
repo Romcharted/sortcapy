@@ -234,4 +234,67 @@ final class FieldTest extends TestCase {
 		$this->expectException( InvalidArgumentException::class );
 		new Field( 'size', Field::NUMBER, 'Size', '', 5, array(), null, 10, 1 );
 	}
+
+	public function test_a_multiselect_with_min_0_may_be_empty(): void {
+		$choices  = array(
+			array(
+				'value'   => 'price',
+				'label'   => 'price',
+				'parents' => array( 'event' ),
+			),
+			array(
+				'value'   => 'venue',
+				'label'   => 'Venue (ACF: venue)',
+				'parents' => array( 'event', 'post' ),
+			),
+		);
+		$optional = new Field( 'meta_fields', Field::MULTISELECT, 'Custom fields', '', array(), $choices, 'post_type', 0 );
+		$required = new Field( 'taxonomies', Field::MULTISELECT, 'Taxonomies', '', array(), $choices, 'post_type' );
+
+		$this->assertTrue( $optional->may_be_empty() );
+		$this->assertFalse( $required->may_be_empty() );
+		$this->assertSame( array(), $optional->sanitize( array(), 'post' ) );
+		$this->assertSame( array(), $optional->sanitize( array( 'price' ), 'post' ), 'A key of another post type is dropped.' );
+		$this->assertSame( array( 'price', 'venue' ), $optional->sanitize( array( 'price', 'venue', 'unknown' ), 'event' ) );
+
+		$this->expectException( InvalidArgumentException::class );
+		$required->sanitize( array(), 'post' );
+	}
+
+	public function test_an_empty_default_stays_empty_when_nothing_is_stored(): void {
+		$fields   = array(
+			new Field(
+				'post_type',
+				Field::SELECT,
+				'Type',
+				'',
+				'post',
+				array(
+					array(
+						'value' => 'post',
+						'label' => 'Posts',
+					),
+				)
+			),
+			new Field(
+				'meta_fields',
+				Field::MULTISELECT,
+				'Custom fields',
+				'',
+				array(),
+				array(
+					array(
+						'value'   => 'price',
+						'label'   => 'price',
+						'parents' => array( 'post' ),
+					),
+				),
+				'post_type',
+				0
+			),
+		);
+		$settings = SourceSettings::from_array( array(), new SourceSettings( false, 0.85, 0.6, array(), array() ), array(), $fields );
+
+		$this->assertSame( array(), $settings->option_list( 'meta_fields' ), 'Nothing is sent unless the owner checks it.' );
+	}
 }
