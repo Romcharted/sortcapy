@@ -993,7 +993,7 @@ msgstr "Confirmé"
 msgid "Corrected"
 msgstr "Corrigé"
 
-#: src/Review/PostsListTable.php:98
+#: src/Review/PostsListTable.php:114
 msgid "Deleted term"
 msgstr "Terme supprimé"
 
@@ -1159,6 +1159,7 @@ msgstr "Légitime"
 #: src/Sources/Comments/ReviewsSource.php:77
 #: src/Sources/Forms/ContactForm7Source.php:329
 #: src/Sources/Forms/FluentFormsSource.php:359
+#: src/Sources/Forms/FormidableSource.php:362
 #: src/Sources/Forms/ForminatorSource.php:378
 #: src/Sources/Forms/FormSource.php:125
 #: build/index.js:1
@@ -1420,66 +1421,68 @@ msgstr "WPForms"
 msgid "Sorts WPForms messages: spam is refused with a neutral message, the others reach the right inbox. WPForms Lite keeps no entries, so decisions are logged but not reviewed."
 msgstr "Trie les messages de WPForms : les indésirables sont refusés avec un message neutre, les autres arrivent dans la bonne boîte. WPForms Lite ne garde pas d’entrées : les décisions sont journalisées mais pas revues."
 
-#: src/Sources/Posts/PostsSource.php:166
+#: src/Sources/Posts/PostsSource.php:38
 msgid "Posts and custom post types"
 msgstr "Articles et types de contenu personnalisés"
 
-#: src/Sources/Posts/PostsSource.php:173
+#: src/Sources/Posts/PostsSource.php:45
 msgid "Files new content in your categories, tags or custom taxonomies when it is published: SortCapy suggests the best term, or adds it."
 msgstr "Range les nouveaux contenus dans vos catégories, étiquettes ou taxonomies personnalisées à leur publication : SortCapy suggère le meilleur terme, ou l’ajoute."
 
-#: src/Sources/Posts/PostsSource.php:210
-#: src/Sources/Posts/PostsSource.php:311
+#: src/Sources/Posts/TermsSource.php:226
+#: src/Sources/Posts/TermsSource.php:272
 msgid "Add the term"
 msgstr "Ajouter le terme"
 
-#: src/Sources/Posts/PostsSource.php:211
-#: src/Sources/Posts/PostsSource.php:307
+#: src/Sources/Posts/TermsSource.php:227
+#: src/Sources/Posts/TermsSource.php:268
 msgid "Suggest the term"
 msgstr "Suggérer le terme"
 
-#: src/Sources/Posts/PostsSource.php:212
+#: src/Sources/Posts/TermsSource.php:228
 msgid "Leave the terms as they are"
 msgstr "Laisser les termes tels quels"
 
-#: src/Sources/Posts/PostsSource.php:269
+#: src/Sources/Posts/PostsSource.php:110
 msgid "Content type"
 msgstr "Type de contenu"
 
-#: src/Sources/Posts/PostsSource.php:269
+#: src/Sources/Posts/PostsSource.php:110
 msgid "Content of this type is classified when it is published for the first time."
 msgstr "Les contenus de ce type sont classés à leur première publication."
 
-#: src/Sources/Posts/PostsSource.php:270
+#: src/Sources/Posts/PostsSource.php:111
+#: src/Sources/WooCommerce/ProductsSource.php:150
 msgid "Taxonomies"
 msgstr "Taxonomies"
 
-#: src/Sources/Posts/PostsSource.php:301
+#: src/Sources/Posts/TermsSource.php:262
 msgid "Mode"
 msgstr "Mode"
 
-#: src/Sources/Posts/PostsSource.php:302
+#: src/Sources/Posts/TermsSource.php:263
 msgid "Suggest: the term is shown in the list of posts, an editor confirms it. Add: the term is added automatically from the automatic threshold."
 msgstr "Suggérer : le terme s’affiche dans la liste des articles, un éditeur le confirme. Ajouter : le terme est ajouté automatiquement à partir du seuil automatique."
 
-#: src/Sources/Posts/PostsSource.php:315
+#: src/Sources/Posts/PostsSource.php:124
+#: src/Sources/WooCommerce/OrdersSource.php:194
 msgid "Hold for review"
 msgstr "Retenir pour une revue"
 
-#: src/Sources/Posts/PostsSource.php:315
+#: src/Sources/Posts/PostsSource.php:124
 msgid "When SortCapy is not sure, content published by authors and contributors is saved as \"Pending\" for an editor. Editors and administrators are never held."
 msgstr "Quand SortCapy n’est pas sûr, les contenus publiés par les auteurs et les contributeurs sont enregistrés « En attente » pour un éditeur. Les éditeurs et les administrateurs ne sont jamais retenus."
 
-#: src/Sources/Posts/PostsSource.php:359
+#: src/Sources/Posts/TermsSource.php:317
 msgid "None of these"
 msgstr "Aucun de ceux-ci"
 
-#: src/Sources/Posts/PostsSource.php:855
+#: src/Sources/Posts/TermsSource.php:813
 #: build/index.js:1
 msgid "Published"
 msgstr "Publiés"
 
-#: src/Sources/Posts/PostsSource.php:856
+#: src/Sources/Posts/TermsSource.php:814
 msgid "Published, scheduled, pending, private and drafts"
 msgstr "Publiés, planifiés, en attente, privés et brouillons"
 
@@ -1531,6 +1534,7 @@ msgid "Genuine person"
 msgstr "Personne réelle"
 
 #: src/Sources/Registrations/RegistrationsSource.php:163
+#: src/Sources/WooCommerce/OrdersSource.php:208
 msgid "Suspicious"
 msgstr "Suspect"
 
@@ -3247,7 +3251,7 @@ msgstr "Cet ID de compte est défini dans wp-config.php (%s). Modifiez-le là."
 msgid "Characters of each text sent to the model; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s; the selected model reads at most %3$s in every language, so longer texts are cut there."
 msgstr "Caractères de chaque texte envoyé au modèle ; le reste est coupé. Moins de caractères coûtent moins cher, davantage lisent plus loin dans les textes longs. Entre %1$s et %2$s ; le modèle choisi lit au plus %3$s dans toutes les langues, les textes plus longs sont donc coupés là."
 
-#: src/Sources/Posts/PostsSource.php:270
+#: src/Sources/Posts/PostsSource.php:111
 msgid "Their terms are the options the model chooses from (the 19 most used)."
 msgstr "Leurs termes sont les options parmi lesquelles le modèle choisit (les 19 plus utilisés)."
 
@@ -3406,26 +3410,219 @@ msgstr "Le modèle répond avec une confiance entre 0 et 100 %. Les deux seuils 
 msgid "Options sent to the model"
 msgstr "Options envoyées au modèle"
 
-#: src/Sources/Posts/PostsSource.php:274
+#: src/Sources/Posts/TermsSource.php:239
 msgid "Term choice"
 msgstr "Choix du terme"
 
-#: src/Sources/Posts/PostsSource.php:275
+#: src/Sources/Posts/TermsSource.php:240
 msgid "One list: the model chooses among the 19 most used terms. Parent, then child: it chooses a top-level term, then one of the terms below it, in the same request (one more question, about 90 more tokens per request); only the most precise term it is sure of is used."
 msgstr "Une seule liste : le modèle choisit parmi les 19 termes les plus utilisés. Parent, puis enfant : il choisit un terme de premier niveau, puis l’un des termes en dessous, dans la même requête (une question de plus, environ 90 jetons de plus par requête) ; seul le terme le plus précis dont il est sûr est utilisé."
 
-#: src/Sources/Posts/PostsSource.php:280
+#: src/Sources/Posts/TermsSource.php:245
 msgid "One list of terms"
 msgstr "Une seule liste de termes"
 
-#: src/Sources/Posts/PostsSource.php:284
+#: src/Sources/Posts/TermsSource.php:249
 msgid "Parent term, then its child"
 msgstr "Terme parent, puis son enfant"
 
-#: src/Sources/Posts/PostsSource.php:291
+#: src/Sources/Posts/PostsSource.php:116
+#: src/Sources/WooCommerce/ProductsSource.php:155
 msgid "Custom fields"
 msgstr "Champs personnalisés"
 
-#: src/Sources/Posts/PostsSource.php:292
+#: src/Sources/Posts/PostsSource.php:117
 msgid "Sent to the model with the title and the text, within the maximum text length. Nothing is sent unless you check it, and fields that look personal (e-mail, phone, name, address…) are not offered. With at least one field, new content is classified about 30 seconds after it is published, once its fields are saved."
 msgstr "Envoyés au modèle avec le titre et le texte, dans la longueur maximale du texte. Rien n’est envoyé si vous ne le cochez pas, et les champs qui semblent personnels (e-mail, téléphone, nom, adresse…) ne sont pas proposés. Avec au moins un champ, un nouveau contenu est classé environ 30 secondes après sa publication, une fois ses champs enregistrés."
+
+#: src/Sources/Forms/FormidableSource.php:78
+#: src/Sources/Forms/FormidableSource.php:358
+msgid "Formidable Forms"
+msgstr "Formidable Forms"
+
+#: src/Sources/Forms/FormidableSource.php:85
+msgid "Sorts Formidable Forms messages: spam goes to Formidable's Spam tab without notification (or is refused), the others reach the right inbox."
+msgstr "Trie les messages de Formidable Forms : les indésirables vont dans l’onglet des indésirables de Formidable sans notification (ou sont refusés), les autres arrivent dans la bonne boîte."
+
+#: src/Sources/Forms/FormidableSource.php:241
+msgid "Classified as spam by SortCapy"
+msgstr "Classé comme indésirable par SortCapy"
+
+#: src/Sources/Forms/FormidableSource.php:362
+msgid "Submitted"
+msgstr "Envoyée"
+
+#: src/Sources/WooCommerce/OrderSignals.php:240
+msgid "throwaway e-mail domain"
+msgstr "domaine d’adresse jetable"
+
+#: src/Sources/WooCommerce/OrderSignals.php:243
+msgid "countries differ"
+msgstr "pays différents"
+
+#. translators: %s: how many times the store's average order, e.g. 4.2.
+#: src/Sources/WooCommerce/OrderSignals.php:248
+#, php-format
+msgid "%s × the average order"
+msgstr "%s × la commande moyenne"
+
+#. translators: %d: number of orders.
+#: src/Sources/WooCommerce/OrderSignals.php:253
+#, php-format
+msgid "%d other order from the same IP address today"
+msgid_plural "%d other orders from the same IP address today"
+msgstr[0] "%d autre commande depuis la même adresse IP aujourd’hui"
+msgstr[1] "%d autres commandes depuis la même adresse IP aujourd’hui"
+
+#. translators: %d: number of orders.
+#: src/Sources/WooCommerce/OrderSignals.php:258
+#, php-format
+msgid "%d failed order today"
+msgid_plural "%d failed orders today"
+msgstr[0] "%d commande échouée aujourd’hui"
+msgstr[1] "%d commandes échouées aujourd’hui"
+
+#: src/Sources/WooCommerce/OrderSignals.php:261
+msgid "shipped to another address"
+msgstr "livrée à une autre adresse"
+
+#: src/Sources/WooCommerce/OrdersSource.php:144
+msgid "WooCommerce orders"
+msgstr "Commandes WooCommerce"
+
+#: src/Sources/WooCommerce/OrdersSource.php:151
+msgid "Scores the fraud risk of new orders from signals that contain no personal data: a private note on each order, and risky paid orders put on hold for review. Never cancels or refunds."
+msgstr "Évalue le risque de fraude des nouvelles commandes à partir de signaux sans aucune donnée personnelle : une note privée sur chaque commande, et les commandes payées risquées mises en attente pour une revue. N’annule et ne rembourse jamais."
+
+#: src/Sources/WooCommerce/OrdersSource.php:193
+msgid "Accept (note only)"
+msgstr "Accepter (note seulement)"
+
+#: src/Sources/WooCommerce/OrdersSource.php:207
+msgid "Looks normal"
+msgstr "Semble normale"
+
+#: src/Sources/WooCommerce/OrdersSource.php:231
+msgid "Put risky paid orders on hold"
+msgstr "Mettre en attente les commandes payées risquées"
+
+#: src/Sources/WooCommerce/OrdersSource.php:231
+msgid "Only orders paid online and still Processing, when the model is sure (the automatic threshold): they wait On hold until someone checks them, without an e-mail to the customer. Unpaid orders (cash on delivery, bank transfer, cheque) only get a note. Either way they are listed on SortCapy > Review. SortCapy never cancels or refunds an order."
+msgstr "Seulement les commandes payées en ligne et encore « En cours », quand le modèle est sûr (le seuil automatique) : elles restent « En attente » jusqu’à ce que quelqu’un les vérifie, sans e-mail au client. Les commandes non payées (paiement à la livraison, virement, chèque) reçoivent seulement une note. Dans les deux cas, elles apparaissent dans SortCapy > Revue. SortCapy n’annule ni ne rembourse jamais une commande."
+
+#: src/Sources/WooCommerce/OrdersSource.php:232
+msgid "Add a note to every order"
+msgstr "Ajouter une note à chaque commande"
+
+#: src/Sources/WooCommerce/OrdersSource.php:232
+msgid "A private note with the risk score, normal orders included. Risky orders always get one. Customers never see these notes."
+msgstr "Une note privée avec le score de risque, commandes normales comprises. Les commandes risquées en reçoivent toujours une. Les clients ne voient jamais ces notes."
+
+#. translators: %s: category and risk.
+#: src/Sources/WooCommerce/OrdersSource.php:372
+#: src/Sources/WooCommerce/OrdersSource.php:384
+#, php-format
+msgid "SortCapy is unsure: %s. Listed on SortCapy > Review."
+msgstr "SortCapy n’est pas sûr : %s. Listée dans SortCapy > Revue."
+
+#. translators: %s: category and risk.
+#: src/Sources/WooCommerce/OrdersSource.php:379
+#, php-format
+msgid "SortCapy: possibly risky, %s. Not sure enough to hold the order."
+msgstr "SortCapy : peut-être risquée, %s. Pas assez sûr pour mettre la commande en attente."
+
+#. translators: %s: category and risk.
+#: src/Sources/WooCommerce/OrdersSource.php:390
+#, php-format
+msgid "SortCapy: %s. Its status was changed by hand since the checkout, so SortCapy left it unchanged. Listed on SortCapy > Review."
+msgstr "SortCapy : %s. Son état a été changé à la main depuis la validation de la commande, SortCapy ne l’a donc pas modifié. Listée dans SortCapy > Revue."
+
+#. translators: %s: category and risk.
+#: src/Sources/WooCommerce/OrdersSource.php:393
+#, php-format
+msgid "SortCapy: %s. Not paid online, so the status is unchanged. Listed on SortCapy > Review."
+msgstr "SortCapy : %s. Pas payée en ligne, l’état reste donc inchangé. Listée dans SortCapy > Revue."
+
+#. translators: %s: category and risk.
+#: src/Sources/WooCommerce/OrdersSource.php:396
+#, php-format
+msgid "SortCapy: %s. \"Put risky paid orders on hold\" is off, so the status is unchanged. Listed on SortCapy > Review."
+msgstr "SortCapy : %s. « Mettre en attente les commandes payées risquées » est désactivé, l’état reste donc inchangé. Listée dans SortCapy > Revue."
+
+#. translators: %s: category and risk.
+#: src/Sources/WooCommerce/OrdersSource.php:399
+#, php-format
+msgid "SortCapy: %s. Put on hold until someone checks it on SortCapy > Review."
+msgstr "SortCapy : %s. Mise en attente jusqu’à ce que quelqu’un la vérifie dans SortCapy > Revue."
+
+#: src/Sources/WooCommerce/OrdersSource.php:419
+msgid "SortCapy: a reviewer put this order on hold."
+msgstr "SortCapy : un réviseur a mis cette commande en attente."
+
+#: src/Sources/WooCommerce/OrdersSource.php:421
+msgid "SortCapy: a reviewer marked this order as risky."
+msgstr "SortCapy : un réviseur a signalé cette commande comme risquée."
+
+#. translators: %s: order status, e.g. Processing.
+#: src/Sources/WooCommerce/OrdersSource.php:433
+#, php-format
+msgid "SortCapy: a reviewer confirmed this order is legitimate; status put back to %s."
+msgstr "SortCapy : un réviseur a confirmé que cette commande est légitime ; état remis à « %s »."
+
+#: src/Sources/WooCommerce/OrdersSource.php:435
+msgid "SortCapy: a reviewer confirmed this order is legitimate."
+msgstr "SortCapy : un réviseur a confirmé que cette commande est légitime."
+
+#. translators: 1: number of items, 2: order total, 3: payment method.
+#: src/Sources/WooCommerce/OrdersSource.php:461
+#, php-format
+msgid "%1$d item, %2$s, %3$s"
+msgid_plural "%1$d items, %2$s, %3$s"
+msgstr[0] "%1$d article, %2$s, %3$s"
+msgstr[1] "%1$d articles, %2$s, %3$s"
+
+#. translators: %s: order number.
+#: src/Sources/WooCommerce/OrdersSource.php:468
+#, php-format
+msgid "Order #%s"
+msgstr "Commande n° %s"
+
+#: src/Sources/WooCommerce/OrdersSource.php:483
+msgid "Processing"
+msgstr "En cours"
+
+#: src/Sources/WooCommerce/OrdersSource.php:484
+msgid "On hold"
+msgstr "En attente"
+
+#: src/Sources/WooCommerce/OrdersSource.php:485
+msgid "Processing, on hold and completed"
+msgstr "En cours, en attente et terminées"
+
+#. translators: %s: category and risk.
+#: src/Sources/WooCommerce/OrdersSource.php:526
+#, php-format
+msgid "SortCapy (bulk check): %s. The status is unchanged."
+msgstr "SortCapy (vérification en masse) : %s. L’état est inchangé."
+
+#. translators: 1: category, e.g. Suspicious, 2: risk in percent.
+#: src/Sources/WooCommerce/OrdersSource.php:603
+#, php-format
+msgid "%1$s, risk %2$d%%"
+msgstr "%1$s, risque %2$d %%"
+
+#: src/Sources/WooCommerce/ProductsSource.php:63
+msgid "WooCommerce products"
+msgstr "Produits WooCommerce"
+
+#: src/Sources/WooCommerce/ProductsSource.php:70
+msgid "Files new products in your product categories, tags or brands, from their description, attributes and price: SortCapy suggests the best term, or adds it."
+msgstr "Range les nouveaux produits dans vos catégories, étiquettes ou marques de produits, d’après leur description, leurs attributs et leur prix : SortCapy suggère le meilleur terme, ou l’ajoute."
+
+#: src/Sources/WooCommerce/ProductsSource.php:150
+msgid "Their terms are the options the model chooses from (the 19 most used). \"Uncategorized\" is never offered."
+msgstr "Leurs termes sont les options parmi lesquelles le modèle choisit (les 19 plus utilisés). « Non classé » n’est jamais proposé."
+
+#: src/Sources/WooCommerce/ProductsSource.php:156
+msgid "Sent to the model with the title, the description, the product type, the price and the attributes, within the maximum text length. Nothing is sent unless you check it, and fields that look personal are not offered."
+msgstr "Envoyés au modèle avec le titre, la description, le type de produit, le prix et les attributs, dans la longueur maximale du texte. Rien n’est envoyé si vous ne le cochez pas, et les champs qui semblent personnels ne sont pas proposés."
