@@ -48,7 +48,7 @@ Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container
 
 ### Bootstrap
 
-`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.8'` since lot 13, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
+`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.9'` since lot 14, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
 
 ### Action Scheduler
 
@@ -562,6 +562,16 @@ The posts logic moved to `Sources\Posts\TermsSource`, without any behavioural ch
 ### Formidable Forms
 
 Formidable 7.0 has a spam folder with sources (captcha, denylist…), each saved or blocked according to Formidable's global settings. SortCapy flags its spam with its own source name and lets it be saved through `frm_save_spam_entry`, following the Source's "When a message is spam" setting: the form Sources keep one setting each, in SortCapy, and Formidable's global screen is left unchanged.
+
+### Communities: bbPress and BuddyPress (lot 14, Source API 1.9)
+
+Three Sources in `Sources\Community`, each following the moderation model of the plugin it serves (hooks checked in bbPress 2.6.21 and BuddyPress 14.5.4, detailed in [sources.md](sources.md)):
+
+- **Forums** (`ForumsSource`, topics and replies are posts): bbPress has a real moderation queue, so the Comments Source's rules apply as they are. The pre stage sets the status in the data bbPress is about to insert, as bbPress' own Akismet extension does, so that bbPress' handler spams or trashes the message itself and sends no subscriber e-mail; later decisions, reviews and bulk jobs go through bbPress' functions (`bbp_spam_topic()`, `bbp_approve_topic()`…), which keep its counters, favourites and subscriptions right.
+- **Activity** (`ActivitySource`, object type `activity`): BuddyPress has no queue, only "public" and "spam". Holding an activity therefore marks it spam with a SortCapy mark and the applied action `review` (Source API 1.7), so that it is listed on SortCapy > Review and shown as "Held for review" on BuddyPress' Activity screen. During an outage an activity is published, as without SortCapy (hiding every activity would silence the community), then classified again in the background.
+- **BuddyPress registrations** (`SignupsSource`, object type `bp_signup`): the Registrations Source's fields and rules, on the pending sign-ups BuddyPress 14 keeps in its own table. Holding a sign-up withholds its activation e-mail, so that it waits for an admin on Users > Pending accounts; the table has no meta table, so these decisions follow the Source API 1.4 rules (no mirror, no automatic new attempt).
+
+**Source API 1.9.** The activities need the meta mirror (list filters, review state) and the retries after an outage, which `MetaMirror` gave only to comments, posts, users and orders. It now reads and writes any meta table WordPress' metadata API knows (`_get_meta_table()`), and finds the objects waiting for a decision with one generic query on it. BuddyPress' meta tables name their key column `id`, not `meta_id`: the metadata calls on such a table rename the column in their queries, outside quoted values, as BuddyPress itself does (`bp_filter_metaid_column_name()`). The change is backward compatible: no method was added, and the existing types keep their own code paths.
 
 ## Admin UI
 
