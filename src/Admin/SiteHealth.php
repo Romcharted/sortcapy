@@ -104,6 +104,17 @@ final class SiteHealth {
 				true
 			);
 		}
+		if ( $profile->needs_account() && null === $this->settings->account_id( $profile->id ) ) {
+			return $this->result(
+				'sortcapy_key',
+				'recommended',
+				/* translators: %s: provider name. */
+				sprintf( __( 'SortCapy needs the %s account ID', 'sortcapy' ), $profile->label ),
+				/* translators: %s: provider name. */
+				sprintf( __( 'The API key is set, but %s also needs the account ID. Add it in SortCapy > Settings: nothing is sorted until then.', 'sortcapy' ), $profile->label ),
+				true
+			);
+		}
 		return $this->result(
 			'sortcapy_key',
 			'good',
