@@ -112,7 +112,9 @@ test.describe( 'Lot 11: setup assistant', () => {
 		).toBeDisabled();
 		await setup.getByTestId( 'sortcapy-setup-test' ).focus();
 		await page.keyboard.press( 'Enter' );
-		await expect( setup.getByText( 'Connected to Jev' ) ).toBeVisible();
+		await expect(
+			setup.getByText( 'Connected to the model' )
+		).toBeVisible();
 		await expect(
 			setup.getByText( /Key saved · fingerprint/ )
 		).toBeVisible();
