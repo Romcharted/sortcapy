@@ -329,7 +329,7 @@ test.describe( 'Lot 15: quality', () => {
 		).toBeVisible();
 		await expect(
 			page.getByTestId( 'sortcapy-calibration' )
-		).toContainText( 'Calibrage' );
+		).toContainText( 'Calibration' );
 		await expect(
 			page.getByTestId( 'sortcapy-model-versions' )
 		).toContainText( 'Versions du modèle' );
