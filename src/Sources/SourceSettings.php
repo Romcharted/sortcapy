@@ -23,6 +23,9 @@ use SortCapy\Settings\Settings;
  *   applied silently.
  * - review_floor (default 0.6): below, the item is held for review. In
  *   between, a conservative version of the action is applied.
+ * - category_thresholds (lot 15): an automatic threshold of its own for some
+ *   categories, set by the owner from the Quality screen's calibration; the
+ *   others use auto_threshold. review_floor stays per Source.
  */
 final class SourceSettings {
 
@@ -47,10 +50,12 @@ final class SourceSettings {
 	 * @param Category[] $categories     Categories, in display order.
 	 * @param array      $options        Values of the Source's own fields.
 	 * @param Flag[]     $flags          Labels the owner defined (Source API 1.8), in display order.
+	 * @param array      $category_thresholds Automatic threshold per category identifier (lot 15).
 	 *
 	 * @phpstan-param list<Category> $categories
 	 * @phpstan-param array<string, bool|int|string|list<string>> $options
 	 * @phpstan-param list<Flag> $flags
+	 * @phpstan-param array<string, float> $category_thresholds
 	 */
 	public function __construct(
 		public readonly bool $enabled,
@@ -59,7 +64,18 @@ final class SourceSettings {
 		public readonly array $categories,
 		public readonly array $options = array(),
 		public readonly array $flags = array(),
+		public readonly array $category_thresholds = array(),
 	) {
+	}
+
+	/**
+	 * The automatic threshold that applies to a category: its own, or the
+	 * Source's.
+	 *
+	 * @param string|null $category_id Category identifier.
+	 */
+	public function auto_threshold_for( ?string $category_id ): float {
+		return null !== $category_id && isset( $this->category_thresholds[ $category_id ] ) ? $this->category_thresholds[ $category_id ] : $this->auto_threshold;
 	}
 
 	/**
@@ -135,7 +151,7 @@ final class SourceSettings {
 	 * @phpstan-param list<Category> $categories
 	 */
 	public function with_categories( array $categories ): self {
-		return new self( $this->enabled, $this->auto_threshold, $this->review_floor, $categories, $this->options, $this->flags );
+		return new self( $this->enabled, $this->auto_threshold, $this->review_floor, $categories, $this->options, $this->flags, $this->category_thresholds );
 	}
 
 	/**
@@ -172,22 +188,23 @@ final class SourceSettings {
 	 * @param bool $enabled Enabled.
 	 */
 	public function with_enabled( bool $enabled ): self {
-		return new self( $enabled, $this->auto_threshold, $this->review_floor, $this->categories, $this->options, $this->flags );
+		return new self( $enabled, $this->auto_threshold, $this->review_floor, $this->categories, $this->options, $this->flags, $this->category_thresholds );
 	}
 
 	/**
 	 * Plain array (option storage, REST).
 	 *
-	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string, options: array<string, string>}>, options: array<string, bool|int|string|list<string>>, flags: list<array{id: string, label: string, description: string, threshold: float, actions: list<string>, options: array<string, string>}>}
+	 * @return array{enabled: bool, auto_threshold: float, review_floor: float, categories: list<array{id: string, label: string, description: string, action: string, options: array<string, string>}>, options: array<string, bool|int|string|list<string>>, flags: list<array{id: string, label: string, description: string, threshold: float, actions: list<string>, options: array<string, string>}>, category_thresholds: array<string, float>}
 	 */
 	public function to_array(): array {
 		return array(
-			'enabled'        => $this->enabled,
-			'auto_threshold' => $this->auto_threshold,
-			'review_floor'   => $this->review_floor,
-			'categories'     => array_map( static fn ( Category $category ): array => $category->to_array(), $this->categories ),
-			'options'        => $this->options,
-			'flags'          => array_map( static fn ( Flag $flag ): array => $flag->to_array(), $this->flags ),
+			'enabled'             => $this->enabled,
+			'auto_threshold'      => $this->auto_threshold,
+			'review_floor'        => $this->review_floor,
+			'categories'          => array_map( static fn ( Category $category ): array => $category->to_array(), $this->categories ),
+			'options'             => $this->options,
+			'flags'               => array_map( static fn ( Flag $flag ): array => $flag->to_array(), $this->flags ),
+			'category_thresholds' => $this->category_thresholds,
 		);
 	}
 
@@ -229,7 +246,48 @@ final class SourceSettings {
 			$flags = self::flags( $data['flags'], $flag_actions, $flag_fields );
 		}
 
-		return new self( $enabled, $auto, $floor, $categories, $options, $flags );
+		$thresholds = array_key_exists( 'category_thresholds', $data ) ? self::category_thresholds( $data['category_thresholds'] ) : $base->category_thresholds;
+		foreach ( $thresholds as $threshold ) {
+			if ( $threshold < $floor ) {
+				throw new InvalidArgumentException( __( 'The review threshold must not be higher than the automatic threshold of a category.', 'sortcapy' ) );
+			}
+		}
+
+		return new self( $enabled, $auto, $floor, $categories, $options, $flags, $thresholds );
+	}
+
+	/**
+	 * Validated automatic thresholds per category: identifier => threshold.
+	 * A null or empty value removes the category's own threshold.
+	 *
+	 * @param mixed $value Input.
+	 * @return array<string, float>
+	 * @throws InvalidArgumentException When an identifier or a value is invalid.
+	 */
+	private static function category_thresholds( mixed $value ): array {
+		if ( is_object( $value ) ) {
+			$value = get_object_vars( $value );
+		}
+		if ( ! is_array( $value ) ) {
+			throw new InvalidArgumentException( __( 'Category thresholds are a map of category identifiers to thresholds.', 'sortcapy' ) );
+		}
+		if ( count( $value ) > self::MAX_CATEGORIES ) {
+			/* translators: %d: maximum number of categories. */
+			throw new InvalidArgumentException( sprintf( __( 'At most %d category thresholds.', 'sortcapy' ), self::MAX_CATEGORIES ) );
+		}
+		$thresholds = array();
+		foreach ( $value as $id => $threshold ) {
+			$id = (string) $id;
+			if ( 1 !== preg_match( Category::ID_PATTERN, $id ) ) {
+				throw new InvalidArgumentException( __( 'Category identifiers use 1 to 32 lowercase letters, digits or underscores.', 'sortcapy' ) );
+			}
+			if ( null === $threshold || '' === $threshold ) {
+				continue;
+			}
+			$thresholds[ $id ] = self::threshold( $threshold );
+		}
+		ksort( $thresholds );
+		return $thresholds;
 	}
 
 	/**

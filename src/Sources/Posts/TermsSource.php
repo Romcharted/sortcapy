@@ -475,7 +475,7 @@ abstract class TermsSource extends Source {
 		}
 		$own        = max( 0.0, min( 1.0, $top->confidence() ) );
 		$confidence = min( $own, max( 0.0, min( 1.0, $child->confidence() ) ) );
-		if ( DecisionPolicy::status( $confidence, $settings ) !== DecisionPolicy::status( $own, $settings ) ) {
+		if ( DecisionPolicy::status( $confidence, $settings, $child->choice ) !== DecisionPolicy::status( $own, $settings, $top->choice ) ) {
 			return $top;
 		}
 		return new ChoiceAnswer( $child->choice, $confidence, $child->probabilities );

@@ -51,18 +51,20 @@ final class DecisionPolicy {
 			return new Decision( Decision::PENDING_REVIEW, $answer->choice, $confidence, null, $result, null, $latency_ms, $prompt_version, $provider, $result->model, $context );
 		}
 
-		$status = self::status( $confidence, $settings );
+		$status = self::status( $confidence, $settings, $category->id );
 		return new Decision( $status, $category->id, $confidence, $category->action, $result, null, $latency_ms, $prompt_version, $provider, $result->model, $context );
 	}
 
 	/**
-	 * Confidence band.
+	 * Confidence band. The automatic threshold is the category's own when the
+	 * owner set one (lot 15), else the Source's.
 	 *
-	 * @param float          $confidence Confidence between 0 and 1.
-	 * @param SourceSettings $settings   Thresholds.
+	 * @param float          $confidence  Confidence between 0 and 1.
+	 * @param SourceSettings $settings    Thresholds.
+	 * @param string|null    $category_id Category chosen by the model.
 	 */
-	public static function status( float $confidence, SourceSettings $settings ): string {
-		if ( $confidence >= $settings->auto_threshold ) {
+	public static function status( float $confidence, SourceSettings $settings, ?string $category_id = null ): string {
+		if ( $confidence >= $settings->auto_threshold_for( $category_id ) ) {
 			return Decision::AUTO;
 		}
 		if ( $confidence >= $settings->review_floor ) {

@@ -159,7 +159,7 @@ final class SourcesController extends WP_REST_Controller {
 		}
 
 		$changes = array();
-		foreach ( array( 'enabled', 'auto_threshold', 'review_floor', 'categories', 'options', 'flags' ) as $name ) {
+		foreach ( array( 'enabled', 'auto_threshold', 'review_floor', 'categories', 'options', 'flags', 'category_thresholds' ) as $name ) {
 			if ( null !== $request->get_param( $name ) ) {
 				$changes[ $name ] = $request->get_param( $name );
 			}
@@ -213,17 +213,18 @@ final class SourcesController extends WP_REST_Controller {
 
 		$settings = $this->settings->get( $source );
 		$values   = static fn ( SourceSettings $s ): array => array(
-			'auto_threshold' => $s->auto_threshold,
-			'review_floor'   => $s->review_floor,
-			'categories'     => array_map(
+			'auto_threshold'      => $s->auto_threshold,
+			'review_floor'        => $s->review_floor,
+			'categories'          => array_map(
 				static fn ( Category $category ): array => array( 'options' => (object) $category->options ) + $category->to_array(),
 				$s->categories
 			),
-			'options'        => (object) $s->options,
-			'flags'          => array_map(
+			'options'             => (object) $s->options,
+			'flags'               => array_map(
 				static fn ( Flag $flag ): array => array( 'options' => (object) $flag->options ) + $flag->to_array(),
 				$s->flags
 			),
+			'category_thresholds' => (object) $s->category_thresholds,
 		);
 
 		$flag_actions = array();
@@ -275,35 +276,44 @@ final class SourcesController extends WP_REST_Controller {
 	 */
 	private function update_args(): array {
 		return array(
-			'enabled'        => array(
+			'enabled'             => array(
 				'description' => __( 'Whether the source classifies new items.', 'sortcapy' ),
 				'type'        => 'boolean',
 			),
-			'auto_threshold' => array(
+			'auto_threshold'      => array(
 				'description' => __( 'Confidence at or above which the category action is applied automatically.', 'sortcapy' ),
 				'type'        => 'number',
 				'minimum'     => 0,
 				'maximum'     => 1,
 			),
-			'review_floor'   => array(
+			'review_floor'        => array(
 				'description' => __( 'Confidence below which items are held for review.', 'sortcapy' ),
 				'type'        => 'number',
 				'minimum'     => 0,
 				'maximum'     => 1,
 			),
-			'categories'     => array(
+			'category_thresholds' => array(
+				'description'          => __( 'Automatic threshold of some categories (category identifier => threshold); the others use the automatic threshold. A null value removes one.', 'sortcapy' ),
+				'type'                 => 'object',
+				'additionalProperties' => array(
+					'type'    => array( 'number', 'null' ),
+					'minimum' => 0,
+					'maximum' => 1,
+				),
+			),
+			'categories'          => array(
 				'description' => __( 'Categories, in display order.', 'sortcapy' ),
 				'type'        => 'array',
 				'minItems'    => SourceSettings::MIN_CATEGORIES,
 				'maxItems'    => SourceSettings::MAX_CATEGORIES,
 				'items'       => self::category_schema(),
 			),
-			'options'        => array(
+			'options'             => array(
 				'description'          => __( 'Values of the source\'s own settings, checked against its fields.', 'sortcapy' ),
 				'type'                 => 'object',
 				'additionalProperties' => array( 'type' => array( 'boolean', 'integer', 'string', 'array' ) ),
 			),
-			'flags'          => array(
+			'flags'               => array(
 				'description' => __( 'Labels the owner defined (Source API 1.8), in display order.', 'sortcapy' ),
 				'type'        => 'array',
 				'maxItems'    => SourceSettings::MAX_FLAGS,
@@ -405,14 +415,18 @@ final class SourcesController extends WP_REST_Controller {
 		$values = array(
 			'type'       => 'object',
 			'properties' => array(
-				'auto_threshold' => array( 'type' => 'number' ),
-				'review_floor'   => array( 'type' => 'number' ),
-				'categories'     => array(
+				'auto_threshold'      => array( 'type' => 'number' ),
+				'review_floor'        => array( 'type' => 'number' ),
+				'category_thresholds' => array(
+					'type'                 => 'object',
+					'additionalProperties' => array( 'type' => 'number' ),
+				),
+				'categories'          => array(
 					'type'  => 'array',
 					'items' => self::category_schema(),
 				),
-				'options'        => array( 'type' => 'object' ),
-				'flags'          => array(
+				'options'             => array( 'type' => 'object' ),
+				'flags'               => array(
 					'type'  => 'array',
 					'items' => self::flag_schema(),
 				),
