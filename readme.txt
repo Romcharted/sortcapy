@@ -113,8 +113,7 @@ If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libs
 * Daily statistics: the Dashboard stays fast with many decisions and keeps its history after old decisions are purged; days follow the site's time zone.
 * Model versions: compare the versions that answered, and the two weeks before and after a change of model; Site Health warns when the provider changes the version behind the selected model.
 * Export of the labelled data (CSV or JSON): what the model said, what the human said, the source, model, question version, confidence, cost and latency, never the text.
-* Abilities API: the sortcapy/classify-text ability classifies a text without changing anything on the site; AI agents can call it through the MCP Adapter plugin.
-* WP-CLI: wp sortcapy stats, wp sortcapy stats rebuild, wp sortcapy export, wp sortcapy purge --dry-run.
+* WP-CLI: wp sortcapy stats (per source, category, day or model), wp sortcapy stats rebuild, wp sortcapy export, wp sortcapy purge --dry-run.
 * bbPress: new topics and replies are sorted as they are posted, with bbPress' own spam folder and moderation; a SortCapy column and filters on the Topics and Replies screens.
 * BuddyPress: activity updates and replies are sorted as they are posted; aggressive ones are hidden until you review them, spam is marked spam, without mention or reply e-mails. Sign-ups on BuddyPress' registration page: bots are refused, doubtful sign-ups get no activation e-mail until you approve them on Users > Pending accounts.
 * WooCommerce orders: labels you define (gift, urgent, business customer…), read from the customer's note, each with a note, an e-mail, a webhook or a hold.

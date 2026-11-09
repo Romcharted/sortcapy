@@ -12,7 +12,7 @@ This page mirrors the "02 — Architecture" decisions of the project. The full r
 
 - WordPress 6.9+ (required by Action Scheduler 4.x), PHP 8.1+.
 - Admin in React + TypeScript built with `@wordpress/scripts`, **shadcn/ui + Tailwind CSS v4, isolated** from wp-admin, **TanStack Table** for every table, `apiFetch` and `@wordpress/i18n`. React is the copy shipped by WordPress. (This replaces `@wordpress/components` / DataViews from the research report: decision of 30 October 2026.)
-- REST API `sortcapy/v1`, `wp sortcapy …` commands, a WordPress 6.9+ ability (`sortcapy/classify-text`, lot 15, V1: the owner's roadmap moved it from V2).
+- REST API `sortcapy/v1`, `wp sortcapy …` commands, WordPress 6.9+ abilities in lot 16 (V1: the owner's roadmap moved them from V2).
 - Local WordPress: Docker via `@wordpress/env` (dev :8888, tests :8889).
 - Quality: WPCS 3 + PHPCompatibilityWP, PHPStan + WordPress extension, PHPUnit (unit with Brain Monkey, integration on WordPress), Playwright, Plugin Check, GitHub Actions.
 
@@ -42,7 +42,7 @@ sortcapy/
 └── .github/workflows/
 ```
 
-Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/`, `Export/` and `Abilities/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
+Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/` and `Export/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
 
 ## Lot 1 building blocks
 
@@ -573,11 +573,11 @@ Three Sources in `Sources\Community`, each following the moderation model of the
 
 **Source API 1.9.** The activities need the meta mirror (list filters, review state) and the retries after an outage, which `MetaMirror` gave only to comments, posts, users and orders. It now reads and writes any meta table WordPress' metadata API knows (`_get_meta_table()`), and finds the objects waiting for a decision with one generic query on it. BuddyPress' meta tables name their key column `id`, not `meta_id`: the metadata calls on such a table rename the column in their queries, outside quoted values, as BuddyPress itself does (`bp_filter_metaid_column_name()`). The change is backward compatible: no method was added, and the existing types keep their own code paths.
 
-## Lot 15 building blocks: calibration, daily statistics, export, abilities
+## Lot 15 building blocks: calibration, daily statistics, export, model versions
 
 ### Daily statistics (`sortcapy_stats_daily`, schema 5)
 
-Decisions are purged after 90 days, while the Dashboard offers up to 365 days, and a busy site would make it read hundreds of thousands of rows. The daily table keeps one row per **local day** × Source × provider × model that answered × prompt version × status × error code, with the decisions, the cost, the sum and count of confidences and a latency histogram. It holds no object, text or person.
+Decisions are purged after 90 days, while the Dashboard offers up to 365 days, and a busy site would make it read hundreds of thousands of rows. The daily table keeps one row per **local day** × Source × provider × model that answered × prompt version × category chosen × status × error code, with the decisions, the cost, the sum and count of confidences and a latency histogram. It holds no object, text or person.
 
 - **Local days, daylight saving time included.** `Stats\DayBounds` computes each day's UTC bounds from the site's time zone (`wp_timezone()`): in Paris, 25 October 2026 lasts 25 hours, 29 March 23. Raw decisions are grouped with a `CASE WHEN created_at < <end of day>` over those bounds, never with a fixed offset.
 - **Filled in the background.** `Stats\DailyRollup` (recurring `sortcapy_stats_rollup`, daily, WP-Cron fallback) stores the finished days after `sortcapy_stats_rolled_until`, oldest first, at most 30 per run, jumping over days without decisions, and queues `sortcapy_stats_rollup_continue` while days are missing: the migration only creates the table, the history is filled later without holding a request. Each run also recomputes the last 7 stored days (a review changes a status), but only days whose decisions are all still there: a day the purge has started on is never recomputed, or its figures would shrink.
@@ -585,7 +585,8 @@ Decisions are purged after 90 days, while the Dashboard offers up to 365 days, a
 - **The purge stores before it deletes.** `Privacy\Purge::decisions_cutoff()` never deletes a decision of a day that is not stored, and lets the rollup catch up first (12 rounds at most per run), so a late background run never holds the retention back.
 - **Latency.** Percentiles cannot be added up, bucket counts can: 12 buckets (100 ms to 10 s and above), p50 / p95 interpolated inside the bucket (`Stats\LatencyHistogram`). When stored days are involved the Dashboard says "≈", with a tooltip; a period read only from raw decisions keeps the exact nearest-rank values.
 - **No explicit transaction.** Replacing a day is a `DELETE` then multi-row `INSERT`s: `START TRANSACTION … COMMIT` would commit a transaction the caller opened (the WordPress test suite runs each test in one).
-- WP-CLI: `wp sortcapy stats [--days] [--by=source|day|model] [--format]`, `wp sortcapy stats rebuild [--from] [--to]`, `wp sortcapy stats status`; `wp sortcapy purge --dry-run` counts what a purge would remove.
+- **Reuse.** `Review\Stats::volumes( $days, $now, $source )` returns the decisions per Source and per category (with how many were acted on automatically, cautiously or held) over a period, without capability check, text or object: `wp sortcapy stats --by=category` uses it, and so will the abilities of lot 16.
+- WP-CLI: `wp sortcapy stats [--days] [--by=source|category|day|model] [--format]`, `wp sortcapy stats rebuild [--from] [--to]`, `wp sortcapy stats status`; `wp sortcapy purge --dry-run` counts what a purge would remove.
 
 ### Calibration and suggested thresholds
 
@@ -605,10 +606,6 @@ Decisions are purged after 90 days, while the Dashboard offers up to 365 days, a
 ### Labelled data export
 
 `Export\LabelledExport` writes one row per decision a human checked (their latest word; `--all-feedback` for every row) from the feedback table, joined to the decision while it still exists, in CSV or JSON, 1,000 rows per query, straight to the output: memory stays flat whatever the size. Columns: `decision_id`, `decided_at`, `feedback_at`, `source`, `object_type`, `context`, `provider`, `model`, `prompt_version`, `predicted`, `confidence`, `status`, `applied_action`, `human_label`, `is_correct`, `feedback_type`, `cost_nanos`, `latency_ms`. Never the text, the object identifier or hash, the raw answers, the reviewer (`LabelledExport::FORBIDDEN`, checked by tests in both formats). CSV cells that a spreadsheet would read as a formula are prefixed with a quote. From SortCapy > Quality (`admin-post.php?action=sortcapy_export`, nonce, `manage_sortcapy`) and `wp sortcapy export`.
-
-### Abilities API
-
-`Abilities\ClassifyText` registers `sortcapy/classify-text` (category `sortcapy`): it classifies a given text with a Source's questions and thresholds, or with ad hoc categories, and applies or stores nothing. Annotations: not destructive, idempotent, **not read-only**, so that the REST API takes POST with the text in the body (a read-only ability is called with GET and its input in the URL). Permission `manage_sortcapy`. In demo mode it answers an error, never a simulated result. Details, the versions checked and the MCP Adapter setup for Claude and Cursor: [abilities.md](abilities.md).
 
 ### Quality screen
 
