@@ -18,9 +18,11 @@
 /.wp-env.json
 /.wp-env.test.json
 /.wp-env.zip.json
+/.wp-env.multisite.json
 /.wp-env.override.json
 /.wp-env.test.override.json
 /.wp-env.zip.override.json
+/.wp-env.multisite.override.json
 /tools
 
 # Sources (the plugin ships build/ and a production vendor/)
@@ -43,6 +45,7 @@
 /phpstan.neon.dist
 /phpunit-unit.xml.dist
 /phpunit-integration.xml.dist
+/phpunit-integration-multisite.xml.dist
 /.phpunit.result.cache
 /vitest.config.ts
 /playwright.config.ts
