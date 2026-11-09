@@ -28,7 +28,7 @@ final class Migrator {
 	/**
 	 * Schema version this code expects.
 	 */
-	public const VERSION = 4;
+	public const VERSION = 5;
 
 	/**
 	 * A lock older than this is considered abandoned (fatal error mid-step).
@@ -104,6 +104,9 @@ final class Migrator {
 			2 => fn (): bool => $this->create_tables( $this->schema->version_2() ) && $this->has_column( Schema::decisions_table(), 'reviewed_by' ),
 			3 => fn (): bool => $this->create_tables( $this->schema->version_3() ) && $this->table_exists( Schema::jobs_table() ) && $this->has_column( Schema::decisions_table(), 'job_id' ),
 			4 => fn (): bool => $this->create_tables( $this->schema->version_4() ) && $this->has_column( Schema::jobs_table(), 'per_request' ),
+			// Creating the table is instant; filling it from the existing
+			// decisions happens later, in the background (DailyRollup).
+			5 => fn (): bool => $this->create_tables( $this->schema->version_5() ) && $this->table_exists( Schema::stats_daily_table() ),
 		);
 	}
 

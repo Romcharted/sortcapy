@@ -30,6 +30,11 @@ final class Schema {
 	public const JOBS = 'sortcapy_jobs';
 
 	/**
+	 * Daily statistics table name, without the prefix (lot 15).
+	 */
+	public const STATS_DAILY = 'sortcapy_stats_daily';
+
+	/**
 	 * Full name of the decisions table.
 	 */
 	public static function decisions_table(): string {
@@ -201,6 +206,49 @@ final class Schema {
 				$this->version_3()[1]
 			),
 		);
+	}
+
+	/**
+	 * Version 5 (lot 15): sortcapy_stats_daily, one row per local day ×
+	 * Source × provider × model × prompt version × status × error code, so the
+	 * Dashboard stays fast and keeps its history after decisions are purged.
+	 * `latency_hist` holds the counts of LatencyHistogram's buckets as text.
+	 *
+	 * @return list<string>
+	 */
+	public function version_5(): array {
+		global $wpdb;
+		$collate = $wpdb->get_charset_collate();
+		$table   = self::stats_daily_table();
+
+		return array(
+			"CREATE TABLE {$table} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  day date NOT NULL,
+  source varchar(32) NOT NULL,
+  provider varchar(20) NOT NULL,
+  model varchar(64) NOT NULL,
+  prompt_version varchar(40) NOT NULL,
+  status varchar(16) NOT NULL,
+  error_code varchar(40) NOT NULL DEFAULT '',
+  decisions int(10) unsigned NOT NULL DEFAULT 0,
+  cost_nanos bigint(20) unsigned NOT NULL DEFAULT 0,
+  confidence_sum decimal(16,4) NOT NULL DEFAULT 0,
+  confidence_count int(10) unsigned NOT NULL DEFAULT 0,
+  latency_hist varchar(255) NOT NULL DEFAULT '',
+  PRIMARY KEY  (id),
+  KEY day_source (day,source),
+  KEY source_model_day (source,model,day)
+) {$collate};",
+		);
+	}
+
+	/**
+	 * Name of the daily statistics table.
+	 */
+	public static function stats_daily_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . self::STATS_DAILY;
 	}
 
 	/**

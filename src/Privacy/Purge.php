@@ -14,6 +14,7 @@ use SortCapy\Jev\Clock;
 use SortCapy\Pipeline\Scheduler;
 use SortCapy\Plugin;
 use SortCapy\Settings\Settings;
+use SortCapy\Stats\DailyRollup;
 
 /**
  * Applies the retention periods once a day through a recurring Action
@@ -36,13 +37,20 @@ final class Purge {
 	public const BATCH = 1000;
 
 	/**
+	 * Catch-ups of the daily statistics the purge may run before deleting
+	 * decisions.
+	 */
+	public const CATCH_UP_ROUNDS = 12;
+
+	/**
 	 * Builds the purge.
 	 *
 	 * @param PrivacyRepository $repo     Tables.
 	 * @param Settings          $settings Settings (retention).
 	 * @param Clock             $clock    Clock.
+	 * @param DailyRollup       $rollup   Daily statistics (filled before decisions go).
 	 */
-	public function __construct( private PrivacyRepository $repo, private Settings $settings, private Clock $clock ) {
+	public function __construct( private PrivacyRepository $repo, private Settings $settings, private Clock $clock, private DailyRollup $rollup ) {
 	}
 
 	/**
@@ -97,11 +105,50 @@ final class Purge {
 		$now            = (int) $this->clock->now();
 		$counts         = array(
 			'answers'   => $this->repo->purge_answers( Retention::cutoff( $retention->raw_days, $now ), $limit ),
-			'decisions' => $this->repo->purge_decisions( Retention::cutoff( $retention->decision_days, $now ), $limit ),
+			'decisions' => $this->repo->purge_decisions( $this->decisions_cutoff(), $limit ),
 			'jobs'      => $this->repo->purge_jobs( Retention::cutoff( $retention->decision_days, $now ), $limit ),
 			'feedback'  => $retention->feedback_days > 0 ? $this->repo->purge_feedback( Retention::cutoff( $retention->feedback_days, $now ), $limit ) : 0,
 		);
 		$counts['more'] = max( $counts['answers'], $counts['decisions'], $counts['jobs'], $counts['feedback'] ) >= $limit;
 		return $counts;
+	}
+
+	/**
+	 * What a purge would remove now, without removing anything
+	 * (`wp sortcapy purge --dry-run`).
+	 *
+	 * @return array{answers: int, decisions: int, jobs: int, feedback: int}
+	 */
+	public function dry_run(): array {
+		$retention = $this->settings->retention();
+		$now       = (int) $this->clock->now();
+		return array(
+			'answers'   => $this->repo->count_answers( Retention::cutoff( $retention->raw_days, $now ) ),
+			'decisions' => $this->repo->count_decisions( Retention::cutoff( $retention->decision_days, $now ) ),
+			'jobs'      => $this->repo->count_jobs( Retention::cutoff( $retention->decision_days, $now ) ),
+			'feedback'  => $retention->feedback_days > 0 ? $this->repo->count_feedback( Retention::cutoff( $retention->feedback_days, $now ) ) : 0,
+		);
+	}
+
+	/**
+	 * Decisions older than this are deleted: the retention cutoff, but never
+	 * past the last day stored in the daily statistics, so that a decision is
+	 * always counted before it disappears. The daily statistics catch up
+	 * here first, so a late background run never holds the retention back.
+	 */
+	public function decisions_cutoff(): string {
+		$cutoff  = Retention::cutoff( $this->settings->retention()->decision_days, (int) $this->clock->now() );
+		$covered = $this->rollup->covered_until();
+		// A few catch-ups at most per call (each stores up to 30 days in one
+		// query); the next run continues if the history is longer.
+		for ( $round = 0; $round < self::CATCH_UP_ROUNDS && ( null === $covered || $covered < $cutoff ); $round++ ) {
+			$stored   = $this->rollup->catch_up( DailyRollup::DAYS_PER_RUN );
+			$previous = $covered;
+			$covered  = $this->rollup->covered_until();
+			if ( 0 === $stored && $covered === $previous ) {
+				break;
+			}
+		}
+		return null === $covered ? $cutoff : min( $cutoff, $covered );
 	}
 }

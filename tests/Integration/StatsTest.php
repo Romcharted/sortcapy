@@ -13,6 +13,7 @@ use SortCapy\Capabilities;
 use SortCapy\Db\Schema;
 use SortCapy\Db\StatsRepository;
 use SortCapy\Review\Stats;
+use SortCapy\Stats\DailyRollup;
 use SortCapy\Tests\Integration\Support\SourceTestCase;
 use WP_REST_Request;
 
@@ -44,9 +45,13 @@ final class StatsTest extends SourceTestCase {
 		parent::set_up();
 		global $wpdb;
 		update_option( 'gmt_offset', '0' );
+		update_option( 'timezone_string', '' );
+		// The daily statistics are not filled: every day is read from the decisions.
+		delete_option( DailyRollup::OPTION );
 		// phpcs:disable WordPress.DB -- Test fixture in the plugin's own tables.
 		$wpdb->query( 'DELETE FROM ' . Schema::decisions_table() );
 		$wpdb->query( 'DELETE FROM ' . Schema::feedback_table() );
+		$wpdb->query( 'DELETE FROM ' . Schema::stats_daily_table() );
 		// phpcs:enable
 
 		// name => source, object, status, label, confidence, latency, cost, error, created (seconds before NOW).
@@ -194,9 +199,10 @@ final class StatsTest extends SourceTestCase {
 		// Answered calls: 100, 200, 300, 400, 500 ms (the 3,000 ms error is left out).
 		$this->assertSame(
 			array(
-				'p50'     => 300,
-				'p95'     => 500,
-				'samples' => 5,
+				'p50'         => 300,
+				'p95'         => 500,
+				'samples'     => 5,
+				'approximate' => false,
 			),
 			$this->report()['latency']
 		);

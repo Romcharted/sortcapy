@@ -16,6 +16,9 @@ use SortCapy\Pipeline\RealtimeGate;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Source;
 use SortCapy\Sources\SourceSettingsStore;
+use SortCapy\Stats\DayBounds;
+use SortCapy\Stats\LatencyHistogram;
+use SortCapy\Stats\PeriodGroups;
 
 /**
  * Builds the report shown on SortCapy > Dashboard and returned by
@@ -26,6 +29,12 @@ use SortCapy\Sources\SourceSettingsStore;
  * The prompt version is a hash of the questions sent: editing a category
  * description starts a new version, so accuracy is grouped by version and the
  * version currently sent is flagged.
+ *
+ * Volume, statuses, cost, errors and latency come from the daily groups
+ * (PeriodGroups: the daily table, the raw decisions for the days it does not
+ * hold yet); accuracy and calibration from the feedback table.
+ *
+ * @phpstan-import-type Group from \SortCapy\Db\DailyStatsRepository
  */
 final class Stats {
 
@@ -39,12 +48,14 @@ final class Stats {
 	 * @param DecisionRepository  $decisions Review queue.
 	 * @param Registry            $registry  Sources.
 	 * @param SourceSettingsStore $settings  Source settings.
+	 * @param PeriodGroups        $periods   Daily groups.
 	 */
 	public function __construct(
 		private StatsRepository $stats,
 		private DecisionRepository $decisions,
 		private Registry $registry,
 		private SourceSettingsStore $settings,
+		private PeriodGroups $periods,
 	) {
 	}
 
@@ -57,13 +68,16 @@ final class Stats {
 	 */
 	public function report( int $days, int $now ): array {
 		$days   = max( 1, min( self::MAX_DAYS, $days ) );
-		$offset = (int) round( (float) get_option( 'gmt_offset', 0 ) * HOUR_IN_SECONDS );
-		// Midnight (site time) $days - 1 days ago, as a UTC datetime.
-		$start = (int) ( floor( ( $now + $offset ) / DAY_IN_SECONDS ) - ( $days - 1 ) ) * DAY_IN_SECONDS - $offset;
-		$since = gmdate( 'Y-m-d H:i:s', $start );
+		$bounds = $this->periods->days();
+		$today  = $bounds->date_of( $now );
+		$first  = DayBounds::shift( $today, 1 - $days );
+		// Local midnight of the first day, as a UTC datetime.
+		$since = $bounds->start( $first );
 
-		$by_status = $this->stats->by_status( $since );
-		$by_source = $this->stats->by_source( $since );
+		$period    = $this->periods->load( $first, $today );
+		$groups    = $period['groups'];
+		$by_status = self::sum_by( $groups, 'status' );
+		$by_source = $this->by_source( $groups );
 		$accuracy  = $this->stats->accuracy( $since );
 
 		$decisions = array_sum( $by_status );
@@ -76,7 +90,7 @@ final class Stats {
 		return array(
 			'period'      => array(
 				'days'  => $days,
-				'since' => gmdate( 'c', $start ),
+				'since' => gmdate( 'c', (int) strtotime( $since . ' UTC' ) ),
 				'until' => gmdate( 'c', $now ),
 			),
 			'totals'      => array(
@@ -96,11 +110,11 @@ final class Stats {
 				array_keys( $by_status ),
 				array_values( $by_status )
 			),
-			'by_day'      => $this->days( $this->stats->by_day( $since, $offset ), $start + $offset, $days ),
+			'by_day'      => self::days( $groups, DayBounds::range( $first, $today ) ),
 			'sources'     => $this->sources( $by_source, $accuracy ),
 			'calibration' => $this->bands( $this->stats->calibration( $since ) ),
-			'latency'     => $this->stats->latency( $since ),
-			'errors'      => $this->stats->errors( $since ),
+			'latency'     => $this->latency( $period, $since ),
+			'errors'      => self::errors( $groups ),
 			'queue'       => array(
 				'size'   => $queue['total'],
 				'oldest' => isset( $queue['rows'][0]['created_at'] ) ? DecisionPresenter::utc( (string) $queue['rows'][0]['created_at'] ) : null,
@@ -111,29 +125,123 @@ final class Stats {
 	/**
 	 * One entry per day of the period, empty days included.
 	 *
-	 * @param list<array{day: string, source: string, total: int}> $rows       Rows.
-	 * @param int                                                  $local_day0 First day, local midnight as a Unix time.
-	 * @param int                                                  $days       Number of days.
+	 * @param array[]  $groups Daily groups.
+	 * @param string[] $dates  Every local date of the period.
+	 * @phpstan-param list<Group> $groups
+	 * @phpstan-param list<string> $dates
 	 * @return list<array{date: string, total: int, sources: array<string, int>}>
 	 */
-	private function days( array $rows, int $local_day0, int $days ): array {
+	private static function days( array $groups, array $dates ): array {
 		$by_day = array();
-		for ( $i = 0; $i < $days; $i++ ) {
-			$date            = gmdate( 'Y-m-d', $local_day0 + $i * DAY_IN_SECONDS );
+		foreach ( $dates as $date ) {
 			$by_day[ $date ] = array(
 				'date'    => $date,
 				'total'   => 0,
 				'sources' => array(),
 			);
 		}
-		foreach ( $rows as $row ) {
-			if ( ! isset( $by_day[ $row['day'] ] ) ) {
+		foreach ( $groups as $group ) {
+			if ( ! isset( $by_day[ $group['date'] ] ) ) {
 				continue;
 			}
-			$by_day[ $row['day'] ]['total']                    += $row['total'];
-			$by_day[ $row['day'] ]['sources'][ $row['source'] ] = $row['total'];
+			$by_day[ $group['date'] ]['total']                      += $group['decisions'];
+			$by_day[ $group['date'] ]['sources'][ $group['source'] ] = ( $by_day[ $group['date'] ]['sources'][ $group['source'] ] ?? 0 ) + $group['decisions'];
+		}
+		foreach ( $by_day as $date => $day ) {
+			ksort( $by_day[ $date ]['sources'] );
 		}
 		return array_values( $by_day );
+	}
+
+	/**
+	 * Decisions per value of one dimension, sorted by that value.
+	 *
+	 * @param array[] $groups Daily groups.
+	 * @param string  $key    Dimension (status, source, model…).
+	 * @phpstan-param list<Group> $groups
+	 * @phpstan-param 'status'|'source'|'model'|'provider'|'prompt_version' $key
+	 * @return array<string, int>
+	 */
+	public static function sum_by( array $groups, string $key ): array {
+		$sums = array();
+		foreach ( $groups as $group ) {
+			$sums[ $group[ $key ] ] = ( $sums[ $group[ $key ] ] ?? 0 ) + $group['decisions'];
+		}
+		ksort( $sums );
+		return $sums;
+	}
+
+	/**
+	 * Volume, errors and cost per Source.
+	 *
+	 * @param array[] $groups Daily groups.
+	 * @phpstan-param list<Group> $groups
+	 * @return array<string, array{decisions: int, errors: int, cost_nanos: int}>
+	 */
+	private function by_source( array $groups ): array {
+		$sources = array();
+		foreach ( $groups as $group ) {
+			$id                            = $group['source'];
+			$sources[ $id ]                = $sources[ $id ] ?? array(
+				'decisions'  => 0,
+				'errors'     => 0,
+				'cost_nanos' => 0,
+			);
+			$sources[ $id ]['decisions']  += $group['decisions'];
+			$sources[ $id ]['errors']     += 'error' === $group['status'] ? $group['decisions'] : 0;
+			$sources[ $id ]['cost_nanos'] += $group['cost_nanos'];
+		}
+		ksort( $sources );
+		return $sources;
+	}
+
+	/**
+	 * Failed attempts per error code, most frequent first.
+	 *
+	 * @param array[] $groups Daily groups.
+	 * @phpstan-param list<Group> $groups
+	 * @return list<array{code: string, count: int}>
+	 */
+	private static function errors( array $groups ): array {
+		$codes = array();
+		foreach ( $groups as $group ) {
+			if ( 'error' !== $group['status'] ) {
+				continue;
+			}
+			$code           = '' === $group['error_code'] ? 'unknown' : $group['error_code'];
+			$codes[ $code ] = ( $codes[ $code ] ?? 0 ) + $group['decisions'];
+		}
+		$list = array();
+		foreach ( $codes as $code => $count ) {
+			$list[] = array(
+				'code'  => (string) $code,
+				'count' => $count,
+			);
+		}
+		usort( $list, static fn ( array $a, array $b ): int => array( $b['count'], $a['code'] ) <=> array( $a['count'], $b['code'] ) );
+		return $list;
+	}
+
+	/**
+	 * Latency of the answered calls: exact (nearest rank) when every day
+	 * comes from the raw decisions, approximate (histogram) when stored days
+	 * are involved.
+	 *
+	 * @param array{groups: list<Group>, stored: bool} $period Period.
+	 * @param string                                   $since  UTC start.
+	 * @return array{p50: int|null, p95: int|null, samples: int, approximate: bool}
+	 */
+	private function latency( array $period, string $since ): array {
+		if ( ! $period['stored'] ) {
+			return $this->stats->latency( $since ) + array( 'approximate' => false );
+		}
+		$counts = PeriodGroups::latency( $period['groups'] );
+		return array(
+			'p50'         => LatencyHistogram::percentile( $counts, 0.5 ),
+			'p95'         => LatencyHistogram::percentile( $counts, 0.95 ),
+			'samples'     => array_sum( $counts ),
+			'approximate' => true,
+		);
 	}
 
 	/**

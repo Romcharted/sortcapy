@@ -233,9 +233,13 @@ final class StatsController extends WP_REST_Controller {
 					'description' => __( 'Latency of answered calls, in milliseconds.', 'sortcapy' ),
 					'type'        => 'object',
 					'properties'  => array(
-						'p50'     => array( 'type' => array( 'integer', 'null' ) ),
-						'p95'     => array( 'type' => array( 'integer', 'null' ) ),
-						'samples' => $integer,
+						'p50'         => array( 'type' => array( 'integer', 'null' ) ),
+						'p95'         => array( 'type' => array( 'integer', 'null' ) ),
+						'samples'     => $integer,
+						'approximate' => array(
+							'description' => __( 'Whether the percentiles were read from the daily statistics (a histogram) rather than from every call.', 'sortcapy' ),
+							'type'        => 'boolean',
+						),
 					),
 				),
 				'errors'      => array(

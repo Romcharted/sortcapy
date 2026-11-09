@@ -122,7 +122,7 @@ final class MigrationsTest extends TestCase {
 
 		$this->assertTrue( $this->migrator->maybe_migrate() );
 
-		$this->assertSame( 4, $this->migrator->installed_version() );
+		$this->assertSame( Migrator::VERSION, $this->migrator->installed_version() );
 		$this->assertContains( 'per_request', $this->columns( Schema::jobs_table() ) );
 		$this->assertSame( '1', (string) $wpdb->get_var( 'SELECT per_request FROM ' . Schema::jobs_table() . " WHERE source = 'comments'" ), 'Jobs from before send one object per request.' ); // phpcs:ignore WordPress.DB
 		$wpdb->query( 'DELETE FROM ' . Schema::jobs_table() ); // phpcs:ignore WordPress.DB

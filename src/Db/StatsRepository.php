@@ -13,96 +13,18 @@ namespace SortCapy\Db;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 /**
- * Every figure is computed from the two tables, never from counters that
- * could drift (research report § 6). Fine below about 100,000 rows; a daily
- * summary table can be added later if sites grow past that.
+ * Every figure is computed from the tables, never from counters that could
+ * drift (research report § 6). Volume, statuses, cost and errors are read
+ * from the daily groups since lot 15 (Stats\PeriodGroups); what remains here
+ * reads the feedback table and the exact latency of raw decisions.
  *
  * Accuracy uses the latest feedback row of each decision: a reviewer who
  * changes their mind, or a moderator who later undoes a confirmed decision,
- * counts once, with their last word. Feedback about failed attempts (no
+ * counts once, with their last word. Rows detached from an erased decision
+ * (decision_id 0) each count on their own. Feedback about failed attempts (no
  * prediction) is a label but not a measure of the model, so it is left out.
  */
 final class StatsRepository {
-
-	/**
-	 * Decisions per status since a date.
-	 *
-	 * @param string $since UTC datetime (Y-m-d H:i:s).
-	 * @return array<string, int> status => count
-	 */
-	public function by_status( string $since ): array {
-		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) AS total FROM {$wpdb->prefix}sortcapy_decisions WHERE created_at >= %s GROUP BY status ORDER BY status", $since ), ARRAY_A );
-
-		$counts = array();
-		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
-			$counts[ (string) $row['status'] ] = (int) $row['total'];
-		}
-		return $counts;
-	}
-
-	/**
-	 * Decisions per local day and Source.
-	 *
-	 * @param string $since  UTC datetime.
-	 * @param int    $offset Site offset from UTC, in seconds.
-	 * @return list<array{day: string, source: string, total: int}>
-	 */
-	public function by_day( string $since, int $offset ): array {
-		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DATE( DATE_ADD( created_at, INTERVAL %d SECOND ) ) AS day, source, COUNT(*) AS total FROM {$wpdb->prefix}sortcapy_decisions WHERE created_at >= %s GROUP BY day, source ORDER BY day, source", $offset, $since ), ARRAY_A );
-
-		$days = array();
-		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
-			$days[] = array(
-				'day'    => (string) $row['day'],
-				'source' => (string) $row['source'],
-				'total'  => (int) $row['total'],
-			);
-		}
-		return $days;
-	}
-
-	/**
-	 * Volume, errors and cost per Source.
-	 *
-	 * @param string $since UTC datetime.
-	 * @return array<string, array{decisions: int, errors: int, cost_nanos: int}>
-	 */
-	public function by_source( string $since ): array {
-		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT source, COUNT(*) AS total, SUM( status = 'error' ) AS errors, SUM( cost_nanos ) AS cost FROM {$wpdb->prefix}sortcapy_decisions WHERE created_at >= %s GROUP BY source ORDER BY source", $since ), ARRAY_A );
-
-		$sources = array();
-		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
-			$sources[ (string) $row['source'] ] = array(
-				'decisions'  => (int) $row['total'],
-				'errors'     => (int) $row['errors'],
-				'cost_nanos' => (int) $row['cost'],
-			);
-		}
-		return $sources;
-	}
-
-	/**
-	 * Failed attempts per error code, most frequent first.
-	 *
-	 * @param string $since UTC datetime.
-	 * @return list<array{code: string, count: int}>
-	 */
-	public function errors( string $since ): array {
-		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT COALESCE( error_code, 'unknown' ) AS code, COUNT(*) AS total FROM {$wpdb->prefix}sortcapy_decisions WHERE status = 'error' AND created_at >= %s GROUP BY code ORDER BY total DESC, code ASC", $since ), ARRAY_A );
-
-		$errors = array();
-		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
-			$errors[] = array(
-				'code'  => (string) $row['code'],
-				'count' => (int) $row['total'],
-			);
-		}
-		return $errors;
-	}
 
 	/**
 	 * Latency percentiles of the answered calls (nearest-rank method:
@@ -148,20 +70,22 @@ final class StatsRepository {
 	 * Agreement between the model and the humans per Source, model and
 	 * prompt version, from the latest feedback row of each decision.
 	 *
-	 * @param string $since UTC datetime (date of the feedback).
+	 * @param string      $since UTC datetime (date of the feedback).
+	 * @param string|null $until UTC datetime, excluded (lot 15: before / after a model change).
 	 * @return list<array{source: string, model: string, prompt_version: string, feedback: int, correct: int}>
 	 */
-	public function accuracy( string $since ): array {
+	public function accuracy( string $since, ?string $until = null ): array {
 		global $wpdb;
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT f.source, f.model, f.prompt_version, COUNT(*) AS total, SUM( f.is_correct ) AS correct
 				FROM {$wpdb->prefix}sortcapy_feedback f
-				LEFT JOIN {$wpdb->prefix}sortcapy_feedback g ON g.decision_id = f.decision_id AND g.id > f.id
-				WHERE g.id IS NULL AND f.predicted IS NOT NULL AND f.created_at >= %s
+				LEFT JOIN {$wpdb->prefix}sortcapy_feedback g ON g.decision_id = f.decision_id AND f.decision_id > 0 AND g.id > f.id
+				WHERE g.id IS NULL AND f.predicted IS NOT NULL AND f.created_at >= %s AND f.created_at < %s
 				GROUP BY f.source, f.model, f.prompt_version
 				ORDER BY f.source, total DESC, f.model, f.prompt_version",
-				$since
+				$since,
+				$until ?? '9999-12-31 23:59:59'
 			),
 			ARRAY_A
 		);
@@ -193,7 +117,7 @@ final class StatsRepository {
 			$wpdb->prepare(
 				"SELECT LEAST( FLOOR( f.confidence * 10 ), 9 ) AS band, COUNT(*) AS total, SUM( f.is_correct ) AS correct, AVG( f.confidence ) AS mean
 				FROM {$wpdb->prefix}sortcapy_feedback f
-				LEFT JOIN {$wpdb->prefix}sortcapy_feedback g ON g.decision_id = f.decision_id AND g.id > f.id
+				LEFT JOIN {$wpdb->prefix}sortcapy_feedback g ON g.decision_id = f.decision_id AND f.decision_id > 0 AND g.id > f.id
 				WHERE g.id IS NULL AND f.predicted IS NOT NULL AND f.confidence IS NOT NULL AND f.created_at >= %s
 				GROUP BY band
 				ORDER BY band",

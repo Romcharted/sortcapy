@@ -20,7 +20,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 global $wpdb;
 
 // Scheduled work goes in every case: nothing may run without the plugin.
-foreach ( array( 'sortcapy_classify', 'sortcapy_recheck_pending', 'sortcapy_purge', 'sortcapy_purge_continue', 'sortcapy_bulk_batch', 'sortcapy_bulk_watchdog', 'sortcapy_form_webhook' ) as $sortcapy_hook ) {
+foreach ( array( 'sortcapy_classify', 'sortcapy_recheck_pending', 'sortcapy_purge', 'sortcapy_purge_continue', 'sortcapy_bulk_batch', 'sortcapy_bulk_watchdog', 'sortcapy_form_webhook', 'sortcapy_stats_rollup', 'sortcapy_stats_rollup_continue' ) as $sortcapy_hook ) {
 	wp_unschedule_hook( $sortcapy_hook );
 }
 if ( function_exists( 'as_unschedule_all_actions' ) ) {
@@ -53,10 +53,11 @@ foreach ( $sortcapy_options as $sortcapy_option ) {
 	delete_option( (string) $sortcapy_option );
 }
 
-// Decisions, feedback and bulk jobs tables.
+// Decisions, feedback, bulk jobs and daily statistics tables.
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_decisions" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_feedback" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_jobs" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_stats_daily" );
 
 // Mirror of the latest decision on comments, posts and users, the state
 // SortCapy keeps on held posts and accounts, and per-user notices.

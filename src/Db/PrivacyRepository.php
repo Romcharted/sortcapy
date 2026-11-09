@@ -183,6 +183,46 @@ final class PrivacyRepository {
 	}
 
 	/**
+	 * Decisions whose raw answers purge_answers() would empty.
+	 *
+	 * @param string $before UTC date (`Y-m-d H:i:s`).
+	 */
+	public function count_answers( string $before ): int {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sortcapy_decisions WHERE answers IS NOT NULL AND created_at < %s", $before ) );
+	}
+
+	/**
+	 * Decisions purge_decisions() would delete.
+	 *
+	 * @param string $before UTC date (`Y-m-d H:i:s`).
+	 */
+	public function count_decisions( string $before ): int {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sortcapy_decisions WHERE created_at < %s AND NOT ( status IN ( %s, %s ) AND reviewed_at IS NULL )", $before, Decision::PENDING_REVIEW, Decision::SUGGESTED ) );
+	}
+
+	/**
+	 * Jobs purge_jobs() would delete.
+	 *
+	 * @param string $before UTC date (`Y-m-d H:i:s`).
+	 */
+	public function count_jobs( string $before ): int {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sortcapy_jobs WHERE status IN ( 'done', 'cancelled', 'failed' ) AND updated_at < %s", $before ) );
+	}
+
+	/**
+	 * Feedback rows purge_feedback() would delete.
+	 *
+	 * @param string $before UTC date (`Y-m-d H:i:s`).
+	 */
+	public function count_feedback( string $before ): int {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sortcapy_feedback WHERE created_at < %s", $before ) );
+	}
+
+	/**
 	 * Row counts of the three tables, for Site Health.
 	 *
 	 * @return array{decisions: int, feedback: int, jobs: int}
