@@ -5436,10 +5436,6 @@ msgid "Through the REST API"
 msgstr "Par l’API REST"
 
 #: build/index.js:105
-msgid "Sign in with an application password of a user who may send items (administrators, or a user given the classify_sortcapy capability). \"async\" answers 202 with the item number; GET the same address followed by /{item number} for the result."
-msgstr "Connectez-vous avec un mot de passe d’application d’un utilisateur autorisé à envoyer des éléments (les administrateurs, ou un utilisateur doté de la capacité classify_sortcapy). « async » répond 202 avec le numéro de l’élément ; faites un GET sur la même adresse suivie de /{numéro de l’élément} pour le résultat."
-
-#: build/index.js:105
 msgid "From Zapier, Make, n8n or an AI agent"
 msgstr "Depuis Zapier, Make, n8n ou un agent d’IA"
 
@@ -5470,3 +5466,7 @@ msgstr "Triez tout texte que votre code, un formulaire ou un outil d’automatis
 #: build/index.js:112
 msgid "Custom sources"
 msgstr "Sources personnalisées"
+
+#: build/index.js:105
+msgid "Sign in with an application password of a dedicated user with the \"SortCapy integration\" role, who may send items and nothing else (an administrator works too). \"async\" answers 202 with the item number; GET the same address followed by /{item number} for the result."
+msgstr "Connectez-vous avec un mot de passe d’application d’un utilisateur dédié doté du rôle « SortCapy integration », qui peut envoyer des éléments et rien d’autre (un administrateur fonctionne aussi). « async » répond 202 avec le numéro de l’élément ; faites un GET sur la même adresse suivie de /{numéro de l’élément} pour le résultat."
