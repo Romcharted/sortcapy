@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-09T20:32:26+00:00\n"
+"POT-Creation-Date: 2026-11-09T22:17:12+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
@@ -54,15 +54,18 @@ msgid "Classifies a text with the decision model selected in SortCapy, into the 
 msgstr ""
 
 #: src/Abilities/Classify.php:134
+#: src/Sources/Custom/Submission.php:118
 msgid "SortCapy is in demo mode: add an API key in SortCapy > Settings to classify real text."
 msgstr ""
 
 #: src/Abilities/Classify.php:140
+#: src/Sources/Custom/Submission.php:138
 msgid "Give a text to classify."
 msgstr ""
 
 #. translators: %d: maximum number of characters.
 #: src/Abilities/Classify.php:145
+#: src/Sources/Custom/Submission.php:143
 #, php-format
 msgid "The text is longer than the %d characters the selected model reads."
 msgstr ""
@@ -77,7 +80,7 @@ msgstr ""
 #: src/Export/LabelledExport.php:104
 #: src/Export/LabelledExport.php:196
 #: src/Rest/QualityController.php:251
-#: src/Rest/SourcesController.php:252
+#: src/Rest/SourcesController.php:259
 msgid "This source does not exist."
 msgstr ""
 
@@ -177,7 +180,7 @@ msgstr ""
 
 #: src/Abilities/GetRules.php:185
 #: src/Rest/JobsController.php:366
-#: src/Rest/SourcesController.php:283
+#: src/Rest/SourcesController.php:290
 msgid "Source identifier."
 msgstr ""
 
@@ -186,7 +189,7 @@ msgid "Whether the source classifies new items (changed in SortCapy > Sources on
 msgstr ""
 
 #: src/Abilities/GetRules.php:195
-#: src/Rest/SourcesController.php:302
+#: src/Rest/SourcesController.php:309
 msgid "Whether every plugin the source needs is active."
 msgstr ""
 
@@ -199,7 +202,7 @@ msgid "Actions a category of this source can apply."
 msgstr ""
 
 #: src/Abilities/GetRules.php:205
-#: src/Rest/SourcesController.php:356
+#: src/Rest/SourcesController.php:363
 msgid "False when the categories are computed from the settings (the terms of a taxonomy)."
 msgstr ""
 
@@ -208,11 +211,11 @@ msgid "Actions a label can take; empty when the source takes no labels."
 msgstr ""
 
 #: src/Abilities/GetRules.php:210
-#: src/Rest/SourcesController.php:391
+#: src/Rest/SourcesController.php:398
 msgid "Most labels of the source (0: no labels)."
 msgstr ""
 
-#: src/Abilities/Registrar.php:48
+#: src/Abilities/Registrar.php:50
 #: src/Admin/Menu.php:82
 #: src/Admin/Menu.php:83
 #: src/Admin/Menu.php:96
@@ -229,8 +232,8 @@ msgstr ""
 msgid "SortCapy"
 msgstr ""
 
-#: src/Abilities/Registrar.php:49
-msgid "Classify text, read the statistics and read or change the rules of the SortCapy sources."
+#: src/Abilities/Registrar.php:51
+msgid "Classify text, send items to custom sources, read the statistics and read or change the rules of the SortCapy sources."
 msgstr ""
 
 #: src/Abilities/Stats.php:59
@@ -271,6 +274,50 @@ msgstr ""
 
 #: src/Abilities/Stats.php:175
 msgid "Held for a human."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:56
+msgid "Send an item to a custom source"
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:57
+msgid "Sends a text to a SortCapy custom source (created in SortCapy > Sources, identifier \"custom_…\"). The text is classified into the source's categories, its decision is recorded and the source's e-mails, webhook and labels run. Returns the category, the confidence, the action to take (accept, reject or review) and what was done. E-mail addresses and phone numbers are masked first. Each call is billed by the AI provider."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:106
+msgid "The text to classify. E-mail addresses and phone numbers are masked before it is sent or stored."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:111
+msgid "Optional values sent with the text, label => value (20 at most, each 1,000 characters at most), for example {\"channel\": \"chat\"}. Values whose label looks personal (e-mail, phone, name…) are masked."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:117
+msgid "Your own identifier for the item (a ticket number…), given back in the answer, the webhook and the e-mails."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:122
+msgid "sync (default): classify now and answer with the decision. async: answer at once, the decision reaching the source's webhook."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:130
+msgid "Identifier of the custom source, shown on its card in SortCapy > Sources."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:158
+msgid "queued (waiting for the model), error (an outage: classified again later), auto, suggested, pending_review (a human decides) or reviewed."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:162
+msgid "Whether the item waits for a decision in the background."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:172
+msgid "What to do with the item: accept, reject, or review (ask a human). Null without a decision."
+msgstr ""
+
+#: src/Abilities/SubmitItem.php:186
+msgid "What SortCapy did: addresses written to, webhook queued, review queue joined."
 msgstr ""
 
 #: src/Abilities/UpdateRules.php:65
@@ -326,7 +373,7 @@ msgid "SortCapy sources"
 msgstr ""
 
 #: src/Admin/Menu.php:123
-#: build/index.js:107
+#: build/index.js:112
 msgid "Sources"
 msgstr ""
 
@@ -554,12 +601,12 @@ msgid "Demo mode"
 msgstr ""
 
 #: src/Admin/SiteHealth.php:260
-#: build/index.js:105
+#: build/index.js:110
 msgid "On"
 msgstr ""
 
 #: src/Admin/SiteHealth.php:260
-#: build/index.js:105
+#: build/index.js:110
 msgid "Off"
 msgstr ""
 
@@ -689,6 +736,10 @@ msgstr ""
 
 #: src/Export/LabelledExport.php:178
 msgid "Sorry, you are not allowed to export SortCapy data."
+msgstr ""
+
+#: src/functions.php:50
+msgid "Call sortcapy_classify() on init or later: the SortCapy sources are not registered yet."
 msgstr ""
 
 #. translators: %s: provider name, e.g. OpenRouter.
@@ -971,6 +1022,30 @@ msgstr ""
 msgid "Retention periods must be between %1$d and %2$d days."
 msgstr ""
 
+#: src/Rest/CustomSourcesController.php:131
+#: src/Rest/JobsController.php:157
+#: src/Rest/OnboardingController.php:122
+#: src/Rest/SettingsController.php:135
+#: src/Rest/SourcesController.php:120
+msgid "Sorry, you are not allowed to manage SortCapy."
+msgstr ""
+
+#: src/Rest/CustomSourcesController.php:143
+msgid "Sorry, you are not allowed to send items to SortCapy."
+msgstr ""
+
+#: src/Rest/CustomSourcesController.php:210
+msgid "The request is too large: send at most 256 KB."
+msgstr ""
+
+#: src/Rest/CustomSourcesController.php:243
+msgid "This item does not exist, or was deleted at the end of the retention period."
+msgstr ""
+
+#: src/Rest/CustomSourcesController.php:296
+msgid "Identifier of the new source (custom_…); made from the name when left out."
+msgstr ""
+
 #: src/Rest/DemoGuard.php:40
 msgid "SortCapy is in demo mode: nothing on your site is changed. Add an API key to sort real content."
 msgstr ""
@@ -1009,13 +1084,6 @@ msgstr ""
 
 #: src/Rest/JobsController.php:82
 msgid "Estimate shown before starting, kept with the job."
-msgstr ""
-
-#: src/Rest/JobsController.php:157
-#: src/Rest/OnboardingController.php:122
-#: src/Rest/SettingsController.php:135
-#: src/Rest/SourcesController.php:118
-msgid "Sorry, you are not allowed to manage SortCapy."
 msgstr ""
 
 #: src/Rest/JobsController.php:372
@@ -1271,36 +1339,40 @@ msgstr ""
 msgid "API key description. The key itself is never returned."
 msgstr ""
 
-#: src/Rest/SourcesController.php:296
+#: src/Rest/SourcesController.php:303
 msgid "Group the source is listed under in SortCapy > Sources."
 msgstr ""
 
-#: src/Rest/SourcesController.php:319
+#: src/Rest/SourcesController.php:326
 msgid "Settings of the source besides its thresholds and categories."
 msgstr ""
 
-#: src/Rest/SourcesController.php:339
+#: src/Rest/SourcesController.php:346
 msgid "Fields every category carries (Source API 1.4): an e-mail address or a URL, optional."
 msgstr ""
 
-#: src/Rest/SourcesController.php:361
+#: src/Rest/SourcesController.php:368
 msgid "Actions a label can take (Source API 1.8); empty when the source takes no labels."
 msgstr ""
 
-#: src/Rest/SourcesController.php:373
+#: src/Rest/SourcesController.php:380
 msgid "Fields every label carries: an e-mail address or a URL, optional."
 msgstr ""
 
-#: src/Rest/SourcesController.php:379
+#: src/Rest/SourcesController.php:386
 msgid "Labels the screen offers to add in one click."
 msgstr ""
 
-#: src/Rest/SourcesController.php:426
+#: src/Rest/SourcesController.php:403
+msgid "For a custom source: its instructions, and the REST route and ability that send it items; null otherwise."
+msgstr ""
+
+#: src/Rest/SourcesController.php:443
 #: src/Rest/StatsController.php:135
 msgid "Whether an API key is configured for the selected provider."
 msgstr ""
 
-#: src/Rest/SourcesController.php:434
+#: src/Rest/SourcesController.php:451
 msgid "Sources that could not be registered, and why."
 msgstr ""
 
@@ -1546,6 +1618,7 @@ msgid "This category does not exist for its source."
 msgstr ""
 
 #: src/Review/ReviewLinks.php:192
+#: src/Sources/Custom/Submission.php:121
 msgid "Connect a provider in SortCapy > Settings first."
 msgstr ""
 
@@ -1563,7 +1636,7 @@ msgstr ""
 
 #: src/Review/UsersListTable.php:125
 #: src/Sources/Comments/CommentsSource.php:123
-#: build/index.js:107
+#: build/index.js:112
 msgid "Approve"
 msgstr ""
 
@@ -1604,7 +1677,7 @@ msgstr ""
 #: src/Sources/Comments/CommentsSource.php:94
 #: build/index.js:1
 #: build/index.js:81
-#: build/index.js:107
+#: build/index.js:112
 msgid "Comments"
 msgstr ""
 
@@ -1614,14 +1687,14 @@ msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:124
 #: src/Sources/Community/ForumsSource.php:139
-#: build/index.js:107
+#: build/index.js:112
 msgid "Hold for moderation"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:125
 #: src/Sources/Community/ActivitySource.php:154
 #: src/Sources/Community/ForumsSource.php:140
-#: build/index.js:107
+#: build/index.js:112
 msgid "Mark as spam"
 msgstr ""
 
@@ -1633,7 +1706,7 @@ msgstr ""
 #: src/Sources/Comments/CommentsSource.php:157
 #: src/Sources/Community/ActivitySource.php:167
 #: src/Sources/Community/ForumsSource.php:154
-#: build/index.js:107
+#: build/index.js:112
 msgid "Legitimate"
 msgstr ""
 
@@ -1650,14 +1723,14 @@ msgstr ""
 #: src/Sources/Forms/ForminatorSource.php:377
 #: src/Sources/Forms/FormSource.php:133
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Spam"
 msgstr ""
 
 #: src/Sources/Comments/CommentsSource.php:159
 #: src/Sources/Community/ActivitySource.php:169
 #: src/Sources/Community/ForumsSource.php:156
-#: build/index.js:107
+#: build/index.js:112
 msgid "Aggressive"
 msgstr ""
 
@@ -1823,7 +1896,7 @@ msgstr ""
 
 #: src/Sources/Community/SignupsSource.php:160
 #: src/Sources/Registrations/RegistrationsSource.php:162
-#: build/index.js:107
+#: build/index.js:112
 msgid "Genuine person"
 msgstr ""
 
@@ -1835,7 +1908,7 @@ msgstr ""
 
 #: src/Sources/Community/SignupsSource.php:162
 #: src/Sources/Registrations/RegistrationsSource.php:164
-#: build/index.js:107
+#: build/index.js:112
 msgid "Bot or fake account"
 msgstr ""
 
@@ -1885,6 +1958,220 @@ msgstr ""
 msgid "Not activated yet (label only)"
 msgstr ""
 
+#: src/Sources/Custom/CustomSource.php:181
+msgid "Accept"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:182
+msgid "Reject"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:183
+msgid "Ask a human"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:196
+msgid "Important"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:197
+#: src/Sources/Forms/FormSource.php:134
+#: build/index.js:112
+msgid "Other"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:219
+#: src/Sources/Custom/CustomSource.php:275
+#: src/Sources/Forms/FormSource.php:202
+#: src/Sources/Forms/FormSource.php:231
+#: src/Sources/WooCommerce/OrdersSource.php:279
+msgid "Webhook"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:220
+msgid "An https:// address called after every decision and every review, with the category, the confidence and the labels (never the text), signed with the site's webhook secret."
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:227
+msgid "Items per hour"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:228
+msgid "Most items this source accepts in one hour; the next ones are refused until the hour is over. Protects your AI credit if a password used to send items leaks."
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:248
+#: src/Sources/Custom/CustomSource.php:274
+#: src/Sources/Forms/FormSource.php:195
+#: src/Sources/Forms/FormSource.php:230
+#: src/Sources/WooCommerce/OrdersSource.php:278
+msgid "Send to"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:249
+msgid "Addresses written to when an item gets this category, separated by commas. Never for a category whose action is Reject."
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:262
+msgid "Send an e-mail to its addresses"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:263
+#: src/Sources/Forms/FormSource.php:219
+#: src/Sources/WooCommerce/OrdersSource.php:266
+msgid "Call the webhook"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:274
+msgid "Addresses written to when an item gets this label, separated by commas."
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:275
+msgid "An https:// address called with the item number and the label (never the text), signed with the site's webhook secret."
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:287
+#: src/Sources/Forms/FormSource.php:243
+#: src/Sources/WooCommerce/OrdersSource.php:295
+msgid "Urgent"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:291
+msgid "Unhappy"
+msgstr ""
+
+#. translators: %d: item number.
+#: src/Sources/Custom/CustomSource.php:455
+#: src/Sources/Custom/CustomSource.php:653
+#, php-format
+msgid "Item #%d"
+msgstr ""
+
+#: src/Sources/Custom/CustomSource.php:456
+msgid "The text was deleted at the end of the retention period."
+msgstr ""
+
+#. translators: 1: category name, 2: source name, 3: site name.
+#. translators: 1: label name, 2: source name, 3: site name.
+#: src/Sources/Custom/CustomSource.php:594
+#: src/Sources/Custom/CustomSource.php:627
+#, php-format
+msgid "[%1$s] New item in %2$s on %3$s"
+msgstr ""
+
+#. translators: 1: source name, 2: category name.
+#: src/Sources/Custom/CustomSource.php:597
+#, php-format
+msgid "A reviewer sorted an item of \"%1$s\" as \"%2$s\"."
+msgstr ""
+
+#. translators: 1: source name, 2: category name, 3: confidence in percent.
+#: src/Sources/Custom/CustomSource.php:600
+#, php-format
+msgid "SortCapy suggests \"%2$s\" for an item of \"%1$s\" (%3$d %%): check it."
+msgstr ""
+
+#. translators: 1: source name, 2: category name, 3: confidence in percent.
+#: src/Sources/Custom/CustomSource.php:603
+#, php-format
+msgid "SortCapy sorted an item of \"%1$s\" as \"%2$s\" (%3$d %%)."
+msgstr ""
+
+#. translators: 1: label name, 2: probability in percent, 3: source name.
+#: src/Sources/Custom/CustomSource.php:629
+#, php-format
+msgid "SortCapy set the label \"%1$s\" (%2$d %%) on an item of \"%3$s\"."
+msgstr ""
+
+#. translators: %s: label names.
+#: src/Sources/Custom/CustomSource.php:650
+#, php-format
+msgid "Labels: %s."
+msgstr ""
+
+#. translators: %s: the text, personal data removed.
+#: src/Sources/Custom/CustomSource.php:658
+#, php-format
+msgid "Text (personal data removed): %s"
+msgstr ""
+
+#: src/Sources/Custom/CustomSources.php:123
+#: src/Sources/Custom/Submission.php:272
+msgid "This custom source does not exist."
+msgstr ""
+
+#: src/Sources/Custom/Definition.php:70
+msgid "A custom source identifier starts with \"custom_\", followed by 1 to 25 lowercase letters, digits or underscores."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Sources/Custom/Definition.php:76
+#, php-format
+msgid "Give the source a name of 1 to %d characters."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Sources/Custom/Definition.php:82
+#, php-format
+msgid "The description has at most %d characters."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Sources/Custom/Definition.php:88
+#, php-format
+msgid "Say what SortCapy should decide in 1 to %d characters."
+msgstr ""
+
+#. translators: %s: field name.
+#: src/Sources/Custom/Definition.php:137
+#, php-format
+msgid "The %s must be text."
+msgstr ""
+
+#. translators: %d: maximum number of custom sources.
+#: src/Sources/Custom/DefinitionStore.php:77
+#, php-format
+msgid "A site has at most %d custom sources."
+msgstr ""
+
+#. translators: %s: source identifier.
+#: src/Sources/Custom/DefinitionStore.php:88
+#: src/Sources/Registry.php:63
+#, php-format
+msgid "Another source already uses the identifier \"%s\"."
+msgstr ""
+
+#: src/Sources/Custom/Submission.php:115
+msgid "This source is disabled: enable it in SortCapy > Sources."
+msgstr ""
+
+#: src/Sources/Custom/Submission.php:127
+msgid "The mode is \"sync\" or \"async\"."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Sources/Custom/Submission.php:132
+#, php-format
+msgid "The reference is a text of at most %d characters."
+msgstr ""
+
+#. translators: %d: items per hour.
+#: src/Sources/Custom/Submission.php:154
+#, php-format
+msgid "This source already received %d items in the last hour. Try again later, or raise \"Items per hour\" in its settings."
+msgstr ""
+
+#: src/Sources/Custom/Submission.php:160
+#: src/Sources/Custom/Submission.php:261
+msgid "The item could not be stored. Try again later."
+msgstr ""
+
+#. translators: 1: most values, 2: longest key, 3: longest value.
+#: src/Sources/Custom/Submission.php:321
+#, php-format
+msgid "The context holds at most %1$d values, each a text, number or yes/no under a key of at most %2$d characters, and at most %3$d characters long."
+msgstr ""
+
 #: src/Sources/Field.php:125
 msgid "Maximum text length"
 msgstr ""
@@ -1929,7 +2216,7 @@ msgstr ""
 #: src/Sources/Forms/ContactForm7Source.php:58
 #: src/Sources/Forms/ContactForm7Source.php:322
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Contact Form 7"
 msgstr ""
 
@@ -1998,7 +2285,7 @@ msgid "Active"
 msgstr ""
 
 #: src/Sources/Forms/FormSource.php:115
-#: build/index.js:107
+#: build/index.js:112
 msgid "Deliver"
 msgstr ""
 
@@ -2007,27 +2294,22 @@ msgid "Block as spam"
 msgstr ""
 
 #: src/Sources/Forms/FormSource.php:129
-#: build/index.js:107
+#: build/index.js:112
 msgid "Quote request"
 msgstr ""
 
 #: src/Sources/Forms/FormSource.php:130
-#: build/index.js:107
+#: build/index.js:112
 msgid "Support"
 msgstr ""
 
 #: src/Sources/Forms/FormSource.php:131
-#: build/index.js:107
+#: build/index.js:112
 msgid "Complaint"
 msgstr ""
 
 #: src/Sources/Forms/FormSource.php:132
 msgid "Job application"
-msgstr ""
-
-#: src/Sources/Forms/FormSource.php:134
-#: build/index.js:107
-msgid "Other"
 msgstr ""
 
 #: src/Sources/Forms/FormSource.php:155
@@ -2056,20 +2338,8 @@ msgstr ""
 msgid "The notification subject starts with the category, for example \"[Quote request]\", or \"[To review]\" when the model is unsure."
 msgstr ""
 
-#: src/Sources/Forms/FormSource.php:195
-#: src/Sources/Forms/FormSource.php:230
-#: src/Sources/WooCommerce/OrdersSource.php:278
-msgid "Send to"
-msgstr ""
-
 #: src/Sources/Forms/FormSource.php:196
 msgid "Addresses that receive the notification instead of the form's own, separated by commas. Leave empty to keep the form's."
-msgstr ""
-
-#: src/Sources/Forms/FormSource.php:202
-#: src/Sources/Forms/FormSource.php:231
-#: src/Sources/WooCommerce/OrdersSource.php:279
-msgid "Webhook"
 msgstr ""
 
 #: src/Sources/Forms/FormSource.php:203
@@ -2080,22 +2350,12 @@ msgstr ""
 msgid "Also send the notification to its addresses"
 msgstr ""
 
-#: src/Sources/Forms/FormSource.php:219
-#: src/Sources/WooCommerce/OrdersSource.php:266
-msgid "Call the webhook"
-msgstr ""
-
 #: src/Sources/Forms/FormSource.php:230
 msgid "Addresses added to the recipients of the notification, separated by commas. Someone who already receives it gets it once."
 msgstr ""
 
 #: src/Sources/Forms/FormSource.php:231
 msgid "An https:// address called with the form, the entry number and the label (never the message itself), signed with the site's webhook secret."
-msgstr ""
-
-#: src/Sources/Forms/FormSource.php:243
-#: src/Sources/WooCommerce/OrdersSource.php:295
-msgid "Urgent"
 msgstr ""
 
 #. translators: %s: label name, e.g. Urgent.
@@ -2255,7 +2515,7 @@ msgstr ""
 
 #: src/Sources/Registrations/RegistrationsSource.php:101
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Registrations"
 msgstr ""
 
@@ -2300,12 +2560,6 @@ msgstr ""
 
 #: src/Sources/Registry.php:57
 msgid "Its identifier is invalid (1 to 32 lowercase letters, digits or underscores)."
-msgstr ""
-
-#. translators: %s: source identifier.
-#: src/Sources/Registry.php:63
-#, php-format
-msgid "Another source already uses the identifier \"%s\"."
 msgstr ""
 
 #. translators: 1: source name, 2: required Source API version, 3: available version.
@@ -2720,7 +2974,7 @@ msgid "Sent to the model with the title, the description, the product type, the 
 msgstr ""
 
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Question"
 msgstr ""
 
@@ -2737,7 +2991,7 @@ msgid "Great post. My cousin earns 500 dollars a day from home, see example.com/
 msgstr ""
 
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Sales"
 msgstr ""
 
@@ -2750,7 +3004,7 @@ msgid "Hello, could you send me a quote for 40 garden chairs? [provided]"
 msgstr ""
 
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Bot"
 msgstr ""
 
@@ -3188,6 +3442,7 @@ msgstr ""
 #: build/index.js:27
 #: build/index.js:98
 #: build/index.js:101
+#: build/index.js:106
 msgid "Name"
 msgstr ""
 
@@ -3566,6 +3821,7 @@ msgid "No site matches."
 msgstr ""
 
 #: build/index.js:41
+#: build/index.js:105
 msgid "Close"
 msgstr ""
 
@@ -3669,7 +3925,9 @@ msgstr ""
 #: build/index.js:49
 #: build/index.js:67
 #: build/index.js:84
+#: build/index.js:103
 #: build/index.js:105
+#: build/index.js:110
 msgid "Cancel"
 msgstr ""
 
@@ -4337,7 +4595,7 @@ msgid "Test and save the key"
 msgstr ""
 
 #: build/index.js:80
-#: build/index.js:107
+#: build/index.js:112
 msgid "Contact forms"
 msgstr ""
 
@@ -4427,6 +4685,7 @@ msgid "%1$s · #%2$d"
 msgstr ""
 
 #: build/index.js:86
+#: build/index.js:112
 msgid "Edit"
 msgstr ""
 
@@ -4647,7 +4906,7 @@ msgid "Stop using the connector"
 msgstr ""
 
 #: build/index.js:97
-#: build/index.js:105
+#: build/index.js:110
 msgid "Saving…"
 msgstr ""
 
@@ -4866,7 +5125,7 @@ msgid "The test uses the key typed above without saving it."
 msgstr ""
 
 #: build/index.js:98
-#: build/index.js:106
+#: build/index.js:111
 msgid "Categories"
 msgstr ""
 
@@ -4877,7 +5136,7 @@ msgstr ""
 #. translators: %s: category identifier, e.g. spam.
 #. translators: %s: label identifier, e.g. gift.
 #: build/index.js:99
-#: build/index.js:102
+#: build/index.js:107
 #, js-format
 msgid "Identifier: %s"
 msgstr ""
@@ -4893,7 +5152,7 @@ msgstr ""
 #. translators: %s: category name or number.
 #. translators: %s: label name or number.
 #: build/index.js:100
-#: build/index.js:103
+#: build/index.js:108
 #, js-format
 msgid "Remove %s"
 msgstr ""
@@ -4903,181 +5162,311 @@ msgid "Add a category"
 msgstr ""
 
 #: build/index.js:100
+#: build/index.js:108
+msgid "The source could not be saved."
+msgstr ""
+
+#. translators: %s: source name.
+#: build/index.js:101
+#, js-format
+msgid "Edit %s"
+msgstr ""
+
+#: build/index.js:101
+#: build/index.js:112
+msgid "New custom source"
+msgstr ""
+
+#: build/index.js:101
+msgid "A custom source sorts any text your code, a form or an automation tool sends it. Name it and say what to decide; you set its categories, e-mails, webhook and labels next."
+msgstr ""
+
+#. translators: %s: source identifier.
+#: build/index.js:102
+#, js-format
+msgid "Identifier: %s (it never changes: your code and automations use it)."
+msgstr ""
+
+#. translators: %s: source identifier.
+#: build/index.js:103
+#, js-format
+msgid "Identifier: %s (used by your code and automations; a number is added if it is taken)."
+msgstr ""
+
+#: build/index.js:103
+msgid "Description (optional)"
+msgstr ""
+
+#: build/index.js:103
+msgid "What should SortCapy decide?"
+msgstr ""
+
+#: build/index.js:103
+msgid "One sentence the model reads, best in English. Each category then gets its own one-sentence description."
+msgstr ""
+
+#: build/index.js:103
+#: build/index.js:110
+msgid "Save"
+msgstr ""
+
+#: build/index.js:103
+msgid "Create and configure"
+msgstr ""
+
+#. translators: %s: source name.
+#: build/index.js:104
+#, js-format
+msgid "Delete %s?"
+msgstr ""
+
+#. translators: %s: source identifier.
+#: build/index.js:105
+#, js-format
+msgid "Its settings and the items it received are deleted, and code or automations that still send items to %s get an error. Its decisions stay in the statistics until the end of the retention period. This cannot be undone."
+msgstr ""
+
+#: build/index.js:105
+msgid "The source could not be deleted."
+msgstr ""
+
+#: build/index.js:105
+msgid "Delete the source"
+msgstr ""
+
+#: build/index.js:105
+msgid "Copied"
+msgstr ""
+
+#: build/index.js:105
+msgid "Copy"
+msgstr ""
+
+#: build/index.js:105
+#: build/index.js:112
+msgid "How to send items"
+msgstr ""
+
+#: build/index.js:105
+msgid "Each item is classified into this source's categories; the answer gives the category, the confidence, the action to take (accept, reject or review) and what SortCapy did. E-mail addresses and phone numbers are masked first. The source must be on."
+msgstr ""
+
+#: build/index.js:105
+msgid "From PHP (a theme or a plugin)"
+msgstr ""
+
+#: build/index.js:105
+msgid "Call it on init or later. \"sync\" answers within 3 seconds; \"async\" answers at once and the decision reaches the webhook."
+msgstr ""
+
+#: build/index.js:105
+msgid "Through the REST API"
+msgstr ""
+
+#: build/index.js:105
+msgid "Sign in with an application password of a user who may send items (administrators, or a user given the classify_sortcapy capability). \"async\" answers 202 with the item number; GET the same address followed by /{item number} for the result."
+msgstr ""
+
+#: build/index.js:105
+msgid "From Zapier, Make, n8n or an AI agent"
+msgstr ""
+
+#: build/index.js:105
+msgid "POST this body to the sortcapy/submit ability, with the same application password:"
+msgstr ""
+
+#: build/index.js:105
+msgid "Create an application password"
+msgstr ""
+
+#: build/index.js:105
 msgid "Labels"
 msgstr ""
 
-#: build/index.js:100
+#: build/index.js:105
 msgid "Labels are independent of the categories and of each other: a message or an order can get several at once, whatever its category. The sentence is what the model reads, in plain English; a label is set when the model says yes with at least its threshold. Below it, nothing happens."
 msgstr ""
 
 #. translators: 1: number of labels, 2: most labels.
-#: build/index.js:101
+#: build/index.js:106
 #, js-format
 msgid "%1$d label of %2$d."
 msgid_plural "%1$d labels of %2$d."
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/index.js:101
+#: build/index.js:106
 msgid "Each label is one more yes/no question for every item checked, in the same request: about 30 more input tokens, depending on its sentence. Cost estimates include them."
 msgstr ""
 
-#: build/index.js:101
+#: build/index.js:106
 msgid "Examples:"
 msgstr ""
 
-#: build/index.js:102
+#: build/index.js:107
 msgid "Threshold (%)"
 msgstr ""
 
-#: build/index.js:102
+#: build/index.js:107
 msgid "Sentence the model reads"
 msgstr ""
 
-#: build/index.js:102
+#: build/index.js:107
 msgid "When it is set"
 msgstr ""
 
-#: build/index.js:103
+#: build/index.js:108
 msgid "Add a label"
 msgstr ""
 
-#: build/index.js:103
+#: build/index.js:108
 msgid "Nothing to choose from."
 msgstr ""
 
-#: build/index.js:103
-msgid "The source could not be saved."
-msgstr ""
-
 #. translators: %s: source name, e.g. Comments.
-#: build/index.js:104
+#: build/index.js:109
 #, js-format
 msgid "Configure %s"
 msgstr ""
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "The model answers with a confidence between 0 and 100%. The two thresholds decide when SortCapy acts on its own and when a human decides."
 msgstr ""
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Act automatically from (%)"
 msgstr ""
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "The category action is applied as is."
 msgstr ""
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Hold for review below (%)"
 msgstr ""
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "In between, spam is held instead of deleted and legitimate items keep WordPress’ decision."
 msgstr ""
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Use numbers from 0 to 100, with the review threshold not above the automatic one, nor above a category’s own threshold."
 msgstr ""
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Automatic threshold per category (optional)"
 msgstr ""
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Leave empty to use the threshold above. SortCapy > Quality suggests one when the feedback shows a category can act alone sooner, or should wait longer."
 msgstr ""
 
 #. translators: %s: category name.
-#: build/index.js:105
+#: build/index.js:110
 #, js-format
 msgid "%s (%%)"
 msgstr ""
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "Restore defaults"
 msgstr ""
 
-#: build/index.js:105
-msgid "Save"
-msgstr ""
-
-#: build/index.js:105
+#: build/index.js:110
 msgid "Options sent to the model"
 msgstr ""
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "The terms of the chosen taxonomies, edited in WordPress. Adding or renaming a term changes the questions: accuracy is then measured for the new version. Save to refresh the list."
 msgstr ""
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "Unavailable"
 msgstr ""
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "Sort new items"
 msgstr ""
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "The source could not be updated."
 msgstr ""
 
 #. translators: 1: confidence percentage, e.g. 85%, 2: confidence percentage, e.g. 60%.
-#: build/index.js:106
+#: build/index.js:111
 #, js-format
 msgid "Acts on its own from %1$s confidence, applies a cautious action from %2$s, and holds anything less certain for a human."
 msgstr ""
 
 #. translators: 1: category name, 2: action name.
-#: build/index.js:107
+#: build/index.js:112
 #, js-format
 msgid "%1$s → %2$s"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
+msgid "Identifier"
+msgstr ""
+
+#: build/index.js:112
+msgid "Decides"
+msgstr ""
+
+#: build/index.js:112
 msgid "Configure"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
+msgid "Delete"
+msgstr ""
+
+#: build/index.js:112
 msgid "Loading sources…"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Turn on protection for each place where messages arrive: forms, comments, registrations, forums. Each one has its own categories, routing and confidence thresholds."
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "No API key yet"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Sources do nothing until an API key is saved: WordPress keeps moderating as usual."
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Add a key in Settings"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Some sources could not be loaded"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
+msgid "Sort any text your code, a form or an automation tool (Zapier, Make, n8n) sends: support tickets, chat messages, reviews from another site. You name the categories, the e-mails, the webhook and the labels."
+msgstr ""
+
+#: build/index.js:112
 msgid "Comments and reviews"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Registrations and communities"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "More sources"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
+msgid "Custom sources"
+msgstr ""
+
+#: build/index.js:112
 msgid "Genuine"
 msgstr ""
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Block"
 msgstr ""

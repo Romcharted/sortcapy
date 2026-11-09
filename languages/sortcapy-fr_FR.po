@@ -14,7 +14,7 @@ msgstr ""
 "X-Domain: sortcapy\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/Abilities/Registrar.php:48
+#: src/Abilities/Registrar.php:50
 #: src/Admin/Menu.php:82
 #: src/Admin/Menu.php:83
 #: src/Admin/Menu.php:96
@@ -76,7 +76,7 @@ msgid "SortCapy sources"
 msgstr "Sources SortCapy"
 
 #: src/Admin/Menu.php:123
-#: build/index.js:107
+#: build/index.js:112
 msgid "Sources"
 msgstr "Sources"
 
@@ -262,12 +262,12 @@ msgid "Demo mode"
 msgstr "Mode démo"
 
 #: src/Admin/SiteHealth.php:260
-#: build/index.js:105
+#: build/index.js:110
 msgid "On"
 msgstr "Activé"
 
 #: src/Admin/SiteHealth.php:260
-#: build/index.js:105
+#: build/index.js:110
 msgid "Off"
 msgstr "Désactivé"
 
@@ -635,16 +635,17 @@ msgstr "Dossier d’extension qui fournit la copie active."
 msgid "Estimate shown before starting, kept with the job."
 msgstr "Estimation affichée avant le lancement, conservée avec la tâche."
 
+#: src/Rest/CustomSourcesController.php:131
 #: src/Rest/JobsController.php:157
 #: src/Rest/OnboardingController.php:122
 #: src/Rest/SettingsController.php:135
-#: src/Rest/SourcesController.php:118
+#: src/Rest/SourcesController.php:120
 msgid "Sorry, you are not allowed to manage SortCapy."
 msgstr "Désolé, vous n’avez pas l’autorisation de gérer SortCapy."
 
 #: src/Abilities/GetRules.php:185
 #: src/Rest/JobsController.php:366
-#: src/Rest/SourcesController.php:283
+#: src/Rest/SourcesController.php:290
 msgid "Source identifier."
 msgstr "Identifiant de la source."
 
@@ -838,7 +839,7 @@ msgstr "Description de la clé d’API. La clé elle-même n’est jamais renvoy
 #: src/Export/LabelledExport.php:104
 #: src/Export/LabelledExport.php:196
 #: src/Rest/QualityController.php:251
-#: src/Rest/SourcesController.php:252
+#: src/Rest/SourcesController.php:259
 msgid "This source does not exist."
 msgstr "Cette source n’existe pas."
 
@@ -867,29 +868,29 @@ msgid "Values of the source's category fields (Source API 1.4), checked against 
 msgstr "Valeurs des champs de catégorie de la source (API des Sources 1.4), vérifiées d’après ceux-ci."
 
 #: src/Abilities/GetRules.php:195
-#: src/Rest/SourcesController.php:302
+#: src/Rest/SourcesController.php:309
 msgid "Whether every plugin the source needs is active."
 msgstr "Si chaque extension dont la source a besoin est active."
 
-#: src/Rest/SourcesController.php:319
+#: src/Rest/SourcesController.php:326
 msgid "Settings of the source besides its thresholds and categories."
 msgstr "Réglages de la source en plus de ses seuils et catégories."
 
-#: src/Rest/SourcesController.php:339
+#: src/Rest/SourcesController.php:346
 msgid "Fields every category carries (Source API 1.4): an e-mail address or a URL, optional."
 msgstr "Champs que porte chaque catégorie (API des Sources 1.4) : une adresse e-mail ou une URL, facultative."
 
 #: src/Abilities/GetRules.php:205
-#: src/Rest/SourcesController.php:356
+#: src/Rest/SourcesController.php:363
 msgid "False when the categories are computed from the settings (the terms of a taxonomy)."
 msgstr "False quand les catégories sont calculées à partir des réglages (les termes d’une taxonomie)."
 
-#: src/Rest/SourcesController.php:426
+#: src/Rest/SourcesController.php:443
 #: src/Rest/StatsController.php:135
 msgid "Whether an API key is configured for the selected provider."
 msgstr "Si une clé d’API est configurée pour le fournisseur choisi."
 
-#: src/Rest/SourcesController.php:434
+#: src/Rest/SourcesController.php:451
 msgid "Sources that could not be registered, and why."
 msgstr "Sources qui n’ont pas pu être enregistrées, et pourquoi."
 
@@ -1066,6 +1067,7 @@ msgid "This category does not exist for its source."
 msgstr "Cette catégorie n’existe pas pour sa source."
 
 #: src/Review/ReviewLinks.php:192
+#: src/Sources/Custom/Submission.php:121
 msgid "Connect a provider in SortCapy > Settings first."
 msgstr "Connectez d’abord un fournisseur dans SortCapy > Réglages."
 
@@ -1079,7 +1081,7 @@ msgstr "Filtrer"
 
 #: src/Review/UsersListTable.php:125
 #: src/Sources/Comments/CommentsSource.php:123
-#: build/index.js:107
+#: build/index.js:112
 msgid "Approve"
 msgstr "Approuver"
 
@@ -1105,7 +1107,7 @@ msgstr "Ce modèle n’est pas disponible pour le fournisseur choisi."
 #: src/Sources/Comments/CommentsSource.php:94
 #: build/index.js:1
 #: build/index.js:81
-#: build/index.js:107
+#: build/index.js:112
 msgid "Comments"
 msgstr "Commentaires"
 
@@ -1115,14 +1117,14 @@ msgstr "Trie les commentaires des articles et des pages dès leur publication :
 
 #: src/Sources/Comments/CommentsSource.php:124
 #: src/Sources/Community/ForumsSource.php:139
-#: build/index.js:107
+#: build/index.js:112
 msgid "Hold for moderation"
 msgstr "Mettre en attente de modération"
 
 #: src/Sources/Comments/CommentsSource.php:125
 #: src/Sources/Community/ActivitySource.php:154
 #: src/Sources/Community/ForumsSource.php:140
-#: build/index.js:107
+#: build/index.js:112
 msgid "Mark as spam"
 msgstr "Marquer comme indésirable"
 
@@ -1134,7 +1136,7 @@ msgstr "Mettre à la corbeille"
 #: src/Sources/Comments/CommentsSource.php:157
 #: src/Sources/Community/ActivitySource.php:167
 #: src/Sources/Community/ForumsSource.php:154
-#: build/index.js:107
+#: build/index.js:112
 msgid "Legitimate"
 msgstr "Légitime"
 
@@ -1151,14 +1153,14 @@ msgstr "Légitime"
 #: src/Sources/Forms/ForminatorSource.php:377
 #: src/Sources/Forms/FormSource.php:133
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Spam"
 msgstr "Indésirable"
 
 #: src/Sources/Comments/CommentsSource.php:159
 #: src/Sources/Community/ActivitySource.php:169
 #: src/Sources/Community/ForumsSource.php:156
-#: build/index.js:107
+#: build/index.js:112
 msgid "Aggressive"
 msgstr "Agressif"
 
@@ -1246,7 +1248,7 @@ msgstr "Saisissez une adresse https:// valide pour « %s », ou laissez le cha
 #: src/Sources/Forms/ContactForm7Source.php:58
 #: src/Sources/Forms/ContactForm7Source.php:322
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Contact Form 7"
 msgstr "Contact Form 7"
 
@@ -1292,7 +1294,7 @@ msgid "Active"
 msgstr "Actif"
 
 #: src/Sources/Forms/FormSource.php:115
-#: build/index.js:107
+#: build/index.js:112
 msgid "Deliver"
 msgstr "Distribuer"
 
@@ -1301,12 +1303,12 @@ msgid "Block as spam"
 msgstr "Bloquer comme indésirable"
 
 #: src/Sources/Forms/FormSource.php:129
-#: build/index.js:107
+#: build/index.js:112
 msgid "Quote request"
 msgstr "Demande de devis"
 
 #: src/Sources/Forms/FormSource.php:130
-#: build/index.js:107
+#: build/index.js:112
 msgid "Support"
 msgstr "Support"
 
@@ -1314,8 +1316,9 @@ msgstr "Support"
 msgid "Job application"
 msgstr "Candidature"
 
+#: src/Sources/Custom/CustomSource.php:197
 #: src/Sources/Forms/FormSource.php:134
-#: build/index.js:107
+#: build/index.js:112
 msgid "Other"
 msgstr "Autre"
 
@@ -1345,6 +1348,8 @@ msgstr "Ajouter la catégorie à l’objet de l’e-mail"
 msgid "The notification subject starts with the category, for example \"[Quote request]\", or \"[To review]\" when the model is unsure."
 msgstr "L’objet de la notification commence par la catégorie, par exemple « [Demande de devis] », ou « [À revoir] » quand le modèle n’est pas sûr."
 
+#: src/Sources/Custom/CustomSource.php:248
+#: src/Sources/Custom/CustomSource.php:274
 #: src/Sources/Forms/FormSource.php:195
 #: src/Sources/Forms/FormSource.php:230
 #: src/Sources/WooCommerce/OrdersSource.php:278
@@ -1355,6 +1360,8 @@ msgstr "Envoyer à"
 msgid "Addresses that receive the notification instead of the form's own, separated by commas. Leave empty to keep the form's."
 msgstr "Adresses qui reçoivent la notification à la place de celles du formulaire, séparées par des virgules. Laissez vide pour garder celles du formulaire."
 
+#: src/Sources/Custom/CustomSource.php:219
+#: src/Sources/Custom/CustomSource.php:275
 #: src/Sources/Forms/FormSource.php:202
 #: src/Sources/Forms/FormSource.php:231
 #: src/Sources/WooCommerce/OrdersSource.php:279
@@ -1499,7 +1506,7 @@ msgstr "Votre compte attend l’approbation du responsable du site. Vous pourrez
 
 #: src/Sources/Registrations/RegistrationsSource.php:101
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Registrations"
 msgstr "Inscriptions"
 
@@ -1532,7 +1539,7 @@ msgstr "Refuser l’inscription"
 
 #: src/Sources/Community/SignupsSource.php:160
 #: src/Sources/Registrations/RegistrationsSource.php:162
-#: build/index.js:107
+#: build/index.js:112
 msgid "Genuine person"
 msgstr "Personne réelle"
 
@@ -1544,7 +1551,7 @@ msgstr "Suspect"
 
 #: src/Sources/Community/SignupsSource.php:162
 #: src/Sources/Registrations/RegistrationsSource.php:164
-#: build/index.js:107
+#: build/index.js:112
 msgid "Bot or fake account"
 msgstr "Robot ou faux compte"
 
@@ -1590,6 +1597,7 @@ msgid "Its identifier is invalid (1 to 32 lowercase letters, digits or underscor
 msgstr "Son identifiant n’est pas valide (1 à 32 lettres minuscules, chiffres ou tirets bas)."
 
 #. translators: %s: source identifier.
+#: src/Sources/Custom/DefinitionStore.php:88
 #: src/Sources/Registry.php:63
 #, php-format
 msgid "Another source already uses the identifier \"%s\"."
@@ -1659,7 +1667,7 @@ msgid "Unknown action \"%s\" for this source."
 msgstr "Action « %s » inconnue pour cette source."
 
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Question"
 msgstr "Question"
 
@@ -1676,7 +1684,7 @@ msgid "Great post. My cousin earns 500 dollars a day from home, see example.com/
 msgstr "Super article. Mon cousin gagne 500 dollars par jour depuis chez lui, voyez example.com/cash"
 
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Sales"
 msgstr "Ventes"
 
@@ -1689,7 +1697,7 @@ msgid "Hello, could you send me a quote for 40 garden chairs? [provided]"
 msgstr "Bonjour, pourriez-vous m’envoyer un devis pour 40 chaises de jardin ? [provided]"
 
 #: build/index.js:1
-#: build/index.js:107
+#: build/index.js:112
 msgid "Bot"
 msgstr "Robot"
 
@@ -2041,6 +2049,7 @@ msgstr "Info"
 #: build/index.js:27
 #: build/index.js:98
 #: build/index.js:101
+#: build/index.js:106
 msgid "Name"
 msgstr "Nom"
 
@@ -2338,6 +2347,7 @@ msgid "The settings could not be loaded."
 msgstr "Les réglages n’ont pas pu être chargés."
 
 #: build/index.js:41
+#: build/index.js:105
 msgid "Close"
 msgstr "Fermer"
 
@@ -2408,7 +2418,9 @@ msgstr "SortCapy cessera d’appeler %s jusqu’à ce que vous saisissiez à nou
 #: build/index.js:49
 #: build/index.js:67
 #: build/index.js:84
+#: build/index.js:103
 #: build/index.js:105
+#: build/index.js:110
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -2708,6 +2720,7 @@ msgid "%1$s · #%2$d"
 msgstr "%1$s · n° %2$d"
 
 #: build/index.js:86
+#: build/index.js:112
 msgid "Edit"
 msgstr "Modifier"
 
@@ -3022,14 +3035,14 @@ msgid "The test uses the key typed above without saving it."
 msgstr "Le test utilise la clé saisie ci-dessus sans l’enregistrer."
 
 #: build/index.js:98
-#: build/index.js:106
+#: build/index.js:111
 msgid "Categories"
 msgstr "Catégories"
 
 #. translators: %s: category identifier, e.g. spam.
 #. translators: %s: label identifier, e.g. gift.
 #: build/index.js:99
-#: build/index.js:102
+#: build/index.js:107
 #, js-format
 msgid "Identifier: %s"
 msgstr "Identifiant : %s"
@@ -3041,7 +3054,7 @@ msgstr "Action"
 #. translators: %s: category name or number.
 #. translators: %s: label name or number.
 #: build/index.js:100
-#: build/index.js:103
+#: build/index.js:108
 #, js-format
 msgid "Remove %s"
 msgstr "Retirer %s"
@@ -3050,78 +3063,80 @@ msgstr "Retirer %s"
 msgid "Add a category"
 msgstr "Ajouter une catégorie"
 
-#: build/index.js:103
+#: build/index.js:108
 msgid "Nothing to choose from."
 msgstr "Rien à choisir."
 
-#: build/index.js:103
+#: build/index.js:100
+#: build/index.js:108
 msgid "The source could not be saved."
 msgstr "La source n’a pas pu être enregistrée."
 
 #. translators: %s: source name, e.g. Comments.
-#: build/index.js:104
+#: build/index.js:109
 #, js-format
 msgid "Configure %s"
 msgstr "Configurer %s"
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Act automatically from (%)"
 msgstr "Agir automatiquement à partir de (%)"
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "The category action is applied as is."
 msgstr "L’action de la catégorie est appliquée telle quelle."
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Hold for review below (%)"
 msgstr "Retenir pour une revue en dessous de (%)"
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "In between, spam is held instead of deleted and legitimate items keep WordPress’ decision."
 msgstr "Entre les deux, les indésirables sont retenus au lieu d’être supprimés et les éléments légitimes gardent la décision de WordPress."
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "Restore defaults"
 msgstr "Rétablir les valeurs par défaut"
 
-#: build/index.js:105
+#: build/index.js:103
+#: build/index.js:110
 msgid "Save"
 msgstr "Enregistrer"
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "The terms of the chosen taxonomies, edited in WordPress. Adding or renaming a term changes the questions: accuracy is then measured for the new version. Save to refresh the list."
 msgstr "Les termes des taxonomies choisies, modifiés dans WordPress. Ajouter ou renommer un terme change les questions : la précision est alors mesurée pour la nouvelle version. Enregistrez pour actualiser la liste."
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "Unavailable"
 msgstr "Indisponible"
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "Sort new items"
 msgstr "Trier les nouveaux éléments"
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "The source could not be updated."
 msgstr "La source n’a pas pu être mise à jour."
 
 #: build/index.js:97
-#: build/index.js:105
+#: build/index.js:110
 msgid "Saving…"
 msgstr "Enregistrement…"
 
 #. translators: 1: confidence percentage, e.g. 85%, 2: confidence percentage, e.g. 60%.
-#: build/index.js:106
+#: build/index.js:111
 #, js-format
 msgid "Acts on its own from %1$s confidence, applies a cautious action from %2$s, and holds anything less certain for a human."
 msgstr "Agit seul à partir de %1$s de confiance, applique une action prudente à partir de %2$s, et retient tout ce qui est moins sûr pour un humain."
 
 #. translators: 1: category name, 2: action name.
-#: build/index.js:107
+#: build/index.js:112
 #, js-format
 msgid "%1$s → %2$s"
 msgstr "%1$s → %2$s"
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Configure"
 msgstr "Configurer"
 
@@ -3129,31 +3144,31 @@ msgstr "Configurer"
 msgid "The sources could not be loaded."
 msgstr "Les sources n’ont pas pu être chargées."
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Loading sources…"
 msgstr "Chargement des sources…"
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "No API key yet"
 msgstr "Pas encore de clé d’API"
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Sources do nothing until an API key is saved: WordPress keeps moderating as usual."
 msgstr "Les sources ne font rien tant qu’aucune clé d’API n’est enregistrée : WordPress continue de modérer comme d’habitude."
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Add a key in Settings"
 msgstr "Ajouter une clé dans les Réglages"
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Some sources could not be loaded"
 msgstr "Certaines sources n’ont pas pu être chargées"
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Genuine"
 msgstr "Authentique"
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Block"
 msgstr "Bloquer"
 
@@ -3359,11 +3374,11 @@ msgstr "Le modèle choisit une catégorie par élément. La description est ce q
 msgid "Description sent to the model"
 msgstr "Description envoyée au modèle"
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "The model answers with a confidence between 0 and 100%. The two thresholds decide when SortCapy acts on its own and when a human decides."
 msgstr "Le modèle répond avec une confiance entre 0 et 100 %. Les deux seuils décident quand SortCapy agit seul et quand un humain décide."
 
-#: build/index.js:105
+#: build/index.js:110
 msgid "Options sent to the model"
 msgstr "Options envoyées au modèle"
 
@@ -3594,20 +3609,20 @@ msgstr "Probabilité de « oui » à partir de laquelle l’étiquette est pos
 msgid "Values of the source's label fields, checked against them."
 msgstr "Valeurs des champs d’étiquette de la source, vérifiées par ces champs."
 
-#: src/Rest/SourcesController.php:361
+#: src/Rest/SourcesController.php:368
 msgid "Actions a label can take (Source API 1.8); empty when the source takes no labels."
 msgstr "Actions possibles d’une étiquette (Source API 1.8) ; vide quand la source n’a pas d’étiquettes."
 
-#: src/Rest/SourcesController.php:373
+#: src/Rest/SourcesController.php:380
 msgid "Fields every label carries: an e-mail address or a URL, optional."
 msgstr "Champs de chaque étiquette : une adresse e-mail ou une URL, facultatives."
 
-#: src/Rest/SourcesController.php:379
+#: src/Rest/SourcesController.php:386
 msgid "Labels the screen offers to add in one click."
 msgstr "Étiquettes que l’écran propose d’ajouter en un clic."
 
 #: src/Abilities/GetRules.php:210
-#: src/Rest/SourcesController.php:391
+#: src/Rest/SourcesController.php:398
 msgid "Most labels of the source (0: no labels)."
 msgstr "Nombre maximal d’étiquettes de la source (0 : aucune étiquette)."
 
@@ -3673,6 +3688,7 @@ msgstr "Ajouter une note privée"
 msgid "Send an e-mail"
 msgstr "Envoyer un e-mail"
 
+#: src/Sources/Custom/CustomSource.php:263
 #: src/Sources/Forms/FormSource.php:219
 #: src/Sources/WooCommerce/OrdersSource.php:266
 msgid "Call the webhook"
@@ -3694,6 +3710,7 @@ msgstr "Une adresse https:// appelée avec le numéro de commande et l’étique
 msgid "Gift"
 msgstr "Cadeau"
 
+#: src/Sources/Custom/CustomSource.php:287
 #: src/Sources/Forms/FormSource.php:243
 #: src/Sources/WooCommerce/OrdersSource.php:295
 msgid "Urgent"
@@ -3770,32 +3787,32 @@ msgstr "Étiquettes de cette commande : %s."
 msgid "Customer's note (personal data removed): %s"
 msgstr "Note du client (données personnelles retirées) : %s"
 
-#: build/index.js:100
+#: build/index.js:105
 msgid "Labels"
 msgstr "Étiquettes"
 
-#: build/index.js:101
+#: build/index.js:106
 msgid "Examples:"
 msgstr "Exemples :"
 
-#: build/index.js:102
+#: build/index.js:107
 msgid "Threshold (%)"
 msgstr "Seuil (%)"
 
-#: build/index.js:102
+#: build/index.js:107
 msgid "Sentence the model reads"
 msgstr "Phrase lue par le modèle"
 
-#: build/index.js:102
+#: build/index.js:107
 msgid "When it is set"
 msgstr "Quand elle est posée"
 
-#: build/index.js:103
+#: build/index.js:108
 msgid "Add a label"
 msgstr "Ajouter une étiquette"
 
 #. translators: 1: number of labels, 2: most labels.
-#: build/index.js:101
+#: build/index.js:106
 #, js-format
 msgid "%1$d label of %2$d."
 msgid_plural "%1$d labels of %2$d."
@@ -4425,20 +4442,20 @@ msgstr "La calibration n’a pas pu être chargée"
 msgid "Loading the calibration…"
 msgstr "Chargement de la calibration…"
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Use numbers from 0 to 100, with the review threshold not above the automatic one, nor above a category’s own threshold."
 msgstr "Utilisez des nombres de 0 à 100, avec un seuil de revue qui ne dépasse ni le seuil automatique ni le seuil propre d’une catégorie."
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Automatic threshold per category (optional)"
 msgstr "Seuil automatique par catégorie (facultatif)"
 
-#: build/index.js:104
+#: build/index.js:109
 msgid "Leave empty to use the threshold above. SortCapy > Quality suggests one when the feedback shows a category can act alone sooner, or should wait longer."
 msgstr "Laissez vide pour utiliser le seuil ci-dessus. SortCapy > Qualité en suggère un quand les retours montrent qu’une catégorie peut agir seule plus tôt, ou devrait attendre davantage."
 
 #. translators: %s: category name.
-#: build/index.js:105
+#: build/index.js:110
 #, js-format
 msgid "%s (%%)"
 msgstr "%s (%%)"
@@ -4456,15 +4473,18 @@ msgid "Classifies a text with the decision model selected in SortCapy, into the 
 msgstr "Classe un texte avec le modèle de décision choisi dans SortCapy, dans les catégories d’une source SortCapy (par exemple « comments » : légitime, indésirable, agressif) ou dans des catégories que vous donnez. Renvoie la catégorie, la confiance et, avec une source, ce que la source ferait. Rien n’est appliqué au site et rien n’est enregistré ; chaque appel est facturé par le fournisseur d’IA."
 
 #: src/Abilities/Classify.php:134
+#: src/Sources/Custom/Submission.php:118
 msgid "SortCapy is in demo mode: add an API key in SortCapy > Settings to classify real text."
 msgstr "SortCapy est en mode démo : ajoutez une clé d’API dans SortCapy > Réglages pour classer un vrai texte."
 
 #: src/Abilities/Classify.php:140
+#: src/Sources/Custom/Submission.php:138
 msgid "Give a text to classify."
 msgstr "Donnez un texte à classer."
 
 #. translators: %d: maximum number of characters.
 #: src/Abilities/Classify.php:145
+#: src/Sources/Custom/Submission.php:143
 #, php-format
 msgid "The text is longer than the %d characters the selected model reads."
 msgstr "Le texte dépasse les %d caractères que lit le modèle choisi."
@@ -4553,10 +4573,6 @@ msgstr "Actions qu’une catégorie de cette source peut appliquer."
 msgid "Actions a label can take; empty when the source takes no labels."
 msgstr "Actions possibles pour une étiquette ; vide quand la source ne prend pas d’étiquettes."
 
-#: src/Abilities/Registrar.php:49
-msgid "Classify text, read the statistics and read or change the rules of the SortCapy sources."
-msgstr "Classer un texte, lire les statistiques et lire ou modifier les règles des sources SortCapy."
-
 #: src/Abilities/Stats.php:59
 msgid "Read the classification statistics"
 msgstr "Lire les statistiques de classement"
@@ -4635,7 +4651,7 @@ msgstr "SortCapy ne peut pas déchiffrer sa clé d’API enregistrée, car les c
 msgid "Bulk clean-up jobs you started."
 msgstr "Les nettoyages en masse que vous avez lancés."
 
-#: src/Rest/SourcesController.php:296
+#: src/Rest/SourcesController.php:303
 msgid "Group the source is listed under in SortCapy > Sources."
 msgstr "Groupe sous lequel la source apparaît dans SortCapy > Sources."
 
@@ -4704,7 +4720,7 @@ msgid "Marked as spam by SortCapy"
 msgstr "Marqué comme indésirable par SortCapy"
 
 #: src/Sources/Forms/FormSource.php:131
-#: build/index.js:107
+#: build/index.js:112
 msgid "Complaint"
 msgstr "Réclamation"
 
@@ -4791,7 +4807,7 @@ msgid "SortCapy keeps spam out of your forms and comments, and sorts every genui
 msgstr "SortCapy tient le spam à l’écart de vos formulaires et de vos commentaires, et trie chaque vrai message pour qu’il arrive à la bonne personne : demandes de devis, support, ou les catégories que vous ajoutez."
 
 #: build/index.js:80
-#: build/index.js:107
+#: build/index.js:112
 msgid "Contact forms"
 msgstr "Formulaires de contact"
 
@@ -4849,27 +4865,27 @@ msgstr "Revérifier %s"
 msgid "Choose the AI provider that powers SortCapy’s spam checks and sorting. You bring your own API key."
 msgstr "Choisissez le fournisseur d’IA qui fait tourner l’anti-spam et le tri de SortCapy. Vous apportez votre propre clé d’API."
 
-#: build/index.js:101
+#: build/index.js:106
 msgid "Each label is one more yes/no question for every item checked, in the same request: about 30 more input tokens, depending on its sentence. Cost estimates include them."
 msgstr "Chaque étiquette ajoute une question oui/non pour chaque élément vérifié, dans la même requête : environ 30 jetons d’entrée de plus, selon sa phrase. Les estimations de coût en tiennent compte."
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Turn on protection for each place where messages arrive: forms, comments, registrations, forums. Each one has its own categories, routing and confidence thresholds."
 msgstr "Activez la protection pour chaque endroit où arrivent des messages : formulaires, commentaires, inscriptions, forums. Chacun a ses propres catégories, son aiguillage et ses seuils de confiance."
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Comments and reviews"
 msgstr "Commentaires et avis"
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "Registrations and communities"
 msgstr "Inscriptions et communautés"
 
-#: build/index.js:107
+#: build/index.js:112
 msgid "More sources"
 msgstr "Autres sources"
 
-#: build/index.js:100
+#: build/index.js:105
 msgid "Labels are independent of the categories and of each other: a message or an order can get several at once, whatever its category. The sentence is what the model reads, in plain English; a label is set when the model says yes with at least its threshold. Below it, nothing happens."
 msgstr "Les étiquettes sont indépendantes des catégories et les unes des autres : un message ou une commande peut en recevoir plusieurs à la fois, quelle que soit sa catégorie. La phrase est ce que lit le modèle, en anglais simple ; une étiquette est posée quand le modèle répond oui avec au moins son seuil. En dessous, rien ne se passe."
 
@@ -5081,3 +5097,376 @@ msgstr "Aucun connecteur ne peut encore générer de texte sur ce site."
 #: build/index.js:97
 msgid "Open Settings > Connectors"
 msgstr "Ouvrir Réglages > Connecteurs"
+
+#: src/Abilities/Registrar.php:51
+msgid "Classify text, send items to custom sources, read the statistics and read or change the rules of the SortCapy sources."
+msgstr "Classer du texte, envoyer des éléments aux sources personnalisées, lire les statistiques et lire ou modifier les règles des sources SortCapy."
+
+#: src/Abilities/SubmitItem.php:56
+msgid "Send an item to a custom source"
+msgstr "Envoyer un élément à une source personnalisée"
+
+#: src/Abilities/SubmitItem.php:57
+msgid "Sends a text to a SortCapy custom source (created in SortCapy > Sources, identifier \"custom_…\"). The text is classified into the source's categories, its decision is recorded and the source's e-mails, webhook and labels run. Returns the category, the confidence, the action to take (accept, reject or review) and what was done. E-mail addresses and phone numbers are masked first. Each call is billed by the AI provider."
+msgstr "Envoie un texte à une source personnalisée SortCapy (créée dans SortCapy > Sources, identifiant « custom_… »). Le texte est classé dans les catégories de la source, sa décision est enregistrée et les e-mails, le webhook et les étiquettes de la source s’exécutent. Renvoie la catégorie, la confiance, l’action à mener (accept, reject ou review) et ce qui a été fait. Les adresses e-mail et numéros de téléphone sont d’abord masqués. Chaque appel est facturé par le fournisseur d’IA."
+
+#: src/Abilities/SubmitItem.php:106
+msgid "The text to classify. E-mail addresses and phone numbers are masked before it is sent or stored."
+msgstr "Le texte à classer. Les adresses e-mail et numéros de téléphone sont masqués avant tout envoi ou stockage."
+
+#: src/Abilities/SubmitItem.php:111
+msgid "Optional values sent with the text, label => value (20 at most, each 1,000 characters at most), for example {\"channel\": \"chat\"}. Values whose label looks personal (e-mail, phone, name…) are masked."
+msgstr "Valeurs facultatives envoyées avec le texte, libellé => valeur (20 au plus, de 1 000 caractères au plus chacune), par exemple {\"channel\": \"chat\"}. Les valeurs dont le libellé semble personnel (e-mail, téléphone, nom…) sont masquées."
+
+#: src/Abilities/SubmitItem.php:117
+msgid "Your own identifier for the item (a ticket number…), given back in the answer, the webhook and the e-mails."
+msgstr "Votre propre identifiant de l’élément (un numéro de ticket…), repris dans la réponse, le webhook et les e-mails."
+
+#: src/Abilities/SubmitItem.php:122
+msgid "sync (default): classify now and answer with the decision. async: answer at once, the decision reaching the source's webhook."
+msgstr "sync (par défaut) : classer tout de suite et répondre avec la décision. async : répondre aussitôt, la décision arrivant sur le webhook de la source."
+
+#: src/Abilities/SubmitItem.php:130
+msgid "Identifier of the custom source, shown on its card in SortCapy > Sources."
+msgstr "Identifiant de la source personnalisée, affiché sur sa carte dans SortCapy > Sources."
+
+#: src/Abilities/SubmitItem.php:158
+msgid "queued (waiting for the model), error (an outage: classified again later), auto, suggested, pending_review (a human decides) or reviewed."
+msgstr "queued (en attente du modèle), error (une panne : classé de nouveau plus tard), auto, suggested, pending_review (un humain décide) ou reviewed."
+
+#: src/Abilities/SubmitItem.php:162
+msgid "Whether the item waits for a decision in the background."
+msgstr "Si l’élément attend une décision en arrière-plan."
+
+#: src/Abilities/SubmitItem.php:172
+msgid "What to do with the item: accept, reject, or review (ask a human). Null without a decision."
+msgstr "Que faire de l’élément : accept (accepter), reject (refuser) ou review (demander à un humain). Null sans décision."
+
+#: src/Abilities/SubmitItem.php:186
+msgid "What SortCapy did: addresses written to, webhook queued, review queue joined."
+msgstr "Ce que SortCapy a fait : adresses prévenues, webhook mis en file, file de revue rejointe."
+
+#: src/functions.php:50
+msgid "Call sortcapy_classify() on init or later: the SortCapy sources are not registered yet."
+msgstr "Appelez sortcapy_classify() sur init ou plus tard : les sources SortCapy ne sont pas encore enregistrées."
+
+#: src/Rest/CustomSourcesController.php:143
+msgid "Sorry, you are not allowed to send items to SortCapy."
+msgstr "Désolé, vous n’avez pas l’autorisation d’envoyer des éléments à SortCapy."
+
+#: src/Rest/CustomSourcesController.php:210
+msgid "The request is too large: send at most 256 KB."
+msgstr "La requête est trop grande : envoyez 256 Ko au plus."
+
+#: src/Rest/CustomSourcesController.php:243
+msgid "This item does not exist, or was deleted at the end of the retention period."
+msgstr "Cet élément n’existe pas, ou a été supprimé à la fin de la durée de conservation."
+
+#: src/Rest/CustomSourcesController.php:296
+msgid "Identifier of the new source (custom_…); made from the name when left out."
+msgstr "Identifiant de la nouvelle source (custom_…) ; tiré du nom s’il est omis."
+
+#: src/Rest/SourcesController.php:403
+msgid "For a custom source: its instructions, and the REST route and ability that send it items; null otherwise."
+msgstr "Pour une source personnalisée : sa consigne, ainsi que la route REST et l’ability qui lui envoient des éléments ; null sinon."
+
+#: src/Sources/Custom/CustomSource.php:181
+msgid "Accept"
+msgstr "Accepter"
+
+#: src/Sources/Custom/CustomSource.php:182
+msgid "Reject"
+msgstr "Refuser"
+
+#: src/Sources/Custom/CustomSource.php:183
+msgid "Ask a human"
+msgstr "Demander à un humain"
+
+#: src/Sources/Custom/CustomSource.php:196
+msgid "Important"
+msgstr "Important"
+
+#: src/Sources/Custom/CustomSource.php:220
+msgid "An https:// address called after every decision and every review, with the category, the confidence and the labels (never the text), signed with the site's webhook secret."
+msgstr "Une adresse https:// appelée après chaque décision et chaque revue, avec la catégorie, la confiance et les étiquettes (jamais le texte), signée avec le secret de webhook du site."
+
+#: src/Sources/Custom/CustomSource.php:227
+msgid "Items per hour"
+msgstr "Éléments par heure"
+
+#: src/Sources/Custom/CustomSource.php:228
+msgid "Most items this source accepts in one hour; the next ones are refused until the hour is over. Protects your AI credit if a password used to send items leaks."
+msgstr "Nombre maximal d’éléments que cette source accepte en une heure ; les suivants sont refusés jusqu’à la fin de l’heure. Protège votre crédit d’IA si un mot de passe servant à envoyer des éléments fuite."
+
+#: src/Sources/Custom/CustomSource.php:249
+msgid "Addresses written to when an item gets this category, separated by commas. Never for a category whose action is Reject."
+msgstr "Adresses prévenues quand un élément reçoit cette catégorie, séparées par des virgules. Jamais pour une catégorie dont l’action est Refuser."
+
+#: src/Sources/Custom/CustomSource.php:262
+msgid "Send an e-mail to its addresses"
+msgstr "Envoyer un e-mail à ses adresses"
+
+#: src/Sources/Custom/CustomSource.php:274
+msgid "Addresses written to when an item gets this label, separated by commas."
+msgstr "Adresses prévenues quand un élément reçoit cette étiquette, séparées par des virgules."
+
+#: src/Sources/Custom/CustomSource.php:275
+msgid "An https:// address called with the item number and the label (never the text), signed with the site's webhook secret."
+msgstr "Une adresse https:// appelée avec le numéro de l’élément et l’étiquette (jamais le texte), signée avec le secret de webhook du site."
+
+#: src/Sources/Custom/CustomSource.php:291
+msgid "Unhappy"
+msgstr "Mécontent"
+
+#. translators: %d: item number.
+#: src/Sources/Custom/CustomSource.php:455
+#: src/Sources/Custom/CustomSource.php:653
+#, php-format
+msgid "Item #%d"
+msgstr "Élément n° %d"
+
+#: src/Sources/Custom/CustomSource.php:456
+msgid "The text was deleted at the end of the retention period."
+msgstr "Le texte a été supprimé à la fin de la durée de conservation."
+
+#. translators: 1: category name, 2: source name, 3: site name.
+#. translators: 1: label name, 2: source name, 3: site name.
+#: src/Sources/Custom/CustomSource.php:594
+#: src/Sources/Custom/CustomSource.php:627
+#, php-format
+msgid "[%1$s] New item in %2$s on %3$s"
+msgstr "[%1$s] Nouvel élément dans %2$s sur %3$s"
+
+#. translators: 1: source name, 2: category name.
+#: src/Sources/Custom/CustomSource.php:597
+#, php-format
+msgid "A reviewer sorted an item of \"%1$s\" as \"%2$s\"."
+msgstr "Un réviseur a classé un élément de « %1$s » en « %2$s »."
+
+#. translators: 1: source name, 2: category name, 3: confidence in percent.
+#: src/Sources/Custom/CustomSource.php:600
+#, php-format
+msgid "SortCapy suggests \"%2$s\" for an item of \"%1$s\" (%3$d %%): check it."
+msgstr "SortCapy propose « %2$s » pour un élément de « %1$s » (%3$d %%) : vérifiez-le."
+
+#. translators: 1: source name, 2: category name, 3: confidence in percent.
+#: src/Sources/Custom/CustomSource.php:603
+#, php-format
+msgid "SortCapy sorted an item of \"%1$s\" as \"%2$s\" (%3$d %%)."
+msgstr "SortCapy a classé un élément de « %1$s » en « %2$s » (%3$d %%)."
+
+#. translators: 1: label name, 2: probability in percent, 3: source name.
+#: src/Sources/Custom/CustomSource.php:629
+#, php-format
+msgid "SortCapy set the label \"%1$s\" (%2$d %%) on an item of \"%3$s\"."
+msgstr "SortCapy a posé l’étiquette « %1$s » (%2$d %%) sur un élément de « %3$s »."
+
+#. translators: %s: label names.
+#: src/Sources/Custom/CustomSource.php:650
+#, php-format
+msgid "Labels: %s."
+msgstr "Étiquettes : %s."
+
+#. translators: %s: the text, personal data removed.
+#: src/Sources/Custom/CustomSource.php:658
+#, php-format
+msgid "Text (personal data removed): %s"
+msgstr "Texte (données personnelles retirées) : %s"
+
+#: src/Sources/Custom/CustomSources.php:123
+#: src/Sources/Custom/Submission.php:272
+msgid "This custom source does not exist."
+msgstr "Cette source personnalisée n’existe pas."
+
+#: src/Sources/Custom/Definition.php:70
+msgid "A custom source identifier starts with \"custom_\", followed by 1 to 25 lowercase letters, digits or underscores."
+msgstr "L’identifiant d’une source personnalisée commence par « custom_ », suivi de 1 à 25 lettres minuscules, chiffres ou tirets bas."
+
+#. translators: %d: maximum length.
+#: src/Sources/Custom/Definition.php:76
+#, php-format
+msgid "Give the source a name of 1 to %d characters."
+msgstr "Donnez à la source un nom de 1 à %d caractères."
+
+#. translators: %d: maximum length.
+#: src/Sources/Custom/Definition.php:82
+#, php-format
+msgid "The description has at most %d characters."
+msgstr "La description compte %d caractères au plus."
+
+#. translators: %d: maximum length.
+#: src/Sources/Custom/Definition.php:88
+#, php-format
+msgid "Say what SortCapy should decide in 1 to %d characters."
+msgstr "Dites ce que SortCapy doit décider en 1 à %d caractères."
+
+#. translators: %s: field name.
+#: src/Sources/Custom/Definition.php:137
+#, php-format
+msgid "The %s must be text."
+msgstr "Le champ %s doit être un texte."
+
+#. translators: %d: maximum number of custom sources.
+#: src/Sources/Custom/DefinitionStore.php:77
+#, php-format
+msgid "A site has at most %d custom sources."
+msgstr "Un site compte %d sources personnalisées au plus."
+
+#: src/Sources/Custom/Submission.php:115
+msgid "This source is disabled: enable it in SortCapy > Sources."
+msgstr "Cette source est désactivée : activez-la dans SortCapy > Sources."
+
+#: src/Sources/Custom/Submission.php:127
+msgid "The mode is \"sync\" or \"async\"."
+msgstr "Le mode est « sync » ou « async »."
+
+#. translators: %d: maximum length.
+#: src/Sources/Custom/Submission.php:132
+#, php-format
+msgid "The reference is a text of at most %d characters."
+msgstr "La référence est un texte de %d caractères au plus."
+
+#. translators: %d: items per hour.
+#: src/Sources/Custom/Submission.php:154
+#, php-format
+msgid "This source already received %d items in the last hour. Try again later, or raise \"Items per hour\" in its settings."
+msgstr "Cette source a déjà reçu %d éléments dans la dernière heure. Réessayez plus tard, ou augmentez « Éléments par heure » dans ses réglages."
+
+#: src/Sources/Custom/Submission.php:160
+#: src/Sources/Custom/Submission.php:261
+msgid "The item could not be stored. Try again later."
+msgstr "L’élément n’a pas pu être enregistré. Réessayez plus tard."
+
+#. translators: 1: most values, 2: longest key, 3: longest value.
+#: src/Sources/Custom/Submission.php:321
+#, php-format
+msgid "The context holds at most %1$d values, each a text, number or yes/no under a key of at most %2$d characters, and at most %3$d characters long."
+msgstr "Le contexte contient %1$d valeurs au plus, chacune un texte, un nombre ou un oui/non sous une clé de %2$d caractères au plus, et longue de %3$d caractères au plus."
+
+#. translators: %s: source name.
+#: build/index.js:101
+#, js-format
+msgid "Edit %s"
+msgstr "Modifier %s"
+
+#: build/index.js:101
+#: build/index.js:112
+msgid "New custom source"
+msgstr "Nouvelle source personnalisée"
+
+#: build/index.js:101
+msgid "A custom source sorts any text your code, a form or an automation tool sends it. Name it and say what to decide; you set its categories, e-mails, webhook and labels next."
+msgstr "Une source personnalisée trie tout texte que votre code, un formulaire ou un outil d’automatisation lui envoie. Nommez-la et dites ce qu’il faut décider ; vous réglez ensuite ses catégories, e-mails, webhook et étiquettes."
+
+#. translators: %s: source identifier.
+#: build/index.js:102
+#, js-format
+msgid "Identifier: %s (it never changes: your code and automations use it)."
+msgstr "Identifiant : %s (il ne change jamais : votre code et vos automatisations l’utilisent)."
+
+#. translators: %s: source identifier.
+#: build/index.js:103
+#, js-format
+msgid "Identifier: %s (used by your code and automations; a number is added if it is taken)."
+msgstr "Identifiant : %s (utilisé par votre code et vos automatisations ; un numéro est ajouté s’il est déjà pris)."
+
+#: build/index.js:103
+msgid "Description (optional)"
+msgstr "Description (facultative)"
+
+#: build/index.js:103
+msgid "What should SortCapy decide?"
+msgstr "Que doit décider SortCapy ?"
+
+#: build/index.js:103
+msgid "One sentence the model reads, best in English. Each category then gets its own one-sentence description."
+msgstr "Une phrase que lit le modèle, de préférence en anglais. Chaque catégorie reçoit ensuite sa propre description en une phrase."
+
+#: build/index.js:103
+msgid "Create and configure"
+msgstr "Créer et configurer"
+
+#. translators: %s: source name.
+#: build/index.js:104
+#, js-format
+msgid "Delete %s?"
+msgstr "Supprimer %s ?"
+
+#. translators: %s: source identifier.
+#: build/index.js:105
+#, js-format
+msgid "Its settings and the items it received are deleted, and code or automations that still send items to %s get an error. Its decisions stay in the statistics until the end of the retention period. This cannot be undone."
+msgstr "Ses réglages et les éléments reçus sont supprimés, et le code ou les automatisations qui envoient encore des éléments à %s reçoivent une erreur. Ses décisions restent dans les statistiques jusqu’à la fin de la durée de conservation. Cette action est définitive."
+
+#: build/index.js:105
+msgid "The source could not be deleted."
+msgstr "La source n’a pas pu être supprimée."
+
+#: build/index.js:105
+msgid "Delete the source"
+msgstr "Supprimer la source"
+
+#: build/index.js:105
+msgid "Copied"
+msgstr "Copié"
+
+#: build/index.js:105
+msgid "Copy"
+msgstr "Copier"
+
+#: build/index.js:105
+#: build/index.js:112
+msgid "How to send items"
+msgstr "Comment envoyer des éléments"
+
+#: build/index.js:105
+msgid "Each item is classified into this source's categories; the answer gives the category, the confidence, the action to take (accept, reject or review) and what SortCapy did. E-mail addresses and phone numbers are masked first. The source must be on."
+msgstr "Chaque élément est classé dans les catégories de cette source ; la réponse donne la catégorie, la confiance, l’action à mener (accept, reject ou review) et ce que SortCapy a fait. Les adresses e-mail et numéros de téléphone sont d’abord masqués. La source doit être activée."
+
+#: build/index.js:105
+msgid "From PHP (a theme or a plugin)"
+msgstr "Depuis PHP (un thème ou une extension)"
+
+#: build/index.js:105
+msgid "Call it on init or later. \"sync\" answers within 3 seconds; \"async\" answers at once and the decision reaches the webhook."
+msgstr "Appelez-la sur init ou plus tard. « sync » répond en 3 secondes au plus ; « async » répond aussitôt et la décision arrive sur le webhook."
+
+#: build/index.js:105
+msgid "Through the REST API"
+msgstr "Par l’API REST"
+
+#: build/index.js:105
+msgid "Sign in with an application password of a user who may send items (administrators, or a user given the classify_sortcapy capability). \"async\" answers 202 with the item number; GET the same address followed by /{item number} for the result."
+msgstr "Connectez-vous avec un mot de passe d’application d’un utilisateur autorisé à envoyer des éléments (les administrateurs, ou un utilisateur doté de la capacité classify_sortcapy). « async » répond 202 avec le numéro de l’élément ; faites un GET sur la même adresse suivie de /{numéro de l’élément} pour le résultat."
+
+#: build/index.js:105
+msgid "From Zapier, Make, n8n or an AI agent"
+msgstr "Depuis Zapier, Make, n8n ou un agent d’IA"
+
+#: build/index.js:105
+msgid "POST this body to the sortcapy/submit ability, with the same application password:"
+msgstr "Envoyez ce corps en POST à l’ability sortcapy/submit, avec le même mot de passe d’application :"
+
+#: build/index.js:105
+msgid "Create an application password"
+msgstr "Créer un mot de passe d’application"
+
+#: build/index.js:112
+msgid "Identifier"
+msgstr "Identifiant"
+
+#: build/index.js:112
+msgid "Decides"
+msgstr "Décide"
+
+#: build/index.js:112
+msgid "Delete"
+msgstr "Supprimer"
+
+#: build/index.js:112
+msgid "Sort any text your code, a form or an automation tool (Zapier, Make, n8n) sends: support tickets, chat messages, reviews from another site. You name the categories, the e-mails, the webhook and the labels."
+msgstr "Triez tout texte que votre code, un formulaire ou un outil d’automatisation (Zapier, Make, n8n) envoie : tickets de support, messages de chat, avis d’un autre site. Vous choisissez les catégories, les e-mails, le webhook et les étiquettes."
+
+#: build/index.js:112
+msgid "Custom sources"
+msgstr "Sources personnalisées"
