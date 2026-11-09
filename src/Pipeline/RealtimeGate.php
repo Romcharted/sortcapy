@@ -78,11 +78,12 @@ final class RealtimeGate {
 	/**
 	 * Classifies an item. Null when no key is configured (nothing to do).
 	 *
-	 * @param Source $source  Source.
-	 * @param Item   $item    Item with a non-empty state.
-	 * @param string $context Decision::CONTEXT_REALTIME or CONTEXT_RECHECK.
+	 * @param Source              $source  Source.
+	 * @param Item                $item    Item with a non-empty state.
+	 * @param string              $context Decision::CONTEXT_REALTIME or CONTEXT_RECHECK.
+	 * @param RequestOptions|null $options Timeouts, when the caller can wait longer than its context allows (a custom Source item sent through REST); null for those of the context.
 	 */
-	public function decide( Source $source, Item $item, string $context = Decision::CONTEXT_REALTIME ): ?Decision {
+	public function decide( Source $source, Item $item, string $context = Decision::CONTEXT_REALTIME, ?RequestOptions $options = null ): ?Decision {
 		$key = $source->id() . ':' . $context . ':' . $item->hash();
 		if ( isset( $this->memo[ $key ] ) ) {
 			return $this->memo[ $key ];
@@ -107,7 +108,7 @@ final class RealtimeGate {
 
 		$start = $this->clock->now();
 		try {
-			$result   = $this->client->system_one( $connection, $item->state, $questions, self::options( $context ) );
+			$result   = $this->client->system_one( $connection, $item->state, $questions, $options ?? self::options( $context ) );
 			$decision = $this->policy->decide( $result, $settings, $version, $provider->value, $this->elapsed( $start ), $context, $source );
 		} catch ( JevException $error ) {
 			$decision = Decision::deferred( $error->kind->value, $version, $provider->value, $model, $this->elapsed( $start ), $context );

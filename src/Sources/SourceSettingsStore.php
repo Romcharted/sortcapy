@@ -83,6 +83,19 @@ final class SourceSettingsStore {
 	}
 
 	/**
+	 * Forgets the settings of a Source (a deleted custom Source).
+	 *
+	 * @param string $id Source identifier.
+	 */
+	public function forget( string $id ): void {
+		$stored = $this->stored();
+		if ( array_key_exists( $id, $stored ) ) {
+			unset( $stored[ $id ] );
+			update_option( self::OPTION, $stored, true );
+		}
+	}
+
+	/**
 	 * Stored field values with the expected shape (they are validated again
 	 * against the fields by SourceSettings::from_array()).
 	 *

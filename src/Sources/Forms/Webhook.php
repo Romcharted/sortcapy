@@ -54,6 +54,14 @@ final class Webhook {
 	public const FORM_FLAG_EVENT = 'sortcapy.form_entry_labelled';
 
 	/**
+	 * Events of a custom Source (lot 18 bis): an item decided, decided by a
+	 * reviewer, and a label set on an item.
+	 */
+	public const ITEM_EVENT          = 'sortcapy.item_classified';
+	public const ITEM_REVIEWED_EVENT = 'sortcapy.item_reviewed';
+	public const ITEM_FLAG_EVENT     = 'sortcapy.item_labelled';
+
+	/**
 	 * The event a payload announces in X-SortCapy-Event: its own `event`
 	 * when it is one of SortCapy's, the form event otherwise.
 	 *
@@ -61,7 +69,7 @@ final class Webhook {
 	 */
 	private static function event( array $payload ): string {
 		$event = $payload['event'] ?? null;
-		return in_array( $event, array( self::EVENT, self::ORDER_EVENT, self::FORM_FLAG_EVENT ), true ) ? $event : self::EVENT;
+		return in_array( $event, array( self::EVENT, self::ORDER_EVENT, self::FORM_FLAG_EVENT, self::ITEM_EVENT, self::ITEM_REVIEWED_EVENT, self::ITEM_FLAG_EVENT ), true ) ? $event : self::EVENT;
 	}
 
 	public const MAX_ATTEMPTS = 3;

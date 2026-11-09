@@ -81,6 +81,16 @@ final class Registry {
 	}
 
 	/**
+	 * Removes a Source (a custom Source deleted or redefined in the admin,
+	 * during the request that changed it).
+	 *
+	 * @param string $id Identifier.
+	 */
+	public function remove( string $id ): void {
+		unset( $this->sources[ $id ] );
+	}
+
+	/**
 	 * A Source by identifier.
 	 *
 	 * @param string $id Identifier.
