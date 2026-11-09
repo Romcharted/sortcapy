@@ -48,6 +48,12 @@ Pour chaque catégorie, vous choisissez ce qui se passe :
 - Vous apportez votre propre clé d'API : rien n'est inclus, rien ne passe par nous.
 - Un **mode démo** montre tous les écrans avec des données d'exemple, avant même d'avoir une clé.
 
+### 6. Il trie tout autre texte que vous lui envoyez
+
+- Créez une **source personnalisée** dans SortCapy > Sources : un nom, ce qu'il faut décider, vos catégories et leurs actions, des e-mails, un webhook signé et des étiquettes.
+- Envoyez-lui du texte depuis votre thème ou votre extension (`sortcapy_classify( 'custom_tickets', $text )`), par l'API REST, ou depuis Zapier, Make et n8n avec l'ability `sortcapy/submit` : tickets de support, messages de chat, avis d'un autre site.
+- La réponse donne la catégorie, la confiance, l'action à mener (accepter, refuser ou demander à un humain) et ce que SortCapy a fait. Les adresses e-mail et numéros de téléphone sont masqués avant tout ; les cas douteux attendent dans la file de revue.
+
 <details>
 <summary>Combien ça coûte ?</summary>
 
@@ -64,7 +70,7 @@ Presque rien. SortCapy utilise un modèle de décision, pas un chatbot : il rép
 
 ## Agents IA (MCP)
 
-SortCapy déclare quatre [abilities WordPress](docs/abilities.md) : `sortcapy/classify`, `sortcapy/stats`, `sortcapy/get-rules` et `sortcapy/update-rules`. Avec l'extension [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) (non incluse), un agent comme Claude ou Cursor relié à votre site peut répondre à :
+SortCapy déclare cinq [abilities WordPress](docs/abilities.md) : `sortcapy/classify`, `sortcapy/stats`, `sortcapy/get-rules`, `sortcapy/update-rules` et `sortcapy/submit` (envoie un élément à une source personnalisée, pour Zapier, Make ou n8n). Avec l'extension [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) (non incluse), un agent comme Claude ou Cursor relié à votre site peut répondre à :
 
 > Combien de spam mes formulaires de contact ont-ils bloqué cette semaine ?
 
@@ -72,6 +78,6 @@ Les abilities vérifient les droits de l'utilisateur WordPress. `classify` n'app
 
 ## État du projet
 
-**Développement en cours.** Les lots 1 à 18 sur 22 sont terminés : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, abilities pour les agents IA, le connecteur IA de WordPress en solution de repli et le multisite. Restent : la Source personnalisée, le catalogue de Sources, la stabilisation, puis la version 1.0.0.
+**Développement en cours.** Les lots 1 à 18 bis sur 22 sont terminés : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, abilities pour les agents IA, le connecteur IA de WordPress en solution de repli, le multisite et les sources personnalisées. Restent : le catalogue de Sources, la stabilisation, puis la version 1.0.0.
 
 Le reste de la documentation (installation, scripts, architecture) est en anglais : voir [README.md](README.md).

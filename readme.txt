@@ -47,6 +47,12 @@ They filter, SortCapy understands. It works next to Akismet, CleanTalk or Antisp
 * Bring your own API key. A demo mode shows every screen before you have one.
 * A decision costs a few thousandths of a cent: SortCapy uses a decision model that answers typed questions, not a chatbot.
 
+= 6. Custom sources for any other text =
+
+* Create a custom source in SortCapy > Sources: a name, what to decide, your categories and their actions, e-mails, a signed webhook and labels.
+* Feed it from your theme or plugin with one line of PHP, from the REST API, or from Zapier, Make and n8n through a WordPress ability.
+* The answer gives the category, the confidence and the action to take; doubts wait in the review queue.
+
 = The Capy promise =
 
 * No nags and no ads in your admin.
@@ -87,6 +93,8 @@ The API key travels only in the Authorization header over HTTPS. Cloudflare's ac
 * Cloudflare (https://www.cloudflare.com), endpoint https://api.cloudflare.com/client/v4/accounts/<your account ID>/ai/run (Workers AI and AI Gateway) — Privacy policy: https://www.cloudflare.com/privacypolicy/ — Terms: https://www.cloudflare.com/terms/ — Data processing addendum: https://www.cloudflare.com/cloudflare-customer-dpa/ . Clef runs on Cloudflare with zero data retention (https://developers.cloudflare.com/workers-ai/models/clef/); Jev through Cloudflare is billed to your Cloudflare credit (Unified Billing). By default SortCapy asks AI Gateway to log only the metadata of each request, not the text or the answers (https://developers.cloudflare.com/ai-gateway/observability/logging/).
 
 * Your WordPress AI connector, only if you turn it on (WordPress 7.0 or later). Instead of a SortCapy key, you can click "Use the WordPress AI connector" in SortCapy > Settings: SortCapy then sends each item through the AI provider you set up in Settings > Connectors (for example OpenAI, Anthropic or Google, with their provider plugin), using that provider's key, which SortCapy never reads nor stores. The data is the same as for Jev (the fields listed above for each source, plus the source's categories and their descriptions, as instructions and a JSON schema), sent at the same moments, to that provider under its own terms and privacy policy, which the connector's plugin links to. SortCapy stores the model that answered and the number of tokens; it cannot know the price, which the provider bills on your account. The connector is never used without your click, and never while a SortCapy key exists.
+
+If you send text to a custom source (from your code, the REST API or the sortcapy/submit ability), SortCapy masks the e-mail addresses and phone numbers it finds in the text and in the values sent with it, and the values whose name looks personal, then sends the result to your provider like any item. The masked text is kept on your site for 15 days (the raw answers' retention period, longer while it waits for a review) and the item is deleted with its decisions. A custom source's webhook receives the item number, your reference, the category, the confidence, the action and the labels, never the text, signed the same way.
 
 If you give an order label a webhook address, SortCapy calls it once per label and order with the order's identifier and number, the label and its probability, never the customer or the note, signed the same way.
 
@@ -149,13 +157,18 @@ Yes. Activate it on one site or on the whole network. Each site keeps its own se
 
 Yes, on WordPress 7.0 or later, if you have no SortCapy key: SortCapy > Settings offers "Use the WordPress AI connector", the provider you set up in Settings > Connectors. It is billed by that provider on your account (SortCapy shows the tokens, not a price) and uses its default model. A general model only says how sure it is, so its decisions stay suggestions in the review queue until you check "Let the connector act on its own". Jev, through a SortCapy key, remains the recommended choice: it returns measured probabilities.
 
+= Can I sort text that no supported plugin sends? =
+
+Yes, with a custom source (SortCapy > Sources > New custom source). Give it a name, say what to decide in one sentence, then set its categories, e-mails, webhook and labels like any source. Send it text with `sortcapy_classify( 'custom_your_source', $text )` from your theme or plugin, with `POST /wp-json/sortcapy/v1/sources/custom_your_source/items` and an application password, or with the sortcapy/submit ability from Zapier, Make or n8n. The answer says what to do with the text (accept, reject or ask a human); "How to send items" on the source's card shows ready-to-copy examples. A limit of items per hour protects your AI credit.
+
 = Can an AI agent use SortCapy? =
 
-Yes. SortCapy registers four WordPress abilities: classify a text, read the statistics, read the rules of a source and change them. With the MCP Adapter plugin, an agent such as Claude or Cursor connected to your site can answer "How much spam did my contact forms stop this week?". The agent acts as the WordPress user it connects with: statistics need the review capability, the rest the SortCapy management capability. Classifying a text through an agent applies nothing and is billed by your AI provider like any classification; an agent can change thresholds and categories, but never turn a source on or off. Setup: docs/abilities.md in the plugin's GitHub repository.
+Yes. SortCapy registers five WordPress abilities: classify a text, send an item to a custom source, read the statistics, read the rules of a source and change them. With the MCP Adapter plugin, an agent such as Claude or Cursor connected to your site can answer "How much spam did my contact forms stop this week?". The agent acts as the WordPress user it connects with: statistics need the review capability, the rest the SortCapy management capability. Classifying a text through an agent applies nothing and is billed by your AI provider like any classification; an agent can change thresholds and categories, but never turn a source on or off. Setup: docs/abilities.md in the plugin's GitHub repository.
 
 == Changelog ==
 
 = Unreleased =
+* New: custom sources. Create a source in SortCapy > Sources (name, what to decide, categories and their actions, e-mails, a signed webhook, labels) and feed it from PHP (sortcapy_classify()), the REST API or the sortcapy/submit ability, in real time or in the background. Personal data is masked first, doubts wait in the review queue, and a limit of items per hour protects your credit.
 * New: the WordPress AI connector (WordPress 7.0+) as a fallback when no SortCapy key exists, turned on by a click, billed by your provider, with decisions kept as suggestions unless you let it act on its own.
 * New: WordPress Multisite support (network activation, new and deleted sites, uninstall on every site) and a read-only Network Admin > SortCapy screen.
 * New positioning: smart anti-spam for contact forms and comments that also sorts each message and routes it to the right person. New title, description and admin wording.

@@ -48,6 +48,12 @@ For each category, choose what happens:
 - Bring your own API key: nothing is bundled, nothing goes through us.
 - A **demo mode** shows every screen with sample data before you have a key.
 
+### 6. Sorts any other text you send it
+
+- Create a **custom source** in SortCapy > Sources: a name, what to decide, your categories with their actions, e-mails, a signed webhook and labels.
+- Send it text from your theme or plugin (`sortcapy_classify( 'custom_tickets', $text )`), from the REST API, or from Zapier, Make and n8n through the `sortcapy/submit` ability: support tickets, chat messages, reviews from another site.
+- The answer gives the category, the confidence, the action to take (accept, reject or ask a human) and what SortCapy did. E-mail addresses and phone numbers are masked first; doubts wait in the review queue.
+
 <details>
 <summary>How much does it cost?</summary>
 
@@ -64,15 +70,15 @@ Almost nothing. SortCapy uses a decision model, not a chatbot: it answers a few 
 
 ## AI agents (MCP)
 
-SortCapy registers four [WordPress abilities](docs/abilities.md): `sortcapy/classify`, `sortcapy/stats`, `sortcapy/get-rules` and `sortcapy/update-rules`. With the [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin (not bundled), an agent such as Claude or Cursor connected to your site can answer:
+SortCapy registers five [WordPress abilities](docs/abilities.md): `sortcapy/classify`, `sortcapy/stats`, `sortcapy/get-rules`, `sortcapy/update-rules` and `sortcapy/submit` (sends an item to a custom source, for Zapier, Make or n8n). With the [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin (not bundled), an agent such as Claude or Cursor connected to your site can answer:
 
 > How much spam did my contact forms stop this week?
 
-The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stats` over 7 days and adds up their `spam` category: how many messages were stopped automatically and how many wait for a human. Abilities check the WordPress user's capabilities (`review_sortcapy` for the statistics, `manage_sortcapy` for the rest). `classify` never applies anything, and `update-rules` cannot turn a Source on or off. Setup for Claude and Cursor, schemas and permissions: [docs/abilities.md](docs/abilities.md).
+The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stats` over 7 days and adds up their `spam` category: how many messages were stopped automatically and how many wait for a human. Abilities check the WordPress user's capabilities (`review_sortcapy` for the statistics, `classify_sortcapy` to send items, `manage_sortcapy` for the rest). `classify` never applies anything, and `update-rules` cannot turn a Source on or off. Setup for Claude and Cursor, schemas and permissions: [docs/abilities.md](docs/abilities.md).
 
 ## Status
 
-**Early development.** Lots 1 to 18 of 22 are done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, abilities for AI agents, the WordPress AI connector as a fallback and multisite. Still to come: the custom Source, the catalogue of Sources, stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
+**Early development.** Lots 1 to 18 bis of 22 are done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, abilities for AI agents, the WordPress AI connector as a fallback, multisite and custom sources. Still to come: the catalogue of Sources, stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
 
 ## Stack
 
@@ -198,7 +204,7 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 16 | **Abilities API and MCP for AI agents (classify, stats, rules)** (done) | V1 |
 | 17 | **Positioning: smart anti-spam and form sorting (readme, admin texts, screen order)** (done) | V1 |
 | 18 | **WordPress AI connector as a fallback, WordPress Multisite** (done) | V1 |
-| 18 bis | Custom Source: created in the admin, fed by PHP, REST or an ability | V1 |
+| 18 bis | **Custom Source: created in the admin, fed by PHP, REST or an ability** (done) | V1 |
 | 19 | Catalogue of Sources in the admin (infrastructure) | V1 |
 | 20 | Stabilisation: manual tests, security review, version matrix, performance | V1 |
 | 21 | 1.0.0 release (GitHub and wordpress.org) | V1 |
