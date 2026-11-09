@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace SortCapy;
 
-use SortCapy\Abilities\ClassifyText;
 use SortCapy\Admin\Assets;
 use SortCapy\Admin\Menu;
 use SortCapy\Admin\Notices;
@@ -217,21 +216,6 @@ final class Plugin {
 				}
 			);
 		}
-
-		// Abilities API (WordPress 6.9+): sortcapy/classify-text, also exposed
-		// to AI agents by the MCP Adapter plugin.
-		add_action(
-			'wp_abilities_api_categories_init',
-			function (): void {
-				$this->container->get( ClassifyText::class )->register_category();
-			}
-		);
-		add_action(
-			'wp_abilities_api_init',
-			function (): void {
-				$this->container->get( ClassifyText::class )->register();
-			}
-		);
 
 		// Labelled dataset download (SortCapy > Quality).
 		add_action(

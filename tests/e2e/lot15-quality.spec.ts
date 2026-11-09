@@ -1,11 +1,10 @@
 /**
- * Lot 15: calibration, model versions, labelled data export, daily
- * statistics and the sortcapy/classify-text ability, end to end.
+ * Lot 15: calibration, model versions, labelled data export and daily
+ * statistics, end to end.
  *
  * The decisions, the human feedback and the model change come from
  * tests/e2e/fixtures/lot15-quality.php (see its header for the figures).
- * Model answers come from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php
- * ("replica" is spam). Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots
  * of the lot report (docs/screenshots/lot-15), in English then in French.
  */
 import { execFileSync } from 'node:child_process';
@@ -268,51 +267,6 @@ test.describe( 'Lot 15: quality', () => {
 		for ( const column of FORBIDDEN ) {
 			expect( first ).not.toHaveProperty( column );
 		}
-	} );
-
-	test( 'the classify-text ability answers without changing the site', async ( {
-		requestUtils,
-	} ) => {
-		const before = wp(
-			'db',
-			'query',
-			'SELECT COUNT(*) FROM wp_sortcapy_decisions',
-			'--skip-column-names'
-		);
-		const result = ( await requestUtils.rest( {
-			method: 'POST',
-			path: '/wp-abilities/v1/abilities/sortcapy/classify-text/run',
-			data: {
-				input: {
-					text: 'Cheap replica watches, visit my shop',
-					source: 'comments',
-				},
-			},
-		} ) ) as { label: string; status: string; action: string };
-		expect( result.label ).toBe( 'spam' );
-		expect( result.action ).toBe( 'spam' );
-		expect(
-			wp(
-				'db',
-				'query',
-				'SELECT COUNT(*) FROM wp_sortcapy_decisions',
-				'--skip-column-names'
-			)
-		).toBe( before );
-
-		// Not read-only: WordPress refuses GET, so the text never goes in a URL.
-		let code = '';
-		try {
-			const refused = ( await requestUtils.rest( {
-				method: 'GET',
-				path: '/wp-abilities/v1/abilities/sortcapy/classify-text/run',
-				params: { 'input[text]': 'x', 'input[source]': 'comments' },
-			} ) ) as { code?: string };
-			code = refused.code ?? '';
-		} catch ( error ) {
-			code = JSON.stringify( error );
-		}
-		expect( code ).toContain( 'rest_ability_invalid_method' );
 	} );
 
 	test( 'the quality screens are in French', async ( {
