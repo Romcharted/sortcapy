@@ -39,6 +39,7 @@ final class Installer {
 	 */
 	public function install(): void {
 		$this->capabilities->grant_to_administrators();
+		$this->capabilities->add_integration_role();
 		$this->migrator->maybe_migrate();
 		update_option( Plugin::VERSION_OPTION, SORTCAPY_VERSION, false );
 	}
@@ -55,9 +56,11 @@ final class Installer {
 		if ( ! $this->migrator->maybe_migrate() ) {
 			return;
 		}
-		// A schema change may come with a new capability (classify_sortcapy,
-		// schema 6): administrators get it on the update too.
+		// A schema change may come with a new capability or role
+		// (classify_sortcapy and the integration role, schema 6): an update
+		// gets them too.
 		$this->capabilities->grant_to_administrators();
+		$this->capabilities->add_integration_role();
 		if ( $fresh ) {
 			update_option( Plugin::VERSION_OPTION, SORTCAPY_VERSION, false );
 		}

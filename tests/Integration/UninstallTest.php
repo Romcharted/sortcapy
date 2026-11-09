@@ -67,9 +67,10 @@ final class UninstallTest extends TestCase {
 				$this->assertFalse( $role->has_cap( $capability ), "$name still has $capability" );
 			}
 		}
+		$this->assertNull( get_role( Capabilities::INTEGRATION_ROLE ), 'The integration role is removed.' );
 		$this->assertSame( array(), $this->leftovers(), 'Nothing named sortcapy is left in the database.' );
 		global $wpdb;
-		foreach ( array( 'sortcapy_decisions', 'sortcapy_feedback', 'sortcapy_jobs' ) as $table ) {
+		foreach ( array( 'sortcapy_decisions', 'sortcapy_feedback', 'sortcapy_jobs', 'sortcapy_items', 'sortcapy_itemmeta' ) as $table ) {
 			$this->assertContains( $wpdb->prefix . $table, $drops, "$table is dropped." );
 		}
 	}

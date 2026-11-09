@@ -45,6 +45,9 @@ $sortcapy_uninstall_site = static function (): bool {
 		return false;
 	}
 
+	// The integration role (lot 18 bis); its users keep their account and
+	// lose its capabilities.
+	remove_role( 'sortcapy_integration' );
 	foreach ( wp_roles()->role_objects as $role ) {
 		$role->remove_cap( 'manage_sortcapy' );
 		$role->remove_cap( 'review_sortcapy' );

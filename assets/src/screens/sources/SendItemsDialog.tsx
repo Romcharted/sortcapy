@@ -194,7 +194,7 @@ export function SendItemsDialog( {
 						id="sortcapy-snippet-rest"
 						title={ __( 'Through the REST API', 'sortcapy' ) }
 						help={ __(
-							'Sign in with an application password of a user who may send items (administrators, or a user given the classify_sortcapy capability). "async" answers 202 with the item number; GET the same address followed by /{item number} for the result.',
+							'Sign in with an application password of a dedicated user with the "SortCapy integration" role, who may send items and nothing else (an administrator works too). "async" answers 202 with the item number; GET the same address followed by /{item number} for the result.',
 							'sortcapy'
 						) }
 						code={ code.rest }

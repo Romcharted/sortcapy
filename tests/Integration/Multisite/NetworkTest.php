@@ -76,10 +76,26 @@ final class NetworkTest extends TestCase {
 				function () use ( $site ): void {
 					$this->assertTrue( $this->installed(), "Site $site has its tables." );
 					$this->assertTrue( get_role( 'administrator' )->has_cap( Capabilities::MANAGE ), "Site $site administrators manage SortCapy." );
+					$this->assertNotNull( get_role( Capabilities::INTEGRATION_ROLE ), "Site $site has the integration role." );
 					$this->assertSame( SORTCAPY_VERSION, get_option( Plugin::VERSION_OPTION ) );
 				}
 			);
 		}
+	}
+
+	public function test_a_fresh_site_gets_the_items_tables_in_one_pass(): void {
+		$site = self::factory()->blog->create();
+		$this->on_site(
+			$site,
+			function () use ( $site ): void {
+				Plugin::instance()->container()->get( Installer::class )->install();
+				$migrator = Plugin::instance()->container()->get( Migrator::class );
+				$this->assertSame( Migrator::VERSION, $migrator->installed_version() );
+				$this->assertTrue( $migrator->table_exists( Schema::items_table() ), "Site $site has sortcapy_items." );
+				$this->assertTrue( $migrator->has_column( Schema::item_meta_table(), 'sortcapy_item_id' ), "Site $site has sortcapy_itemmeta." );
+				$this->assertNotNull( get_role( Capabilities::INTEGRATION_ROLE ) );
+			}
+		);
 	}
 
 	public function test_a_site_past_the_first_batch_installs_itself_on_its_first_request(): void {

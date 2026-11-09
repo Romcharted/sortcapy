@@ -58,6 +58,25 @@ final class ActivationTest extends TestCase {
 		$this->assertTrue( user_can( $user_id, Capabilities::REVIEW ) );
 	}
 
+	public function test_activation_creates_the_integration_role(): void {
+		$this->assertNull( get_role( Capabilities::INTEGRATION_ROLE ) );
+		Plugin::instance()->activate();
+
+		$role = get_role( Capabilities::INTEGRATION_ROLE );
+		$this->assertNotNull( $role, 'An automation user can be given the SortCapy integration role.' );
+		$this->assertSame( array( 'read', Capabilities::CLASSIFY ), array_keys( array_filter( $role->capabilities ) ) );
+		$this->assertTrue( get_role( 'administrator' )->has_cap( Capabilities::CLASSIFY ) );
+
+		$robot = self::factory()->user->create( array( 'role' => Capabilities::INTEGRATION_ROLE ) );
+		$this->assertTrue( user_can( $robot, Capabilities::CLASSIFY ) );
+		$this->assertFalse( user_can( $robot, Capabilities::MANAGE ) );
+		$this->assertFalse( user_can( $robot, Capabilities::REVIEW ) );
+		$this->assertFalse( user_can( $robot, 'edit_posts' ) );
+
+		( new Capabilities() )->remove_from_all_roles();
+		$this->assertNull( get_role( Capabilities::INTEGRATION_ROLE ) );
+	}
+
 	public function test_activation_is_idempotent(): void {
 		Plugin::instance()->activate();
 		Plugin::instance()->activate();
