@@ -9,13 +9,14 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-09T11:39:30+00:00\n"
+"POT-Creation-Date: 2026-11-09T13:35:27+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
 
 #. Plugin Name of the plugin
 #: sortcapy.php
+#: src/Abilities/Registrar.php:48
 #: src/Admin/Menu.php:74
 #: src/Admin/Menu.php:75
 #: src/Admin/Menu.php:88
@@ -54,6 +55,237 @@ msgstr ""
 #: sortcapy.php:38
 #, php-format
 msgid "SortCapy is not fully installed: its PHP dependencies are missing. Run %s in the plugin folder, or install a release zip."
+msgstr ""
+
+#: src/Abilities/Classify.php:105
+msgid "Classify a text"
+msgstr ""
+
+#: src/Abilities/Classify.php:106
+msgid "Classifies a text with the decision model selected in SortCapy, into the categories of a SortCapy source (for example \"comments\": legitimate, spam, aggressive) or into categories you give. Returns the category, the confidence and, with a source, what the source would do. Nothing is applied to the site and nothing is stored; each call is billed by the AI provider."
+msgstr ""
+
+#: src/Abilities/Classify.php:134
+msgid "SortCapy is in demo mode: add an API key in SortCapy > Settings to classify real text."
+msgstr ""
+
+#: src/Abilities/Classify.php:140
+msgid "Give a text to classify."
+msgstr ""
+
+#. translators: %d: maximum number of characters.
+#: src/Abilities/Classify.php:145
+#, php-format
+msgid "The text is longer than the %d characters the selected model reads."
+msgstr ""
+
+#: src/Abilities/Classify.php:151
+msgid "Give either a source or categories, not both."
+msgstr ""
+
+#: src/Abilities/Classify.php:160
+#: src/Abilities/GetRules.php:124
+#: src/Abilities/Stats.php:90
+#: src/Export/LabelledExport.php:104
+#: src/Export/LabelledExport.php:196
+#: src/Rest/QualityController.php:251
+#: src/Rest/SourcesController.php:250
+msgid "This source does not exist."
+msgstr ""
+
+#. translators: 1: minimum number of categories, 2: maximum number.
+#: src/Abilities/Classify.php:234
+#, php-format
+msgid "Give between %1$d and %2$d categories."
+msgstr ""
+
+#: src/Abilities/Classify.php:246
+#: src/Sources/SourceSettings.php:282
+#: src/Sources/SourceSettings.php:474
+msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
+msgstr ""
+
+#. translators: %s: category identifier.
+#: src/Abilities/Classify.php:250
+#: src/Sources/SourceSettings.php:478
+#, php-format
+msgid "The category identifier \"%s\" is used twice."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Abilities/Classify.php:254
+#: src/Sources/SourceSettings.php:486
+#, php-format
+msgid "Category descriptions have 1 to %d characters."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Abilities/Classify.php:262
+#, php-format
+msgid "Instructions have at most %d characters."
+msgstr ""
+
+#: src/Abilities/Classify.php:279
+msgid "The text to classify. It is sent to the AI provider selected in SortCapy and not stored."
+msgstr ""
+
+#: src/Abilities/Classify.php:284
+msgid "Identifier of a SortCapy source whose categories, instructions and thresholds are used, for example \"comments\", \"posts\" or \"registrations\". Leave out to give categories."
+msgstr ""
+
+#: src/Abilities/Classify.php:289
+msgid "Categories to choose from when no source is given: 2 to 20, each with an identifier and a description."
+msgstr ""
+
+#: src/Abilities/Classify.php:311
+msgid "What to decide, with categories you give (optional)."
+msgstr ""
+
+#: src/Abilities/Classify.php:330
+msgid "Category chosen by the model."
+msgstr ""
+
+#: src/Abilities/Classify.php:333
+msgid "Confidence between 0 and 1."
+msgstr ""
+
+#: src/Abilities/Classify.php:337
+msgid "Probability of each category."
+msgstr ""
+
+#: src/Abilities/Classify.php:340
+msgid "With a source: auto (its action would be applied), suggested (a cautious version of it) or pending_review (held for a human)."
+msgstr ""
+
+#: src/Abilities/Classify.php:341
+msgid "With a source: the action of the chosen category (never applied by this ability)."
+msgstr ""
+
+#: src/Abilities/Classify.php:344
+msgid "With a source: the labels the model set, with their probability."
+msgstr ""
+
+#: src/Abilities/Classify.php:349
+#: src/Rest/ReviewController.php:427
+msgid "Model version that answered."
+msgstr ""
+
+#: src/Abilities/Classify.php:355
+#: src/Rest/ReviewController.php:441
+msgid "Cost of the call in billionths of a US dollar."
+msgstr ""
+
+#: src/Abilities/GetRules.php:59
+msgid "Read the rules of the sources"
+msgstr ""
+
+#: src/Abilities/GetRules.php:60
+msgid "Lists the SortCapy sources (comments, posts, registrations, forms, orders…) with their rules: whether they are on, the categories and the action each one applies, the automatic threshold (confidence from which the action is applied), the review threshold (below it, items wait for a human), the thresholds per category, the labels and the source settings. Also lists the actions each source offers."
+msgstr ""
+
+#: src/Abilities/GetRules.php:155
+msgid "Only this source, for example \"comments\". Leave out for every source."
+msgstr ""
+
+#: src/Abilities/GetRules.php:185
+#: src/Rest/JobsController.php:366
+#: src/Rest/SourcesController.php:281
+msgid "Source identifier."
+msgstr ""
+
+#: src/Abilities/GetRules.php:191
+msgid "Whether the source classifies new items (changed in SortCapy > Sources only)."
+msgstr ""
+
+#: src/Abilities/GetRules.php:195
+#: src/Rest/SourcesController.php:294
+msgid "Whether every plugin the source needs is active."
+msgstr ""
+
+#: src/Abilities/GetRules.php:201
+msgid "Thresholds, categories (with the action each one applies), labels and source settings."
+msgstr ""
+
+#: src/Abilities/GetRules.php:202
+msgid "Actions a category of this source can apply."
+msgstr ""
+
+#: src/Abilities/GetRules.php:205
+#: src/Rest/SourcesController.php:348
+msgid "False when the categories are computed from the settings (the terms of a taxonomy)."
+msgstr ""
+
+#: src/Abilities/GetRules.php:207
+msgid "Actions a label can take; empty when the source takes no labels."
+msgstr ""
+
+#: src/Abilities/GetRules.php:210
+#: src/Rest/SourcesController.php:383
+msgid "Most labels of the source (0: no labels)."
+msgstr ""
+
+#: src/Abilities/Registrar.php:49
+msgid "Classify text, read the statistics and read or change the rules of the SortCapy sources."
+msgstr ""
+
+#: src/Abilities/Stats.php:59
+msgid "Read the classification statistics"
+msgstr ""
+
+#: src/Abilities/Stats.php:60
+msgid "Counts the items each SortCapy source classified over the last days (today included, in the site time zone), per category: how many were acted on automatically (auto), in the cautious way (suggested) or held for a human (pending_review), and how many calls failed. For example, the \"spam\" category of the form sources (cf7, wpforms, fluentforms, forminator, ninja_forms, formidable) over 7 days tells how much form spam SortCapy stopped this week."
+msgstr ""
+
+#: src/Abilities/Stats.php:107
+msgid "Number of days, today included (1 to 365, 7 by default)."
+msgstr ""
+
+#: src/Abilities/Stats.php:114
+msgid "Only this source, for example \"comments\" or \"cf7\" (sortcapy/get-rules lists them). Leave out for every source."
+msgstr ""
+
+#: src/Abilities/Stats.php:135
+msgid "The period counted, as ISO 8601 dates."
+msgstr ""
+
+#: src/Abilities/Stats.php:152
+msgid "Calls that failed (no category)."
+msgstr ""
+
+#: src/Abilities/Stats.php:161
+msgid "Category identifier; empty for the decisions without a category."
+msgstr ""
+
+#: src/Abilities/Stats.php:167
+msgid "Acted on automatically (the category action was applied)."
+msgstr ""
+
+#: src/Abilities/Stats.php:171
+msgid "Acted on in the cautious way."
+msgstr ""
+
+#: src/Abilities/Stats.php:175
+msgid "Held for a human."
+msgstr ""
+
+#: src/Abilities/UpdateRules.php:65
+msgid "Change the rules of a source"
+msgstr ""
+
+#: src/Abilities/UpdateRules.php:66
+msgid "Changes the rules of one SortCapy source: automatic and review thresholds, thresholds per category, categories and the action each one applies, labels and the source settings. Only the rules given change; categories and labels are replaced as a whole list. Read them first with sortcapy/get-rules. Turning a source on or off is not possible here: it is done in SortCapy > Sources."
+msgstr ""
+
+#: src/Abilities/UpdateRules.php:99
+msgid "Give at least one rule to change."
+msgstr ""
+
+#: src/Abilities/UpdateRules.php:124
+msgid "Turning a source on or off is not possible here: it starts costs and automatic actions on the site, so it is done in SortCapy > Sources."
+msgstr ""
+
+#: src/Abilities/UpdateRules.php:140
+msgid "Identifier of the source, for example \"comments\" (sortcapy/get-rules lists them)."
 msgstr ""
 
 #. translators: %s: the command to run, wrapped in <code> tags.
@@ -437,13 +669,6 @@ msgstr ""
 msgid "The export format is csv or json."
 msgstr ""
 
-#: src/Export/LabelledExport.php:104
-#: src/Export/LabelledExport.php:196
-#: src/Rest/QualityController.php:251
-#: src/Rest/SourcesController.php:268
-msgid "This source does not exist."
-msgstr ""
-
 #: src/Export/LabelledExport.php:115
 msgid "Dates are written YYYY-MM-DD."
 msgstr ""
@@ -774,13 +999,8 @@ msgstr ""
 #: src/Rest/JobsController.php:157
 #: src/Rest/OnboardingController.php:122
 #: src/Rest/SettingsController.php:132
-#: src/Rest/SourcesController.php:115
+#: src/Rest/SourcesController.php:117
 msgid "Sorry, you are not allowed to manage SortCapy."
-msgstr ""
-
-#: src/Rest/JobsController.php:366
-#: src/Rest/SourcesController.php:442
-msgid "Source identifier."
 msgstr ""
 
 #: src/Rest/JobsController.php:372
@@ -899,16 +1119,8 @@ msgstr ""
 msgid "Category chosen by the model, null when the attempt failed."
 msgstr ""
 
-#: src/Rest/ReviewController.php:427
-msgid "Model version that answered."
-msgstr ""
-
 #: src/Rest/ReviewController.php:432
 msgid "Hash of the questions sent."
-msgstr ""
-
-#: src/Rest/ReviewController.php:441
-msgid "Cost of the call in billionths of a US dollar."
 msgstr ""
 
 #: src/Rest/ReviewController.php:460
@@ -1011,88 +1223,32 @@ msgstr ""
 msgid "API key description. The key itself is never returned."
 msgstr ""
 
-#: src/Rest/SourcesController.php:280
-msgid "Whether the source classifies new items."
-msgstr ""
-
-#: src/Rest/SourcesController.php:284
-msgid "Confidence at or above which the category action is applied automatically."
-msgstr ""
-
-#: src/Rest/SourcesController.php:290
-msgid "Confidence below which items are held for review."
-msgstr ""
-
-#: src/Rest/SourcesController.php:296
-msgid "Automatic threshold of some categories (category identifier => threshold); the others use the automatic threshold. A null value removes one."
-msgstr ""
-
-#: src/Rest/SourcesController.php:305
-msgid "Categories, in display order."
-msgstr ""
-
-#: src/Rest/SourcesController.php:312
-msgid "Values of the source's own settings, checked against its fields."
-msgstr ""
-
-#: src/Rest/SourcesController.php:317
-msgid "Labels the owner defined (Source API 1.8), in display order."
-msgstr ""
-
-#: src/Rest/SourcesController.php:352
-msgid "Values of the source's category fields (Source API 1.4), checked against them."
-msgstr ""
-
-#: src/Rest/SourcesController.php:381
-msgid "The yes/no statement the model reads, in English."
-msgstr ""
-
-#: src/Rest/SourcesController.php:387
-msgid "Probability of \"yes\" from which the label is set."
-msgstr ""
-
-#: src/Rest/SourcesController.php:397
-msgid "Values of the source's label fields, checked against them."
-msgstr ""
-
-#: src/Rest/SourcesController.php:455
-msgid "Whether every plugin the source needs is active."
-msgstr ""
-
-#: src/Rest/SourcesController.php:472
+#: src/Rest/SourcesController.php:311
 msgid "Settings of the source besides its thresholds and categories."
 msgstr ""
 
-#: src/Rest/SourcesController.php:492
+#: src/Rest/SourcesController.php:331
 msgid "Fields every category carries (Source API 1.4): an e-mail address or a URL, optional."
 msgstr ""
 
-#: src/Rest/SourcesController.php:509
-msgid "False when the categories are computed from the settings (the terms of a taxonomy)."
-msgstr ""
-
-#: src/Rest/SourcesController.php:514
+#: src/Rest/SourcesController.php:353
 msgid "Actions a label can take (Source API 1.8); empty when the source takes no labels."
 msgstr ""
 
-#: src/Rest/SourcesController.php:526
+#: src/Rest/SourcesController.php:365
 msgid "Fields every label carries: an e-mail address or a URL, optional."
 msgstr ""
 
-#: src/Rest/SourcesController.php:532
+#: src/Rest/SourcesController.php:371
 msgid "Labels the screen offers to add in one click."
 msgstr ""
 
-#: src/Rest/SourcesController.php:544
-msgid "Most labels of the source (0: no labels)."
-msgstr ""
-
-#: src/Rest/SourcesController.php:579
+#: src/Rest/SourcesController.php:418
 #: src/Rest/StatsController.php:135
 msgid "Whether an API key is configured for the selected provider."
 msgstr ""
 
-#: src/Rest/SourcesController.php:587
+#: src/Rest/SourcesController.php:426
 msgid "Sources that could not be registered, and why."
 msgstr ""
 
@@ -2065,6 +2221,50 @@ msgstr ""
 msgid "Requires %s. Install and activate it to use this source."
 msgstr ""
 
+#: src/Sources/SettingsSchema.php:28
+msgid "Confidence at or above which the category action is applied automatically."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:34
+msgid "Confidence below which items are held for review."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:40
+msgid "Automatic threshold of some categories (category identifier => threshold); the others use the automatic threshold. A null value removes one."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:49
+msgid "Categories, in display order."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:56
+msgid "Values of the source's own settings, checked against its fields."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:61
+msgid "Labels the owner defined (Source API 1.8), in display order."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:77
+msgid "Whether the source classifies new items."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:110
+msgid "Values of the source's category fields (Source API 1.4), checked against them."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:139
+msgid "The yes/no statement the model reads, in English."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:145
+msgid "Probability of \"yes\" from which the label is set."
+msgstr ""
+
+#: src/Sources/SettingsSchema.php:155
+msgid "Values of the source's label fields, checked against them."
+msgstr ""
+
 #: src/Sources/SourceSettings.php:234
 msgid "The review threshold must not be higher than the automatic threshold."
 msgstr ""
@@ -2081,11 +2281,6 @@ msgstr ""
 #: src/Sources/SourceSettings.php:276
 #, php-format
 msgid "At most %d category thresholds."
-msgstr ""
-
-#: src/Sources/SourceSettings.php:282
-#: src/Sources/SourceSettings.php:474
-msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
 msgstr ""
 
 #: src/Sources/SourceSettings.php:306
@@ -2155,22 +2350,10 @@ msgstr ""
 msgid "Each category needs an identifier, a name, a description and an action."
 msgstr ""
 
-#. translators: %s: category identifier.
-#: src/Sources/SourceSettings.php:478
-#, php-format
-msgid "The category identifier \"%s\" is used twice."
-msgstr ""
-
 #. translators: %d: maximum length.
 #: src/Sources/SourceSettings.php:482
 #, php-format
 msgid "Category names have 1 to %d characters."
-msgstr ""
-
-#. translators: %d: maximum length.
-#: src/Sources/SourceSettings.php:486
-#, php-format
-msgid "Category descriptions have 1 to %d characters."
 msgstr ""
 
 #: src/Sources/WooCommerce/OrderSignals.php:280
