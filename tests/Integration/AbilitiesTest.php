@@ -134,6 +134,27 @@ final class AbilitiesTest extends SourceTestCase {
 		$this->assertSame( 405, $this->run_ability( 'GET', Classify::NAME, array( 'text' => 'Hi' ) )->get_status() );
 	}
 
+	public function test_update_rules_takes_post_never_delete_nor_get(): void {
+		wp_set_current_user( $this->admin );
+		$input = array(
+			'source'         => 'comments',
+			'auto_threshold' => 0.9,
+		);
+
+		// Destructive and idempotent abilities would require DELETE, with the
+		// rules in the URL (WP_REST_Abilities_V1_Run_Controller::validate_request_method()).
+		foreach ( array( 'DELETE', 'GET' ) as $method ) {
+			$refused = $this->run_ability( $method, UpdateRules::NAME, $input );
+			$this->assertSame( 405, $refused->get_status(), $method );
+			$this->assertSame( 'rest_ability_invalid_method', $refused->get_data()['code'], $method );
+		}
+		$this->assertFalse( get_option( SourceSettingsStore::OPTION ), 'Nothing saved by a refused method.' );
+
+		$accepted = $this->run_ability( 'POST', UpdateRules::NAME, $input );
+		$this->assertSame( 200, $accepted->get_status() );
+		$this->assertSame( 0.9, $accepted->get_data()['rules']['auto_threshold'] );
+	}
+
 	public function test_stats_returns_the_volumes_per_source_and_category(): void {
 		$this->insert_decision( 'comments', 'spam', 'auto' );
 		$this->insert_decision( 'comments', 'spam', 'auto' );
