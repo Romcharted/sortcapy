@@ -41,7 +41,12 @@ The annotations follow from that:
 
 - **`classify` is not readonly**, although it changes nothing: as a readonly ability, the text to classify would travel in the URL and end up in server and proxy logs. It also spends credit on each call. It is still non-destructive and idempotent.
 - **`update-rules` is destructive**: it replaces the list of categories or labels and changes what is applied automatically to the site. MCP clients that read the annotation ask before running it.
-- **`update-rules` is declared non-idempotent** although sending the same rules twice gives the same result: destructive *and* idempotent would make WordPress expect a `DELETE` with the rules in the URL. Declaring it non-idempotent keeps a `POST` with a JSON body.
+- **`update-rules` is declared non-idempotent** although sending the same rules twice gives the same result. In WordPress 7.1.4, `WP_REST_Abilities_V1_Run_Controller::validate_request_method()` decides the method:
+  - `readonly` gives `GET`;
+  - otherwise, `destructive` and `idempotent` together give `DELETE`;
+  - anything else gives `POST`.
+
+  `GET` and `DELETE` read the input from the query string, so a destructive and idempotent `update-rules` would carry the categories in the URL. Declaring it non-idempotent keeps a `POST` with a JSON body. `GET` and `DELETE` are refused with HTTP 405 `rest_ability_invalid_method`, as an integration test checks.
 
 ## `sortcapy/classify`
 
