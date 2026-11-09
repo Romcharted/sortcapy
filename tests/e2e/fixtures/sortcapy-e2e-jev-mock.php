@@ -227,10 +227,13 @@ add_filter(
 				);
 				continue;
 			}
-			// Order labels (lot 13): yes when the customer's note and the
-			// label's sentence share a theme.
+			// Labels (lots 13 and 17): yes when the customer's note of an
+			// order, or the fields of a form message, and the label's
+			// sentence share a theme.
 			if ( str_starts_with( (string) $id, 'flag_' ) && is_array( $question ) ) {
-				$note     = strtolower( is_array( $body ) && is_string( $body['state']['customer_note'] ?? null ) ? $body['state']['customer_note'] : '' );
+				$state    = is_array( $body ) && is_array( $body['state'] ?? null ) ? $body['state'] : array();
+				$fields   = is_array( $state['fields'] ?? null ) ? implode( ' ', array_filter( $state['fields'], 'is_string' ) ) : '';
+				$note     = strtolower( is_string( $state['customer_note'] ?? null ) ? $state['customer_note'] : $fields );
 				$sentence = strtolower( is_string( $question['instructions'] ?? null ) ? $question['instructions'] : '' );
 				$yes      = false;
 				foreach ( array( '/gift/', '/urgent|fast|hurry|asap/', '/company|invoice|vat/', '/instruction|leave|door|ring/' ) as $theme ) {
