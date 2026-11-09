@@ -18,6 +18,7 @@ use SortCapy\Sources\SettingsPresenter;
 use SortCapy\Sources\SettingsSchema;
 use SortCapy\Sources\SettingsUpdate;
 use SortCapy\Sources\Source;
+use SortCapy\Sources\SourceGroup;
 use SortCapy\Sources\SourceSettings;
 use SortCapy\Sources\SourceSettingsStore;
 use WP_Error;
@@ -221,6 +222,7 @@ final class SourcesController extends WP_REST_Controller {
 			'id'                  => $source->id(),
 			'label'               => $source->label(),
 			'description'         => $source->description(),
+			'group'               => SourceGroup::of( $source ),
 			'available'           => $this->registry->is_available( $source ),
 			'missing'             => array_map(
 				static fn ( Requirement $requirement ): array => array(
@@ -289,6 +291,12 @@ final class SourcesController extends WP_REST_Controller {
 				'description'         => array(
 					'type'     => 'string',
 					'readonly' => true,
+				),
+				'group'               => array(
+					'description' => __( 'Group the source is listed under in SortCapy > Sources.', 'sortcapy' ),
+					'type'        => 'string',
+					'enum'        => array( SourceGroup::FORMS, SourceGroup::COMMENTS, SourceGroup::COMMUNITY, SourceGroup::MORE ),
+					'readonly'    => true,
 				),
 				'available'           => array(
 					'description' => __( 'Whether every plugin the source needs is active.', 'sortcapy' ),

@@ -476,6 +476,75 @@ describe( 'SourcesScreen', () => {
 	} );
 } );
 
+describe( 'Source groups', () => {
+	beforeEach( () => {
+		mockedApiFetch.mockReset();
+		window.location.hash = '';
+	} );
+
+	it( 'lists contact forms first and the rest under More sources', async () => {
+		serve(
+			response( {
+				sources: [
+					source( { id: 'posts', label: 'Posts', group: 'more' } ),
+					source( { id: 'comments', group: 'comments' } ),
+					source( {
+						id: 'cf7',
+						label: 'Contact Form 7',
+						group: 'forms',
+					} ),
+					source( { id: 'custom', label: 'A Source of a plugin' } ),
+				],
+			} )
+		);
+		render( <App screen="sources" /> );
+
+		await screen.findByTestId( 'sortcapy-source-cf7' );
+		expect(
+			screen
+				.getAllByRole( 'heading', { level: 2 } )
+				.map( ( heading ) => heading.textContent )
+		).toEqual( [
+			'Contact forms',
+			'Comments and reviews',
+			'More sources',
+		] );
+		const more = screen.getByTestId( 'sortcapy-group-more' );
+		expect(
+			within( more ).getByTestId( 'sortcapy-source-posts' )
+		).toBeInTheDocument();
+		expect(
+			within( more ).getByTestId( 'sortcapy-source-custom' )
+		).toBeInTheDocument();
+		expect(
+			screen.queryByTestId( 'sortcapy-group-community' )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'goes to the group named in the address once the sources are loaded', async () => {
+		window.location.hash = '#comments';
+		const scroll = vi.fn();
+		Element.prototype.scrollIntoView = scroll;
+		serve(
+			response( {
+				sources: [
+					source( { id: 'cf7', label: 'CF7', group: 'forms' } ),
+					source( { id: 'comments', group: 'comments' } ),
+				],
+			} )
+		);
+		render( <App screen="sources" /> );
+
+		await waitFor( () => expect( scroll ).toHaveBeenCalled() );
+		expect( scroll.mock.contexts[ 0 ] ).toBe(
+			screen.getByTestId( 'sortcapy-group-comments' )
+		);
+		expect(
+			screen.getByRole( 'heading', { name: 'Comments and reviews' } )
+		).toHaveFocus();
+	} );
+} );
+
 describe( 'helpers', () => {
 	it( 'formats confidences and identifiers', () => {
 		expect( percent( 0.85 ) ).toBe( '85%' );

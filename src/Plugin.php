@@ -526,21 +526,23 @@ final class Plugin {
 		$this->container->bind( Registry::class, $registry );
 		// The Sources keep the guard they were built with: share that one.
 		$this->container->bind( ReviewGuard::class, $this->container->get( ReviewGuard::class ) );
-		$registry->add( $this->container->get( CommentsSource::class ) );
-		$registry->add( $this->container->get( ReviewsSource::class ) );
-		$registry->add( $this->container->get( PostsSource::class ) );
-		$registry->add( $this->container->get( ProductsSource::class ) );
-		$registry->add( $this->container->get( OrdersSource::class ) );
-		$registry->add( $this->container->get( RegistrationsSource::class ) );
+		// The order of every list of Sources in the admin (lot 17): forms, then
+		// comments and reviews, registrations and communities, then the rest.
 		$registry->add( $this->container->get( ContactForm7Source::class ) );
 		$registry->add( $this->container->get( WpFormsSource::class ) );
 		$registry->add( $this->container->get( FluentFormsSource::class ) );
 		$registry->add( $this->container->get( ForminatorSource::class ) );
 		$registry->add( $this->container->get( NinjaFormsSource::class ) );
 		$registry->add( $this->container->get( FormidableSource::class ) );
+		$registry->add( $this->container->get( CommentsSource::class ) );
+		$registry->add( $this->container->get( ReviewsSource::class ) );
+		$registry->add( $this->container->get( RegistrationsSource::class ) );
 		$registry->add( $this->container->get( ForumsSource::class ) );
 		$registry->add( $this->container->get( ActivitySource::class ) );
 		$registry->add( $this->container->get( SignupsSource::class ) );
+		$registry->add( $this->container->get( PostsSource::class ) );
+		$registry->add( $this->container->get( ProductsSource::class ) );
+		$registry->add( $this->container->get( OrdersSource::class ) );
 
 		/**
 		 * Fires once so that other plugins can add their Sources.

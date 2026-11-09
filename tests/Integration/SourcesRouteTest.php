@@ -65,8 +65,25 @@ final class SourcesRouteTest extends SourceTestCase {
 		$this->assertSame( array( 'approve', 'hold', 'spam', 'trash' ), array_column( $comments['outcomes'], 'id' ) );
 	}
 
+	public function test_sources_come_forms_first_with_their_group(): void {
+		$data = $this->request( 'GET', '/sources' )->get_data();
+
+		$core = array( 'cf7', 'wpforms', 'fluentforms', 'forminator', 'ninja_forms', 'formidable', 'comments', 'woocommerce_reviews', 'registrations', 'forums', 'activity', 'bp_signups', 'posts', 'products', 'orders' );
+		$this->assertSame( $core, array_values( array_intersect( array_column( $data['sources'], 'id' ), $core ) ) );
+
+		$groups = array_column( $data['sources'], 'group', 'id' );
+		$this->assertSame( 'forms', $groups['cf7'] );
+		$this->assertSame( 'forms', $groups['formidable'] );
+		$this->assertSame( 'comments', $groups['woocommerce_reviews'] );
+		$this->assertSame( 'community', $groups['bp_signups'] );
+		$this->assertSame( 'community', $groups['registrations'] );
+		$this->assertSame( 'more', $groups['orders'] );
+		$this->assertSame( 'more', $groups['posts'] );
+	}
+
 	public function test_update_and_reset(): void {
-		$categories   = $this->request( 'GET', '/sources' )->get_data()['sources'][0]['settings']['categories'];
+		$sources      = array_column( $this->request( 'GET', '/sources' )->get_data()['sources'], null, 'id' );
+		$categories   = $sources['comments']['settings']['categories'];
 		$categories[] = array(
 			'id'          => 'promo',
 			'label'       => 'Self-promotion',

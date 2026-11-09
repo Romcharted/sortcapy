@@ -59,11 +59,16 @@ export interface SourceField {
 	max: number | null;
 }
 
+/** Group a Source is listed under in SortCapy > Sources (lot 17). */
+export type SourceGroup = 'forms' | 'comments' | 'community' | 'more';
+
 /** One Source (see src/Rest/SourcesController.php). */
 export interface SourceInfo {
 	id: string;
 	label: string;
 	description: string;
+	/** Absent from older responses: "more". */
+	group?: SourceGroup;
 	available: boolean;
 	missing: Array< { plugin: string; message: string } >;
 	enabled: boolean;

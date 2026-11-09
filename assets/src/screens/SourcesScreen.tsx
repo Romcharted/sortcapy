@@ -2,6 +2,7 @@
  * External dependencies
  */
 import { CircleAlert, KeyRound, Loader2 } from 'lucide-react';
+import { useEffect } from 'react';
 
 /**
  * WordPress dependencies
@@ -14,6 +15,7 @@ import { __ } from '@wordpress/i18n';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { WithIllustration } from '@/components/brand/Illustration';
 import { ScreenTitle } from '@/components/brand/ScreenTitle';
+import type { SourceGroup, SourceInfo } from '@/api/sources';
 import { useSources } from '@/hooks/useSources';
 import { SourceCard } from './sources/SourceCard';
 
@@ -21,6 +23,7 @@ export const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
 
 export function SourcesScreen() {
 	const { state, replace } = useSources();
+	useGroupAnchor( state.status === 'success' );
 
 	if ( state.status === 'loading' ) {
 		return (
@@ -103,16 +106,95 @@ export function SourcesScreen() {
 				</Alert>
 			) }
 
-			<ul
-				className="sc:flex sc:flex-col sc:gap-4"
-				aria-label={ __( 'Sources', 'sortcapy' ) }
-			>
-				{ data.sources.map( ( source ) => (
-					<li key={ source.id }>
-						<SourceCard source={ source } onChange={ replace } />
-					</li>
-				) ) }
-			</ul>
+			{ groupSources( data.sources ).map( ( { group, sources } ) => (
+				<section
+					key={ group }
+					id={ group }
+					aria-labelledby={ `sortcapy-group-${ group }` }
+					className="sc:flex sc:scroll-mt-12 sc:flex-col sc:gap-3"
+					data-testid={ `sortcapy-group-${ group }` }
+				>
+					<h2
+						id={ `sortcapy-group-${ group }` }
+						tabIndex={ -1 }
+						className="sc:m-0 sc:text-base sc:font-semibold sc:text-foreground"
+					>
+						{ groupTitle( group ) }
+					</h2>
+					<ul
+						className="sc:m-0 sc:flex sc:flex-col sc:gap-4"
+						aria-label={ groupTitle( group ) }
+					>
+						{ sources.map( ( source ) => (
+							<li key={ source.id } className="sc:m-0">
+								<SourceCard
+									source={ source }
+									onChange={ replace }
+								/>
+							</li>
+						) ) }
+					</ul>
+				</section>
+			) ) }
 		</div>
 	);
+}
+
+/** Display order of the groups: anti-spam first (lot 17). */
+export const GROUPS: SourceGroup[] = [
+	'forms',
+	'comments',
+	'community',
+	'more',
+];
+
+export function groupTitle( group: SourceGroup ): string {
+	const titles: Record< SourceGroup, string > = {
+		forms: __( 'Contact forms', 'sortcapy' ),
+		comments: __( 'Comments and reviews', 'sortcapy' ),
+		community: __( 'Registrations and communities', 'sortcapy' ),
+		more: __( 'More sources', 'sortcapy' ),
+	};
+	return titles[ group ];
+}
+
+/**
+ * The Sources by group, in the order of the groups then of the API
+ * (registration order); empty groups are left out.
+ * @param sources
+ */
+export function groupSources(
+	sources: SourceInfo[]
+): Array< { group: SourceGroup; sources: SourceInfo[] } > {
+	return GROUPS.map( ( group ) => ( {
+		group,
+		sources: sources.filter(
+			( source ) =>
+				( GROUPS.includes( source.group as SourceGroup )
+					? source.group
+					: 'more' ) === group
+		),
+	} ) ).filter( ( item ) => item.sources.length > 0 );
+}
+
+/**
+ * Scrolls to the group named in the URL (#forms, #comments…) once the
+ * Sources are on the page: the browser looks for it before they load.
+ * @param ready
+ */
+function useGroupAnchor( ready: boolean ) {
+	useEffect( () => {
+		if ( ! ready ) {
+			return;
+		}
+		const hash = window.location.hash.replace( /^#/, '' );
+		if ( ! GROUPS.includes( hash as SourceGroup ) ) {
+			return;
+		}
+		const section = document.getElementById( hash );
+		section?.scrollIntoView( { block: 'start' } );
+		document
+			.getElementById( `sortcapy-group-${ hash }` )
+			?.focus( { preventScroll: true } );
+	}, [ ready ] );
 }
