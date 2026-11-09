@@ -41,6 +41,8 @@ export interface SourceValues {
 	options: Record< string, OptionValue >;
 	/** Labels (Source API 1.8); absent from older answers. */
 	flags?: Flag[];
+	/** Own automatic threshold of some categories (lot 15). */
+	category_thresholds?: Record< string, number >;
 }
 
 /** A Source-specific setting (see src/Sources/Field.php). */
@@ -90,7 +92,13 @@ export interface SourcesResponse {
 	rejected: Array< { id: string; reason: string } >;
 }
 
-export type SourceUpdate = Partial< SourceValues > & { enabled?: boolean };
+export type SourceUpdate = Partial<
+	Omit< SourceValues, 'category_thresholds' >
+> & {
+	enabled?: boolean;
+	/** null gives a category back the Source's threshold. */
+	category_thresholds?: Record< string, number | null >;
+};
 
 const PATH = '/sortcapy/v1/sources';
 

@@ -38,6 +38,8 @@ import { SourceFields, type Options } from './SourceFields';
 type Draft = {
 	auto: string;
 	floor: string;
+	/** Category identifier => own automatic threshold in %, '' for none. */
+	own: Record< string, string >;
 	categories: DraftCategory[];
 	options: Options;
 	flags: DraftFlag[];
@@ -47,6 +49,14 @@ function draftFrom( values: SourceValues ): Draft {
 	return {
 		auto: String( Math.round( values.auto_threshold * 100 ) ),
 		floor: String( Math.round( values.review_floor * 100 ) ),
+		own: Object.fromEntries(
+			Object.entries( values.category_thresholds ?? {} ).map(
+				( [ id, threshold ] ) => [
+					id,
+					String( Math.round( threshold * 100 ) ),
+				]
+			)
+		),
 		categories: values.categories.map( ( category ) => ( {
 			...category,
 			key: category.id,
@@ -90,13 +100,26 @@ export function SourceSettingsDialog( {
 
 	const auto = Number( draft.auto ) / 100;
 	const floor = Number( draft.floor ) / 100;
+	const thresholdCategories = (
+		source.categories_editable
+			? draft.categories
+			: source.settings.categories
+	).filter( ( category ) => category.id !== '' );
+	const ownValid = thresholdCategories.every( ( { id } ) => {
+		const value = draft.own[ id ] ?? '';
+		return (
+			value === '' ||
+			( Number( value ) / 100 >= floor && Number( value ) <= 100 )
+		);
+	} );
 	const thresholdsValid =
 		draft.auto !== '' &&
 		draft.floor !== '' &&
 		auto >= 0 &&
 		auto <= 1 &&
 		floor >= 0 &&
-		floor <= auto;
+		floor <= auto &&
+		ownValid;
 
 	const run = async (
 		kind: 'save' | 'reset',
@@ -123,6 +146,15 @@ export function SourceSettingsDialog( {
 			updateSource( source.id, {
 				auto_threshold: auto,
 				review_floor: floor,
+				category_thresholds: Object.fromEntries(
+					thresholdCategories.map( ( { id } ) => {
+						const value = draft.own[ id ] ?? '';
+						return [
+							id,
+							value === '' ? null : Number( value ) / 100,
+						];
+					} )
+				),
 				...( source.fields.length > 0
 					? { options: draft.options }
 					: {} ),
@@ -269,10 +301,71 @@ export function SourceSettingsDialog( {
 							role="alert"
 						>
 							{ __(
-								'Use numbers from 0 to 100, with the review threshold not above the automatic one.',
+								'Use numbers from 0 to 100, with the review threshold not above the automatic one, nor above a category’s own threshold.',
 								'sortcapy'
 							) }
 						</p>
+					) }
+
+					{ thresholdCategories.length > 0 && (
+						<details
+							className="sc:flex sc:flex-col sc:gap-2 sc:text-sm"
+							open={ Object.keys( draft.own ).length > 0 }
+							data-testid="sortcapy-category-thresholds"
+						>
+							<summary className="sc:cursor-pointer sc:font-medium">
+								{ __(
+									'Automatic threshold per category (optional)',
+									'sortcapy'
+								) }
+							</summary>
+							<p className="sc:mt-2 sc:text-muted-foreground">
+								{ __(
+									'Leave empty to use the threshold above. SortCapy > Quality suggests one when the feedback shows a category can act alone sooner, or should wait longer.',
+									'sortcapy'
+								) }
+							</p>
+							<div className="sc:mt-2 sc:grid sc:gap-3 sc:sm:grid-cols-2">
+								{ thresholdCategories.map( ( category ) => (
+									<div
+										key={ category.id }
+										className="sc:flex sc:flex-col sc:gap-1.5"
+									>
+										<Label
+											htmlFor={ `sortcapy-own-${ category.id }` }
+										>
+											{ sprintf(
+												/* translators: %s: category name. */
+												__( '%s (%%)', 'sortcapy' ),
+												category.label || category.id
+											) }
+										</Label>
+										<Input
+											id={ `sortcapy-own-${ category.id }` }
+											type="number"
+											min={ 0 }
+											max={ 100 }
+											step={ 1 }
+											placeholder={ draft.auto }
+											value={
+												draft.own[ category.id ] ?? ''
+											}
+											onChange={ ( event ) => {
+												const value =
+													event.target.value;
+												setDraft( ( current ) => ( {
+													...current,
+													own: {
+														...current.own,
+														[ category.id ]: value,
+													},
+												} ) );
+											} }
+										/>
+									</div>
+								) ) }
+							</div>
+						</details>
 					) }
 
 					<SourceFields
