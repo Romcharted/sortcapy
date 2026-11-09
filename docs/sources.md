@@ -127,6 +127,8 @@ add_action(
 
 `Registry::add()` returns `false` and keeps the reason (shown on SortCapy > Sources) when the identifier is invalid or taken, or when `min_core_version()` is newer than the site's Source API.
 
+SortCapy > Sources lists the Sources in four groups (lot 17, `group` in `GET /sortcapy/v1/sources`): contact forms, comments and reviews, registrations and communities, then "More sources". The core decides (`Sources\SourceGroup`): a Source that extends `FormSource` joins the contact forms, any other Source of another plugin goes to "More sources", after the core ones, in the order it was registered.
+
 ## Example: a minimal Source
 
 ```php
@@ -276,6 +278,29 @@ What they share (`src/Sources/Forms/FormSource.php`):
 - State: `type`, `form` (title), `site_name`, `site_language` and `fields` (label or name => value). Personal fields become `[provided]`: types (`email`, `tel`, `name`, `address`, `file`…), then names and labels matching `PersonalData::PATTERNS` (English and French words), then the filters `sortcapy/forms/personal_types`, `sortcapy/forms/personal_patterns` and `sortcapy/forms/is_personal`. Hidden fields, names starting with `_`, captchas, consent boxes and layout elements are left out.
 - Webhook (`Webhook`): queued with Action Scheduler (`sortcapy_form_webhook`) after delivery, with decisions only (Source, form, entry number, category, confidence, status, action), never a submitted value. Headers `X-SortCapy-Event`, `X-SortCapy-Timestamp` and `X-SortCapy-Signature: sha256=` + HMAC-SHA256 of `"{timestamp}.{body}"`; the receiver should refuse a timestamp older than a few minutes. `wp_safe_remote_post()` refuses private and loopback addresses (on a development site, `add_filter( 'http_request_host_is_external', '__return_true' )` allows a local receiver), redirects are not followed, 5 s timeout, at most 3 attempts (now, 1 min, 5 min) on transport errors, 408, 429 and 5xx, then `do_action( 'sortcapy/webhook_failed', $url, $payload, $error )`. The secret is generated on first use, encrypted like the API keys (option `sortcapy_webhook_secret`), never returned by REST: `wp sortcapy webhook secret [--rotate]`.
 - Latency: like every Source, a watched submission waits for one model call (2.5 s timeout, 3 s in all) before the plugin carries on; an outage never makes it wait longer. Nothing else is added: the webhook runs in another request, and Fluent Forms' e-mails are routed wherever they are sent (see below), so SortCapy never makes them synchronous.
+- Default categories (lot 17): quote request, support, complaint, job application, spam and other. The store reads the defaults from the code until a Source is saved: a Source never saved gets Complaint, a saved one keeps its categories until "Reset to defaults".
+
+### Form labels (lot 17, Source API 1.8)
+
+`FormSource` accepts labels like the orders Source: up to 10, none by default, "Urgent" in one click ("The sender says the matter is urgent or time-sensitive: a deadline, an outage, an emergency, or a reply needed today."). The contract does not change: `FormSource` only declares `flag_actions()`, `flag_fields()` and `flag_examples()`, and `Source::questions()` adds one `flag_{id}` yes/no question per label. A Source of another plugin that extends `FormSource` gets them too.
+
+- **Actions.** `email`: the label's `notify_to` addresses are added to the recipients of the notification meant for the site (the category's addresses, or the form's own), each address once whatever its case; entries that are not addresses (`[_site_admin_email]`, `{wp:admin_email}`) are kept as they are. `webhook`: one signed call per label set, after delivery. A new label has no action: its name in the subject is often enough.
+- **Subject.** With "Add the category to the e-mail subject", the labels come before the category: `[Urgent] [Quote request] …`, `[Urgent] [To review] …`.
+- **When.** On a delivered message (`auto`, `suggested`, `pending_review`), never on a message of the spam category (blocked or "[Spam?]": "URGENT" is a classic of scams), never on an outage, never during a bulk job (no notification is sent then).
+- **Stored.** Nothing of its own: a form plugin has no SortCapy column (and CF7 keeps nothing without Flamingo). `Routing` carries the labels for the request; Fluent Forms, which may send its e-mails later, reads them back from the decision row's `answers` (`FormSource::stored_flags()`, empty once the raw answers are purged after 15 days).
+
+```json
+{
+  "event": "sortcapy.form_entry_labelled",
+  "source": "cf7",
+  "site": "https://example.com/",
+  "form": { "id": "12", "title": "Contact" },
+  "entry_id": 0,
+  "label": { "id": "urgent", "label": "Urgent" },
+  "probability": 0.93,
+  "created_at": "2026-11-09T14:31:07+00:00"
+}
+```
 
 ### Contact Form 7
 

@@ -645,6 +645,16 @@ Details, schemas and client setup: [abilities.md](abilities.md).
   - Its default server (`/wp-json/mcp/mcp-adapter-default-server`, or `wp mcp-adapter serve` over STDIO) reaches public abilities through three tools: discover, get info and execute.
   - The ability's own permission is checked on each call.
 
+## Lot 17: anti-spam positioning
+
+SortCapy is presented as smart anti-spam for contact forms and comments that also sorts each message by intent and routes it ("They filter, SortCapy understands"); AI comes second. The core does not change; the lot moves the order of things and adds two form features.
+
+- **Texts.** README.md (and a French README.fr.md), readme.txt (title "SortCapy – Smart Anti-Spam & Form Sorting", which is also the `Plugin Name`, five tags), the plugin description and the admin speak of spam checks, sorting and routing. Everyday words say "check" or "sort" (Clean up existing content, Check again, Not checked yet); posts and products keep "classify", and so do the REST descriptions and the abilities, which are developer and agent interfaces. requestUtils finds a plugin by its name in kebab case, so the E2E tests call SortCapy `sortcapy-smart-anti-spam-form-sorting`.
+- **Order.** `Plugin::register_sources()` registers the forms first, then comments and reviews, registrations and communities, then posts, products and orders: every list of Sources follows (Sources, Bulk, the review filters, the assistant's estimate). `Sources\SourceGroup` gives each Source its group, exposed as `group` by `GET /sources`; SortCapy > Sources shows one titled section per group, and `#forms`, `#comments`… scroll to it once the Sources are loaded. The setup assistant ends on two choices, Contact forms (with the form plugins found) and Comments, which open that page at their group; nothing is turned on from the assistant.
+- **Dashboard.** `Review\Stats::report()` adds `spam` (`stopped`: decisions of a `spam` or `bot` category applied automatically; `held`: the same categories suggested or waiting for review) and `by_category` (per Source and category, in registration order), both read from the daily groups already loaded. The Dashboard starts with a "Spam stopped" card and a "Messages by category" table, before the decisions, accuracy, cost and latency tiles. The demo mode builds figures that add up.
+- **Complaint.** A sixth default category of the form Sources. No migration: a Source never saved takes the defaults from the code, a saved Source keeps its categories. Its questions, and so its `prompt_version`, change for the Sources that take it, whose calibration then starts from a new version.
+- **Form labels (Source API 1.8, no new version).** `FormSource` accepts labels (Urgent in one click): the name before the category in the notification subject, the addresses added to its recipients once each, a signed `sortcapy.form_entry_labelled` webhook; never on spam, outages or bulk jobs. See [sources.md](sources.md#form-labels-lot-17-source-api-18).
+
 ## Admin UI
 
 The admin is a React app mounted in `<div id="sortcapy-root">` on the SortCapy page. It uses shadcn/ui components (Radix primitives copied into `assets/src/components/ui/` by the shadcn CLI) and Tailwind CSS v4. Both are designed for a page they own; wp-admin is not such a page, so the stylesheet is isolated in both directions.

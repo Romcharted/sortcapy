@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Form labels (lot 17, Source API 1.8): the form Sources accept up to 10 labels, independent of the category, with "Urgent" as the one-click example. A label set on a delivered message (never on spam, an outage or a bulk job) goes before the category in the notification subject (`[Urgent] [Quote request]`), adds its addresses to the notification's recipients (each address once, case-insensitive) and can call its own signed webhook (`sortcapy.form_entry_labelled`, without the message). Fluent Forms reads the labels back from the decision's stored answers. See `docs/sources.md`.
+- Complaint, a default category of the form Sources. Settings already saved keep their categories; Sources never saved, and "Reset to defaults", get it.
+- `GET /sortcapy/v1/stats`: `spam` (spam and bot decisions applied automatically, and held for a human) and `by_category` (messages per Source and category). The Dashboard starts with a "Spam stopped" card and a "Messages by category" table, also in the demo mode.
+- `GET /sortcapy/v1/sources`: `group` (`forms`, `comments`, `community`, `more`, from `SourcesSourceGroup`). SortCapy > Sources shows the Sources in titled groups, contact forms first and "More sources" last; `#forms` or `#comments` in the address goes to the group.
+- README.fr.md, a French version of the product part of the README.
+
 - Abilities API (lot 16, WordPress 6.9+): category `sortcapy` and four abilities, exposed to the REST API (`/wp-abilities/v1`) and to MCP (`meta.public`, `meta.show_in_rest`, `meta.mcp.public`). See `docs/abilities.md`.
   - `sortcapy/classify` classifies a text with a Source's questions or with 2 to 20 ad hoc categories and returns the category, confidence, probabilities and, with a Source, the status and action it would apply and its labels. It applies and stores nothing. It is not readonly, so it runs with `POST` and the text never travels in a URL. `manage_sortcapy`.
   - `sortcapy/stats` returns the volumes per Source and category over 1 to 365 days (`Review\Stats::volumes()`). Readonly (`GET`), `review_sortcapy` like the Dashboard.
@@ -102,6 +108,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- Positioning (lot 17): SortCapy is presented as smart anti-spam for contact forms and comments that also sorts and routes each message. New README, readme.txt title ("SortCapy – Smart Anti-Spam & Form Sorting", also the plugin name), tags, description and plugin description; the admin speaks of spam checks and sorting ("Clean up existing content", "Check again", "Not checked yet", "What to check"…), while posts and products keep "classify".
+- The Sources are registered forms first, then comments and reviews, registrations and communities, then posts, products and orders: every list of Sources follows that order.
+- The setup assistant ends on two choices, Contact forms (with the form plugins found on the site) and Comments, which open SortCapy > Sources at their group; Other sources opens the whole page.
+- A new label starts with a private note only on a Source that offers one (orders); elsewhere it starts without action.
 - The Select list opens above Dialogs (z-index 100010).
 - Uninstall also drops the plugin's tables and meta.
 

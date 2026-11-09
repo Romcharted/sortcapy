@@ -146,6 +146,10 @@ Yes. SortCapy registers four WordPress abilities: classify a text, read the stat
 == Changelog ==
 
 = Unreleased =
+* New positioning: smart anti-spam for contact forms and comments that also sorts each message and routes it to the right person. New title, description and admin wording.
+* Contact forms: a Complaint category by default (sites that already saved their categories keep them), and labels such as Urgent, added in one click: the label goes in the e-mail subject, can send the message to more people (each one once) and can call a webhook.
+* Dashboard: a "Spam stopped" card and the messages per category come first.
+* SortCapy > Sources: contact forms first, then comments and reviews, registrations and communities, and the rest under "More sources". The setup assistant ends on contact forms and comments.
 * AI agents: four WordPress abilities (sortcapy/classify, sortcapy/stats, sortcapy/get-rules, sortcapy/update-rules), reachable over the REST API and, with the MCP Adapter plugin, from Claude, Cursor or any MCP client. Same permissions and checks as the SortCapy screens; turning a source on or off stays in SortCapy > Sources.
 * Quality screen: accuracy per confidence band for each source, thresholds suggested from human feedback (per source and per category) with what they rest on, and a preview of what they change, with a warning when an automatic threshold drops sharply, before you apply them.
 * Sources: a category may have an automatic threshold of its own.
