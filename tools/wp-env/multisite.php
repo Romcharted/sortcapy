@@ -97,7 +97,7 @@ foreach ( array_slice( $sortcapy_sites, 0, 2 ) as $sortcapy_site ) {
 				)
 			);
 		}
-	}
+	}//end if
 	restore_current_blog();
 	if ( array() !== $sortcapy_ids ) {
 		WP_CLI::runcommand(
