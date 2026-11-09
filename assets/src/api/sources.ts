@@ -59,8 +59,22 @@ export interface SourceField {
 	max: number | null;
 }
 
-/** Group a Source is listed under in SortCapy > Sources (lot 17). */
-export type SourceGroup = 'forms' | 'comments' | 'community' | 'more';
+/**
+ * Group a Source is listed under in SortCapy > Sources (lot 17); custom
+ * Sources have their own (lot 18 bis).
+ */
+export type SourceGroup =
+	'forms' | 'comments' | 'community' | 'more' | 'custom';
+
+/** What a custom Source adds to its description (lot 18 bis). */
+export interface CustomInfo {
+	/** What the model decides, as the owner wrote it. */
+	instructions: string;
+	/** The REST route that sends it items. */
+	items_url: string;
+	/** The ability that sends it items. */
+	ability: string;
+}
 
 /** One Source (see src/Rest/SourcesController.php). */
 export interface SourceInfo {
@@ -88,6 +102,8 @@ export interface SourceInfo {
 	flag_examples?: FlagExample[];
 	/** Most labels; 0 when the Source takes none. */
 	max_flags?: number;
+	/** A custom Source's own part; null (or absent) for the others. */
+	custom?: CustomInfo | null;
 }
 
 /** Response of GET /sortcapy/v1/sources. */
@@ -126,5 +142,50 @@ export function resetSource( id: string ): Promise< SourceInfo > {
 	return apiFetch< SourceInfo >( {
 		path: `${ PATH }/${ encodeURIComponent( id ) }/reset`,
 		method: 'POST',
+	} );
+}
+
+/** Name, description and instructions of a custom Source. */
+export interface CustomDefinition {
+	name: string;
+	description: string;
+	instructions: string;
+}
+
+const CUSTOM_PATH = '/sortcapy/v1/custom-sources';
+
+/**
+ * Creates a custom Source (disabled, with two categories to rename).
+ * @param definition Name, description and instructions.
+ * @param id         Identifier (custom_…); made from the name when empty.
+ */
+export function createCustomSource(
+	definition: CustomDefinition,
+	id = ''
+): Promise< SourceInfo > {
+	return apiFetch< SourceInfo >( {
+		path: CUSTOM_PATH,
+		method: 'POST',
+		data: { ...definition, ...( id !== '' ? { new_id: id } : {} ) },
+	} );
+}
+
+export function updateCustomSource(
+	id: string,
+	definition: Partial< CustomDefinition >
+): Promise< SourceInfo > {
+	return apiFetch< SourceInfo >( {
+		path: `${ CUSTOM_PATH }/${ encodeURIComponent( id ) }`,
+		method: 'POST',
+		data: definition,
+	} );
+}
+
+export function deleteCustomSource(
+	id: string
+): Promise< { deleted: boolean; id: string } > {
+	return apiFetch< { deleted: boolean; id: string } >( {
+		path: `${ CUSTOM_PATH }/${ encodeURIComponent( id ) }`,
+		method: 'DELETE',
 	} );
 }

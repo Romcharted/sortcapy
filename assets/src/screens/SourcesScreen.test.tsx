@@ -508,6 +508,8 @@ describe( 'Source groups', () => {
 			'Contact forms',
 			'Comments and reviews',
 			'More sources',
+			// Always there, with its "New custom source" button (lot 18 bis).
+			'Custom sources',
 		] );
 		const more = screen.getByTestId( 'sortcapy-group-more' );
 		expect(

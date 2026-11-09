@@ -30,6 +30,8 @@ export type SourcesState =
 export function useSources(): {
 	state: SourcesState;
 	replace: ( source: SourceInfo ) => void;
+	add: ( source: SourceInfo ) => void;
+	remove: ( id: string ) => void;
 } {
 	const [ state, setState ] = useState< SourcesState >( {
 		status: 'loading',
@@ -75,5 +77,36 @@ export function useSources(): {
 		);
 	}, [] );
 
-	return { state, replace };
+	// A custom Source created or deleted (lot 18 bis).
+	const add = useCallback( ( source: SourceInfo ) => {
+		setState( ( current ) =>
+			current.status === 'success'
+				? {
+						status: 'success',
+						data: {
+							...current.data,
+							sources: [ ...current.data.sources, source ],
+						},
+					}
+				: current
+		);
+	}, [] );
+
+	const remove = useCallback( ( id: string ) => {
+		setState( ( current ) =>
+			current.status === 'success'
+				? {
+						status: 'success',
+						data: {
+							...current.data,
+							sources: current.data.sources.filter(
+								( item ) => item.id !== id
+							),
+						},
+					}
+				: current
+		);
+	}, [] );
+
+	return { state, replace, add, remove };
 }

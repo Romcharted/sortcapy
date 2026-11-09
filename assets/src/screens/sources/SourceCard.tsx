@@ -2,7 +2,15 @@
  * External dependencies
  */
 import { useId, useState } from 'react';
-import { CircleAlert, Loader2, PlugZap, Settings2 } from 'lucide-react';
+import {
+	CircleAlert,
+	Code2,
+	Loader2,
+	Pencil,
+	PlugZap,
+	Settings2,
+	Trash2,
+} from 'lucide-react';
 
 /**
  * WordPress dependencies
@@ -28,20 +36,42 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
+import { CustomSourceDialog } from './CustomSourceDialog';
+import { DeleteCustomSourceDialog } from './DeleteCustomSourceDialog';
+import { SendItemsDialog } from './SendItemsDialog';
 import { SourceSettingsDialog } from './SourceSettingsDialog';
 import { percent } from './percent';
 
+/**
+ * One Source: on/off, thresholds, categories and the Configure dialog. A
+ * custom Source (lot 18 bis) can also be edited, deleted, and shows how to
+ * send it items.
+ *
+ * @param props                  Props.
+ * @param props.source           Source.
+ * @param props.onChange         Called with the Source once saved.
+ * @param props.onDelete         Called once a custom Source is deleted.
+ * @param props.configureOnMount Opens the Configure dialog at once (a custom Source just created).
+ */
 export function SourceCard( {
 	source,
 	onChange,
+	onDelete,
+	configureOnMount = false,
 }: {
 	source: SourceInfo;
 	onChange: ( source: SourceInfo ) => void;
+	onDelete?: ( id: string ) => void;
+	configureOnMount?: boolean;
 } ) {
 	const switchId = useId();
 	const [ busy, setBusy ] = useState( false );
 	const [ error, setError ] = useState< string | null >( null );
-	const [ configuring, setConfiguring ] = useState( false );
+	const [ configuring, setConfiguring ] = useState( configureOnMount );
+	const [ dialog, setDialog ] = useState< 'edit' | 'send' | 'delete' | null >(
+		null
+	);
+	const custom = Boolean( source.custom );
 
 	const outcome = ( id: string ) =>
 		source.outcomes.find( ( item ) => item.id === id )?.label ?? id;
@@ -162,7 +192,26 @@ export function SourceCard( {
 							</li>
 						) ) }
 					</ul>
-					<div>
+					{ custom && (
+						<dl
+							className="sc:m-0 sc:grid sc:grid-cols-[auto_1fr] sc:gap-x-3 sc:gap-y-1 sc:text-sm"
+							data-testid="sortcapy-custom-summary"
+						>
+							<dt className="sc:text-muted-foreground">
+								{ __( 'Identifier', 'sortcapy' ) }
+							</dt>
+							<dd className="sc:m-0">
+								<code>{ source.id }</code>
+							</dd>
+							<dt className="sc:text-muted-foreground">
+								{ __( 'Decides', 'sortcapy' ) }
+							</dt>
+							<dd className="sc:m-0">
+								{ source.custom?.instructions }
+							</dd>
+						</dl>
+					) }
+					<div className="sc:flex sc:flex-wrap sc:gap-2">
 						<Button
 							type="button"
 							variant="outline"
@@ -173,6 +222,38 @@ export function SourceCard( {
 							<Settings2 aria-hidden="true" />
 							{ __( 'Configure', 'sortcapy' ) }
 						</Button>
+						{ custom && (
+							<>
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={ () => setDialog( 'send' ) }
+								>
+									<Code2 aria-hidden="true" />
+									{ __( 'How to send items', 'sortcapy' ) }
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={ () => setDialog( 'edit' ) }
+								>
+									<Pencil aria-hidden="true" />
+									{ __( 'Edit', 'sortcapy' ) }
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="sc:text-destructive"
+									onClick={ () => setDialog( 'delete' ) }
+								>
+									<Trash2 aria-hidden="true" />
+									{ __( 'Delete', 'sortcapy' ) }
+								</Button>
+							</>
+						) }
 					</div>
 				</div>
 
@@ -191,6 +272,32 @@ export function SourceCard( {
 					onSaved={ ( saved ) => {
 						onChange( saved );
 						setConfiguring( false );
+					} }
+				/>
+			) }
+			{ dialog === 'edit' && (
+				<CustomSourceDialog
+					source={ source }
+					onClose={ () => setDialog( null ) }
+					onSaved={ ( saved ) => {
+						onChange( saved );
+						setDialog( null );
+					} }
+				/>
+			) }
+			{ dialog === 'send' && (
+				<SendItemsDialog
+					source={ source }
+					onClose={ () => setDialog( null ) }
+				/>
+			) }
+			{ dialog === 'delete' && (
+				<DeleteCustomSourceDialog
+					source={ source }
+					onClose={ () => setDialog( null ) }
+					onDeleted={ ( id ) => {
+						setDialog( null );
+						onDelete?.( id );
 					} }
 				/>
 			) }

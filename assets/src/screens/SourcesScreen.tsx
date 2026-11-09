@@ -1,8 +1,8 @@
 /**
  * External dependencies
  */
-import { CircleAlert, KeyRound, Loader2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { CircleAlert, KeyRound, Loader2, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 /**
  * WordPress dependencies
@@ -16,13 +16,18 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { WithIllustration } from '@/components/brand/Illustration';
 import { ScreenTitle } from '@/components/brand/ScreenTitle';
 import type { SourceGroup, SourceInfo } from '@/api/sources';
+import { Button } from '@/components/ui/button';
 import { useSources } from '@/hooks/useSources';
+import { CustomSourceDialog } from './sources/CustomSourceDialog';
 import { SourceCard } from './sources/SourceCard';
 
 export const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
 
 export function SourcesScreen() {
-	const { state, replace } = useSources();
+	const { state, replace, add, remove } = useSources();
+	const [ creating, setCreating ] = useState( false );
+	// A custom Source just created opens its Configure dialog.
+	const [ created, setCreated ] = useState< string | null >( null );
 	useGroupAnchor( state.status === 'success' );
 
 	if ( state.status === 'loading' ) {
@@ -49,6 +54,9 @@ export function SourcesScreen() {
 	}
 
 	const { data } = state;
+	const customs = data.sources.filter(
+		( source ) => source.group === 'custom'
+	);
 
 	return (
 		<div className="sc:flex sc:max-w-4xl sc:flex-col sc:gap-6 sc:py-4">
@@ -106,7 +114,9 @@ export function SourcesScreen() {
 				</Alert>
 			) }
 
-			{ groupSources( data.sources ).map( ( { group, sources } ) => (
+			{ groupSources(
+				data.sources.filter( ( source ) => source.group !== 'custom' )
+			).map( ( { group, sources } ) => (
 				<section
 					key={ group }
 					id={ group }
@@ -136,6 +146,67 @@ export function SourcesScreen() {
 					</ul>
 				</section>
 			) ) }
+
+			<section
+				id="custom"
+				aria-labelledby="sortcapy-group-custom"
+				className="sc:flex sc:scroll-mt-12 sc:flex-col sc:gap-3"
+				data-testid="sortcapy-group-custom"
+			>
+				<div className="sc:flex sc:flex-wrap sc:items-center sc:justify-between sc:gap-2">
+					<h2
+						id="sortcapy-group-custom"
+						tabIndex={ -1 }
+						className="sc:m-0 sc:text-base sc:font-semibold sc:text-foreground"
+					>
+						{ groupTitle( 'custom' ) }
+					</h2>
+					<Button
+						type="button"
+						size="sm"
+						onClick={ () => setCreating( true ) }
+						data-testid="sortcapy-new-custom-source"
+					>
+						<Plus aria-hidden="true" />
+						{ __( 'New custom source', 'sortcapy' ) }
+					</Button>
+				</div>
+				<p className="sc:m-0 sc:text-sm sc:text-muted-foreground">
+					{ __(
+						'Sort any text your code, a form or an automation tool (Zapier, Make, n8n) sends: support tickets, chat messages, reviews from another site. You name the categories, the e-mails, the webhook and the labels.',
+						'sortcapy'
+					) }
+				</p>
+				{ customs.length > 0 && (
+					<ul
+						className="sc:m-0 sc:flex sc:flex-col sc:gap-4"
+						aria-label={ groupTitle( 'custom' ) }
+					>
+						{ customs.map( ( source ) => (
+							<li key={ source.id } className="sc:m-0">
+								<SourceCard
+									source={ source }
+									onChange={ replace }
+									onDelete={ remove }
+									configureOnMount={ created === source.id }
+								/>
+							</li>
+						) ) }
+					</ul>
+				) }
+			</section>
+
+			{ creating && (
+				<CustomSourceDialog
+					source={ null }
+					onClose={ () => setCreating( false ) }
+					onSaved={ ( source ) => {
+						add( source );
+						setCreated( source.id );
+						setCreating( false );
+					} }
+				/>
+			) }
 		</div>
 	);
 }
@@ -154,6 +225,7 @@ export function groupTitle( group: SourceGroup ): string {
 		comments: __( 'Comments and reviews', 'sortcapy' ),
 		community: __( 'Registrations and communities', 'sortcapy' ),
 		more: __( 'More sources', 'sortcapy' ),
+		custom: __( 'Custom sources', 'sortcapy' ),
 	};
 	return titles[ group ];
 }
@@ -188,7 +260,7 @@ function useGroupAnchor( ready: boolean ) {
 			return;
 		}
 		const hash = window.location.hash.replace( /^#/, '' );
-		if ( ! GROUPS.includes( hash as SourceGroup ) ) {
+		if ( ! [ ...GROUPS, 'custom' ].includes( hash ) ) {
 			return;
 		}
 		const section = document.getElementById( hash );

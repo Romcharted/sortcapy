@@ -194,6 +194,37 @@ export function SourceFields( {
 					);
 				}
 
+				// A webhook or addresses for the whole Source (lot 18 bis).
+				if ( field.type === 'url' || field.type === 'email' ) {
+					return (
+						<div
+							key={ field.id }
+							className="sc:flex sc:flex-col sc:gap-1.5"
+						>
+							<Label htmlFor={ id }>{ field.label }</Label>
+							<Input
+								id={ id }
+								type={ field.type === 'url' ? 'url' : 'text' }
+								inputMode={
+									field.type === 'url' ? 'url' : 'email'
+								}
+								placeholder={
+									field.type === 'url'
+										? 'https://'
+										: 'team@example.com'
+								}
+								value={ typeof value === 'string' ? value : '' }
+								onChange={ ( event ) =>
+									set( field.id, event.target.value.trim() )
+								}
+								aria-describedby={ `${ id }-help` }
+								className="sc:w-full"
+							/>
+							{ help }
+						</div>
+					);
+				}
+
 				const choices = choicesFor( field, options );
 
 				if ( field.type === 'multiselect' ) {
