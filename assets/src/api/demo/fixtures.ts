@@ -252,6 +252,43 @@ export function demoQueue(
 	};
 }
 
+type Volume = NonNullable< StatsReport[ 'by_category' ] >[ number ];
+
+/**
+ * Messages per category of one demo Source: each share of the total, the
+ * last category taking what is left, and the share applied automatically
+ * (spam is the most clear-cut).
+ *
+ * @param source      Source identifier.
+ * @param sourceLabel Source name.
+ * @param total       Messages of the Source.
+ * @param categories  Category id, name and share of the total.
+ */
+function demoVolumes(
+	source: string,
+	sourceLabel: string,
+	total: number,
+	categories: Array< [ string, string, number ] >
+): Volume[] {
+	let left = total;
+	return categories.map( ( [ category, label, share ], index ) => {
+		const decisions =
+			index === categories.length - 1
+				? left
+				: Math.min( left, Math.round( total * share ) );
+		left -= decisions;
+		const rate = category === 'spam' || category === 'bot' ? 0.92 : 0.85;
+		return {
+			source,
+			source_label: sourceLabel,
+			category,
+			label,
+			decisions,
+			auto: Math.round( decisions * rate ),
+		};
+	} );
+}
+
 /**
  * Response of GET /stats for the demo: a busy month on a small blog.
  * @param days
@@ -278,6 +315,37 @@ export function demoStats( days: number ): StatsReport {
 	}
 	const total = comments + forms + registrations;
 	const nanos = ( count: number ) => count * 14700;
+	const byCategory = [
+		...demoVolumes( 'cf7', __( 'Contact Form 7', 'sortcapy' ), forms, [
+			[ 'quote', __( 'Quote request', 'sortcapy' ), 0.3 ],
+			[ 'support', __( 'Support', 'sortcapy' ), 0.2 ],
+			[ 'complaint', __( 'Complaint', 'sortcapy' ), 0.08 ],
+			[ 'spam', __( 'Spam', 'sortcapy' ), 0.32 ],
+			[ 'other', __( 'Other', 'sortcapy' ), 0 ],
+		] ),
+		...demoVolumes( 'comments', __( 'Comments', 'sortcapy' ), comments, [
+			[ 'ham', __( 'Legitimate', 'sortcapy' ), 0.52 ],
+			[ 'spam', __( 'Spam', 'sortcapy' ), 0.42 ],
+			[ 'toxic', __( 'Aggressive', 'sortcapy' ), 0 ],
+		] ),
+		...demoVolumes(
+			'registrations',
+			__( 'Registrations', 'sortcapy' ),
+			registrations,
+			[
+				[ 'legit', __( 'Genuine person', 'sortcapy' ), 0.6 ],
+				[ 'bot', __( 'Bot or fake account', 'sortcapy' ), 0 ],
+			]
+		),
+	].filter( ( row ) => row.decisions > 0 );
+	const spamRows = byCategory.filter(
+		( row ) => row.category === 'spam' || row.category === 'bot'
+	);
+	const stopped = spamRows.reduce( ( sum, row ) => sum + row.auto, 0 );
+	const held = spamRows.reduce(
+		( sum, row ) => sum + row.decisions - row.auto,
+		0
+	);
 	const feedback = Math.round( total * 0.12 );
 	const correct = Math.round( feedback * 0.94 );
 	return {
@@ -296,6 +364,8 @@ export function demoStats( days: number ): StatsReport {
 			correct,
 			accuracy: feedback > 0 ? correct / feedback : null,
 		},
+		spam: { stopped, held },
+		by_category: byCategory,
 		by_status: [
 			{ status: 'auto', count: Math.round( total * 0.86 ) },
 			{ status: 'pending_review', count: 4 },

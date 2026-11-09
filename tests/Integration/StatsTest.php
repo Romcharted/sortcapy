@@ -168,6 +168,49 @@ final class StatsTest extends SourceTestCase {
 		$this->assertSame( '2026-10-07T00:00:00+00:00', $report['period']['since'] );
 	}
 
+	public function test_spam_stopped_and_messages_by_category(): void {
+		$report = $this->report();
+
+		// d2 stopped automatically, d4 waits for a human; d7 is too old.
+		$this->assertSame(
+			array(
+				'stopped' => 1,
+				'held'    => 1,
+			),
+			$report['spam']
+		);
+		$this->assertSame(
+			array(
+				array(
+					'source'       => 'comments',
+					'source_label' => 'Comments',
+					'category'     => 'ham',
+					'label'        => 'Legitimate',
+					'decisions'    => 2,
+					'auto'         => 1,
+				),
+				array(
+					'source'       => 'comments',
+					'source_label' => 'Comments',
+					'category'     => 'spam',
+					'label'        => 'Spam',
+					'decisions'    => 2,
+					'auto'         => 1,
+				),
+				// A Source that is no longer registered comes last, by its id.
+				array(
+					'source'       => 'reviews',
+					'source_label' => 'reviews',
+					'category'     => 'ham',
+					'label'        => 'ham',
+					'decisions'    => 1,
+					'auto'         => 1,
+				),
+			),
+			$report['by_category']
+		);
+	}
+
 	public function test_volume_per_day_includes_empty_days(): void {
 		$days = $this->report()['by_day'];
 

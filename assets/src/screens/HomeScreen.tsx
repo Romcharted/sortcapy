@@ -43,6 +43,7 @@ import {
 	formatPercent,
 } from '@/lib/format';
 import { BarChart, type Bar } from './home/BarChart';
+import { SpamOverview } from './home/SpamOverview';
 import { SystemStatus } from './home/SystemStatus';
 
 export const PERIODS = [ 7, 30, 90 ] as const;
@@ -219,6 +220,7 @@ function Figures( { report }: { report: StatsReport } ) {
 
 	return (
 		<>
+			<SpamOverview report={ report } />
 			<div className="sc:grid sc:grid-cols-2 sc:gap-4 sc:lg:grid-cols-3">
 				<StatTile
 					testId="sortcapy-stat-decisions"
@@ -521,7 +523,7 @@ function HomeContent( {
 						</CardTitle>
 						<CardDescription>
 							{ __(
-								'Once a source is on, every classification is counted here: volume, accuracy, cost and latency.',
+								'Once a source is on, every message checked is counted here: spam stopped, categories, accuracy, cost.',
 								'sortcapy'
 							) }
 						</CardDescription>

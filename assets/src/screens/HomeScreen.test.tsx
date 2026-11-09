@@ -183,6 +183,90 @@ describe( 'HomeScreen', () => {
 		} );
 	} );
 
+	it( 'starts with the spam stopped, then the messages by category', async () => {
+		serve(
+			report( {
+				spam: { stopped: 1, held: 1 },
+				by_category: [
+					{
+						source: 'cf7',
+						source_label: 'Contact Form 7',
+						category: 'complaint',
+						label: 'Complaint',
+						decisions: 2,
+						auto: 1,
+					},
+					{
+						source: 'comments',
+						source_label: 'Comments',
+						category: 'spam',
+						label: 'Spam',
+						decisions: 2,
+						auto: 1,
+					},
+				],
+			} )
+		);
+		render( <App /> );
+
+		const spam = await screen.findByTestId( 'sortcapy-spam-stopped' );
+		expect(
+			within( spam ).getByText( 'Spam stopped' )
+		).toBeInTheDocument();
+		expect( within( spam ).getByText( '1' ) ).toBeInTheDocument();
+		expect(
+			within( spam ).getByText( '1 more held for review.' )
+		).toBeInTheDocument();
+
+		const table = screen.getByRole( 'table', {
+			name: 'Messages by category',
+		} );
+		const complaint = within( table )
+			.getByText( 'Complaint' )
+			.closest( 'tr' )!;
+		expect(
+			within( complaint ).getByText( 'Contact Form 7' )
+		).toBeInTheDocument();
+
+		// The spam card comes first, then the categories, then the tiles.
+		const testIds = Array.from(
+			document.querySelectorAll( '[data-testid]' ),
+			( element ) => element.getAttribute( 'data-testid' )
+		).filter( ( id ) =>
+			[
+				'sortcapy-spam-stopped',
+				'sortcapy-by-category',
+				'sortcapy-stat-decisions',
+			].includes( id ?? '' )
+		);
+		expect( testIds ).toEqual( [
+			'sortcapy-spam-stopped',
+			'sortcapy-by-category',
+			'sortcapy-stat-decisions',
+		] );
+	} );
+
+	it( 'shows a demo with spam and categories that add up', async () => {
+		const { demoStats } = await import( '@/api/demo/fixtures' );
+		const demo = demoStats( 30 );
+		const rows = demo.by_category ?? [];
+		const spam = rows.filter(
+			( row ) => row.category === 'spam' || row.category === 'bot'
+		);
+
+		expect( rows.map( ( row ) => row.source )[ 0 ] ).toBe( 'cf7' );
+		expect( demo.spam?.stopped ).toBe(
+			spam.reduce( ( sum, row ) => sum + row.auto, 0 )
+		);
+		expect( ( demo.spam?.stopped ?? 0 ) + ( demo.spam?.held ?? 0 ) ).toBe(
+			spam.reduce( ( sum, row ) => sum + row.decisions, 0 )
+		);
+		expect( rows.reduce( ( sum, row ) => sum + row.decisions, 0 ) ).toBe(
+			demo.totals.decisions
+		);
+		expect( rows.map( ( row ) => row.category ) ).toContain( 'complaint' );
+	} );
+
 	it( 'loads another period', async () => {
 		serve( report() );
 		render( <App /> );

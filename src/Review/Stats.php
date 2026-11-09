@@ -39,6 +39,11 @@ use SortCapy\Stats\PeriodGroups;
  */
 final class Stats {
 
+	/**
+	 * Categories counted as spam stopped on the Dashboard (lot 17).
+	 */
+	public const SPAM_CATEGORIES = array( 'spam', 'bot' );
+
 	public const DEFAULT_DAYS = 30;
 	public const MAX_DAYS     = 365;
 
@@ -208,6 +213,8 @@ final class Stats {
 				array_keys( $by_status ),
 				array_values( $by_status )
 			),
+			'spam'        => self::spam( $groups ),
+			'by_category' => $this->by_category( $groups ),
 			'by_day'      => self::days( $groups, DayBounds::range( $first, $today ) ),
 			'sources'     => $this->sources( $by_source, $accuracy ),
 			'calibration' => $this->bands( $this->stats->calibration( $since ) ),
@@ -217,6 +224,98 @@ final class Stats {
 				'size'   => $queue['total'],
 				'oldest' => isset( $queue['rows'][0]['created_at'] ) ? DecisionPresenter::utc( (string) $queue['rows'][0]['created_at'] ) : null,
 			),
+		);
+	}
+
+	/**
+	 * Spam stopped over the period (lot 17): the decisions of a spam category
+	 * (`spam`, or `bot` for the registration Sources) applied
+	 * automatically, and those held for a human (suggested or waiting for
+	 * review).
+	 *
+	 * @param array[] $groups Daily groups.
+	 * @phpstan-param list<Group> $groups
+	 * @return array{stopped: int, held: int}
+	 */
+	private static function spam( array $groups ): array {
+		$spam = array(
+			'stopped' => 0,
+			'held'    => 0,
+		);
+		foreach ( $groups as $group ) {
+			if ( ! in_array( $group['label'], self::SPAM_CATEGORIES, true ) ) {
+				continue;
+			}
+			if ( Decision::AUTO === $group['status'] ) {
+				$spam['stopped'] += $group['decisions'];
+			} elseif ( in_array( $group['status'], array( Decision::SUGGESTED, Decision::PENDING_REVIEW ), true ) ) {
+				$spam['held'] += $group['decisions'];
+			}
+		}
+		return $spam;
+	}
+
+	/**
+	 * Messages per Source and category over the period (lot 17), in the
+	 * order of the Sources then of their categories; failed calls and empty
+	 * categories are left out.
+	 *
+	 * @param array[] $groups Daily groups.
+	 * @phpstan-param list<Group> $groups
+	 * @return list<array{source: string, source_label: string, category: string, label: string, decisions: int, auto: int}>
+	 */
+	private function by_category( array $groups ): array {
+		$counts = array();
+		foreach ( $groups as $group ) {
+			if ( Decision::ERROR === $group['status'] || '' === (string) $group['label'] ) {
+				continue;
+			}
+			$key = $group['source'] . '|' . $group['label'];
+			if ( ! isset( $counts[ $key ] ) ) {
+				$counts[ $key ] = array(
+					'source'    => (string) $group['source'],
+					'category'  => (string) $group['label'],
+					'decisions' => 0,
+					'auto'      => 0,
+				);
+			}
+			$counts[ $key ]['decisions'] += $group['decisions'];
+			if ( Decision::AUTO === $group['status'] ) {
+				$counts[ $key ]['auto'] += $group['decisions'];
+			}
+		}
+
+		$order = array_flip( array_keys( $this->registry->all() ) );
+		$rows  = array();
+		foreach ( $counts as $count ) {
+			$source   = $this->registry->get( $count['source'] );
+			$settings = null === $source ? null : $this->settings->get( $source );
+			$position = 0;
+			$label    = $count['category'];
+			foreach ( null === $settings ? array() : $settings->categories as $index => $category ) {
+				if ( $category->id === $count['category'] ) {
+					$position = $index;
+					$label    = $category->label;
+				}
+			}
+			$rows[] = array(
+				'source'       => $count['source'],
+				'source_label' => null === $source ? $count['source'] : $source->label(),
+				'category'     => $count['category'],
+				'label'        => $label,
+				'decisions'    => $count['decisions'],
+				'auto'         => $count['auto'],
+				'order'        => array( $order[ $count['source'] ] ?? PHP_INT_MAX, $position, -$count['decisions'] ),
+			);
+		}//end foreach
+		usort( $rows, static fn ( array $a, array $b ): int => $a['order'] <=> $b['order'] );
+
+		return array_map(
+			static function ( array $row ): array {
+				unset( $row['order'] );
+				return $row;
+			},
+			$rows
 		);
 	}
 

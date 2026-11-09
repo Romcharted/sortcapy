@@ -177,6 +177,29 @@ final class StatsController extends WP_REST_Controller {
 						),
 					),
 				),
+				'spam'        => array(
+					'description' => __( 'Decisions of a spam category (spam, bot): applied automatically (stopped) or waiting for a human (held).', 'sortcapy' ),
+					'type'        => 'object',
+					'properties'  => array(
+						'stopped' => $integer,
+						'held'    => $integer,
+					),
+				),
+				'by_category' => array(
+					'description' => __( 'Decisions per source and category, in the order of the sources; failed calls left out.', 'sortcapy' ),
+					'type'        => 'array',
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'source'       => array( 'type' => 'string' ),
+							'source_label' => array( 'type' => 'string' ),
+							'category'     => array( 'type' => 'string' ),
+							'label'        => array( 'type' => 'string' ),
+							'decisions'    => $integer,
+							'auto'         => $integer,
+						),
+					),
+				),
 				'by_day'      => array(
 					'description' => __( 'Decisions per day (site time zone), empty days included.', 'sortcapy' ),
 					'type'        => 'array',

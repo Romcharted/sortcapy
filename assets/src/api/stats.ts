@@ -40,6 +40,16 @@ export interface CalibrationBand {
 	mean_confidence: number | null;
 }
 
+/** Messages of one Source and category over the period (lot 17). */
+export interface CategoryVolume {
+	source: string;
+	source_label: string;
+	category: string;
+	label: string;
+	decisions: number;
+	auto: number;
+}
+
 /** Response of GET /sortcapy/v1/stats (see src/Review/Stats.php). */
 export interface StatsReport {
 	has_key: boolean;
@@ -53,6 +63,10 @@ export interface StatsReport {
 		correct: number;
 		accuracy: number | null;
 	};
+	/** Spam categories (spam, bot): stopped automatically, held for a human (lot 17). */
+	spam?: { stopped: number; held: number };
+	/** Messages per Source and category, in the order of the Sources (lot 17). */
+	by_category?: CategoryVolume[];
 	by_status: Array< { status: string; count: number } >;
 	by_day: Array< {
 		date: string;
