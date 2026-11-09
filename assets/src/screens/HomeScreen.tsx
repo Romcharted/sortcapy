@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/card';
 import { useHealth, type HealthState } from '@/hooks/useHealth';
 import { useStats } from '@/hooks/useStats';
+import { useBilledBy } from '@/lib/billing';
 import {
 	formatAge,
 	formatCost,
@@ -125,6 +126,7 @@ export function accuracyRows( report: StatsReport ): AccuracyRow[] {
 }
 
 function Figures( { report }: { report: StatsReport } ) {
+	const billedBy = useBilledBy();
 	const { totals, latency, queue } = report;
 
 	const days: Bar[] = report.by_day.map( ( day ) => ( {
@@ -247,7 +249,18 @@ function Figures( { report }: { report: StatsReport } ) {
 					testId="sortcapy-stat-cost"
 					label={ __( 'Cost', 'sortcapy' ) }
 					value={ formatCost( totals.cost_nanos ) }
-					detail={ __( 'As billed by the provider', 'sortcapy' ) }
+					detail={
+						billedBy === ''
+							? __( 'As billed by the provider', 'sortcapy' )
+							: sprintf(
+									/* translators: %s: connector name, such as OpenAI. */
+									__(
+										'Connector requests: billed by %s on your account',
+										'sortcapy'
+									),
+									billedBy
+								)
+					}
 				/>
 				<StatTile
 					testId="sortcapy-stat-latency"

@@ -11,6 +11,8 @@ namespace SortCapy\Admin;
 
 use SortCapy\Capabilities;
 use SortCapy\Export\LabelledExport;
+use SortCapy\Jev\ProviderId;
+use SortCapy\Providers\WpAiClientProvider;
 use SortCapy\Settings\Settings;
 
 /**
@@ -65,10 +67,11 @@ final class Menu {
 	/**
 	 * Builds the menu.
 	 *
-	 * @param Settings   $settings   Settings (demo mode, given to the app).
-	 * @param Onboarding $onboarding Setup assistant state.
+	 * @param Settings           $settings   Settings (demo mode, given to the app).
+	 * @param Onboarding         $onboarding Setup assistant state.
+	 * @param WpAiClientProvider $connector  The WordPress AI connector (who bills its requests).
 	 */
-	public function __construct( private Settings $settings, private Onboarding $onboarding ) {
+	public function __construct( private Settings $settings, private Onboarding $onboarding, private WpAiClientProvider $connector ) {
 	}
 
 	/**
@@ -154,6 +157,19 @@ final class Menu {
 	}
 
 	/**
+	 * Who bills the requests while the WordPress AI connector is in use (its
+	 * provider's name), '' with a SortCapy key: the app then shows "Billed
+	 * by OpenAI" instead of a cost it does not know.
+	 */
+	private function billed_by(): string {
+		if ( ProviderId::WpAiClient !== $this->settings->provider() ) {
+			return '';
+		}
+		$names = $this->connector->providers();
+		return array() === $names ? WpAiClientProvider::LABEL : implode( ', ', $names );
+	}
+
+	/**
 	 * Network Admin > SortCapy: a read-only overview of the sites, for super
 	 * admins (multisite only).
 	 */
@@ -219,7 +235,7 @@ final class Menu {
 		?>
 		<div class="wrap sortcapy-wrap">
 			<hr class="wp-header-end" />
-			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>" data-can-manage="<?php echo current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>" data-demo="<?php echo $this->settings->demo() ? '1' : '0'; ?>" data-onboarding="<?php echo $this->onboarding->needed() && current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>"<?php echo 'quality' === $screen && current_user_can( Capabilities::MANAGE ) ? ' data-export-url="' . esc_url( LabelledExport::url() ) . '"' : ''; ?>>
+			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>" data-can-manage="<?php echo current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>" data-demo="<?php echo $this->settings->demo() ? '1' : '0'; ?>" data-onboarding="<?php echo $this->onboarding->needed() && current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>"<?php echo 'quality' === $screen && current_user_can( Capabilities::MANAGE ) ? ' data-export-url="' . esc_url( LabelledExport::url() ) . '"' : ''; ?> data-billed-by="<?php echo esc_attr( $this->billed_by() ); ?>">
 				<p class="sortcapy-loading"><?php esc_html_e( 'Loading SortCapy…', 'sortcapy' ); ?></p>
 				<noscript><?php esc_html_e( 'SortCapy needs JavaScript to display this page.', 'sortcapy' ); ?></noscript>
 			</div>

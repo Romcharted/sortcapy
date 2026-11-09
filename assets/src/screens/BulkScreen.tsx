@@ -25,6 +25,7 @@ import { WithIllustration } from '@/components/brand/Illustration';
 import { ScreenTitle } from '@/components/brand/ScreenTitle';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { errorMessage } from '@/lib/errors';
+import { costOrBilledBy, useBilledBy } from '@/lib/billing';
 import { formatCost, formatDateTime, formatNumber } from '@/lib/format';
 import { JobPanel } from './bulk/JobPanel';
 import { NewJobForm } from './bulk/NewJobForm';
@@ -219,6 +220,7 @@ function useTicks( job: Job | undefined, onChange: ( job: Job ) => void ) {
  * @param props.jobs Jobs, newest first.
  */
 function JobHistory( { jobs }: { jobs: Job[] } ) {
+	const billedBy = useBilledBy();
 	const columns = useMemo< ColumnDef< Job >[] >(
 		() => [
 			{
@@ -244,7 +246,8 @@ function JobHistory( { jobs }: { jobs: Job[] } ) {
 			{
 				id: 'cost',
 				header: __( 'Cost', 'sortcapy' ),
-				cell: ( { row } ) => formatCost( row.original.spent_nanos ),
+				cell: ( { row } ) =>
+					costOrBilledBy( row.original.spent_nanos, billedBy ),
 			},
 			{
 				id: 'estimate',
@@ -265,7 +268,7 @@ function JobHistory( { jobs }: { jobs: Job[] } ) {
 				cell: ( { row } ) => formatDateTime( row.original.created_at ),
 			},
 		],
-		[]
+		[ billedBy ]
 	);
 
 	return (

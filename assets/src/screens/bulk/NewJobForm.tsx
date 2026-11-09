@@ -42,6 +42,7 @@ import {
 	SelectValue,
 } from '@/components/ui/select';
 import { errorMessage } from '@/lib/errors';
+import { useBilledBy } from '@/lib/billing';
 import { formatCost, formatNumber, formatPercent } from '@/lib/format';
 import { SETTINGS_URL } from './labels';
 
@@ -372,11 +373,37 @@ export function NewJobForm( {
  * @param props.estimate Estimate.
  */
 function EstimateSummary( { estimate }: { estimate: Estimate } ) {
+	const billedBy = useBilledBy();
 	if ( estimate.count === 0 ) {
 		return (
 			<p data-testid="sortcapy-bulk-estimate" role="status">
 				{ __( 'Nothing matches this selection.', 'sortcapy' ) }
 			</p>
+		);
+	}
+	if ( billedBy !== '' ) {
+		// The WordPress AI connector: tokens only, SortCapy knows no price.
+		return (
+			<div
+				data-testid="sortcapy-bulk-estimate"
+				role="status"
+				className="sc:flex sc:flex-col sc:gap-1 sc:rounded-md sc:border sc:bg-muted/40 sc:p-4"
+			>
+				<p className="sc:text-base sc:font-medium">
+					{ sprintf(
+						/* translators: 1: number of items, 2: tokens per item, 3: connector name, such as OpenAI. */
+						_n(
+							'%1$s item selected, about %2$s tokens each, billed by %3$s on your account.',
+							'%1$s items selected, about %2$s tokens each, billed by %3$s on your account.',
+							estimate.count,
+							'sortcapy'
+						),
+						formatNumber( estimate.count ),
+						formatNumber( Math.round( estimate.tokens_per_item ) ),
+						billedBy
+					) }
+				</p>
+			</div>
 		);
 	}
 

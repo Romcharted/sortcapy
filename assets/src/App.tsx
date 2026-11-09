@@ -8,6 +8,7 @@ import { useState } from 'react';
  */
 import { DemoBanner } from '@/components/DemoBanner';
 import { PortalContainer } from '@/components/PortalContainer';
+import { BillingContext } from '@/lib/billing';
 import { BulkScreen } from '@/screens/BulkScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { NetworkScreen } from '@/screens/NetworkScreen';
@@ -39,6 +40,7 @@ export const SCREENS: readonly Screen[] = [
  * @param root0.demo       Whether the demo mode is on (data-demo).
  * @param root0.onboarding Whether to open the setup assistant on the home screen (data-onboarding, or ?setup=1).
  * @param root0.exportUrl  Labelled data download link (data-export-url), Quality screen only.
+ * @param root0.billedBy   WordPress AI connector that bills the requests (data-billed-by), '' with a SortCapy key.
  */
 export function App( {
 	screen = 'home',
@@ -46,12 +48,14 @@ export function App( {
 	demo = false,
 	onboarding = false,
 	exportUrl = '',
+	billedBy = '',
 }: {
 	screen?: Screen;
 	canManage?: boolean;
 	demo?: boolean;
 	onboarding?: boolean;
 	exportUrl?: string;
+	billedBy?: string;
 } ) {
 	const [ assistant, setAssistant ] = useState(
 		screen === 'home' && canManage && onboarding && ! demo
@@ -81,9 +85,11 @@ export function App( {
 		current = <NetworkScreen />;
 	}
 	return (
-		<PortalContainer>
-			{ demo && <DemoBanner canManage={ canManage } /> }
-			{ current }
-		</PortalContainer>
+		<BillingContext.Provider value={ billedBy }>
+			<PortalContainer>
+				{ demo && <DemoBanner canManage={ canManage } /> }
+				{ current }
+			</PortalContainer>
+		</BillingContext.Provider>
 	);
 }

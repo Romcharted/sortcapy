@@ -122,6 +122,14 @@ function settings(
 		demo: false,
 		demo_available: ! has,
 		erase_on_uninstall: true,
+		connector: {
+			supported: false,
+			available: false,
+			in_use: false,
+			providers: [],
+			acts_alone: false,
+			settings_url: '/wp-admin/options-connectors.php',
+		},
 	};
 }
 

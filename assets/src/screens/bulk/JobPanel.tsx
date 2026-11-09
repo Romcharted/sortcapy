@@ -25,6 +25,7 @@ import {
 	CardTitle,
 } from '@/components/ui/card';
 import { errorMessage } from '@/lib/errors';
+import { costOrBilledBy, useBilledBy } from '@/lib/billing';
 import {
 	formatCost,
 	formatDateTime,
@@ -47,6 +48,7 @@ export function JobPanel( {
 	job: Job;
 	onChange: ( job: Job ) => void;
 } ) {
+	const billedBy = useBilledBy();
 	const [ busy, setBusy ] = useState< JobOperation | null >( null );
 	const [ error, setError ] = useState< string | null >( null );
 
@@ -137,14 +139,14 @@ export function JobPanel( {
 									'Spent so far: %1$s (estimate: %2$s to %3$s).',
 									'sortcapy'
 								),
-								formatCost( job.spent_nanos ),
+								costOrBilledBy( job.spent_nanos, billedBy ),
 								formatCost( job.estimate.low_nanos ),
 								formatCost( job.estimate.high_nanos )
 							)
 						: sprintf(
 								/* translators: %s: cost so far. */
 								__( 'Spent so far: %s.', 'sortcapy' ),
-								formatCost( job.spent_nanos )
+								costOrBilledBy( job.spent_nanos, billedBy )
 							) }
 					{ job.status === 'running' &&
 						job.eta_seconds !== null &&

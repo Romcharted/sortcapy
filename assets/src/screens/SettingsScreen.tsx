@@ -15,6 +15,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import {
 	deleteKey,
 	isAccountId,
+	keyProvider,
 	saveSettings,
 	testKey,
 	type KeyTestResult,
@@ -40,6 +41,7 @@ import { Label } from '@/components/ui/label';
 import { useSettings } from '@/hooks/useSettings';
 import { errorMessage } from '@/lib/errors';
 import { AccountField } from './settings/AccountField';
+import { ConnectorCard } from './settings/ConnectorCard';
 import { ApiKeyField } from './settings/ApiKeyField';
 import { DataSettings } from './settings/DataSettings';
 import { ModelPicker } from './settings/ModelPicker';
@@ -83,7 +85,7 @@ function formFrom( settings: Settings ): Form {
 		}
 	}
 	return {
-		provider: settings.provider,
+		provider: keyProvider( settings ),
 		models,
 		privacy: { ...settings.privacy },
 		prices,
@@ -133,7 +135,10 @@ export function parsePrice( value: string ): number | null {
 }
 
 function isDirty( form: Form, settings: Settings ): boolean {
-	if ( form.apiKey.trim() !== '' || form.provider !== settings.provider ) {
+	if (
+		form.apiKey.trim() !== '' ||
+		form.provider !== keyProvider( settings )
+	) {
 		return true;
 	}
 	if (
@@ -349,6 +354,8 @@ function SettingsForm( {
 					) }
 				</p>
 			</header>
+
+			<ConnectorCard settings={ settings } onSaved={ onSaved } />
 
 			<Card>
 				<CardHeader>

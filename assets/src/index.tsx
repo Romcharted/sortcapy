@@ -32,6 +32,7 @@ if ( root ) {
 			demo={ demo }
 			onboarding={ onboarding }
 			exportUrl={ root.dataset.exportUrl ?? '' }
+			billedBy={ root.dataset.billedBy ?? '' }
 		/>
 	);
 }

@@ -16,6 +16,7 @@ import { finishOnboarding } from '@/api/onboarding';
 import {
 	deleteKey,
 	isAccountId,
+	keyProvider,
 	saveSettings,
 	testKey,
 	type KeyTestResult,
@@ -346,7 +347,7 @@ function ProviderStep( {
 	onNext: () => void;
 } ) {
 	const [ provider, setProvider ] = useState< ProviderId >(
-		settings.provider
+		keyProvider( settings )
 	);
 	const [ busy, setBusy ] = useState( false );
 	const [ error, setError ] = useState< string | null >( null );

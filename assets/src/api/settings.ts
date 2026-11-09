@@ -5,6 +5,42 @@ import apiFetch from '@wordpress/api-fetch';
 
 export type ProviderId = 'openrouter' | 'typesafe' | 'vercel' | 'cloudflare';
 
+/** The site's WordPress AI connector (WordPress 7.0+): no SortCapy key. */
+export const CONNECTOR = 'wp_ai_client';
+
+/** Every provider SortCapy can use: one with a key, or the connector. */
+export type SelectedProvider = ProviderId | typeof CONNECTOR;
+
+/**
+ * The provider whose key the settings edit: the selected one, or the first
+ * one while the WordPress AI connector is in use.
+ *
+ * @param settings Settings.
+ */
+export function keyProvider(
+	settings: Pick< Settings, 'provider' | 'providers' >
+): ProviderId {
+	return settings.provider === CONNECTOR
+		? ( settings.providers[ 0 ]?.id ?? 'openrouter' )
+		: settings.provider;
+}
+
+/** The WordPress AI connector (src/Rest/SettingsController.php). */
+export interface ConnectorInfo {
+	/** WordPress has the AI Client (7.0+). */
+	supported: boolean;
+	/** A connector set up in Settings > Connectors can generate text. */
+	available: boolean;
+	/** SortCapy uses it instead of a key of its own. */
+	in_use: boolean;
+	/** Names of the configured connectors (OpenAI, Anthropic…). */
+	providers: string[];
+	/** Its decisions may act on their own (otherwise: suggestions only). */
+	acts_alone: boolean;
+	/** Settings > Connectors. */
+	settings_url: string;
+}
+
 /** Public description of an API key. The key itself is never sent back. */
 export interface KeyDescription {
 	has_key: boolean;
@@ -61,7 +97,7 @@ export interface ProviderInfo {
 
 /** Response of GET /sortcapy/v1/settings (see src/Rest/SettingsController.php). */
 export interface Settings {
-	provider: ProviderId;
+	provider: SelectedProvider;
 	model: string;
 	privacy: Privacy;
 	/** Price of the selected model, USD per million input tokens. */
@@ -78,6 +114,7 @@ export interface Settings {
 	demo_available: boolean;
 	/** Whether deleting the plugin erases everything it stored. */
 	erase_on_uninstall: boolean;
+	connector: ConnectorInfo;
 }
 
 export interface Retention {
@@ -87,7 +124,7 @@ export interface Retention {
 }
 
 export interface SettingsUpdate {
-	provider?: ProviderId;
+	provider?: SelectedProvider;
 	model?: string;
 	privacy?: Partial< Privacy >;
 	price?: number;
@@ -98,12 +135,13 @@ export interface SettingsUpdate {
 	retention?: Partial< Retention >;
 	demo?: boolean;
 	erase_on_uninstall?: boolean;
+	connector_acts_alone?: boolean;
 }
 
 /** Response of POST /sortcapy/v1/settings/test-key. */
 export interface KeyTestResult {
 	ok: boolean;
-	provider: ProviderId;
+	provider: SelectedProvider;
 	model_requested: string;
 	model_served: string | null;
 	latency_ms: number;
@@ -137,7 +175,7 @@ export function deleteKey( provider: ProviderId ): Promise< Settings > {
 }
 
 export function testKey( request: {
-	provider: ProviderId;
+	provider: SelectedProvider;
 	model?: string;
 	api_key?: string;
 	account_id?: string;
