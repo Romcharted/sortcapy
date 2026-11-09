@@ -33,6 +33,7 @@ sortcapy/
 │   ├── Db/           # schema, migrations, repositories, meta mirror (lot 4)
 │   ├── Review/       # list table columns, filters, bulk actions
 │   ├── Cli/  Privacy/  Abilities/  Stats/  Export/
+│   ├── functions.php # sortcapy_classify(), loaded by Composer (lot 18 bis)
 ├── assets/src/       # React (TypeScript)
 ├── build/            # generated
 ├── languages/
@@ -42,7 +43,7 @@ sortcapy/
 └── .github/workflows/
 ```
 
-Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/` and `Export/`; lot 16 added `Abilities/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
+Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/` and `Export/`; lot 16 added `Abilities/`; lot 18 bis added `Sources/Custom/` and `src/functions.php`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
 
 ## Lot 1 building blocks
 
@@ -517,7 +518,7 @@ Two more Sources on `FormSource`, with the lot 9 rules unchanged. What differs i
 | Policy text | `Privacy\PolicyText` | `wp_add_privacy_policy_content()`: what is sent, to the selected provider (its privacy page), and the retention periods. |
 | Site Health | `Admin\SiteHealth` | Direct tests `sortcapy_key`, `sortcapy_queue` (pending SortCapy actions late by more than an hour), `sortcapy_provider` (circuit breaker); a `debug_information` section without the key. |
 | Retention | `Privacy\Retention`, `Privacy\Purge`, `Db\PrivacyRepository` | Raw answers 15 days (`answers` set to NULL), decisions 90 days except those still waiting for a review, finished jobs 90 days, feedback without limit (0) or N days. A recurring Action Scheduler action (`sortcapy_purge`, daily, WP-Cron without Action Scheduler) works in batches of 1,000 per table and queues `sortcapy_purge_continue` when a batch was full; `wp sortcapy purge`. |
-| Uninstall | `uninstall.php` | Always removes the scheduled work. With `erase_on_uninstall` (default): capabilities, every `sortcapy_` option and transient, the four tables (lot 15 adds `sortcapy_stats_daily`), every `_sortcapy_`/`sortcapy_` meta key, and the Action Scheduler rows of the `sortcapy` group. |
+| Uninstall | `uninstall.php` | Always removes the scheduled work. With `erase_on_uninstall` (default): capabilities, every `sortcapy_` option and transient, the six tables (lot 15 adds `sortcapy_stats_daily`, lot 18 bis `sortcapy_items` and `sortcapy_itemmeta`), every `_sortcapy_`/`sortcapy_` meta key, and the Action Scheduler rows of the `sortcapy` group. |
 
 ### French
 
@@ -615,7 +616,7 @@ SortCapy > Quality (`review_sortcapy`; applying and exporting need `manage_sortc
 
 Details, schemas and client setup: [abilities.md](abilities.md).
 
-- **Abilities API (core since 6.9).** `Abilities\Registrar` registers the `sortcapy` category (`wp_abilities_api_categories_init`) and four abilities (`wp_abilities_api_init`). Each one is a class implementing `Abilities\Ability` (`name()`, `args()`), built by the container:
+- **Abilities API (core since 6.9).** `Abilities\Registrar` registers the `sortcapy` category (`wp_abilities_api_categories_init`) and four abilities (`wp_abilities_api_init`), five since `sortcapy/submit` (lot 18 bis). Each one is a class implementing `Abilities\Ability` (`name()`, `args()`), built by the container:
   - `Classify` (`sortcapy/classify`);
   - `Stats` (`sortcapy/stats`);
   - `GetRules` (`sortcapy/get-rules`);
@@ -700,7 +701,7 @@ Everything SortCapy stores already lives in each site's tables (`$wpdb->prefix`)
 - **Network.** `Multisite\Network` handles the network:
   - network activation installs the first 100 sites (`get_sites()`, `switch_to_blog()`), and the others install themselves on their first request;
   - `wp_initialize_site` installs a site created while SortCapy is network-active;
-  - `wpmu_drop_tables` drops a deleted site's four tables;
+  - `wpmu_drop_tables` drops a deleted site's tables (`Schema::TABLES`, six since lot 18 bis);
   - network deactivation cancels the background work of the first 100 sites.
 - **Per site.**
   - Keys and settings. A `SORTCAPY_*_API_KEY` constant in wp-config.php serves the whole network.
@@ -727,6 +728,22 @@ The custom Source is a Source created in the admin and fed by a PHP function, RE
 1. it stores its definitions in an option of the site, prefixed `sortcapy_`, so that uninstall removes it on every site with nothing to add;
 2. its decisions go through the usual pipeline into `sortcapy_decisions`, so that the network screen counts it like any Source, whatever declares it;
 3. its categories carry the usual automatic threshold, so that the WordPress AI connector's cap applies to it too.
+
+## Lot 18 bis building blocks: custom sources
+
+A custom Source is created in the admin and fed by a PHP function, REST or an ability. It meets the three constraints set in lot 18 and adds no Source API version.
+
+1. **Definitions** (id `custom_…`, name, description, instructions) are the site option `sortcapy_custom_sources` (`Sources\Custom\DefinitionStore`, 20 at most), removed by uninstall with every `sortcapy_` option.
+2. **Decisions** go through the usual pipeline into `sortcapy_decisions`: `RealtimeGate`, `DecisionPolicy`, `DecisionRepository`, `MetaMirror`, `Scheduler` and `Reclassifier`. The network screen counts them like any Source's.
+3. **State and thresholds** are the usual Source settings in `sortcapy_sources`: enabled, thresholds per Source and per category (so `DecisionPolicy::cap()` applies to the WordPress AI connector), categories, `notify_to`, webhook, labels.
+
+- **Items.** Schema 6 adds `sortcapy_items` and `sortcapy_itemmeta`. The meta table follows WordPress' naming (`$wpdb->sortcapy_itemmeta`, set on load and on `switch_blog`), so the meta mirror, the retries after an outage, the 15-day hold and the review queue of Source API 1.9 work for items unchanged. Only masked text is stored (`PersonalData::scrub()` and the personal key rules); the purge empties it with the raw answers and deletes the item with the decisions.
+- **One service.** `Sources\Custom\Submission` checks, masks, stores, classifies and answers for `sortcapy_classify()` (`src/functions.php`, loaded by Composer), `CustomSourcesController` (`POST|GET /sortcapy/v1/sources/{id}/items`, `POST|DELETE /sortcapy/v1/custom-sources[/{id}]`) and the `sortcapy/submit` ability. `sync` uses the real-time budget from PHP and 10 s / 20 s from REST (`RealtimeGate::decide()` takes optional `RequestOptions`); `async` and outages queue the item.
+- **Actions** are returned to the sender (`accept`, `reject`, `review`); `CustomSource::apply_later()` only writes e-mails, queues the signed webhook (`sortcapy.item_classified`, `sortcapy.item_reviewed`, `sortcapy.item_labelled`) and records what it did in the item's meta (`_sortcapy_done`), once per item for e-mails and once per label.
+- **Security.** `classify_sortcapy`, a new capability administrators get on install and on the schema update, lets an automation user send items without managing SortCapy; creating, editing and deleting need `manage_sortcapy`. Every route needs a signed-in user. Limits: the model's text limit, 20 context values, a 256 KB body and a per-Source cap of items per hour (`hourly_cap`, counted in the items table).
+- **Registry.** Custom Sources are added after `sortcapy/register_sources`; `CustomSources` keeps the Registry of the request in step when a source is created, renamed (`Registry::remove()` then `add()`) or deleted (`SourceSettingsStore::forget()`, items deleted by batches).
+- **Admin.** SortCapy > Sources has a "Custom sources" group: a creation dialog (name, identifier made from it, description, instructions) that opens the Configure dialog; Edit, Delete (with a confirmation) and "How to send items" (PHP, REST and ability snippets) on each card. Source-level URL and e-mail fields render as inputs.
+- **Later.** Export and import of a custom source as JSON (owner's decision, 9/11/2026).
 
 ## Admin UI
 

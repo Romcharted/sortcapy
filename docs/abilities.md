@@ -1,6 +1,6 @@
 # Abilities and MCP: SortCapy for AI agents
 
-SortCapy registers four **abilities** with the WordPress Abilities API (WordPress 6.9+). An ability is a typed function with an input schema, an output schema and a permission check, reachable in three ways:
+SortCapy registers five **abilities** with the WordPress Abilities API (WordPress 6.9+). An ability is a typed function with an input schema, an output schema and a permission check, reachable in three ways:
 
 - from PHP: `wp_get_ability( 'sortcapy/stats' )->execute( array( 'days' => 7 ) )`;
 - over the REST API: `/wp-json/wp-abilities/v1/abilities/{name}/run`;
@@ -14,8 +14,9 @@ SortCapy does not ship MCP Adapter and does not depend on it: install it only if
 | `sortcapy/stats` | Volumes per Source and category over N days | `review_sortcapy` | readonly true, destructive false, idempotent true | `GET` |
 | `sortcapy/get-rules` | Reads the rules of the Sources | `manage_sortcapy` | readonly true, destructive false, idempotent true | `GET` |
 | `sortcapy/update-rules` | Changes the rules of one Source | `manage_sortcapy` | readonly false, destructive true, idempotent false | `POST` |
+| `sortcapy/submit` | Sends an item to a custom Source (lot 18 bis): stores it, classifies it and runs its e-mails, webhook and labels | `classify_sortcapy` | readonly false, destructive false, idempotent false | `POST` |
 
-All four are in the `sortcapy` ability category and set `meta.public`, `meta.show_in_rest` and `meta.mcp.public` (WordPress 7.1 reads `public`; 6.9 and 7.0 need the two others).
+All five are in the `sortcapy` ability category and set `meta.public`, `meta.show_in_rest` and `meta.mcp.public` (WordPress 7.1 reads `public`; 6.9 and 7.0 need the two others).
 
 ## Permissions
 
@@ -143,6 +144,22 @@ These are the same properties, bounds and checks as `POST /sortcapy/v1/sources/{
 An invalid value is refused with HTTP 400 and nothing is saved.
 
 **`enabled` is refused.** Turning a Source on or off starts costs and automatic actions on the site, so it stays a choice made by a person in SortCapy > Sources. Sending `enabled` returns HTTP 400 with the code `sortcapy_enabled_not_allowed` and a message saying where to do it. Before WordPress 7.1, which added the `wp_ability_validate_input` filter, the input schema refuses it with WordPress' generic message.
+
+## `sortcapy/submit`
+
+Sends an item to a custom Source, created in SortCapy > Sources (lot 18 bis). Unlike `classify`, the item is stored (masked), its decision recorded, and the Source's e-mails, webhook and labels run: it is what Zapier, Make or n8n call to feed a Source. Same checks and answer as `POST /sortcapy/v1/sources/{id}/items` and `sortcapy_classify()`; see [sources.md](sources.md#custom-sources-lot-18-bis).
+
+**Input**
+
+- `source` (required): the custom Source's identifier, `custom_…`;
+- `text` (required): masked before it is sent or stored;
+- `context`: up to 20 label => value pairs (text, number, yes/no), 1,000 characters each;
+- `reference`: your own identifier, 191 characters at most;
+- `mode`: `sync` (default, classified within 20 s) or `async` (answered at once with status `queued`).
+
+**Answer:** `item_id`, `reference`, `source`, `status` (`queued`, `error`, `auto`, `suggested`, `pending_review`, `reviewed`), `queued`, `category`, `confidence`, `action` (`accept`, `reject`, `review`, null without a decision), `labels`, `done` (`emails`, `webhook`, `review`), `decision_id`, `model`, `latency_ms`, `created_at`.
+
+It needs `classify_sortcapy`: give it to the user the automation tool signs in as, rather than an administrator's password. Refused with HTTP 409 when the Source is disabled, in demo mode or without a provider, 400 for an invalid input, 404 for an unknown Source and 429 beyond the Source's items per hour.
 
 ## Calling the abilities over REST
 

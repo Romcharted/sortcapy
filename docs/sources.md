@@ -15,7 +15,7 @@ A **Source** plugs one kind of content into SortCapy's engine: comments, product
 | 1.8 | Labels the owner defines: `flag_actions()`, `flag_fields()`, `flag_examples()`, `flag_questions()` and `flags()`, with `SourceSettings::$flags` (at most 10). All have defaults: a Source whose `flag_actions()` is empty (every Source but Orders) has no labels and asks nothing more. The Orders Source needs them and returns `'1.8'`. |
 | 1.9 | Object types with a meta table a plugin registers (`_get_meta_table()` finds it, as `activity` for BuddyPress, `$wpdb->activitymeta`) get the meta mirror and the automatic new attempts after an outage, like comments; `MetaMirror::pending_ids()` reads any such table, and tables whose key column is `id` instead of `meta_id` (BuddyPress') are supported. Nothing changes for other Sources. The Activity Source needs it and returns `'1.9'`. |
 
-The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/TermsSource.php` with `PostsSource.php` and `src/Sources/WooCommerce/ProductsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/WooCommerce/OrdersSource.php` (no real-time stage, objects stored in WooCommerce's order tables), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions), `src/Sources/Community/` (bbPress topics and replies, BuddyPress activities in their own meta table, BuddyPress sign-ups without one) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all).
+The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/TermsSource.php` with `PostsSource.php` and `src/Sources/WooCommerce/ProductsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/WooCommerce/OrdersSource.php` (no real-time stage, objects stored in WooCommerce's order tables), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions), `src/Sources/Community/` (bbPress topics and replies, BuddyPress activities in their own meta table, BuddyPress sign-ups without one) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all). Site owners who write no code create [custom sources](#custom-sources-lot-18-bis) in the admin instead.
 
 ## Lifecycle
 
@@ -468,3 +468,99 @@ Nothing changes for a Source, but two things are worth knowing when you write on
   - The confidence of a category and the probability of a label stay 0.01 under their automatic threshold, unless the owner lets the connector act on its own. `DecisionPolicy::cap()` does it, called by `DecisionPolicy::decide()` and `Source::flags()`.
   - If your Source reads a confidence itself to take an action, pass it through `DecisionPolicy::cap( $result, $confidence, $threshold )` first.
   - Keep the instructions and category descriptions self-contained: a general model knows nothing of Jev's conventions.
+
+## Custom sources (lot 18 bis, no new Source API version)
+
+A custom source is a Source the site owner creates in SortCapy > Sources, without writing one: no hook watches a plugin, the site's own code, the REST API or an automation tool **sends** it items. Use it for text no built-in Source reaches (support tickets, chat messages, reviews imported from another site); write a PHP Source when a plugin's hooks should be watched automatically.
+
+- **Definition.** A name, an identifier (`custom_` and 1 to 25 lowercase letters, digits or underscores, never changed once created: code and automations use it), a description and the instruction the model reads ("Sort this support ticket by topic."), kept in the site option `sortcapy_custom_sources` (20 sources at most). `Sources\Custom\CustomSource` is built from it on every request and registered after `sortcapy/register_sources`: a plugin's Source keeps an identifier, and SortCapy > Sources says why a custom one was refused.
+- **Settings.** Everything else is an ordinary Source setting in `sortcapy_sources`, edited in the Configure dialog and by `POST /sortcapy/v1/sources/{id}` or `sortcapy/update-rules`:
+  - on/off (off when created), the two thresholds and the automatic threshold per category (so the WordPress AI connector's cap applies);
+  - 2 to 20 categories, each a one-sentence description, an action and `notify_to` addresses. The actions are what the **sender** should do, returned in the answer: `accept`, `reject`, or `review` (Source API 1.7: the item joins the review queue). SortCapy applies nothing on the site;
+  - `webhook` (one signed URL for the source), "Maximum text length" (4,000 characters by default) and `hourly_cap` ("Items per hour", 500 by default);
+  - up to 10 labels (Source API 1.8), with an e-mail (`notify_to`) and a webhook each; Urgent and Unhappy in one click.
+- **Items.** Each item is a row of `{prefix}sortcapy_items` (object type `sortcapy_item`): the masked text, the masked context and the sender's reference. Its meta table, `{prefix}sortcapy_itemmeta`, follows WordPress' naming (`$wpdb->sortcapy_itemmeta`, set again on `switch_blog`), so the meta mirror, the background attempts after an outage, the 15-day hold, "Reclassify" and the review queue work as for comments (Source API 1.9).
+
+### Sending items
+
+Three ways in, one service (`Sources\Custom\Submission`) and one answer.
+
+```php
+// In a theme or a plugin, on init or later.
+$result = sortcapy_classify(
+	'custom_support_tickets',
+	$message,
+	array( 'channel' => 'chat', 'plan' => 'Pro' ), // Context, optional.
+	array( 'reference' => 'ticket-1234' )         // Options: reference, mode (sync or async).
+);
+if ( is_wp_error( $result ) ) {
+	return; // Disabled source, no provider, demo mode, invalid input or hourly cap: deliver as usual.
+}
+if ( 'reject' === $result['action'] ) {
+	// Drop the message.
+}
+```
+
+```bash
+# A user with classify_sortcapy and an application password.
+curl -X POST 'https://example.com/wp-json/sortcapy/v1/sources/custom_support_tickets/items' \
+  -u 'zapier-bot:xxxx xxxx xxxx xxxx xxxx xxxx' -H 'Content-Type: application/json' \
+  -d '{"text": "I was charged twice.", "reference": "ticket-1234", "mode": "async"}'
+# 202 {"item_id": 42, "status": "queued", …}; then GET …/items/42 for the result.
+```
+
+The ability `sortcapy/submit` takes the same input with `source` (see [abilities.md](abilities.md#sortcapysubmit)): Zapier, Make and n8n call `POST /wp-json/wp-abilities/v1/abilities/sortcapy/submit/run` with `{"input": {"source": "custom_support_tickets", "text": "…"}}`.
+
+```json
+{
+  "item_id": 42,
+  "reference": "ticket-1234",
+  "source": "custom_support_tickets",
+  "status": "auto",
+  "queued": false,
+  "category": { "id": "billing", "label": "Billing" },
+  "confidence": 0.93,
+  "action": "accept",
+  "labels": [ { "id": "urgent", "label": "Urgent", "probability": 0.91 } ],
+  "done": { "emails": 1, "webhook": true, "review": false },
+  "decision_id": 1234,
+  "model": "typesafe/jev-1.14-20261014",
+  "latency_ms": 812,
+  "created_at": "2026-11-09T14:31:07"
+}
+```
+
+- **Checks**, before anything is sent: the source exists and is on, SortCapy is not in demo mode and a provider is connected (409 otherwise); the text is not empty nor longer than the selected model reads (400); at most 20 context values (text, number or yes/no) under keys of 60 characters, 1,000 characters each (400); a reference of 191 characters (400); a REST body of 256 KB (413); the hourly cap (429). REST and the ability need `classify_sortcapy` (administrators have it; give it alone to the user an automation tool signs in as), creating, editing and deleting a source `manage_sortcapy`. Every route needs a signed-in user (the admin's cookie and REST nonce, or an application password).
+- **Masking.** E-mail addresses and runs of 8 digits or more become `[provided]` in the text and in each context value (`PersonalData::scrub()`), and a context value whose key looks personal (`email`, `phone`, `name`…: the form Sources' rules and filters, called with the source's identifier) becomes `[provided]`. Only masked values are sent and stored. Names inside the text cannot be found: do not send what does not need sorting.
+- **State.** `type` (`custom item`), `source` (its name), `site_language`, `fields` (the context) and `text`, sharing "Maximum text length" like the Posts Source's custom fields.
+- **Modes.** `sync` (default) classifies at once: within the real-time budget in PHP (3 s, a visitor may be waiting), 10 s per attempt and 20 s in all through REST and the ability. `async` stores the item, queues it (`sortcapy_classify`, Action Scheduler) and answers `queued` (REST: 202); the result reaches the webhook and `GET …/items/{id}`. **An outage** in `sync` mode answers `status: error`, `queued: true`, `action: null`: the item is classified again in the background like a comment, never accepted without a decision.
+- **Status and action.** `auto` returns the category's action; `suggested` returns it too, except `reject`, which becomes `review` (a cautious suggestion); `pending_review` and a category whose action is `review` return `review` and the item waits on SortCapy > Review, titled with its reference. After a review the status is `reviewed` and the action the chosen category's.
+
+### E-mails and webhooks
+
+- A category's `notify_to` addresses get one e-mail per item ("[Billing] New item in Support tickets on My site"; "[Billing?]" for a suggestion), with the decision, the labels, the reference, the masked text (1,000 characters) and the link to SortCapy > Review. Never for a category whose action is `reject`, never on an outage; a doubt (`pending_review`) is e-mailed once a reviewer chooses its category.
+- A label's actions run once per label and item, never on a rejected item nor on an outage: its own e-mail ("[Urgent] New item in …") and its own webhook.
+- The source's webhook is called after every decision and every review, with the same signature, queue and retries as the form webhooks (`X-SortCapy-Signature`, see above):
+
+```json
+{
+  "event": "sortcapy.item_classified",
+  "source": "custom_support_tickets",
+  "site": "https://example.com/",
+  "item": { "id": 42, "reference": "ticket-1234" },
+  "category": { "id": "billing", "label": "Billing" },
+  "confidence": 0.93,
+  "status": "auto",
+  "action": "accept",
+  "labels": [ { "id": "urgent", "label": "Urgent", "probability": 0.91 } ],
+  "created_at": "2026-11-09T14:31:08+00:00"
+}
+```
+
+`sortcapy.item_reviewed` has the reviewer's category, `status: "reviewed"` and no confidence; `sortcapy.item_labelled` (a label's webhook) adds `label` and `probability`. Never the text nor the context.
+
+### Retention, deletion, multisite
+
+- The text and context of an item are emptied with the raw answers (15 days by default) and the item is deleted with the decisions (90 days by default), except while it waits for a decision or a review (`ItemRepository`, run by the daily purge). An item whose text is gone cannot be reclassified.
+- Deleting a source deletes its definition, its settings and its items (and their meta); its decisions and feedback stay in the statistics until the retention period ends. Code or automations that still send it items get a 404.
+- Definitions, settings, items and decisions belong to the site: on a network, each site has its own custom sources, and the network screen counts their decisions like any Source's. Uninstall removes the option (prefix `sortcapy_`) and drops both tables on every site.
