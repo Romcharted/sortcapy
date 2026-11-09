@@ -35,6 +35,12 @@ final class Schema {
 	public const STATS_DAILY = 'sortcapy_stats_daily';
 
 	/**
+	 * Every table of the plugin, without the prefix (uninstall.php keeps its
+	 * own copy of this list).
+	 */
+	public const TABLES = array( self::DECISIONS, self::FEEDBACK, self::JOBS, self::STATS_DAILY );
+
+	/**
 	 * Full name of the decisions table.
 	 */
 	public static function decisions_table(): string {
@@ -206,6 +212,26 @@ final class Schema {
 				$this->version_3()[1]
 			),
 		);
+	}
+
+	/**
+	 * The latest statement of each table: what a fresh site gets in one pass
+	 * (Migrator), rather than creating version 1 then altering it four times.
+	 * Every version_N() must be listed here; MigrationsTest checks that a
+	 * fresh install and a step-by-step one end with the same tables.
+	 *
+	 * @return list<string>
+	 */
+	public function current(): array {
+		$latest = array();
+		foreach ( array( $this->version_1(), $this->version_2(), $this->version_3(), $this->version_4(), $this->version_5() ) as $statements ) {
+			foreach ( $statements as $statement ) {
+				if ( 1 === preg_match( '/^CREATE TABLE (\S+)/', $statement, $match ) ) {
+					$latest[ $match[1] ] = $statement;
+				}
+			}
+		}
+		return array_values( $latest );
 	}
 
 	/**

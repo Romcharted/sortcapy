@@ -57,8 +57,14 @@ final class Migrator {
 	 * @return bool Whether the schema is up to date afterwards.
 	 */
 	public function maybe_migrate(): bool {
-		if ( $this->installed_version() >= self::VERSION ) {
+		$installed = $this->installed_version();
+		if ( $installed >= self::VERSION ) {
 			return true;
+		}
+		if ( 0 === $installed && ! $this->table_exists( Schema::decisions_table() ) ) {
+			// A fresh site (each site of a network, for instance): the
+			// current tables at once, without ALTER TABLE.
+			return $this->run( array( self::VERSION => fn (): bool => $this->create_tables( $this->schema->current() ) && $this->table_exists( Schema::jobs_table() ) && $this->table_exists( Schema::stats_daily_table() ) ) );
 		}
 		return $this->run( $this->steps() );
 	}

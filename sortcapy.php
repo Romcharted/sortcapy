@@ -53,14 +53,14 @@ require_once SORTCAPY_PATH . 'vendor/autoload.php';
 
 register_activation_hook(
 	__FILE__,
-	static function (): void {
-		\SortCapy\Plugin::instance()->activate();
+	static function ( $network_wide = false ): void {
+		\SortCapy\Plugin::instance()->activate( (bool) $network_wide );
 	}
 );
 register_deactivation_hook(
 	__FILE__,
-	static function (): void {
-		\SortCapy\Plugin::instance()->deactivate();
+	static function ( $network_wide = false ): void {
+		\SortCapy\Plugin::instance()->deactivate( (bool) $network_wide );
 	}
 );
 

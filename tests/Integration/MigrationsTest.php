@@ -149,6 +149,54 @@ final class MigrationsTest extends TestCase {
 		$this->assertContains( 'is_correct', $this->columns( Schema::feedback_table() ) );
 	}
 
+	public function test_a_fresh_install_ends_with_the_same_tables_as_every_step(): void {
+		global $wpdb;
+		$drop = static function () use ( $wpdb ): void {
+			foreach ( Schema::TABLES as $table ) {
+				$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$table}" ); // phpcs:ignore WordPress.DB
+			}
+			delete_option( Migrator::OPTION );
+		};
+
+		$drop();
+		$this->assertTrue( $this->migrator->run( $this->migrator->steps() ) );
+		$stepped = $this->definitions();
+		$drop();
+		$this->assertTrue( $this->migrator->maybe_migrate(), 'A fresh site gets the current tables in one pass.' );
+
+		$this->assertSame( Migrator::VERSION, $this->migrator->installed_version() );
+		$this->assertSame( $stepped, $this->definitions() );
+	}
+
+	/**
+	 * Columns and indexes of every table, sorted: ALTER TABLE appends the
+	 * columns a step adds, so only their order may differ.
+	 *
+	 * @return array<string, array{columns: list<string>, indexes: list<string>}>
+	 */
+	private function definitions(): array {
+		global $wpdb;
+		$definitions = array();
+		foreach ( Schema::TABLES as $table ) {
+			$name    = $wpdb->prefix . $table;
+			$columns = array();
+			foreach ( $wpdb->get_results( "SHOW COLUMNS FROM {$name}", ARRAY_A ) as $column ) { // phpcs:ignore WordPress.DB
+				$columns[] = implode( ' ', array( $column['Field'], $column['Type'], $column['Null'], (string) $column['Default'], $column['Extra'] ) );
+			}
+			$indexes = array();
+			foreach ( $wpdb->get_results( "SHOW INDEX FROM {$name}", ARRAY_A ) as $index ) { // phpcs:ignore WordPress.DB
+				$indexes[] = implode( ' ', array( $index['Key_name'], $index['Seq_in_index'], $index['Column_name'], $index['Non_unique'] ) );
+			}
+			sort( $columns );
+			sort( $indexes );
+			$definitions[ $table ] = array(
+				'columns' => $columns,
+				'indexes' => $indexes,
+			);
+		}
+		return $definitions;
+	}
+
 	public function test_update_from_a_version_without_tables(): void {
 		// A site updated from lot 3: no tables, no schema version.
 		$this->drop_tables();
