@@ -16,6 +16,7 @@ parameters:
 		- tests/phpstan/form-plugins-stubs.php
 		- tests/phpstan/woocommerce-stubs.php
 		- tests/phpstan/community-stubs.php
+		- tests/phpstan/ai-client-stubs.php
 	treatPhpDocTypesAsCertain: false
 	# Defined by sortcapy.php from the install location: never assume the
 	# placeholder values of tests/phpstan-bootstrap.php.

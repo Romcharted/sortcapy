@@ -20,6 +20,12 @@ enum ProviderId: string {
 	case Cloudflare = 'cloudflare';
 
 	/**
+	 * The site's own WordPress AI connector (WordPress 7.0+, lot 18): no
+	 * SortCapy key, used only once the owner turns it on.
+	 */
+	case WpAiClient = 'wp_ai_client';
+
+	/**
 	 * Every identifier, as strings.
 	 *
 	 * @return list<string>

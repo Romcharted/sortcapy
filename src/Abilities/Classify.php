@@ -197,9 +197,12 @@ final class Classify implements Ability {
 		$flags  = array();
 		if ( null !== $source && null !== $settings ) {
 			$category = null === $label ? null : $settings->category( $label );
-			$status   = null === $category || null === $conf ? Decision::PENDING_REVIEW : DecisionPolicy::status( $conf, $settings, $category->id );
-			$action   = $category?->action;
-			$flags    = $source->flags( $result, $settings );
+			if ( null !== $category && null !== $conf ) {
+				$conf = DecisionPolicy::cap( $result, $conf, $settings->auto_threshold_for( $category->id ) );
+			}
+			$status = null === $category || null === $conf ? Decision::PENDING_REVIEW : DecisionPolicy::status( $conf, $settings, $category->id );
+			$action = $category?->action;
+			$flags  = $source->flags( $result, $settings );
 		}
 
 		return array(

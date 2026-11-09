@@ -13,6 +13,7 @@ use InvalidArgumentException;
 use LogicException;
 use SortCapy\Jev\Connection;
 use SortCapy\Jev\Privacy;
+use SortCapy\Jev\ModelFamily;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Jev\ProviderProfiles;
 use Yoast\WPTestUtils\BrainMonkey\TestCase;
@@ -73,7 +74,11 @@ final class ConnectionTest extends TestCase {
 			foreach ( $profile->models as $model ) {
 				$this->assertStringNotContainsString( 'latest', $model->id, 'Aliases are never offered.' );
 				$this->assertNotSame( 'typesafe/jev', $model->id, 'Cloudflare moving Jev alias is never offered.' );
-				$this->assertGreaterThan( 0, $model->price );
+				if ( ModelFamily::Connector === $model->family ) {
+					$this->assertSame( 0.0, $model->price, 'SortCapy does not know what a connector costs.' );
+				} else {
+					$this->assertGreaterThan( 0, $model->price );
+				}
 				$this->assertLessThan( $model->context_tokens, $model->text_limit, 'The text limit leaves room for the questions.' );
 			}
 		}

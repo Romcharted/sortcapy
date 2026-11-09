@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Admin;
 
 use SortCapy\Settings\ApiKeyStore;
+use SortCapy\Settings\Settings;
 
 /**
  * Whether the setup assistant was finished or skipped, for the whole site:
@@ -41,10 +42,11 @@ final class Onboarding {
 
 	/**
 	 * Whether the assistant still has to be offered: never finished nor
-	 * skipped, and no key set some other way (a constant, WP-CLI).
+	 * skipped, no key set some other way (a constant, WP-CLI), and the
+	 * WordPress AI connector not chosen.
 	 */
 	public function needed(): bool {
-		return self::PENDING === $this->status() && ! $this->keys->any();
+		return self::PENDING === $this->status() && ! $this->keys->any() && ! Settings::connector_selected();
 	}
 
 	/**

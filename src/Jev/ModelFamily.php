@@ -27,6 +27,12 @@ enum ModelFamily: string {
 	case Clef = 'clef';
 
 	/**
+	 * The default text model of the site's WordPress AI connector: a
+	 * generative model asked for JSON (Providers\WpAiClientProvider).
+	 */
+	case Connector = 'connector';
+
+	/**
 	 * Display name (a brand, not translated). Static because
 	 * PHPCompatibility does not yet understand $this in enums.
 	 *
@@ -34,8 +40,9 @@ enum ModelFamily: string {
 	 */
 	public static function label( ModelFamily $family ): string {
 		return match ( $family ) {
-			self::Jev  => 'Jev',
-			self::Clef => 'Clef',
+			self::Jev       => 'Jev',
+			self::Clef      => 'Clef',
+			self::Connector => 'WordPress AI connector',
 		};
 	}
 }

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Jev;
 
 use InvalidArgumentException;
+use SortCapy\Providers\WpAiClientProvider;
 use WP_Error;
 
 // Exception messages are plain text for logs and WP-CLI, built from internal
@@ -37,16 +38,18 @@ final class Client {
 	/**
 	 * Builds the client.
 	 *
-	 * @param RetryPolicy    $policy  Retry policy.
-	 * @param CircuitBreaker $breaker Global breaker.
-	 * @param ResponseParser $parser  Response parser.
-	 * @param Clock          $clock   Time source.
+	 * @param RetryPolicy        $policy    Retry policy.
+	 * @param CircuitBreaker     $breaker   Global breaker.
+	 * @param ResponseParser     $parser    Response parser.
+	 * @param Clock              $clock     Time source.
+	 * @param WpAiClientProvider $connector The WordPress AI connector (ProviderId::WpAiClient).
 	 */
 	public function __construct(
 		private RetryPolicy $policy,
 		private CircuitBreaker $breaker,
 		private ResponseParser $parser,
 		private Clock $clock,
+		private WpAiClientProvider $connector,
 	) {
 	}
 
@@ -57,8 +60,8 @@ final class Client {
 	 * @param string|array<int|string, mixed> $state      What to decide about (string, object or list).
 	 * @param QuestionSet                     $questions  Questions.
 	 * @param RequestOptions|null             $options    Timeout and retries.
-	 * @throws JevException When the call fails. InvalidArgumentException is thrown
-	 *                      before any network call when the request cannot be built.
+	 * @throws JevException When the call fails.
+	 * @throws InvalidArgumentException Before any call, when the request cannot be built.
 	 */
 	public function system_one( Connection $connection, string|array $state, QuestionSet $questions, ?RequestOptions $options = null ): Result {
 		$options  = $options ?? new RequestOptions();
@@ -68,13 +71,19 @@ final class Client {
 			throw new JevException( ErrorKind::CircuitOpen, $provider, 0, '', $this->breaker->remaining() );
 		}
 
-		$body  = $this->body( $connection, $state, $questions );
+		$connector = ProviderId::WpAiClient === $connection->profile->id;
+		if ( $connector && ( '' === $state || array() === $state ) ) {
+			throw new InvalidArgumentException( 'A Jev request needs a non-empty state.' );
+		}
+		$body  = $connector ? '' : $this->body( $connection, $state, $questions );
 		$start = $this->clock->now();
 		$retry = 0;
 
 		while ( true ) {
 			try {
-				$result = $this->send( $connection, $body, $questions, $options );
+				$result = $connector
+					? $this->connector->classify( $state, $questions, $options )
+					: $this->send( $connection, $body, $questions, $options );
 				$this->breaker->reset();
 				return $result;
 			} catch ( JevException $error ) {
@@ -91,7 +100,7 @@ final class Client {
 				$this->clock->sleep( $delay );
 				++$retry;
 			}
-		}
+		}//end while
 	}
 
 	/**

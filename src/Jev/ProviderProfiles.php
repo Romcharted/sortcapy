@@ -51,6 +51,18 @@ final class ProviderProfiles {
 	public const CLEF_FLASH_TEXT_LIMIT = 22000;
 
 	/**
+	 * The WordPress AI connector's only "model": whichever default text model
+	 * the connector picks. SortCapy does not know its price.
+	 */
+	public const CONNECTOR_MODEL = 'connector-default';
+
+	/**
+	 * Characters of text sent to a connector: generative models are slower
+	 * and billed per token, so less than Jev reads.
+	 */
+	public const CONNECTOR_TEXT_LIMIT = 8000;
+
+	/**
 	 * Base URL of Cloudflare's AI REST API.
 	 */
 	private const CLOUDFLARE_BASE = 'https://api.cloudflare.com/client/v4/accounts/' . ProviderProfile::ACCOUNT_PLACEHOLDER;
@@ -161,6 +173,17 @@ final class ProviderProfiles {
 				'https://www.cloudflare.com/privacypolicy/',
 				'/ai/run',
 				'SORTCAPY_CLOUDFLARE_ACCOUNT_ID'
+			),
+			// No endpoint, no key: Providers\WpAiClientProvider goes through
+			// wp_ai_client_prompt() and the key of Settings > Connectors.
+			new ProviderProfile(
+				ProviderId::WpAiClient,
+				'WordPress AI connector',
+				'',
+				array( new Model( self::CONNECTOR_MODEL, 'Connector default model', ModelFamily::Connector, 2 * self::CONNECTOR_TEXT_LIMIT, 0.0, self::CONNECTOR_TEXT_LIMIT ) ),
+				'',
+				'options-connectors.php',
+				''
 			),
 		);
 	}

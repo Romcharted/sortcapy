@@ -11,6 +11,7 @@ namespace SortCapy\Pipeline;
 
 use SortCapy\Jev\ChoiceAnswer;
 use SortCapy\Jev\Result;
+use SortCapy\Settings\Settings;
 use SortCapy\Sources\Source;
 use SortCapy\Sources\SourceSettings;
 
@@ -22,6 +23,11 @@ use SortCapy\Sources\SourceSettings;
  * nothing is decided on the label alone.
  */
 final class DecisionPolicy {
+
+	/**
+	 * How far under the automatic threshold a capped confidence stays.
+	 */
+	public const CAP_MARGIN = 0.01;
 
 	/**
 	 * Builds the decision.
@@ -51,8 +57,26 @@ final class DecisionPolicy {
 			return new Decision( Decision::PENDING_REVIEW, $answer->choice, $confidence, null, $result, null, $latency_ms, $prompt_version, $provider, $result->model, $context );
 		}
 
-		$status = self::status( $confidence, $settings, $category->id );
+		$confidence = self::cap( $result, $confidence, $settings->auto_threshold_for( $category->id ) );
+		$status     = self::status( $confidence, $settings, $category->id );
 		return new Decision( $status, $category->id, $confidence, $category->action, $result, null, $latency_ms, $prompt_version, $provider, $result->model, $context );
+	}
+
+	/**
+	 * The confidence a decision may act on. A generative model's declared
+	 * confidence (the WordPress AI connector) stays just under the automatic
+	 * threshold, so that it suggests without spamming, trashing or blocking
+	 * anything alone, unless the owner lets the connector act on its own.
+	 *
+	 * @param Result $result     Model result.
+	 * @param float  $confidence Confidence of the answer.
+	 * @param float  $threshold  Threshold above which SortCapy acts alone.
+	 */
+	public static function cap( Result $result, float $confidence, float $threshold ): float {
+		if ( ! $result->self_reported || Settings::connector_acts_alone() ) {
+			return $confidence;
+		}
+		return min( $confidence, max( 0.0, round( $threshold - self::CAP_MARGIN, 4 ) ) );
 	}
 
 	/**

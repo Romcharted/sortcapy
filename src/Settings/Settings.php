@@ -18,6 +18,7 @@ use SortCapy\Jev\Privacy;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Jev\ProviderProfile;
 use SortCapy\Jev\ProviderProfiles;
+use SortCapy\Providers\WpAiClientProvider;
 use SortCapy\Privacy\Retention;
 
 // Exception messages are translated plain text, escaped where rendered.
@@ -53,22 +54,67 @@ final class Settings {
 	public const ERASE_ON_UNINSTALL = 'erase_on_uninstall';
 
 	/**
+	 * Setting that lets the WordPress AI connector act on its own (lot 18):
+	 * off by default, its decisions stay suggestions (DecisionPolicy::cap()).
+	 */
+	public const CONNECTOR_ACTS_ALONE = 'connector_acts_alone';
+
+	/**
 	 * Builds the settings.
 	 *
-	 * @param ProviderProfiles $profiles Providers.
-	 * @param ApiKeyStore      $keys     Keys.
+	 * @param ProviderProfiles   $profiles  Providers.
+	 * @param ApiKeyStore        $keys      Keys.
+	 * @param WpAiClientProvider $connector The WordPress AI connector.
 	 */
 	public function __construct(
 		private ProviderProfiles $profiles,
 		private ApiKeyStore $keys,
+		private WpAiClientProvider $connector,
 	) {
 	}
 
 	/**
-	 * Selected provider.
+	 * Selected provider. A SortCapy key always wins over the WordPress AI
+	 * connector: one added later (a wp-config.php constant, WP-CLI) is used
+	 * instead.
 	 */
 	public function provider(): ProviderId {
-		return self::stored_provider( $this->stored() );
+		$provider = self::stored_provider( $this->stored() );
+		if ( ProviderId::WpAiClient === $provider && $this->keys->any() ) {
+			foreach ( ProviderId::cases() as $id ) {
+				if ( KeySource::None !== $this->keys->source( $id ) ) {
+					return $id;
+				}
+			}
+		}
+		return $provider;
+	}
+
+	/**
+	 * Whether the owner chose the WordPress AI connector (read without the
+	 * container, like text_limit()).
+	 */
+	public static function connector_selected(): bool {
+		return ProviderId::WpAiClient === self::stored_provider( self::stored_option() );
+	}
+
+	/**
+	 * Whether the WordPress AI connector may act on its own: spam, trash,
+	 * block or labels without a human.
+	 */
+	public static function connector_acts_alone(): bool {
+		return true === ( self::stored_option()[ self::CONNECTOR_ACTS_ALONE ] ?? false );
+	}
+
+	/**
+	 * Lets the WordPress AI connector act on its own, or not.
+	 *
+	 * @param bool $acts_alone New value.
+	 */
+	public function update_connector( bool $acts_alone ): void {
+		$stored                               = $this->stored();
+		$stored[ self::CONNECTOR_ACTS_ALONE ] = $acts_alone;
+		update_option( self::OPTION, $stored, true );
 	}
 
 	/**
@@ -306,6 +352,14 @@ final class Settings {
 
 		if ( null !== $model && ! $profile->supports_model( $model ) ) {
 			throw new \InvalidArgumentException( __( 'This model is not available for the selected provider.', 'sortcapy' ) );
+		}
+
+		if ( ProviderId::WpAiClient === $provider ) {
+			// No key of SortCapy's: the connector's own, in Settings > Connectors.
+			if ( ! $this->connector->available() ) {
+				throw new JevException( ErrorKind::NotConfigured, $profile->label );
+			}
+			return new Connection( $profile, $profile->default_model(), $this->privacy(), '' );
 		}
 
 		if ( null === $api_key ) {

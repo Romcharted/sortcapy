@@ -13,6 +13,7 @@ use InvalidArgumentException;
 use SortCapy\Jev\Client;
 use SortCapy\Jev\ErrorKind;
 use SortCapy\Jev\JevException;
+use SortCapy\Jev\ProviderId;
 use SortCapy\Settings\Settings;
 use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Source;
@@ -86,11 +87,14 @@ final class Estimator {
 		}
 
 		$connection = $this->settings->connection();
-		$questions  = $source->questions( $this->sources->get( $source ) );
-		$tokens     = array();
-		$nanos      = 0;
-		$error      = '';
-		$states     = array();
+		if ( ProviderId::WpAiClient === $connection->profile->id ) {
+			$per_request = 1;
+		}
+		$questions = $source->questions( $this->sources->get( $source ) );
+		$tokens    = array();
+		$nanos     = 0;
+		$error     = '';
+		$states    = array();
 		foreach ( $this->sample_ids( $source, $selection, $count ) as $id ) {
 			$item = $source->load( $id );
 			if ( null !== $item && array() !== $item->state ) {

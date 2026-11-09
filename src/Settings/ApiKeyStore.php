@@ -55,7 +55,7 @@ final class ApiKeyStore {
 	 * @param ProviderProfile $profile Provider.
 	 */
 	public function constant_key( ProviderProfile $profile ): ?string {
-		if ( ! defined( $profile->key_constant ) ) {
+		if ( '' === $profile->key_constant || ! defined( $profile->key_constant ) ) {
 			return null;
 		}
 		$value = constant( $profile->key_constant );
@@ -180,6 +180,9 @@ final class ApiKeyStore {
 	 * @throws InvalidKeyException When a constant defines the key.
 	 */
 	public function assert_writable( ProviderId $id ): void {
+		if ( ProviderId::WpAiClient === $id ) {
+			throw new InvalidKeyException( __( 'The WordPress AI connector uses the key saved in Settings > Connectors: SortCapy does not store one.', 'sortcapy' ), 'sortcapy_key_not_used' );
+		}
 		$profile = $this->profiles->get( $id );
 		if ( null !== $this->constant_key( $profile ) ) {
 			throw new InvalidKeyException(

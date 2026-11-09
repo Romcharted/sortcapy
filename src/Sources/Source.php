@@ -17,6 +17,7 @@ use SortCapy\Jev\NoulQuestion;
 use SortCapy\Jev\QuestionSet;
 use SortCapy\Jev\Result;
 use SortCapy\Pipeline\Decision;
+use SortCapy\Pipeline\DecisionPolicy;
 
 /**
  * A Source plugs one kind of content (comments, reviews, form entries…) into
@@ -200,7 +201,8 @@ abstract class Source {
 		$set = array();
 		foreach ( $settings->flags as $flag ) {
 			$answer = $result->answer( $flag->question_id() );
-			if ( $answer instanceof NoulAnswer && $answer->probability >= $flag->threshold ) {
+			// A label is an action too: the connector only sets one when allowed to act alone.
+			if ( $answer instanceof NoulAnswer && DecisionPolicy::cap( $result, $answer->probability, $flag->threshold ) >= $flag->threshold ) {
 				$set[ $flag->id ] = round( $answer->probability, 4 );
 			}
 		}

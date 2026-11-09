@@ -18,6 +18,7 @@ use SortCapy\Jev\Client;
 use SortCapy\Jev\Clock;
 use SortCapy\Jev\ErrorKind;
 use SortCapy\Jev\JevException;
+use SortCapy\Jev\ProviderId;
 use SortCapy\Jev\RequestOptions;
 use SortCapy\Jev\Result;
 use SortCapy\Pipeline\Decision;
@@ -194,7 +195,8 @@ final class BulkRunner {
 			return;
 		}
 
-		$per_request = max( 1, min( Pack::MAX_ITEMS, $job->per_request ) );
+		// A generative connector reads one object per request (Pack is Jev's format).
+		$per_request = ProviderId::WpAiClient === $connection->profile->id ? 1 : max( 1, min( Pack::MAX_ITEMS, $job->per_request ) );
 		$max_bytes   = Pack::max_bytes( $connection->model_profile );
 		$clean       = true;
 

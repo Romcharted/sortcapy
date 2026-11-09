@@ -16,6 +16,7 @@ use SortCapy\Jev\Privacy;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Jev\ProviderProfiles;
 use SortCapy\Privacy\Retention;
+use SortCapy\Providers\WpAiClientProvider;
 use SortCapy\Settings\ApiKeyStore;
 use SortCapy\Settings\DemoRefusedException;
 use SortCapy\Settings\InvalidKeyException;
@@ -40,16 +41,18 @@ final class SettingsController extends WP_REST_Controller {
 	/**
 	 * Builds the controller.
 	 *
-	 * @param Settings         $settings Settings.
-	 * @param ApiKeyStore      $keys     Keys.
-	 * @param ProviderProfiles $profiles Providers.
-	 * @param ConnectionTester $tester   Key test.
+	 * @param Settings           $settings Settings.
+	 * @param ApiKeyStore        $keys     Keys.
+	 * @param ProviderProfiles   $profiles Providers.
+	 * @param ConnectionTester   $tester   Key test.
+	 * @param WpAiClientProvider $connector The WordPress AI connector.
 	 */
 	public function __construct(
 		private Settings $settings,
 		private ApiKeyStore $keys,
 		private ProviderProfiles $profiles,
 		private ConnectionTester $tester,
+		private WpAiClientProvider $connector,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'settings';
@@ -164,6 +167,13 @@ final class SettingsController extends WP_REST_Controller {
 
 		$target = $provider ?? $this->settings->provider();
 
+		if ( ProviderId::WpAiClient === $provider && ! $this->connector->available( true ) ) {
+			return new WP_Error( 'sortcapy_no_connector', __( 'No WordPress AI connector can generate text on this site. Set one up in Settings > Connectors first.', 'sortcapy' ), array( 'status' => 409 ) );
+		}
+		if ( ProviderId::WpAiClient === $target && is_string( $api_key ) && '' !== $api_key ) {
+			return new WP_Error( 'sortcapy_key_not_used', __( 'The WordPress AI connector uses the key saved in Settings > Connectors: SortCapy does not store one.', 'sortcapy' ), array( 'status' => 400 ) );
+		}
+
 		// Validate the key before writing anything.
 		if ( is_string( $api_key ) && '' !== $api_key ) {
 			try {
@@ -172,6 +182,11 @@ final class SettingsController extends WP_REST_Controller {
 			} catch ( InvalidKeyException $error ) {
 				return $this->key_error( $error );
 			}
+		}
+
+		$acts_alone = $request->get_param( 'connector_acts_alone' );
+		if ( is_bool( $acts_alone ) ) {
+			$this->settings->update_connector( $acts_alone );
 		}
 
 		$retention = $request->get_param( 'retention' );
@@ -285,6 +300,10 @@ final class SettingsController extends WP_REST_Controller {
 		$provider  = $this->settings->provider();
 		$providers = array();
 		foreach ( $this->profiles->all() as $profile ) {
+			if ( ProviderId::WpAiClient === $profile->id ) {
+				// Not a provider with a key: see 'connector' below.
+				continue;
+			}
 			$models = array();
 			foreach ( $profile->models as $model ) {
 				$models[] = $model->to_array() + array( 'price' => $this->settings->price( $profile->id, $model->id ) );
@@ -300,7 +319,7 @@ final class SettingsController extends WP_REST_Controller {
 				'key'           => $this->keys->describe( $profile->id ),
 				'account'       => $this->settings->describe_account( $profile->id ),
 			);
-		}
+		}//end foreach
 
 		return array(
 			'provider'           => $provider->value,
@@ -314,6 +333,14 @@ final class SettingsController extends WP_REST_Controller {
 			'demo'               => $this->settings->demo(),
 			'demo_available'     => ! $this->keys->any(),
 			'erase_on_uninstall' => $this->settings->erase_on_uninstall(),
+			'connector'          => array(
+				'supported'    => WpAiClientProvider::exists(),
+				'available'    => $this->connector->available( true ),
+				'in_use'       => ProviderId::WpAiClient === $provider,
+				'providers'    => $this->connector->providers(),
+				'acts_alone'   => Settings::connector_acts_alone(),
+				'settings_url' => admin_url( 'options-connectors.php' ),
+			),
 		);
 	}
 
@@ -351,33 +378,37 @@ final class SettingsController extends WP_REST_Controller {
 		}
 
 		return array(
-			'provider'           => $this->provider_arg( false ),
-			'model'              => $this->model_arg(),
-			'privacy'            => array(
+			'provider'             => $this->provider_arg( false ),
+			'model'                => $this->model_arg(),
+			'privacy'              => array(
 				'description'          => __( 'Privacy options sent with each request.', 'sortcapy' ),
 				'type'                 => 'object',
 				'properties'           => $privacy,
 				'additionalProperties' => false,
 			),
-			'price'              => array(
+			'price'                => array(
 				'description' => __( 'Unit price of the provider\'s model, used for estimates and when the provider returns no cost, in USD per million input tokens.', 'sortcapy' ),
 				'type'        => 'number',
 				'minimum'     => 0,
 				'maximum'     => Settings::MAX_PRICE,
 			),
-			'api_key'            => $this->api_key_arg(),
-			'account_id'         => $this->account_arg(),
-			'retention'          => array(
+			'api_key'              => $this->api_key_arg(),
+			'account_id'           => $this->account_arg(),
+			'retention'            => array(
 				'description'          => __( 'Retention periods in days. feedback_days 0 keeps the feedback without limit.', 'sortcapy' ),
 				'type'                 => 'object',
 				'properties'           => self::retention_properties(),
 				'additionalProperties' => false,
 			),
-			'demo'               => array(
+			'demo'                 => array(
 				'description' => __( 'Show sample data and simulated results. Refused while an API key exists.', 'sortcapy' ),
 				'type'        => 'boolean',
 			),
-			'erase_on_uninstall' => array(
+			'connector_acts_alone' => array(
+				'description' => __( 'Let the WordPress AI connector act on its own instead of only suggesting.', 'sortcapy' ),
+				'type'        => 'boolean',
+			),
+			'erase_on_uninstall'   => array(
 				'description' => __( 'Erase everything SortCapy stored when the plugin is deleted.', 'sortcapy' ),
 				'type'        => 'boolean',
 			),
@@ -587,6 +618,23 @@ final class SettingsController extends WP_REST_Controller {
 					'description' => __( 'Erase everything SortCapy stored when the plugin is deleted.', 'sortcapy' ),
 					'type'        => 'boolean',
 					'context'     => array( 'view', 'edit' ),
+				),
+				'connector'          => array(
+					'description' => __( 'The WordPress AI connector (WordPress 7.0+), used instead of a SortCapy key once turned on.', 'sortcapy' ),
+					'type'        => 'object',
+					'readonly'    => true,
+					'context'     => array( 'view', 'edit' ),
+					'properties'  => array(
+						'supported'    => array( 'type' => 'boolean' ),
+						'available'    => array( 'type' => 'boolean' ),
+						'in_use'       => array( 'type' => 'boolean' ),
+						'providers'    => array(
+							'type'  => 'array',
+							'items' => array( 'type' => 'string' ),
+						),
+						'acts_alone'   => array( 'type' => 'boolean' ),
+						'settings_url' => array( 'type' => 'string' ),
+					),
 				),
 			),
 		);
