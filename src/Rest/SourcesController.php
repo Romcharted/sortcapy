@@ -9,14 +9,14 @@ declare(strict_types=1);
 
 namespace SortCapy\Rest;
 
-use InvalidArgumentException;
 use SortCapy\Capabilities;
 use SortCapy\Pipeline\RealtimeGate;
-use SortCapy\Sources\Category;
 use SortCapy\Sources\Field;
-use SortCapy\Sources\Flag;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Requirement;
+use SortCapy\Sources\SettingsPresenter;
+use SortCapy\Sources\SettingsSchema;
+use SortCapy\Sources\SettingsUpdate;
 use SortCapy\Sources\Source;
 use SortCapy\Sources\SourceSettings;
 use SortCapy\Sources\SourceSettingsStore;
@@ -40,11 +40,13 @@ final class SourcesController extends WP_REST_Controller {
 	 *
 	 * @param Registry            $registry Sources.
 	 * @param SourceSettingsStore $settings Source settings.
+	 * @param SettingsUpdate      $update   Partial updates.
 	 * @param RealtimeGate        $gate     Whether a key is configured.
 	 */
 	public function __construct(
 		private Registry $registry,
 		private SourceSettingsStore $settings,
+		private SettingsUpdate $update,
 		private RealtimeGate $gate,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
@@ -159,21 +161,15 @@ final class SourcesController extends WP_REST_Controller {
 		}
 
 		$changes = array();
-		foreach ( array( 'enabled', 'auto_threshold', 'review_floor', 'categories', 'options', 'flags', 'category_thresholds' ) as $name ) {
+		foreach ( array_keys( SettingsSchema::update() ) as $name ) {
 			if ( null !== $request->get_param( $name ) ) {
 				$changes[ $name ] = $request->get_param( $name );
 			}
 		}
 
-		if ( true === ( $changes['enabled'] ?? null ) && ! $this->registry->is_available( $source ) ) {
-			$missing = array_map( static fn ( Requirement $requirement ): string => $requirement->message(), $this->registry->missing( $source ) );
-			return new WP_Error( 'sortcapy_source_unavailable', implode( ' ', $missing ), array( 'status' => 409 ) );
-		}
-
-		try {
-			$this->settings->update( $source, $changes );
-		} catch ( InvalidArgumentException $error ) {
-			return new WP_Error( 'sortcapy_invalid_source_settings', $error->getMessage(), array( 'status' => 400 ) );
+		$saved = $this->update->apply( $source, $changes );
+		if ( $saved instanceof WP_Error ) {
+			return $saved;
 		}
 
 		return new WP_REST_Response( $this->describe( $source ), 200 );
@@ -212,20 +208,6 @@ final class SourcesController extends WP_REST_Controller {
 		}
 
 		$settings = $this->settings->get( $source );
-		$values   = static fn ( SourceSettings $s ): array => array(
-			'auto_threshold'      => $s->auto_threshold,
-			'review_floor'        => $s->review_floor,
-			'categories'          => array_map(
-				static fn ( Category $category ): array => array( 'options' => (object) $category->options ) + $category->to_array(),
-				$s->categories
-			),
-			'options'             => (object) $s->options,
-			'flags'               => array_map(
-				static fn ( Flag $flag ): array => array( 'options' => (object) $flag->options ) + $flag->to_array(),
-				$s->flags
-			),
-			'category_thresholds' => (object) $s->category_thresholds,
-		);
 
 		$flag_actions = array();
 		foreach ( $source->flag_actions() as $id => $label ) {
@@ -248,8 +230,8 @@ final class SourcesController extends WP_REST_Controller {
 				$this->registry->missing( $source )
 			),
 			'enabled'             => $settings->enabled,
-			'settings'            => $values( $settings ),
-			'defaults'            => $values( $source->default_settings() ),
+			'settings'            => SettingsPresenter::values( $settings ),
+			'defaults'            => SettingsPresenter::values( $source->default_settings() ),
 			'outcomes'            => $outcomes,
 			'fields'              => array_map( static fn ( Field $field ): array => $field->to_array(), $source->settings_fields() ),
 			'category_fields'     => array_map( static fn ( Field $field ): array => $field->to_array(), $source->category_fields() ),
@@ -269,137 +251,13 @@ final class SourcesController extends WP_REST_Controller {
 	}
 
 	/**
-	 * Arguments of POST /sources/{id}. Values are checked again, with the
-	 * Source's own rules, by SourceSettings::from_array().
+	 * Arguments of POST /sources/{id} (SettingsSchema::update()). Values are
+	 * checked again, with the Source's own rules, by SourceSettings::from_array().
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function update_args(): array {
-		return array(
-			'enabled'             => array(
-				'description' => __( 'Whether the source classifies new items.', 'sortcapy' ),
-				'type'        => 'boolean',
-			),
-			'auto_threshold'      => array(
-				'description' => __( 'Confidence at or above which the category action is applied automatically.', 'sortcapy' ),
-				'type'        => 'number',
-				'minimum'     => 0,
-				'maximum'     => 1,
-			),
-			'review_floor'        => array(
-				'description' => __( 'Confidence below which items are held for review.', 'sortcapy' ),
-				'type'        => 'number',
-				'minimum'     => 0,
-				'maximum'     => 1,
-			),
-			'category_thresholds' => array(
-				'description'          => __( 'Automatic threshold of some categories (category identifier => threshold); the others use the automatic threshold. A null value removes one.', 'sortcapy' ),
-				'type'                 => 'object',
-				'additionalProperties' => array(
-					'type'    => array( 'number', 'null' ),
-					'minimum' => 0,
-					'maximum' => 1,
-				),
-			),
-			'categories'          => array(
-				'description' => __( 'Categories, in display order.', 'sortcapy' ),
-				'type'        => 'array',
-				'minItems'    => SourceSettings::MIN_CATEGORIES,
-				'maxItems'    => SourceSettings::MAX_CATEGORIES,
-				'items'       => self::category_schema(),
-			),
-			'options'             => array(
-				'description'          => __( 'Values of the source\'s own settings, checked against its fields.', 'sortcapy' ),
-				'type'                 => 'object',
-				'additionalProperties' => array( 'type' => array( 'boolean', 'integer', 'string', 'array' ) ),
-			),
-			'flags'               => array(
-				'description' => __( 'Labels the owner defined (Source API 1.8), in display order.', 'sortcapy' ),
-				'type'        => 'array',
-				'maxItems'    => SourceSettings::MAX_FLAGS,
-				'items'       => self::flag_schema(),
-			),
-		);
-	}
-
-	/**
-	 * Schema of a category.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function category_schema(): array {
-		return array(
-			'type'                 => 'object',
-			'additionalProperties' => false,
-			'required'             => array( 'id', 'label', 'description', 'action' ),
-			'properties'           => array(
-				'id'          => array(
-					'type'    => 'string',
-					'pattern' => '^[a-z0-9_]{1,32}$',
-				),
-				'label'       => array(
-					'type'      => 'string',
-					'minLength' => 1,
-					'maxLength' => Category::LABEL_MAX,
-				),
-				'description' => array(
-					'type'      => 'string',
-					'minLength' => 1,
-					'maxLength' => Category::DESCRIPTION_MAX,
-				),
-				'action'      => array( 'type' => 'string' ),
-				'options'     => array(
-					'description'          => __( 'Values of the source\'s category fields (Source API 1.4), checked against them.', 'sortcapy' ),
-					'type'                 => 'object',
-					'additionalProperties' => array( 'type' => 'string' ),
-				),
-			),
-		);
-	}
-
-	/**
-	 * Schema of a label (Source API 1.8).
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function flag_schema(): array {
-		return array(
-			'type'                 => 'object',
-			'additionalProperties' => false,
-			'required'             => array( 'id', 'label', 'description' ),
-			'properties'           => array(
-				'id'          => array(
-					'type'    => 'string',
-					'pattern' => '^[a-z0-9_]{1,32}$',
-				),
-				'label'       => array(
-					'type'      => 'string',
-					'minLength' => 1,
-					'maxLength' => Flag::LABEL_MAX,
-				),
-				'description' => array(
-					'description' => __( 'The yes/no statement the model reads, in English.', 'sortcapy' ),
-					'type'        => 'string',
-					'minLength'   => 1,
-					'maxLength'   => Flag::DESCRIPTION_MAX,
-				),
-				'threshold'   => array(
-					'description' => __( 'Probability of "yes" from which the label is set.', 'sortcapy' ),
-					'type'        => 'number',
-					'minimum'     => Flag::MIN_THRESHOLD,
-					'maximum'     => Flag::MAX_THRESHOLD,
-				),
-				'actions'     => array(
-					'type'  => 'array',
-					'items' => array( 'type' => 'string' ),
-				),
-				'options'     => array(
-					'description'          => __( 'Values of the source\'s label fields, checked against them.', 'sortcapy' ),
-					'type'                 => 'object',
-					'additionalProperties' => array( 'type' => 'string' ),
-				),
-			),
-		);
+		return SettingsSchema::update();
 	}
 
 	/**
@@ -412,26 +270,7 @@ final class SourcesController extends WP_REST_Controller {
 			return $this->add_additional_fields_schema( $this->schema );
 		}
 
-		$values = array(
-			'type'       => 'object',
-			'properties' => array(
-				'auto_threshold'      => array( 'type' => 'number' ),
-				'review_floor'        => array( 'type' => 'number' ),
-				'category_thresholds' => array(
-					'type'                 => 'object',
-					'additionalProperties' => array( 'type' => 'number' ),
-				),
-				'categories'          => array(
-					'type'  => 'array',
-					'items' => self::category_schema(),
-				),
-				'options'             => array( 'type' => 'object' ),
-				'flags'               => array(
-					'type'  => 'array',
-					'items' => self::flag_schema(),
-				),
-			),
-		);
+		$values = SettingsSchema::values();
 
 		$this->schema = array(
 			'$schema'    => 'http://json-schema.org/draft-04/schema#',
