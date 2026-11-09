@@ -10,6 +10,7 @@ import { DemoBanner } from '@/components/DemoBanner';
 import { PortalContainer } from '@/components/PortalContainer';
 import { BulkScreen } from '@/screens/BulkScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
+import { NetworkScreen } from '@/screens/NetworkScreen';
 import { QualityScreen } from '@/screens/QualityScreen';
 import { SetupAssistant } from '@/screens/onboarding/SetupAssistant';
 import { ReviewScreen } from '@/screens/ReviewScreen';
@@ -17,7 +18,7 @@ import { SettingsScreen } from '@/screens/SettingsScreen';
 import { SourcesScreen } from '@/screens/SourcesScreen';
 
 export type Screen =
-	'home' | 'review' | 'quality' | 'sources' | 'bulk' | 'settings';
+	'home' | 'review' | 'quality' | 'sources' | 'bulk' | 'settings' | 'network';
 
 export const SCREENS: readonly Screen[] = [
 	'home',
@@ -26,6 +27,7 @@ export const SCREENS: readonly Screen[] = [
 	'sources',
 	'bulk',
 	'settings',
+	'network',
 ];
 
 /**
@@ -74,6 +76,9 @@ export function App( {
 		current = <BulkScreen />;
 	} else if ( screen === 'settings' ) {
 		current = <SettingsScreen />;
+	} else if ( screen === 'network' ) {
+		// Network Admin (multisite): no site setting applies there.
+		current = <NetworkScreen />;
 	}
 	return (
 		<PortalContainer>

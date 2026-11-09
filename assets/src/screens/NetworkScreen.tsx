@@ -1,0 +1,284 @@
+/**
+ * External dependencies
+ */
+import { useEffect, useMemo, useState } from 'react';
+import type { ColumnDef, PaginationState } from '@tanstack/react-table';
+import { CircleAlert, ExternalLink, Loader2 } from 'lucide-react';
+
+/**
+ * WordPress dependencies
+ */
+import { __, _n, sprintf } from '@wordpress/i18n';
+
+/**
+ * Internal dependencies
+ */
+import {
+	fetchNetworkSites,
+	type NetworkSite,
+	type NetworkSitesResponse,
+} from '@/api/network';
+import { DataTable } from '@/components/DataTable';
+import { ScreenTitle } from '@/components/brand/ScreenTitle';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { errorMessage } from '@/lib/errors';
+import { formatNumber } from '@/lib/format';
+
+/** Sites per page. */
+export const NETWORK_PAGE_SIZE = 50;
+
+type State =
+	| { status: 'loading' }
+	| { status: 'error'; message: string }
+	| { status: 'success'; data: NetworkSitesResponse };
+
+/**
+ * What a site uses to classify, in a few words.
+ *
+ * @param site Site row.
+ */
+export function providerText( site: NetworkSite ): string {
+	if ( ! site.provider ) {
+		// Network-active, no request yet: the site sets itself up on its
+		// first visit (Installer::maybe_install()).
+		return site.active
+			? __( 'Set up on its first visit', 'sortcapy' )
+			: '—';
+	}
+	if ( site.demo ) {
+		return __( 'Demo mode', 'sortcapy' );
+	}
+	if ( ! site.has_key ) {
+		return __( 'No key', 'sortcapy' );
+	}
+	if ( site.network_key ) {
+		return sprintf(
+			/* translators: %s: provider name, such as OpenRouter. */
+			__( '%s (key in wp-config.php)', 'sortcapy' ),
+			site.provider.label
+		);
+	}
+	return site.provider.label;
+}
+
+/**
+ * Network Admin > SortCapy: one row per site, read-only. Each site keeps its
+ * own settings, key, Sources and data; the link opens the site's SortCapy.
+ */
+export function NetworkScreen() {
+	const [ state, setState ] = useState< State >( { status: 'loading' } );
+	const [ pagination, setPagination ] = useState< PaginationState >( {
+		pageIndex: 0,
+		pageSize: NETWORK_PAGE_SIZE,
+	} );
+	const [ search, setSearch ] = useState( '' );
+	const [ query, setQuery ] = useState( '' );
+
+	useEffect( () => {
+		let cancelled = false;
+		setState( { status: 'loading' } );
+		fetchNetworkSites( {
+			page: pagination.pageIndex + 1,
+			per_page: pagination.pageSize,
+			search: query,
+		} )
+			.then( ( data ) => {
+				if ( ! cancelled ) {
+					setState( { status: 'success', data } );
+				}
+			} )
+			.catch( ( error: unknown ) => {
+				if ( ! cancelled ) {
+					setState( {
+						status: 'error',
+						message: errorMessage(
+							error,
+							__( 'The sites could not be loaded.', 'sortcapy' )
+						),
+					} );
+				}
+			} );
+		return () => {
+			cancelled = true;
+		};
+	}, [ pagination.pageIndex, pagination.pageSize, query ] );
+
+	const days = state.status === 'success' ? state.data.days : 30;
+	const columns = useMemo< ColumnDef< NetworkSite >[] >(
+		() => [
+			{
+				accessorKey: 'name',
+				header: __( 'Site', 'sortcapy' ),
+				enableSorting: false,
+				cell: ( { row } ) => (
+					<div className="sc:flex sc:flex-col">
+						<span className="sc:font-medium">
+							{ row.original.name || row.original.url }
+						</span>
+						<a
+							href={ row.original.url }
+							className="sc:text-xs sc:text-muted-foreground"
+						>
+							{ row.original.url }
+						</a>
+					</div>
+				),
+			},
+			{
+				accessorKey: 'active',
+				header: __( 'SortCapy', 'sortcapy' ),
+				enableSorting: false,
+				cell: ( { row } ) =>
+					row.original.active ? (
+						<Badge variant="secondary">
+							{ __( 'Active', 'sortcapy' ) }
+						</Badge>
+					) : (
+						<Badge variant="outline">
+							{ __( 'Not active', 'sortcapy' ) }
+						</Badge>
+					),
+			},
+			{
+				id: 'provider',
+				header: __( 'Provider', 'sortcapy' ),
+				enableSorting: false,
+				cell: ( { row } ) => providerText( row.original ),
+			},
+			{
+				accessorKey: 'sources',
+				header: __( 'Sources in use', 'sortcapy' ),
+				enableSorting: false,
+				cell: ( { row } ) =>
+					row.original.installed
+						? formatNumber( row.original.sources )
+						: '—',
+			},
+			{
+				accessorKey: 'decisions',
+				header: sprintf(
+					/* translators: %d: number of days. */
+					_n(
+						'Decisions (%d day)',
+						'Decisions (%d days)',
+						days,
+						'sortcapy'
+					),
+					days
+				),
+				enableSorting: false,
+				cell: ( { row } ) =>
+					row.original.installed
+						? formatNumber( row.original.decisions )
+						: '—',
+			},
+			{
+				accessorKey: 'to_review',
+				header: __( 'To review', 'sortcapy' ),
+				enableSorting: false,
+				cell: ( { row } ) =>
+					row.original.installed
+						? formatNumber( row.original.to_review )
+						: '—',
+			},
+			{
+				id: 'open',
+				header: () => (
+					<span className="sc:sr-only">
+						{ __( 'Actions', 'sortcapy' ) }
+					</span>
+				),
+				enableSorting: false,
+				cell: ( { row } ) =>
+					row.original.active ? (
+						<a
+							href={ row.original.admin_url }
+							className="sc:inline-flex sc:items-center sc:gap-1 sc:whitespace-nowrap"
+						>
+							{ __( 'Open SortCapy', 'sortcapy' ) }
+							<ExternalLink
+								aria-hidden="true"
+								className="sc:size-3.5"
+							/>
+						</a>
+					) : null,
+			},
+		],
+		[ days ]
+	);
+
+	return (
+		<div className="sc:flex sc:max-w-6xl sc:flex-col sc:gap-6 sc:py-4">
+			<header className="sc:flex sc:flex-col sc:gap-1">
+				<ScreenTitle>
+					{ __( 'SortCapy on the network', 'sortcapy' ) }
+				</ScreenTitle>
+				<p className="sc:text-muted-foreground">
+					{ __(
+						'Each site keeps its own settings, API key, Sources and data. This page only reads them: open a site’s SortCapy to change anything there.',
+						'sortcapy'
+					) }
+				</p>
+			</header>
+
+			<form
+				role="search"
+				className="sc:flex sc:max-w-md sc:items-center sc:gap-2"
+				onSubmit={ ( event ) => {
+					event.preventDefault();
+					setPagination( ( previous ) => ( {
+						...previous,
+						pageIndex: 0,
+					} ) );
+					setQuery( search.trim() );
+				} }
+			>
+				<Input
+					type="search"
+					value={ search }
+					onChange={ ( event ) => setSearch( event.target.value ) }
+					placeholder={ __( 'Site address', 'sortcapy' ) }
+					aria-label={ __( 'Search sites', 'sortcapy' ) }
+				/>
+				<Button type="submit" variant="outline">
+					{ __( 'Search sites', 'sortcapy' ) }
+				</Button>
+			</form>
+
+			{ state.status === 'error' && (
+				<Alert variant="destructive" className="sc:max-w-2xl">
+					<CircleAlert aria-hidden="true" />
+					<AlertDescription>{ state.message }</AlertDescription>
+				</Alert>
+			) }
+
+			{ state.status === 'loading' && (
+				<p className="sc:flex sc:items-center sc:gap-2 sc:text-muted-foreground">
+					<Loader2
+						aria-hidden="true"
+						className="sc:size-4 sc:animate-spin"
+					/>
+					{ __( 'Loading the sites…', 'sortcapy' ) }
+				</p>
+			) }
+
+			{ state.status === 'success' && (
+				<DataTable
+					label={ __( 'Sites of the network', 'sortcapy' ) }
+					columns={ columns }
+					data={ state.data.sites }
+					getRowId={ ( site ) => String( site.id ) }
+					manualPagination
+					pagination={ pagination }
+					onPaginationChange={ setPagination }
+					rowCount={ state.data.total }
+					pageSizeOptions={ [ NETWORK_PAGE_SIZE ] }
+					emptyMessage={ __( 'No site matches.', 'sortcapy' ) }
+				/>
+			) }
+		</div>
+	);
+}

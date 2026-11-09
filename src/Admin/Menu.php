@@ -36,6 +36,11 @@ final class Menu {
 	public const QUALITY_SLUG = 'sortcapy-quality';
 
 	/**
+	 * Slug of the read-only page of the Network Admin (multisite).
+	 */
+	public const NETWORK_SLUG = 'sortcapy-network';
+
+	/**
 	 * Menu icon: Capy's head above two waves, a one-colour 20 x 20 SVG that
 	 * WordPress recolours itself (it rewrites every fill). Built from
 	 * assets/brand/menu-icon.svg by `npm run brand:export`; a unit test keeps
@@ -146,6 +151,40 @@ final class Menu {
 				'settings' => is_string( $settings ) ? $settings : '',
 			)
 		);
+	}
+
+	/**
+	 * Network Admin > SortCapy: a read-only overview of the sites, for super
+	 * admins (multisite only).
+	 */
+	public function register_network(): void {
+		$network = add_menu_page(
+			__( 'SortCapy network', 'sortcapy' ),
+			__( 'SortCapy', 'sortcapy' ),
+			'manage_network_options',
+			self::NETWORK_SLUG,
+			fn () => $this->render_network(),
+			self::ICON,
+			80
+		);
+		if ( is_string( $network ) && '' !== $network ) {
+			$this->hook_suffixes['network'] = $network;
+		}
+	}
+
+	/**
+	 * Prints the shell of the network page: no site setting applies there.
+	 */
+	public function render_network(): void {
+		?>
+		<div class="wrap sortcapy-wrap">
+			<hr class="wp-header-end" />
+			<div id="sortcapy-root" data-screen="network" data-can-manage="0" data-demo="0" data-onboarding="0">
+				<p class="sortcapy-loading"><?php esc_html_e( 'Loading SortCapy…', 'sortcapy' ); ?></p>
+				<noscript><?php esc_html_e( 'SortCapy needs JavaScript to display this page.', 'sortcapy' ); ?></noscript>
+			</div>
+		</div>
+		<?php
 	}
 
 	/**
