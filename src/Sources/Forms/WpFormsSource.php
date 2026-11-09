@@ -163,7 +163,7 @@ final class WpFormsSource extends FormSource {
 	 * @param array<mixed> $args     Hook arguments.
 	 */
 	public function apply( Decision $decision, Item $item, array $args ): Applied {
-		$routing = $this->routing( $decision->status, $decision->label );
+		$routing = $this->routing_of( $decision );
 		$form_id = is_string( $item->context['form_id'] ?? null ) ? $item->context['form_id'] : '';
 		$this->remember( $form_id, $routing );
 
@@ -214,10 +214,7 @@ final class WpFormsSource extends FormSource {
 			return $email;
 		}
 
-		$recipients = $routing->recipient_list();
-		if ( array() !== $recipients ) {
-			$email['address'] = $recipients;
-		}
+		$email['address'] = $routing->recipients( $email['address'] ?? array() );
 		$email['subject'] = $routing->subject( is_string( $email['subject'] ?? null ) ? $email['subject'] : '' );
 		return $email;
 	}

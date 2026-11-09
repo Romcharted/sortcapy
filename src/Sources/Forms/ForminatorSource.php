@@ -226,7 +226,7 @@ final class ForminatorSource extends FormSource {
 	 * @param array<mixed> $args     Hook arguments.
 	 */
 	public function apply( Decision $decision, Item $item, array $args ): Applied {
-		$routing = $this->routing( $decision->status, $decision->label );
+		$routing = $this->routing_of( $decision );
 		$form_id = is_string( $item->context['form_id'] ?? null ) ? $item->context['form_id'] : '';
 		$this->remember( $form_id, $routing );
 		$errors = is_array( $args[0] ?? null ) ? $args[0] : array();
@@ -277,8 +277,7 @@ final class ForminatorSource extends FormSource {
 			'form' => $form_id,
 			'site' => self::is_site_notification( $notification ),
 		);
-		$list            = $routing->recipient_list();
-		return $this->notifying['site'] && array() !== $list ? $list : $emails;
+		return $this->notifying['site'] ? $routing->recipients( $emails ) : $emails;
 	}
 
 	/**
@@ -308,7 +307,7 @@ final class ForminatorSource extends FormSource {
 	 * @param string|null $action   Pre-stage action.
 	 */
 	public function after_store( Decision $decision, Item $target, ?string $action ): void {
-		if ( $target->object_id > 0 && $this->routing( $decision->status, $decision->label )->block ) {
+		if ( $target->object_id > 0 && $this->routing_of( $decision )->block ) {
 			self::set_spam( $target->object_id, true );
 		}
 		parent::after_store( $decision, $target, $action );
@@ -326,7 +325,7 @@ final class ForminatorSource extends FormSource {
 		if ( null === $entry ) {
 			return null;
 		}
-		if ( $this->routing( $decision->status, $decision->label )->block && 'active' === $entry['status'] ) {
+		if ( $this->routing_of( $decision )->block && 'active' === $entry['status'] ) {
 			self::set_spam( $item->object_id, true );
 			return self::SPAM;
 		}

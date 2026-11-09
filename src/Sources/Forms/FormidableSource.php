@@ -226,7 +226,7 @@ final class FormidableSource extends FormSource {
 	 * @param array<mixed> $args     Hook arguments.
 	 */
 	public function apply( Decision $decision, Item $item, array $args ): Applied {
-		$routing = $this->routing( $decision->status, $decision->label );
+		$routing = $this->routing_of( $decision );
 		$form_id = is_string( $item->context['form_id'] ?? null ) ? $item->context['form_id'] : '';
 		$errors  = is_array( $args[0] ?? null ) ? $args[0] : array();
 
@@ -242,7 +242,7 @@ final class FormidableSource extends FormSource {
 				// Formidable cannot store spam (an add-on too old for it):
 				// deliver, marked, rather than lose the message.
 				unset( $this->flagging[ $form_id ] );
-				$routing = $this->routing( Decision::SUGGESTED, $decision->label );
+				$routing = $this->routing( Decision::SUGGESTED, $decision->label, null === $decision->result ? array() : $this->flags( $decision->result, $this->settings->get( $this ) ) );
 			}
 		}
 		$this->remember( $form_id, $routing );
@@ -275,8 +275,7 @@ final class FormidableSource extends FormSource {
 		if ( null === $routing || ! is_array( $args ) || ! self::is_site_notification( $args['email_key'] ?? null ) ) {
 			return $to;
 		}
-		$list = $routing->recipient_list();
-		return array() === $list ? $to : $list;
+		return $routing->recipients( $to );
 	}
 
 	/**
@@ -307,7 +306,7 @@ final class FormidableSource extends FormSource {
 		if ( null === $entry ) {
 			return null;
 		}
-		if ( $this->routing( $decision->status, $decision->label )->block && self::SUBMITTED_STATUS === $entry['status'] ) {
+		if ( $this->routing_of( $decision )->block && self::SUBMITTED_STATUS === $entry['status'] ) {
 			\FrmSpamEntriesHelper::try_set_status( $item->object_id, self::SPAM_STATUS );
 			return self::SPAM;
 		}

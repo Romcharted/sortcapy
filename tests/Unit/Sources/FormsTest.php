@@ -270,6 +270,20 @@ final class FormsTest extends TestCase {
 		$this->assertSame( array( 'sales@example.org', 'boss@example.org' ), $routing->recipient_list() );
 	}
 
+	public function test_label_addresses_are_added_to_the_recipients_once(): void {
+		$labels = new Routing( false, '', '', '', 'quote', array( 'urgent' => 0.9 ), 'Boss@example.org, sales@example.org, nope' );
+
+		$this->assertSame( 'sales@example.org, {wp:admin_email}, Boss@example.org', $labels->recipients( 'sales@example.org, {wp:admin_email}' ) );
+		$this->assertSame( array( 'boss@example.org', 'sales@example.org' ), $labels->recipients( array( 'boss@example.org' ) ), 'Someone who already receives it gets it once, whatever the case.' );
+
+		$both = new Routing( false, 'sales@example.org', '', '', 'quote', array(), 'SALES@example.org, ceo@example.org' );
+		$this->assertSame( array( 'sales@example.org', 'ceo@example.org' ), $both->recipients( array( 'contact@example.org' ) ), 'The category replaces the form\'s addresses, the labels add to them.' );
+		$this->assertSame( 'sales@example.org, ceo@example.org', $both->recipients( 'contact@example.org' ) );
+
+		$this->assertSame( 'contact@example.org', ( new Routing() )->recipients( 'contact@example.org' ), 'Nothing to change: the value is kept as it is.' );
+		$this->assertSame( array( 'a@example.org' ), ( new Routing() )->recipients( array( 'a@example.org' ) ) );
+	}
+
 	// Webhook.
 
 	public function test_the_signature_covers_the_timestamp_and_the_body(): void {
@@ -318,6 +332,19 @@ final class FormsTest extends TestCase {
 						'description' => 'Ads.',
 						'action'      => 'spam',
 						'options'     => array( 'webhook' => 'https://hooks.example.com/s' ),
+					),
+				),
+				'flags'      => array(
+					array(
+						'id'          => 'urgent',
+						'label'       => 'Urgent',
+						'description' => 'The sender says it is urgent.',
+						'threshold'   => 0.8,
+						'actions'     => array( 'email', 'webhook' ),
+						'options'     => array(
+							'notify_to' => 'boss@example.org',
+							'webhook'   => 'https://hooks.example.com/u',
+						),
 					),
 				),
 			),
@@ -400,6 +427,57 @@ final class FormsTest extends TestCase {
 		$this->assertSame( '', $this->source( false )->routing( Decision::PENDING_REVIEW, 'quote' )->subject_prefix );
 	}
 
+	// Labels (lot 17).
+
+	public function test_a_label_goes_before_the_category_and_adds_its_addresses(): void {
+		$routing = $this->source()->routing( Decision::AUTO, 'quote', array( 'urgent' => 0.93 ) );
+
+		$this->assertSame( '[Urgent] [Quote request]', $routing->subject_prefix );
+		$this->assertSame( 'sales@example.org', $routing->recipients );
+		$this->assertSame( 'boss@example.org', $routing->also_to );
+		$this->assertSame( array( 'urgent' => 0.93 ), $routing->flags );
+
+		$review = $this->source()->routing( Decision::PENDING_REVIEW, 'quote', array( 'urgent' => 0.93 ) );
+		$this->assertSame( '[Urgent] [To review]', $review->subject_prefix );
+		$this->assertSame( 'boss@example.org', $review->also_to, 'An urgent message reaches its person even when the category is unsure.' );
+	}
+
+	public function test_labels_never_apply_to_spam_outages_or_unknown_labels(): void {
+		$unsure = $this->source()->routing( Decision::SUGGESTED, 'spam', array( 'urgent' => 0.99 ) );
+		$this->assertSame( '[Spam?]', $unsure->subject_prefix );
+		$this->assertSame( array(), $unsure->flags );
+		$this->assertSame( '', $unsure->also_to );
+
+		$this->assertTrue( $this->source()->routing( Decision::AUTO, 'spam', array( 'urgent' => 0.99 ) )->block );
+		$this->assertEquals( new Routing(), $this->source()->routing( Decision::ERROR, null, array( 'urgent' => 0.99 ) ) );
+		$this->assertSame( array(), $this->source()->routing( Decision::AUTO, 'quote', array( 'gone' => 0.99 ) )->flags );
+	}
+
+	public function test_label_names_follow_the_subject_setting_but_not_their_addresses(): void {
+		$routing = $this->source( false )->routing( Decision::AUTO, 'quote', array( 'urgent' => 0.93 ) );
+
+		$this->assertSame( '', $routing->subject_prefix );
+		$this->assertSame( 'boss@example.org', $routing->also_to );
+	}
+
+	public function test_labels_are_read_again_from_stored_answers(): void {
+		$source = $this->source();
+
+		$this->assertSame( array( 'urgent' => 0.91 ), $source->stored_flags( '{"category":{"type":"choice","choice":"quote"},"flag_urgent":{"type":"noul","noul":0.91,"confidence":0.82}}' ) );
+		$this->assertSame( array(), $source->stored_flags( '{"flag_urgent":{"type":"noul","noul":0.6,"confidence":0.2}}' ), 'Under the threshold of the label.' );
+		$this->assertSame( array(), $source->stored_flags( null ), 'Purged answers.' );
+		$this->assertSame( array(), $source->stored_flags( 'not json' ) );
+	}
+
+	public function test_form_sources_take_labels_with_an_urgent_example(): void {
+		$source = $this->source();
+
+		$this->assertSame( array( 'email', 'webhook' ), array_keys( $source->flag_actions() ) );
+		$this->assertSame( array( 'notify_to', 'webhook' ), array_map( static fn ( Field $field ): string => $field->id, $source->flag_fields() ) );
+		$this->assertSame( array( 'Urgent' ), array_column( $source->flag_examples(), 'label' ) );
+		$this->assertArrayHasKey( 'flag_urgent', $source->questions( ( new SourceSettingsStore() )->get( $source ) )->all() );
+	}
+
 	public function test_forminator_and_ninja_forms_choose_what_a_spam_becomes(): void {
 		Functions\when( 'get_posts' )->justReturn( array() );
 		$source = new \SortCapy\Sources\Forms\ForminatorSource( new SourceSettingsStore(), new PersonalData(), new Webhook( new \SortCapy\Settings\Encryptor() ) );
@@ -430,7 +508,11 @@ final class FormsTest extends TestCase {
 		$forms = $source->settings_fields()[0];
 		$this->assertSame( array( 'all', '7' ), $forms->allowed() );
 		$this->assertSame( array( 'deliver', 'spam' ), array_keys( $source->outcomes() ) );
-		$this->assertCount( 5, $source->default_settings()->categories );
+		$this->assertSame(
+			array( 'quote', 'support', 'complaint', 'job', 'spam', 'other' ),
+			array_map( static fn ( Category $category ): string => $category->id, $source->default_settings()->categories )
+		);
+		$this->assertSame( 'deliver', $source->default_settings()->category( 'complaint' )?->action );
 		$this->assertInstanceOf( Category::class, $source->default_settings()->category( 'spam' ) );
 	}
 }

@@ -199,7 +199,7 @@ final class ContactForm7Source extends FormSource {
 	 * @param array<mixed> $args     Hook arguments.
 	 */
 	public function apply( Decision $decision, Item $item, array $args ): Applied {
-		$routing = $this->routing( $decision->status, $decision->label );
+		$routing = $this->routing_of( $decision );
 		$form_id = is_string( $item->context['form_id'] ?? null ) ? $item->context['form_id'] : '';
 		$this->remember( $form_id, $routing );
 
@@ -236,11 +236,8 @@ final class ContactForm7Source extends FormSource {
 		if ( null === $routing || ! $this->is_enabled() ) {
 			return $components;
 		}
-		$recipients = $routing->recipient_list();
-		if ( array() !== $recipients ) {
-			$components['recipient'] = implode( ', ', $recipients );
-		}
-		$components['subject'] = $routing->subject( is_string( $components['subject'] ?? null ) ? $components['subject'] : '' );
+		$components['recipient'] = $routing->recipients( is_string( $components['recipient'] ?? null ) ? $components['recipient'] : '' );
+		$components['subject']   = $routing->subject( is_string( $components['subject'] ?? null ) ? $components['subject'] : '' );
 		return $components;
 	}
 
@@ -272,7 +269,7 @@ final class ContactForm7Source extends FormSource {
 		if ( null === $message ) {
 			return null;
 		}
-		$routing = $this->routing( $decision->status, $decision->label );
+		$routing = $this->routing_of( $decision );
 		if ( $routing->block && ! $message->spam ) {
 			$message->spam();
 			return self::SPAM;

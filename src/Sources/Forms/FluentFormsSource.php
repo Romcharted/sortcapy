@@ -209,7 +209,7 @@ final class FluentFormsSource extends FormSource {
 	 * @param array<mixed> $args     Hook arguments.
 	 */
 	public function apply( Decision $decision, Item $item, array $args ): Applied {
-		$routing = $this->routing( $decision->status, $decision->label );
+		$routing = $this->routing_of( $decision );
 		$form_id = is_string( $item->context['form_id'] ?? null ) ? $item->context['form_id'] : '';
 		$this->remember( $form_id, $routing );
 
@@ -255,11 +255,7 @@ final class FluentFormsSource extends FormSource {
 	 */
 	public function filter_recipients( $addresses, $notification = null, $data = null, $form = null ) {
 		$routing = $this->notified_routing( $notification );
-		$list    = null === $routing ? array() : $routing->recipient_list();
-		if ( array() === $list ) {
-			return $addresses;
-		}
-		return is_array( $addresses ) ? $list : implode( ',', $list );
+		return null === $routing ? $addresses : $routing->recipients( $addresses );
 	}
 
 	/**
@@ -291,7 +287,7 @@ final class FluentFormsSource extends FormSource {
 		if ( null === $row || $this->id() !== ( $row['source'] ?? '' ) ) {
 			return null;
 		}
-		return $this->routing( (string) $row['status'], isset( $row['label'] ) && is_string( $row['label'] ) ? $row['label'] : null );
+		return $this->routing( (string) $row['status'], isset( $row['label'] ) && is_string( $row['label'] ) ? $row['label'] : null, $this->stored_flags( $row['answers'] ?? null ) );
 	}
 
 	/**
@@ -306,7 +302,7 @@ final class FluentFormsSource extends FormSource {
 		if ( null === $entry ) {
 			return null;
 		}
-		if ( $this->routing( $decision->status, $decision->label )->block && 'unread' === $entry['status'] ) {
+		if ( $this->routing_of( $decision )->block && 'unread' === $entry['status'] ) {
 			self::set_status( $item->object_id, 'spam' );
 			return self::SPAM;
 		}

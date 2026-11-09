@@ -25,6 +25,52 @@ abstract class FormsTestCase extends SourceTestCase {
 
 	protected const HOOK_URL = 'https://hooks.example.com/sortcapy';
 
+	protected const BOSS = 'boss@example.org';
+
+	/**
+	 * Adds the label "Urgent" (lot 17): its addresses are the boss's and
+	 * the sales address again (to check that nobody gets the message twice),
+	 * and it calls its own webhook.
+	 *
+	 * @param string $source_id Source identifier.
+	 */
+	protected function enable_urgent( string $source_id ): void {
+		$this->enable(
+			$source_id,
+			array(
+				'flags' => array(
+					array(
+						'id'          => 'urgent',
+						'label'       => 'Urgent',
+						'description' => 'The sender says the matter is urgent.',
+						'threshold'   => 0.85,
+						'actions'     => array( 'email', 'webhook' ),
+						'options'     => array(
+							'notify_to' => self::BOSS . ', ' . strtoupper( self::SALES ),
+							'webhook'   => self::HOOK_URL . '/urgent',
+						),
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * A model answer with the category and the "Urgent" label.
+	 *
+	 * @param string $category   Category.
+	 * @param float  $confidence Confidence of the category.
+	 * @param float  $urgent     Probability of "yes" for Urgent.
+	 */
+	protected static function labelled_body( string $category, float $confidence, float $urgent ): string {
+		$body                           = json_decode( FakeHttp::choice_body( $category, $confidence ), true );
+		$body['answers']['flag_urgent'] = array(
+			'type' => 'noul',
+			'noul' => $urgent,
+		);
+		return (string) wp_json_encode( $body );
+	}
+
 	public function set_up(): void {
 		parent::set_up();
 		reset_phpmailer_instance();

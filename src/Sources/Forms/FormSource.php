@@ -52,6 +52,13 @@ abstract class FormSource extends Source {
 	public const ROUTE_TO      = 'route_to';
 	public const WEBHOOK       = 'webhook';
 
+	/**
+	 * Label actions and fields (Source API 1.8, lot 17).
+	 */
+	public const FLAG_EMAIL     = 'email';
+	public const FLAG_WEBHOOK   = 'webhook';
+	public const FLAG_NOTIFY_TO = 'notify_to';
+
 	public const DELIVER = 'deliver';
 	public const SPAM    = 'spam';
 
@@ -121,6 +128,7 @@ abstract class FormSource extends Source {
 			array(
 				new Category( 'quote', __( 'Quote request', 'sortcapy' ), 'The sender asks for a price, a quote, an estimate or wants to buy or order something.', self::DELIVER ),
 				new Category( 'support', __( 'Support', 'sortcapy' ), 'The sender is a customer or user who needs help: a problem, a bug, a question about an order, a delivery, an account or how something works.', self::DELIVER ),
+				new Category( 'complaint', __( 'Complaint', 'sortcapy' ), 'The sender is unhappy and complains about a product, a service, an order, a delivery or a person, or asks for a refund or compensation.', self::DELIVER ),
 				new Category( 'job', __( 'Job application', 'sortcapy' ), 'The sender applies for a job or an internship, or offers to work for the company.', self::DELIVER ),
 				new Category( 'spam', __( 'Spam', 'sortcapy' ), 'Unsolicited advertising, SEO, marketing or link offers, scams, phishing, crypto, adult content, gibberish or automatically generated text.', self::SPAM ),
 				new Category( 'other', __( 'Other', 'sortcapy' ), 'Any other genuine message: a general question, feedback, a partnership or press request, or a message that fits no other category.', self::DELIVER ),
@@ -199,26 +207,127 @@ abstract class FormSource extends Source {
 	}
 
 	/**
+	 * Source API 1.8, for form messages (lot 17): a label adds its name to
+	 * the notification subject and can add its addresses to the
+	 * notification's recipients, or call a webhook.
+	 *
+	 * @return array<string, string>
+	 */
+	public function flag_actions(): array {
+		return array(
+			self::FLAG_EMAIL   => __( 'Also send the notification to its addresses', 'sortcapy' ),
+			self::FLAG_WEBHOOK => __( 'Call the webhook', 'sortcapy' ),
+		);
+	}
+
+	/**
+	 * The addresses and the webhook of each label.
+	 *
+	 * @return list<Field>
+	 */
+	public function flag_fields(): array {
+		return array(
+			new Field( self::FLAG_NOTIFY_TO, Field::EMAIL, __( 'Send to', 'sortcapy' ), __( 'Addresses added to the recipients of the notification, separated by commas. Someone who already receives it gets it once.', 'sortcapy' ), '' ),
+			new Field( self::FLAG_WEBHOOK, Field::URL, __( 'Webhook', 'sortcapy' ), __( 'An https:// address called with the form, the entry number and the label (never the message itself), signed with the site\'s webhook secret.', 'sortcapy' ), '' ),
+		);
+	}
+
+	/**
+	 * Labels to add in one click.
+	 *
+	 * @return list<array{label: string, description: string}>
+	 */
+	public function flag_examples(): array {
+		return array(
+			array(
+				'label'       => __( 'Urgent', 'sortcapy' ),
+				'description' => 'The sender says the matter is urgent or time-sensitive: a deadline, an outage, an emergency, or a reply needed today.',
+			),
+		);
+	}
+
+	/**
+	 * The routing of a decision, with its labels.
+	 *
+	 * @param Decision $decision Decision.
+	 */
+	public function routing_of( Decision $decision ): Routing {
+		$flags = null === $decision->result ? array() : $this->flags( $decision->result, $this->settings->get( $this ) );
+		return $this->routing( $decision->status, $decision->label, $flags );
+	}
+
+	/**
+	 * The labels set according to stored answers (the `answers` column of a
+	 * decision row, JSON): label id => probability, for those at or above
+	 * their threshold. Empty when the answers were purged.
+	 *
+	 * @param mixed $answers Stored answers.
+	 * @return array<string, float>
+	 */
+	public function stored_flags( mixed $answers ): array {
+		$decoded = is_string( $answers ) ? json_decode( $answers, true ) : null;
+		if ( ! is_array( $decoded ) ) {
+			return array();
+		}
+		$set = array();
+		foreach ( $this->settings->get( $this )->flags as $flag ) {
+			$answer = $decoded[ $flag->question_id() ] ?? null;
+			$yes    = is_array( $answer ) && 'noul' === ( $answer['type'] ?? null ) && is_numeric( $answer['noul'] ?? null ) ? (float) $answer['noul'] : null;
+			if ( null !== $yes && $yes >= $flag->threshold ) {
+				$set[ $flag->id ] = round( $yes, 4 );
+			}
+		}
+		return $set;
+	}
+
+	/**
 	 * What happens to an entry the model classified.
 	 *
-	 * @param string      $status Decision status.
-	 * @param string|null $label  Category chosen, null when none.
+	 * Labels (lot 17) apply to a delivered message only, never to a message
+	 * of the spam category ("URGENT" is a classic of scams): their names go
+	 * before the subject prefix, their addresses are added to the
+	 * recipients.
+	 *
+	 * @param string               $status Decision status.
+	 * @param string|null          $label  Category chosen, null when none.
+	 * @param array<string, float> $flags  Labels set: label id => probability.
 	 */
-	public function routing( string $status, ?string $label ): Routing {
+	public function routing( string $status, ?string $label, array $flags = array() ): Routing {
 		$settings = $this->settings->get( $this );
 		$prefixed = $settings->option_bool( self::SUBJECT_LABEL );
 
+		$category = null === $label ? null : $settings->category( $label );
+		$is_spam  = null !== $category && self::SPAM === $category->action;
+		$names    = array();
+		$also_to  = array();
+		$set      = array();
+		if ( ! $is_spam && in_array( $status, array( Decision::AUTO, Decision::SUGGESTED, Decision::PENDING_REVIEW ), true ) ) {
+			foreach ( $flags as $id => $probability ) {
+				$flag = $settings->flag( (string) $id );
+				if ( null === $flag ) {
+					continue;
+				}
+				$set[ $flag->id ] = $probability;
+				/* translators: %s: label name, e.g. Urgent. */
+				$names[] = sprintf( __( '[%s]', 'sortcapy' ), $flag->label );
+				if ( $flag->has_action( self::FLAG_EMAIL ) && '' !== $flag->option( self::FLAG_NOTIFY_TO ) ) {
+					$also_to[] = $flag->option( self::FLAG_NOTIFY_TO );
+				}
+			}
+		}
+		$labels = $prefixed ? $names : array();
+		$extra  = implode( ',', $also_to );
+
 		if ( Decision::PENDING_REVIEW === $status ) {
-			return new Routing( false, '', $prefixed ? __( '[To review]', 'sortcapy' ) : '' );
+			return new Routing( false, '', implode( ' ', array_merge( $labels, $prefixed ? array( __( '[To review]', 'sortcapy' ) ) : array() ) ), '', null, $set, $extra );
 		}
 
-		$category = null === $label ? null : $settings->category( $label );
 		if ( null === $category || ! in_array( $status, array( Decision::AUTO, Decision::SUGGESTED ), true ) ) {
 			// An outage, or a category that no longer exists: delivered as is.
 			return new Routing();
 		}
 
-		if ( self::SPAM === $category->action ) {
+		if ( $is_spam ) {
 			return Decision::AUTO === $status
 				? new Routing( true, '', '', '', $category->id )
 				: new Routing( false, '', $prefixed ? __( '[Spam?]', 'sortcapy' ) : '' );
@@ -228,47 +337,77 @@ abstract class FormSource extends Source {
 			false,
 			$category->option( self::ROUTE_TO ),
 			/* translators: %s: category name, e.g. Quote request. */
-			$prefixed ? sprintf( __( '[%s]', 'sortcapy' ), $category->label ) : '',
+			implode( ' ', array_merge( $labels, $prefixed ? array( sprintf( __( '[%s]', 'sortcapy' ), $category->label ) ) : array() ) ),
 			$category->option( self::WEBHOOK ),
-			$category->id
+			$category->id,
+			$set,
+			$extra
 		);
 	}
 
 	/**
-	 * Post stage: calls the category's webhook once the entry was delivered.
+	 * Post stage: calls the category's webhook once the entry was delivered,
+	 * then the webhook of each label set (lot 17).
 	 *
 	 * @param Decision    $decision Decision.
 	 * @param Item        $target   Post-stage item (form_id, form_title in its context).
 	 * @param string|null $action   What the pre stage applied.
 	 */
 	public function after_store( Decision $decision, Item $target, ?string $action ): void {
-		$routing = $this->routing( $decision->status, $decision->label );
-		if ( $routing->block || '' === $routing->webhook || null === $routing->category ) {
+		$routing = $this->routing_of( $decision );
+		if ( $routing->block ) {
 			return;
 		}
-		$category = $this->settings->get( $this )->category( $routing->category );
-
-		$this->webhook->queue(
-			$routing->webhook,
-			array(
-				'event'      => Webhook::EVENT,
-				'source'     => $this->id(),
-				'site'       => home_url( '/' ),
-				'form'       => array(
-					'id'    => is_scalar( $target->context['form_id'] ?? null ) ? (string) $target->context['form_id'] : '',
-					'title' => is_string( $target->context['form_title'] ?? null ) ? $target->context['form_title'] : '',
-				),
-				'entry_id'   => $target->object_id,
-				'category'   => array(
-					'id'    => $routing->category,
-					'label' => null === $category ? '' : $category->label,
-				),
-				'confidence' => $decision->confidence,
-				'status'     => $decision->status,
-				'action'     => $action,
-				'created_at' => gmdate( 'c' ),
-			)
+		$settings = $this->settings->get( $this );
+		$form     = array(
+			'id'    => is_scalar( $target->context['form_id'] ?? null ) ? (string) $target->context['form_id'] : '',
+			'title' => is_string( $target->context['form_title'] ?? null ) ? $target->context['form_title'] : '',
 		);
+
+		if ( '' !== $routing->webhook && null !== $routing->category ) {
+			$category = $settings->category( $routing->category );
+			$this->webhook->queue(
+				$routing->webhook,
+				array(
+					'event'      => Webhook::EVENT,
+					'source'     => $this->id(),
+					'site'       => home_url( '/' ),
+					'form'       => $form,
+					'entry_id'   => $target->object_id,
+					'category'   => array(
+						'id'    => $routing->category,
+						'label' => null === $category ? '' : $category->label,
+					),
+					'confidence' => $decision->confidence,
+					'status'     => $decision->status,
+					'action'     => $action,
+					'created_at' => gmdate( 'c' ),
+				)
+			);
+		}//end if
+
+		foreach ( $routing->flags as $id => $probability ) {
+			$flag = $settings->flag( (string) $id );
+			if ( null === $flag || ! $flag->has_action( self::FLAG_WEBHOOK ) || '' === $flag->option( self::FLAG_WEBHOOK ) ) {
+				continue;
+			}
+			$this->webhook->queue(
+				$flag->option( self::FLAG_WEBHOOK ),
+				array(
+					'event'      => Webhook::FORM_FLAG_EVENT,
+					'source'     => $this->id(),
+					'site'       => home_url( '/' ),
+					'form'       => $form,
+					'entry_id'   => $target->object_id,
+					'label'      => array(
+						'id'    => $flag->id,
+						'label' => $flag->label,
+					),
+					'confidence' => $probability,
+					'created_at' => gmdate( 'c' ),
+				)
+			);
+		}//end foreach
 	}
 
 	/**

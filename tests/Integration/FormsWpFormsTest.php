@@ -156,6 +156,21 @@ final class FormsWpFormsTest extends FormsTestCase {
 		$this->assertCount( 1, $this->webhook_jobs() );
 	}
 
+	public function test_an_urgent_quote_is_labelled_and_also_sent_to_the_label_addresses_once(): void {
+		$this->enable_urgent( 'wpforms' );
+		$this->http->respond( 200, self::labelled_body( 'quote', 0.95, 0.93 ) );
+
+		$this->submit( 'We need a price for 40 chairs before Friday, it is urgent.' );
+
+		// WPForms sends one e-mail per address.
+		$site = array_values( array_filter( $this->mails(), static fn ( array $mail ): bool => ! in_array( 'jane.doe@example.org', $mail['to'], true ) ) );
+		$this->assertSame( array( self::SALES, self::BOSS ), array_merge( ...array_column( $site, 'to' ) ), 'The sales address, already a recipient, gets the message once.' );
+		foreach ( $site as $mail ) {
+			$this->assertStringStartsWith( '[Urgent] [Quote request] ', $mail['subject'] );
+		}
+		$this->assertCount( 2, $this->webhook_jobs() );
+	}
+
 	public function test_a_notification_sent_to_the_visitor_is_never_rerouted(): void {
 		// WPForms Lite sends the first notification only: make it the visitor's.
 		$data = json_decode( (string) get_post_field( 'post_content', $this->form_id ), true );

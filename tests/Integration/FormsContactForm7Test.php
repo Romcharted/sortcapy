@@ -174,6 +174,44 @@ final class FormsContactForm7Test extends FormsTestCase {
 		$this->assertSame( 0, $request['args']['redirection'] );
 	}
 
+	public function test_an_urgent_quote_is_labelled_and_also_sent_to_the_label_addresses_once(): void {
+		$this->enable_urgent( 'cf7' );
+		$this->http->respond( 200, self::labelled_body( 'quote', 0.95, 0.93 ) );
+
+		$result = $this->submit( 'We need a price for 40 chairs before Friday, it is urgent.', 'Price' );
+
+		$this->assertSame( 'mail_sent', $result['status'] );
+		$mails = $this->mails();
+		$this->assertCount( 1, $mails );
+		$this->assertSame( array( self::SALES, self::BOSS ), $mails[0]['to'], 'The sales address, already a recipient, gets the message once.' );
+		$this->assertStringStartsWith( '[Urgent] [Quote request] ', $mails[0]['subject'] );
+		$this->assertArrayHasKey( 'flag_urgent', $this->http->sent_body()['questions'] );
+
+		$jobs = $this->webhook_jobs();
+		$this->assertCount( 2, $jobs );
+		$label = array_values( array_filter( $jobs, static fn ( array $job ): bool => Webhook::FORM_FLAG_EVENT === $job['payload']['event'] ) );
+		$this->assertCount( 1, $label );
+		$this->assertSame( self::HOOK_URL . '/urgent', $label[0]['url'] );
+		$this->assertSame( 'urgent', $label[0]['payload']['label']['id'] );
+		$this->assertStringNotContainsString( 'chairs', (string) wp_json_encode( $label[0] ) );
+	}
+
+	public function test_a_label_under_its_threshold_or_on_a_spam_does_nothing(): void {
+		$this->enable_urgent( 'cf7' );
+		$this->http->respond( 200, self::labelled_body( 'quote', 0.95, 0.4 ) );
+		$this->submit( 'Could you send me a price for 40 chairs?', 'Price' );
+
+		$this->assertSame( array( self::SALES ), $this->mails()[0]['to'] );
+		$this->assertStringStartsWith( '[Quote request] ', $this->mails()[0]['subject'] );
+		$this->assertCount( 1, $this->webhook_jobs() );
+
+		reset_phpmailer_instance();
+		$this->http->respond( 200, self::labelled_body( 'spam', 0.6, 0.99 ) );
+		$this->submit( 'URGENT!!! Your account is suspended, click here.' );
+		$this->assertStringStartsWith( '[Spam?] ', $this->mails()[0]['subject'] );
+		$this->assertSame( array( get_option( 'admin_email' ) ), $this->mails()[0]['to'] );
+	}
+
 	public function test_a_form_that_is_not_watched_is_left_alone(): void {
 		$other = WPCF7_ContactForm::get_template( array( 'title' => 'Newsletter' ) );
 		$other->save();

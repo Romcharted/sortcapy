@@ -197,6 +197,20 @@ final class FormsFluentFormsTest extends FormsTestCase {
 		$this->assertCount( 1, $this->webhook_jobs() );
 	}
 
+	public function test_an_urgent_quote_is_labelled_from_the_stored_answers(): void {
+		// Fluent Forms' notifications read the routing back from the decision row.
+		$this->enable_urgent( 'fluentforms' );
+		$this->http->respond( 200, self::labelled_body( 'quote', 0.95, 0.93 ) );
+
+		$this->submit( 'We need a price for 40 chairs before Friday, it is urgent.', 'Price' );
+
+		$site = $this->site_mail();
+		$this->assertNotNull( $site );
+		$this->assertSame( array( self::SALES, self::BOSS ), $site['to'] );
+		$this->assertSame( '[Urgent] [Quote request] New message: Price', $site['subject'] );
+		$this->assertCount( 2, $this->webhook_jobs() );
+	}
+
 	public function test_routing_also_works_when_the_mails_are_sent_later(): void {
 		// A site may queue e-mail notifications (Fluent Forms' own setting).
 		add_filter( 'fluentform/notifying_async_email_notifications', '__return_true', 20 );

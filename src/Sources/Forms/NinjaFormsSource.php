@@ -216,10 +216,7 @@ final class NinjaFormsSource extends FormSource {
 		if ( null === $routing || ! $this->is_enabled() || '' === trim( $to ) || str_contains( $to, '{field:' ) ) {
 			return $settings;
 		}
-		$list = $routing->recipient_list();
-		if ( array() !== $list ) {
-			$settings['to'] = implode( ',', $list );
-		}
+		$settings['to']            = $routing->recipients( $to );
 		$settings['email_subject'] = $routing->subject( is_string( $settings['email_subject'] ?? null ) ? $settings['email_subject'] : '' );
 		return $settings;
 	}
@@ -287,7 +284,7 @@ final class NinjaFormsSource extends FormSource {
 	 * @param array<mixed> $args     Hook arguments.
 	 */
 	public function apply( Decision $decision, Item $item, array $args ): Applied {
-		$routing = $this->routing( $decision->status, $decision->label );
+		$routing = $this->routing_of( $decision );
 		$form_id = is_string( $item->context['form_id'] ?? null ) ? $item->context['form_id'] : '';
 		$this->remember( $form_id, $routing );
 		$this->blocking = $routing->block;
@@ -309,7 +306,7 @@ final class NinjaFormsSource extends FormSource {
 	 * @param Item     $item     Item.
 	 */
 	public function apply_later( Decision $decision, Item $item ): string {
-		return self::action_of( $this->routing( $decision->status, $decision->label ) );
+		return self::action_of( $this->routing_of( $decision ) );
 	}
 
 	/**

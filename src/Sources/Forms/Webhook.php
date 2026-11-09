@@ -49,6 +49,11 @@ final class Webhook {
 	public const ORDER_EVENT = 'sortcapy.order_labelled';
 
 	/**
+	 * Event of a label set on a form message (lot 17).
+	 */
+	public const FORM_FLAG_EVENT = 'sortcapy.form_entry_labelled';
+
+	/**
 	 * The event a payload announces in X-SortCapy-Event: its own `event`
 	 * when it is one of SortCapy's, the form event otherwise.
 	 *
@@ -56,7 +61,7 @@ final class Webhook {
 	 */
 	private static function event( array $payload ): string {
 		$event = $payload['event'] ?? null;
-		return in_array( $event, array( self::EVENT, self::ORDER_EVENT ), true ) ? $event : self::EVENT;
+		return in_array( $event, array( self::EVENT, self::ORDER_EVENT, self::FORM_FLAG_EVENT ), true ) ? $event : self::EVENT;
 	}
 
 	public const MAX_ATTEMPTS = 3;
