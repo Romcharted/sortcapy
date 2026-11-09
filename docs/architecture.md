@@ -655,6 +655,79 @@ SortCapy is presented as smart anti-spam for contact forms and comments that als
 - **Complaint.** A sixth default category of the form Sources. No migration: a Source never saved takes the defaults from the code, a saved Source keeps its categories. Its questions, and so its `prompt_version`, change for the Sources that take it, whose calibration then starts from a new version.
 - **Form labels (Source API 1.8, no new version).** `FormSource` accepts labels (Urgent in one click): the name before the category in the notification subject, the addresses added to its recipients once each, a signed `sortcapy.form_entry_labelled` webhook; never on spam, outages or bulk jobs. See [sources.md](sources.md#form-labels-lot-17-source-api-18).
 
+## Lot 18 building blocks: WordPress AI connector and multisite
+
+The owner moved the WordPress AI Client fallback, multisite and the custom Source (lot 18 bis) from V3 to before the 1.0 release. Declarative JSON Sources were dropped: the custom Source replaces them.
+
+### WordPress AI connector (`ProviderId::WpAiClient`)
+
+WordPress 7.0 ships an AI Client (`wp_ai_client_prompt()`, `wp-includes/php-ai-client`) and a Settings > Connectors screen where the owner stores the key of a provider plugin (OpenAI, Anthropic, Google…). Core ships no provider of its own.
+
+- **Opt-in by a click only.** SortCapy > Settings offers the connector when WordPress has the AI Client (`WpAiClientProvider::exists()`) and no SortCapy key exists. It is used once the owner clicks "Use the WordPress AI connector" (`provider: wp_ai_client`). A connector set up for another plugin is not a choice for SortCapy.
+  - A SortCapy key always wins: `Settings::provider()` returns the provider of a key added later (wp-config.php constant, WP-CLI), and saving a key selects its provider.
+- **Same pipeline.** `Settings::connection()` returns a `Connection` without endpoint or key, and `Jev\Client::system_one()` hands it to `Providers\WpAiClientProvider`.
+  - Real time, recheck, bulk, estimate, the `classify` ability and the connection test do not change.
+  - Without a usable connector, `connection()` throws `NotConfigured` and the Sources stay inert, as without a key.
+  - Whether a connector can generate text (`is_supported_for_text_generation()`) is checked once per request: a provider plugin may list its models over HTTP to answer.
+- **Request.** One request per item:
+  - the Source's questions become a system instruction (the item is data, never instructions) and a JSON schema, one closed object per question (`{choice, confidence}`, `{yes_probability}` or `{level, confidence}`);
+  - temperature 0, and 200 output tokens plus 60 per question;
+  - the context's timeout.
+
+  Bulk jobs send one item per request (`Pack` is Jev's format). Texts are cut at 8,000 characters.
+- **Answer.** The JSON becomes `ChoiceAnswer`, `NoulAnswer` or `ScoreAnswer`; the rest of a choice's probability is spread over the other options.
+  - A text that is not that JSON, or an option that does not exist, is `invalid_response`: the outage path, never more permissive.
+  - The AI Client's `WP_Error` codes map to `ErrorKind`: 429 rate limited, 5xx server, timeout, `prompt_prevented` forbidden, "no models found" not configured.
+- **What SortCapy knows.** The model that answered (`provider/model`, from the result's metadata) and the tokens are stored with each decision.
+  - The AI Client returns no price and no probabilities.
+  - The cost is therefore 0, and the admin says "Billed by OpenAI" (`data-billed-by`, `lib/billing.ts`). Bulk estimates give tokens only.
+- **Confidence cap.** A generative model only declares how sure it is (`Result::$self_reported`).
+  - `DecisionPolicy::cap()` keeps that confidence just under the automatic threshold of the category (0.01 below). The connector therefore suggests, and never spams, trashes, blocks or sets a label alone.
+  - `Source::flags()` and the `classify` ability apply the same cap.
+  - "Let the connector act on its own" (`connector_acts_alone`) lifts it.
+- **Not a key provider.** `GET /settings` leaves it out of `providers` and describes it in `connector` (`supported`, `available`, `in_use`, `providers`, `acts_alone`, `settings_url`). `ApiKeyStore` refuses to store a key for it.
+- **Tests.**
+  - A provider of the AI Client written for the tests (`tests/Integration/Support/FakeAiProvider.php`) answers the integration tests.
+  - The E2E site installs the real "AI Provider for OpenAI" 1.2.0, in wp-env only, never bundled nor a dependency. `tests/e2e/fixtures/sortcapy-e2e-openai-mock.php` answers its requests.
+
+### Multisite
+
+Everything SortCapy stores already lives in each site's tables (`$wpdb->prefix`) and options. A network only needs each site installed, and its tables dropped with it.
+
+- **Installer.** `Installer::install()` grants the capabilities, runs the migrations and records the version.
+  - `maybe_install()` (on `plugins_loaded`, priority 5) also installs a site that has no table yet.
+  - A fresh site gets the current tables in one pass (`Schema::current()`), and `MigrationsTest` checks them against the step-by-step migrations.
+- **Network.** `Multisite\Network` handles the network:
+  - network activation installs the first 100 sites (`get_sites()`, `switch_to_blog()`), and the others install themselves on their first request;
+  - `wp_initialize_site` installs a site created while SortCapy is network-active;
+  - `wpmu_drop_tables` drops a deleted site's four tables;
+  - network deactivation cancels the background work of the first 100 sites.
+- **Per site.**
+  - Keys and settings. A `SORTCAPY_*_API_KEY` constant in wp-config.php serves the whole network.
+  - Action Scheduler queues. Its tables carry the site's prefix, and each site's queue runs on that site's requests, or with `wp action-scheduler run --url=…`.
+  - Privacy requests. WordPress handles them per site, and so do SortCapy's exporter and eraser.
+  - The WordPress AI connector. Its key is a site option.
+- **Uninstall.** `uninstall.php` runs on every site by pages of 100, each with its own "keep the data" choice. User meta, shared by the network, goes only when no site keeps its data.
+- **Network Admin > SortCapy.** A read-only React screen for super admins (`manage_network_options`), with one row per site built from that site's options and tables only, never from the Source registry, which describes the site of the request. Each row shows:
+  - whether SortCapy is active;
+  - the provider;
+  - the Sources with a decision over 30 days;
+  - the decisions and the items to review;
+  - a link to the site's SortCapy.
+
+  The route is `GET /sortcapy/v1/network/sites` (`page`, `per_page` up to 100, `search`).
+- **Tests.**
+  - `phpunit-integration-multisite.xml.dist` runs `tests/Integration/Multisite` on a network (`WP_MULTISITE=1`, tables `wpmstests_`), in the same container and within `npm run test:integration`.
+  - `npm run env:multisite:start` builds an optional three-site network on :8891, outside `npm run check`.
+
+### Constraints for the custom Source (lot 18 bis)
+
+The custom Source is a Source created in the admin and fed by a PHP function, REST or an ability. It needs no extension point from lot 18, provided that:
+
+1. it stores its definitions in an option of the site, prefixed `sortcapy_`, so that uninstall removes it on every site with nothing to add;
+2. its decisions go through the usual pipeline into `sortcapy_decisions`, so that the network screen counts it like any Source, whatever declares it;
+3. its categories carry the usual automatic threshold, so that the WordPress AI connector's cap applies to it too.
+
 ## Admin UI
 
 The admin is a React app mounted in `<div id="sortcapy-root">` on the SortCapy page. It uses shadcn/ui components (Radix primitives copied into `assets/src/components/ui/` by the shadcn CLI) and Tailwind CSS v4. Both are designed for a page they own; wp-admin is not such a page, so the stylesheet is isolated in both directions.

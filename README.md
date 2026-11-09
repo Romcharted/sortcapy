@@ -72,7 +72,7 @@ The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stat
 
 ## Status
 
-**Early development.** Lots 1 to 17 of 21 are done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, and abilities for AI agents. Still to come: declarative JSON Sources and multisite, the catalogue of Sources, stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
+**Early development.** Lots 1 to 18 of 22 are done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, abilities for AI agents, the WordPress AI connector as a fallback and multisite. Still to come: the custom Source, the catalogue of Sources, stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
 
 ## Stack
 
@@ -118,13 +118,14 @@ Then open <http://localhost:8888/wp-admin> (user `admin`, password `password`) a
 | `npm run lint` | ESLint and Stylelint |
 | `npm run typecheck` | TypeScript in strict mode |
 | `npm run test:unit` | JS unit tests (Vitest) |
-| `npm run test:integration` | PHP integration tests on the :8889 site |
+| `npm run test:integration` | PHP integration tests on the :8889 site, then on a network (multisite) in the same container |
 | `npm run test:e2e` | Playwright end-to-end tests on the :8889 site |
 | `npm run plugin-check` | Plugin Check on the distributable build |
 | `npm run i18n:pot` | Regenerate `languages/sortcapy.pot` |
 | `npm run i18n:update` / `i18n:compile` / `i18n:check` | Merge the POT into the `.po` files / build the `.mo`, `.l10n.php` and JSON files / check that every string is translated (see `docs/translation.md`) |
 | `npm run zip` | Build `sortcapy.zip`, installable from Plugins > Add New |
 | `npm run env:zip:start` / `env:zip:destroy` | Start / destroy a blank WordPress on :8890 to try `sortcapy.zip` (the dev site mounts the repository: uploading or deleting the plugin there would overwrite or delete your working copy) |
+| `npm run env:multisite:start` / `env:multisite:destroy` | Start / destroy an optional three-site network on :8891 with SortCapy active network-wide (Network Admin > SortCapy), outside `npm run check` |
 | `npm run check` | Everything above that checks quality, in sequence, with a summary |
 | `composer lint` / `analyse` / `test:unit` | PHPCS / PHPStan / PHP unit tests |
 
@@ -196,7 +197,8 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 15 | **Calibration, daily statistics, labelled data export, model comparison** (done) | V1 |
 | 16 | **Abilities API and MCP for AI agents (classify, stats, rules)** (done) | V1 |
 | 17 | **Positioning: smart anti-spam and form sorting (readme, admin texts, screen order)** (done) | V1 |
-| 18 | Declarative JSON Sources, WordPress AI Client, multisite | V1 |
+| 18 | **WordPress AI connector as a fallback, WordPress Multisite** (done) | V1 |
+| 18 bis | Custom Source: created in the admin, fed by PHP, REST or an ability | V1 |
 | 19 | Catalogue of Sources in the admin (infrastructure) | V1 |
 | 20 | Stabilisation: manual tests, security review, version matrix, performance | V1 |
 | 21 | 1.0.0 release (GitHub and wordpress.org) | V1 |

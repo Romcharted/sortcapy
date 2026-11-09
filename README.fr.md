@@ -72,6 +72,6 @@ Les abilities vérifient les droits de l'utilisateur WordPress. `classify` n'app
 
 ## État du projet
 
-**Développement en cours.** Les lots 1 à 17 sur 21 sont terminés : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, et abilities pour les agents IA. Restent : les Sources JSON déclaratives et le multisite, le catalogue de Sources, la stabilisation, puis la version 1.0.0.
+**Développement en cours.** Les lots 1 à 18 sur 22 sont terminés : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, abilities pour les agents IA, le connecteur IA de WordPress en solution de repli et le multisite. Restent : la Source personnalisée, le catalogue de Sources, la stabilisation, puis la version 1.0.0.
 
 Le reste de la documentation (installation, scripts, architecture) est en anglais : voir [README.md](README.md).

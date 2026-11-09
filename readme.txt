@@ -60,7 +60,7 @@ Developers: each source of content is a small class that declares its questions,
 
 == External services ==
 
-SortCapy relies on a decision model, reached through one provider that you choose in SortCapy > Settings: Jev, by TypeSafe AI (through TypeSafe, OpenRouter, Vercel AI Gateway or Cloudflare), or Clef, by Cloudflare (through Cloudflare only). Nothing is sent before you enter an API key.
+SortCapy relies on a decision model, reached through one provider that you choose in SortCapy > Settings: Jev, by TypeSafe AI (through TypeSafe, OpenRouter, Vercel AI Gateway or Cloudflare), or Clef, by Cloudflare (through Cloudflare only). Nothing is sent before you enter an API key, or turn on the WordPress AI connector described below.
 
 Data is sent in two cases:
 
@@ -85,6 +85,8 @@ The API key travels only in the Authorization header over HTTPS. Cloudflare's ac
 * OpenRouter (https://openrouter.ai), endpoint https://openrouter.ai/api — Privacy policy: https://openrouter.ai/privacy — Terms: https://openrouter.ai/terms — Data collection: https://openrouter.ai/docs/guides/privacy/data-collection . By default SortCapy asks OpenRouter for zero data retention endpoints and denies data collection.
 * Vercel AI Gateway (https://vercel.com/ai-gateway), endpoint https://ai-gateway.vercel.sh — Privacy policy: https://vercel.com/legal/privacy-policy — Terms: https://vercel.com/legal/terms — Zero data retention: https://vercel.com/docs/ai-gateway/security-and-compliance/zdr . By default SortCapy disallows prompt training.
 * Cloudflare (https://www.cloudflare.com), endpoint https://api.cloudflare.com/client/v4/accounts/<your account ID>/ai/run (Workers AI and AI Gateway) — Privacy policy: https://www.cloudflare.com/privacypolicy/ — Terms: https://www.cloudflare.com/terms/ — Data processing addendum: https://www.cloudflare.com/cloudflare-customer-dpa/ . Clef runs on Cloudflare with zero data retention (https://developers.cloudflare.com/workers-ai/models/clef/); Jev through Cloudflare is billed to your Cloudflare credit (Unified Billing). By default SortCapy asks AI Gateway to log only the metadata of each request, not the text or the answers (https://developers.cloudflare.com/ai-gateway/observability/logging/).
+
+* Your WordPress AI connector, only if you turn it on (WordPress 7.0 or later). Instead of a SortCapy key, you can click "Use the WordPress AI connector" in SortCapy > Settings: SortCapy then sends each item through the AI provider you set up in Settings > Connectors (for example OpenAI, Anthropic or Google, with their provider plugin), using that provider's key, which SortCapy never reads nor stores. The data is the same as for Jev (the fields listed above for each source, plus the source's categories and their descriptions, as instructions and a JSON schema), sent at the same moments, to that provider under its own terms and privacy policy, which the connector's plugin links to. SortCapy stores the model that answered and the number of tokens; it cannot know the price, which the provider bills on your account. The connector is never used without your click, and never while a SortCapy key exists.
 
 If you give an order label a webhook address, SortCapy calls it once per label and order with the order's identifier and number, the label and its probability, never the customer or the note, signed the same way.
 
@@ -139,6 +141,14 @@ Jev on OpenRouter is the default: one key, no waitlist, and the thresholds were 
 
 If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libsodium) with a key derived from your site's security keys before being saved, and it is never displayed again: SortCapy only shows a short fingerprint.
 
+= Does SortCapy work on multisite? =
+
+Yes. Activate it on one site or on the whole network. Each site keeps its own settings, API key, sources, decisions and data; a `SORTCAPY_*_API_KEY` constant in wp-config.php serves every site. New sites are set up automatically, a deleted site loses its SortCapy tables, and deleting the plugin removes SortCapy from every site (each one keeps its data if it asked to). Super admins get a read-only overview in Network Admin > SortCapy. Privacy requests are handled per site, like in WordPress itself.
+
+= Can I use the AI provider I set up in WordPress? =
+
+Yes, on WordPress 7.0 or later, if you have no SortCapy key: SortCapy > Settings offers "Use the WordPress AI connector", the provider you set up in Settings > Connectors. It is billed by that provider on your account (SortCapy shows the tokens, not a price) and uses its default model. A general model only says how sure it is, so its decisions stay suggestions in the review queue until you check "Let the connector act on its own". Jev, through a SortCapy key, remains the recommended choice: it returns measured probabilities.
+
 = Can an AI agent use SortCapy? =
 
 Yes. SortCapy registers four WordPress abilities: classify a text, read the statistics, read the rules of a source and change them. With the MCP Adapter plugin, an agent such as Claude or Cursor connected to your site can answer "How much spam did my contact forms stop this week?". The agent acts as the WordPress user it connects with: statistics need the review capability, the rest the SortCapy management capability. Classifying a text through an agent applies nothing and is billed by your AI provider like any classification; an agent can change thresholds and categories, but never turn a source on or off. Setup: docs/abilities.md in the plugin's GitHub repository.
@@ -146,6 +156,8 @@ Yes. SortCapy registers four WordPress abilities: classify a text, read the stat
 == Changelog ==
 
 = Unreleased =
+* New: the WordPress AI connector (WordPress 7.0+) as a fallback when no SortCapy key exists, turned on by a click, billed by your provider, with decisions kept as suggestions unless you let it act on its own.
+* New: WordPress Multisite support (network activation, new and deleted sites, uninstall on every site) and a read-only Network Admin > SortCapy screen.
 * New positioning: smart anti-spam for contact forms and comments that also sorts each message and routes it to the right person. New title, description and admin wording.
 * Contact forms: a Complaint category by default (sites that already saved their categories keep them), and labels such as Urgent, added in one click: the label goes in the e-mail subject, can send the message to more people (each one once) and can call a webhook.
 * Dashboard: a "Spam stopped" card and the messages per category come first.

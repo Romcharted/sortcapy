@@ -458,3 +458,13 @@ wp-env installs these versions (`.wp-env.json`, `.wp-env.test.json`, with BuddyP
 - **Rules.** The Registrations Source's: refused only at the automatic threshold (a suggested bot is held), doubts and **outages accept and mark** the sign-up (its activation e-mail is sent, as without SortCapy); "Reclassify" makes one attempt.
 - **State.** The Registrations Source's fields: `form` `buddypress`, site name and language, the username typed and its traits, the domain of the e-mail address. Never the e-mail address, the password or the profile fields.
 - **Screen.** A SortCapy column on `users.php?page=bp-signups` (`bp_members_signup_columns`, `bp_members_signup_custom_column`), read from the latest decision row, saying whether the activation e-mail was held. The screen has no filter or bulk hook.
+
+## Multisite and the WordPress AI connector (lot 18, no new Source API version)
+
+Nothing changes for a Source, but two things are worth knowing when you write one.
+
+- **Multisite.** The Registry is built on each request for the site of that request. A Source registered by a plugin active on one site only exists there, and its settings, decisions and meta are that site's. Store anything of your own in that site's options (prefix it with your plugin's slug), never in network options, so that each site keeps its own.
+- **WordPress AI connector.** When the owner uses the connector of WordPress 7 instead of a SortCapy key, your questions are asked to a general model as JSON (one object per question). Its answers come back as the same `ChoiceAnswer` and `NoulAnswer`, flagged `Result::$self_reported`.
+  - The confidence of a category and the probability of a label stay 0.01 under their automatic threshold, unless the owner lets the connector act on its own. `DecisionPolicy::cap()` does it, called by `DecisionPolicy::decide()` and `Source::flags()`.
+  - If your Source reads a confidence itself to take an action, pass it through `DecisionPolicy::cap( $result, $confidence, $threshold )` first.
+  - Keep the instructions and category descriptions self-contained: a general model knows nothing of Jev's conventions.
