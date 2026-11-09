@@ -12,7 +12,7 @@ This page mirrors the "02 — Architecture" decisions of the project. The full r
 
 - WordPress 6.9+ (required by Action Scheduler 4.x), PHP 8.1+.
 - Admin in React + TypeScript built with `@wordpress/scripts`, **shadcn/ui + Tailwind CSS v4, isolated** from wp-admin, **TanStack Table** for every table, `apiFetch` and `@wordpress/i18n`. React is the copy shipped by WordPress. (This replaces `@wordpress/components` / DataViews from the research report: decision of 30 October 2026.)
-- REST API `sortcapy/v1`, `wp sortcapy …` commands, WordPress 6.9+ abilities in lot 16 (V1: the owner's roadmap moved them from V2).
+- REST API `sortcapy/v1`, `wp sortcapy …` commands, WordPress 6.9+ abilities (lot 16, V1: the owner's roadmap moved them from V2), reachable by AI agents through the MCP Adapter plugin.
 - Local WordPress: Docker via `@wordpress/env` (dev :8888, tests :8889).
 - Quality: WPCS 3 + PHPCompatibilityWP, PHPStan + WordPress extension, PHPUnit (unit with Brain Monkey, integration on WordPress), Playwright, Plugin Check, GitHub Actions.
 
@@ -42,7 +42,7 @@ sortcapy/
 └── .github/workflows/
 ```
 
-Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/` and `Export/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
+Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/` and `Export/`; lot 16 added `Abilities/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
 
 ## Lot 1 building blocks
 
@@ -585,7 +585,7 @@ Decisions are purged after 90 days, while the Dashboard offers up to 365 days, a
 - **The purge stores before it deletes.** `Privacy\Purge::decisions_cutoff()` never deletes a decision of a day that is not stored, and lets the rollup catch up first (12 rounds at most per run), so a late background run never holds the retention back.
 - **Latency.** Percentiles cannot be added up, bucket counts can: 12 buckets (100 ms to 10 s and above), p50 / p95 interpolated inside the bucket (`Stats\LatencyHistogram`). When stored days are involved the Dashboard says "≈", with a tooltip; a period read only from raw decisions keeps the exact nearest-rank values.
 - **No explicit transaction.** Replacing a day is a `DELETE` then multi-row `INSERT`s: `START TRANSACTION … COMMIT` would commit a transaction the caller opened (the WordPress test suite runs each test in one).
-- **Reuse.** `Review\Stats::volumes( $days, $now, $source )` returns the decisions per Source and per category (with how many were acted on automatically, cautiously or held) over a period, without capability check, text or object: `wp sortcapy stats --by=category` uses it, and so will the abilities of lot 16.
+- **Reuse.** `Review\Stats::volumes( $days, $now, $source )` returns the decisions per Source and per category (with how many were acted on automatically, cautiously or held) over a period, without capability check, text or object: `wp sortcapy stats --by=category` and the `sortcapy/stats` ability (lot 16) use it.
 - WP-CLI: `wp sortcapy stats [--days] [--by=source|category|day|model] [--format]`, `wp sortcapy stats rebuild [--from] [--to]`, `wp sortcapy stats status`; `wp sortcapy purge --dry-run` counts what a purge would remove.
 
 ### Calibration and suggested thresholds
@@ -610,6 +610,40 @@ Decisions are purged after 90 days, while the Dashboard offers up to 365 days, a
 ### Quality screen
 
 SortCapy > Quality (`review_sortcapy`; applying and exporting need `manage_sortcapy`): the calibration of one Source (bands, thresholds table with "Now", "Suggested" and why, "Apply the suggestion…" with the preview dialog), the model versions, and the export. In demo mode the screen reads sample data in the browser and nothing can be applied or exported. The shadcn `tooltip` component was added for the "≈" explanations; the CLI's parasite `cn` package and import were reverted, and its portal targets `#sortcapy-root`.
+
+## Lot 16 building blocks: abilities and MCP
+
+Details, schemas and client setup: [abilities.md](abilities.md).
+
+- **Abilities API (core since 6.9).** `Abilities\Registrar` registers the `sortcapy` category (`wp_abilities_api_categories_init`) and four abilities (`wp_abilities_api_init`). Each one is a class implementing `Abilities\Ability` (`name()`, `args()`), built by the container:
+  - `Classify` (`sortcapy/classify`);
+  - `Stats` (`sortcapy/stats`);
+  - `GetRules` (`sortcapy/get-rules`);
+  - `UpdateRules` (`sortcapy/update-rules`).
+
+  `Registrar::meta()` sets the annotations and exposes each ability: `public` (read by 7.1), `show_in_rest` and `mcp.public` (needed on 6.9 and 7.0).
+- **Annotations decide the HTTP verb.** WordPress' `/run` controller requires:
+  - `GET` for readonly abilities;
+  - `DELETE` for destructive *and* idempotent ones;
+  - `POST` for the others.
+
+  GET and DELETE carry the input in the query string. Hence:
+  - `classify` is not readonly: a text in a URL ends up in logs;
+  - `update-rules` is destructive but declared not idempotent, so that it takes `POST`.
+- **Permissions follow the REST API.** `stats` needs `review_sortcapy`, like `GET /stats`; `classify`, `get-rules` and `update-rules` need `manage_sortcapy`, like `/sources` and `/settings`.
+- **One validation for REST and abilities.** `Sources\SettingsSchema` holds the update properties and their bounds:
+  - `rules()` for the ability;
+  - `update()`, which adds `enabled`, for `POST /sources/{id}`.
+
+  `Sources\SettingsUpdate::apply()` holds the shared rules: an unavailable Source cannot be turned on, then `SourceSettingsStore::update()` → `SourceSettings::from_array()`. `Sources\SettingsPresenter::values()` shapes the settings for both. `update-rules` refuses `enabled`: turning a Source on starts costs and automatic actions, so it stays a human choice in the admin. On WordPress 7.1+ the `wp_ability_validate_input` filter gives a clear `sortcapy_enabled_not_allowed` error; on earlier versions, `additionalProperties: false` refuses it with WordPress' message.
+- **`classify` stores nothing.**
+  - It sends `{type, text, site_language}` (or `{text, site_language}` with ad hoc categories) and returns what the Source would do: status and action, never applied.
+  - There is no decision row, meta or log. It reuses `DecisionPolicy::status()`, `Source::choice()` and `Source::flags()`.
+  - In demo mode, or without a key, it answers an error, never a simulated result.
+  - It is the code written in lot 15 as `sortcapy/classify-text` (reverted there when the scope changed), renamed.
+- **MCP Adapter is never shipped.** The wp-env sites install `mcp-adapter@0.7.1` from wordpress.org (`tools/wp-env/after-start.php`), like the other test plugins. The plugin and its Composer and npm manifests do not reference it.
+  - Its default server (`/wp-json/mcp/mcp-adapter-default-server`, or `wp mcp-adapter serve` over STDIO) reaches public abilities through three tools: discover, get info and execute.
+  - The ability's own permission is checked on each call.
 
 ## Admin UI
 

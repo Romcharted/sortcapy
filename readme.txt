@@ -105,9 +105,14 @@ Jev on OpenRouter is the default: one key, no waitlist, and the thresholds were 
 
 If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libsodium) with a key derived from your site's security keys before being saved, and it is never displayed again: SortCapy only shows a short fingerprint.
 
+= Can an AI agent use SortCapy? =
+
+Yes. SortCapy registers four WordPress abilities: classify a text, read the statistics, read the rules of a source and change them. With the MCP Adapter plugin, an agent such as Claude or Cursor connected to your site can answer "How much spam did my contact forms stop this week?". The agent acts as the WordPress user it connects with: statistics need the review capability, the rest the SortCapy management capability. Classifying a text through an agent applies nothing and is billed by your AI provider like any classification; an agent can change thresholds and categories, but never turn a source on or off. Setup: docs/abilities.md in the plugin's GitHub repository.
+
 == Changelog ==
 
 = Unreleased =
+* AI agents: four WordPress abilities (sortcapy/classify, sortcapy/stats, sortcapy/get-rules, sortcapy/update-rules), reachable over the REST API and, with the MCP Adapter plugin, from Claude, Cursor or any MCP client. Same permissions and checks as the SortCapy screens; turning a source on or off stays in SortCapy > Sources.
 * Quality screen: accuracy per confidence band for each source, thresholds suggested from human feedback (per source and per category) with what they rest on, and a preview of what they change, with a warning when an automatic threshold drops sharply, before you apply them.
 * Sources: a category may have an automatic threshold of its own.
 * Daily statistics: the Dashboard stays fast with many decisions and keeps its history after old decisions are purged; days follow the site's time zone.

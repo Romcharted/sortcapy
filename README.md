@@ -8,7 +8,7 @@
 It asks a bounded decision model, [Jev](https://typesafe.ai) by TypeSafe AI or [Clef](https://developers.cloudflare.com/workers-ai/models/clef/) by Cloudflare, typed questions about each item (spam or not, category, tone) and acts on confident answers.
 Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
 
-> **Status: early development.** Lots 1 to 15 of 21 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency). Lot 6 adds two Sources that prove the contract holds beyond comments: posts and custom post types filed in the terms of any taxonomy, and registrations from WordPress and WooCommerce (bots refused, suspicious accounts held for approval), each with its column on the native list table. Lot 7 classifies the content a site already has, in bulk: the cost is estimated on a sample before starting, and jobs run in the background with pause, resume, cancel and rate limits respected. Lot 8 opens the provider layer: Cloudflare serves Jev and its own Clef models, each model carries its context window, text limit and price, and adding a provider or a model is one catalogue entry. Lots 9 to 11 add the form Sources (Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms), the setup assistant, a demo mode, the privacy tools and the French translation. Lot 12 lets the posts Source send the custom fields (post meta, ACF) the owner chooses per content type, and pick a parent term then its child in one request. Lot 13 scores the fraud risk of new WooCommerce orders from signals that contain no personal data (a private note, risky paid orders held for review, never a cancellation), lets the merchant define order labels (gift, urgent, business customer…) read from the customer's note, files new products in product categories, and adds Formidable Forms. Lot 14 moderates communities: new bbPress topics and replies, BuddyPress activity updates and their replies (aggressive ones hidden until a review, as BuddyPress has no moderation queue) and BuddyPress sign-ups (bots refused, doubtful ones without an activation e-mail until an admin approves them). Lot 15 closes the loop on quality: thresholds suggested per Source and category from human feedback and applied in one click after a preview, daily statistics that keep the Dashboard fast and its history after the purge, a comparison of model versions, and the export of the labelled data (never the text).
+> **Status: early development.** Lots 1 to 16 of 21 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency). Lot 6 adds two Sources that prove the contract holds beyond comments: posts and custom post types filed in the terms of any taxonomy, and registrations from WordPress and WooCommerce (bots refused, suspicious accounts held for approval), each with its column on the native list table. Lot 7 classifies the content a site already has, in bulk: the cost is estimated on a sample before starting, and jobs run in the background with pause, resume, cancel and rate limits respected. Lot 8 opens the provider layer: Cloudflare serves Jev and its own Clef models, each model carries its context window, text limit and price, and adding a provider or a model is one catalogue entry. Lots 9 to 11 add the form Sources (Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms), the setup assistant, a demo mode, the privacy tools and the French translation. Lot 12 lets the posts Source send the custom fields (post meta, ACF) the owner chooses per content type, and pick a parent term then its child in one request. Lot 13 scores the fraud risk of new WooCommerce orders from signals that contain no personal data (a private note, risky paid orders held for review, never a cancellation), lets the merchant define order labels (gift, urgent, business customer…) read from the customer's note, files new products in product categories, and adds Formidable Forms. Lot 14 moderates communities: new bbPress topics and replies, BuddyPress activity updates and their replies (aggressive ones hidden until a review, as BuddyPress has no moderation queue) and BuddyPress sign-ups (bots refused, doubtful ones without an activation e-mail until an admin approves them). Lot 15 closes the loop on quality: thresholds suggested per Source and category from human feedback and applied in one click after a preview, daily statistics that keep the Dashboard fast and its history after the purge, a comparison of model versions, and the export of the labelled data (never the text). Lot 16 opens SortCapy to AI agents: four WordPress abilities (classify a text, read the statistics, read and change the rules of a Source) that Claude, Cursor or any MCP client reach through the official MCP Adapter plugin.
 
 ## Stack
 
@@ -82,6 +82,7 @@ sortcapy/
 │   ├── Stats/              # Daily statistics, calibration and suggested thresholds, model versions
 │   ├── Export/             # Labelled data export (CSV, JSON)
 │   ├── Review/             # Confirm / correct / reclassify, list table column and bulk actions, stats report
+│   ├── Abilities/          # WordPress abilities: sortcapy/classify, stats, get-rules, update-rules
 │   ├── Rest/               # /sortcapy/v1/health, /settings, /sources, /decisions, /review, /stats, /calibration, /model-versions
 │   ├── Cli/                # wp sortcapy key, provider, classify, decisions, bulk, purge, stats, export
 │   └── Admin/              # Menu, Assets, Notices
@@ -94,7 +95,7 @@ sortcapy/
 ├── languages/              # sortcapy.pot
 ├── tests/                  # Unit/ (PHP), Integration/ (PHP on WordPress), e2e/ (Playwright)
 ├── tools/                  # Dev tooling: PostCSS scope plugin, dist/zip, seed, cloud setup
-├── docs/                   # Architecture, Source contract, cloud sessions, screenshots
+├── docs/                   # Architecture, Source contract, abilities and MCP, cloud sessions, screenshots
 └── .github/workflows/      # CI and (disabled) wordpress.org deploy
 ```
 
@@ -109,6 +110,14 @@ sortcapy/
 - **The admin UI is isolated from wp-admin.** No Tailwind Preflight, an `sc:` class prefix, every rule and CSS variable scoped to `#sortcapy-root`, and Radix portals rendered inside that root. An E2E test checks that the admin menu, admin bar and notices keep the same computed styles.
 
 Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code cloud session: [docs/cloud-dev.md](docs/cloud-dev.md).
+
+## AI agents (MCP)
+
+SortCapy registers four [WordPress abilities](docs/abilities.md): `sortcapy/classify`, `sortcapy/stats`, `sortcapy/get-rules` and `sortcapy/update-rules`. With the [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin (not bundled), an agent such as Claude or Cursor connected to your site can answer:
+
+> How much spam did my contact forms stop this week?
+
+The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stats` over 7 days and adds up their `spam` category: how many messages were stopped automatically and how many wait for a human. Abilities check the WordPress user's capabilities (`review_sortcapy` for the statistics, `manage_sortcapy` for the rest). `classify` never applies anything, and `update-rules` cannot turn a Source on or off. Setup for Claude and Cursor, schemas and permissions: [docs/abilities.md](docs/abilities.md).
 
 ## Roadmap
 
@@ -129,7 +138,7 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 13 | **WooCommerce orders and products, Formidable Forms** (done) | V1 |
 | 14 | **Communities: bbPress and BuddyPress** (done) | V1 |
 | 15 | **Calibration, daily statistics, labelled data export, model comparison** (done) | V1 |
-| 16 | Abilities API and MCP for AI agents (classify, stats, rules) | V1 |
+| 16 | **Abilities API and MCP for AI agents (classify, stats, rules)** (done) | V1 |
 | 17 | Positioning: smart anti-spam and form sorting (readme, admin texts, screen order) | V1 |
 | 18 | Declarative JSON Sources, WordPress AI Client, multisite | V1 |
 | 19 | Catalogue of Sources in the admin (infrastructure) | V1 |
