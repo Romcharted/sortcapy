@@ -16,10 +16,15 @@ import {
 	demoQueue,
 	demoStats,
 } from './fixtures';
+import {
+	demoCalibration,
+	demoModelVersions,
+	demoPreview,
+} from './qualityFixtures';
 
 /**
  * Demo mode: answers the requests of the dashboard, the review queue and the
- * bulk screen with pre-computed data, inside the browser. Those requests
+ * bulk and quality screens with pre-computed data, inside the browser. Those requests
  * never reach the server, so nothing is sent to a provider and nothing on
  * the site changes. Settings, Sources and health still use the real API: they
  * only hold configuration. The server refuses the writes of the intercepted
@@ -67,6 +72,30 @@ export function createDemoMiddleware(): APIFetchMiddleware {
 				),
 		],
 		[ 'POST', /^review$/, ( _query, data ) => reviewDemo( store, data ) ],
+		[
+			'GET',
+			/^calibration$/,
+			( query ) =>
+				demoCalibration(
+					query.get( 'source' ) ?? '',
+					Number( query.get( 'days' ) ?? 90 )
+				),
+		],
+		[
+			'POST',
+			/^calibration\/([a-z0-9_]+)\/preview$/,
+			( _query, data, params ) =>
+				demoPreview( params[ 0 ] ?? '', Number( data.days ?? 90 ) ),
+		],
+		[
+			'GET',
+			/^model-versions$/,
+			( query ) =>
+				demoModelVersions(
+					query.get( 'source' ) ?? '',
+					Number( query.get( 'days' ) ?? 90 )
+				),
+		],
 		[ 'GET', /^jobs$/, () => demoJobs( store.jobs ) ],
 		[
 			'POST',

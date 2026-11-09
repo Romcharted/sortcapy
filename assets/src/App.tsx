@@ -10,16 +10,19 @@ import { DemoBanner } from '@/components/DemoBanner';
 import { PortalContainer } from '@/components/PortalContainer';
 import { BulkScreen } from '@/screens/BulkScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
+import { QualityScreen } from '@/screens/QualityScreen';
 import { SetupAssistant } from '@/screens/onboarding/SetupAssistant';
 import { ReviewScreen } from '@/screens/ReviewScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { SourcesScreen } from '@/screens/SourcesScreen';
 
-export type Screen = 'home' | 'review' | 'sources' | 'bulk' | 'settings';
+export type Screen =
+	'home' | 'review' | 'quality' | 'sources' | 'bulk' | 'settings';
 
 export const SCREENS: readonly Screen[] = [
 	'home',
 	'review',
+	'quality',
 	'sources',
 	'bulk',
 	'settings',
@@ -33,17 +36,20 @@ export const SCREENS: readonly Screen[] = [
  * @param root0.canManage  Whether the user has manage_sortcapy (data-can-manage).
  * @param root0.demo       Whether the demo mode is on (data-demo).
  * @param root0.onboarding Whether to open the setup assistant on the home screen (data-onboarding, or ?setup=1).
+ * @param root0.exportUrl  Labelled data download link (data-export-url), Quality screen only.
  */
 export function App( {
 	screen = 'home',
 	canManage = true,
 	demo = false,
 	onboarding = false,
+	exportUrl = '',
 }: {
 	screen?: Screen;
 	canManage?: boolean;
 	demo?: boolean;
 	onboarding?: boolean;
+	exportUrl?: string;
 } ) {
 	const [ assistant, setAssistant ] = useState(
 		screen === 'home' && canManage && onboarding && ! demo
@@ -54,6 +60,14 @@ export function App( {
 		current = <SetupAssistant onClose={ () => setAssistant( false ) } />;
 	} else if ( screen === 'review' ) {
 		current = <ReviewScreen />;
+	} else if ( screen === 'quality' ) {
+		current = (
+			<QualityScreen
+				canManage={ canManage }
+				demo={ demo }
+				exportBase={ exportUrl }
+			/>
+		);
 	} else if ( screen === 'sources' ) {
 		current = <SourcesScreen />;
 	} else if ( screen === 'bulk' ) {

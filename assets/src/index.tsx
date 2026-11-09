@@ -31,6 +31,7 @@ if ( root ) {
 			canManage={ root.dataset.canManage === '1' }
 			demo={ demo }
 			onboarding={ onboarding }
+			exportUrl={ root.dataset.exportUrl ?? '' }
 		/>
 	);
 }
