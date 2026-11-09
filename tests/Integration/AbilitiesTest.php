@@ -14,6 +14,7 @@ use SortCapy\Abilities\Classify;
 use SortCapy\Abilities\GetRules;
 use SortCapy\Abilities\Registrar;
 use SortCapy\Abilities\Stats;
+use SortCapy\Abilities\SubmitItem;
 use SortCapy\Abilities\UpdateRules;
 use SortCapy\Capabilities;
 use SortCapy\Db\Schema;
@@ -50,12 +51,13 @@ final class AbilitiesTest extends SourceTestCase {
 		get_userdata( $this->moderator )->add_cap( Capabilities::REVIEW );
 	}
 
-	public function test_the_four_abilities_are_registered_as_documented(): void {
+	public function test_the_five_abilities_are_registered_as_documented(): void {
 		$expected = array(
 			Classify::NAME    => array( false, false, true ),
 			Stats::NAME       => array( true, false, true ),
 			GetRules::NAME    => array( true, false, true ),
 			UpdateRules::NAME => array( false, true, false ),
+			SubmitItem::NAME  => array( false, false, false ),
 		);
 		$this->assertTrue( wp_has_ability_category( Registrar::CATEGORY ) );
 		foreach ( $expected as $name => $annotations ) {
@@ -76,7 +78,7 @@ final class AbilitiesTest extends SourceTestCase {
 		$this->assertSame( 200, $listed->get_status() );
 		$names = array_column( $listed->get_data(), 'name' );
 		sort( $names );
-		$this->assertSame( array( Classify::NAME, GetRules::NAME, Stats::NAME, UpdateRules::NAME ), $names );
+		$this->assertSame( array( Classify::NAME, GetRules::NAME, Stats::NAME, SubmitItem::NAME, UpdateRules::NAME ), $names );
 	}
 
 	public function test_permissions_follow_the_rest_api(): void {

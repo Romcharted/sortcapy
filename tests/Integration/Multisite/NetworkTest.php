@@ -13,10 +13,12 @@ declare(strict_types=1);
 namespace SortCapy\Tests\Integration\Multisite;
 
 use SortCapy\Capabilities;
+use SortCapy\Db\ItemRepository;
 use SortCapy\Db\Migrator;
 use SortCapy\Db\Schema;
 use SortCapy\Installer;
 use SortCapy\Plugin;
+use SortCapy\Sources\Custom\DefinitionStore;
 use WP_REST_Request;
 use Yoast\WPTestUtils\WPIntegration\TestCase;
 
@@ -301,6 +303,49 @@ final class NetworkTest extends TestCase {
 		$this->assertFalse( $rows[ $quiet ]['installed'] );
 		$this->assertNull( $rows[ $quiet ]['provider'] );
 		$this->assertSame( (string) ( count( $data['sites'] ) ), $response->get_headers()['X-WP-Total'] );
+	}
+
+	public function test_custom_sources_and_their_items_belong_to_their_site(): void {
+		global $wpdb;
+		$site = self::factory()->blog->create( array( 'title' => 'Help desk' ) );
+		$item = 0;
+		$this->on_site(
+			$site,
+			function () use ( &$item, $site, $wpdb ): void {
+				Plugin::instance()->container()->get( Installer::class )->install();
+				update_option( 'active_plugins', array( plugin_basename( SORTCAPY_FILE ) ) );
+				Plugin::instance()->container()->get( DefinitionStore::class )->create(
+					array(
+						'name'         => 'Tickets',
+						'instructions' => 'Sort this ticket.',
+					),
+					array()
+				);
+				$item = Plugin::instance()->container()->get( ItemRepository::class )->insert( 'custom_tickets', 'T-1', 'My invoice is wrong.', array() );
+				$this->assertSame( $wpdb->get_blog_prefix( $site ) . Schema::ITEM_META, $wpdb->sortcapy_itemmeta, 'The item meta table follows switch_to_blog().' );
+				update_metadata( Schema::ITEM_TYPE, $item, '_sortcapy_status', 'auto' );
+				$this->decision( 'custom_tickets', Schema::ITEM_TYPE, $item );
+			}
+		);
+
+		$this->assertSame( array(), Plugin::instance()->container()->get( DefinitionStore::class )->all(), 'The main site has no custom source.' );
+		$this->assertSame( $wpdb->prefix . Schema::ITEM_META, $wpdb->sortcapy_itemmeta );
+		$this->on_site(
+			$site,
+			function () use ( $item ): void {
+				$this->assertArrayHasKey( 'custom_tickets', Plugin::instance()->container()->get( DefinitionStore::class )->all() );
+				$this->assertSame( 'My invoice is wrong.', Plugin::instance()->container()->get( ItemRepository::class )->get( $item )['text'] );
+				$this->assertSame( 'auto', get_metadata( Schema::ITEM_TYPE, $item, '_sortcapy_status', true ) );
+			}
+		);
+
+		// The network screen counts the custom Source like any other.
+		$super = self::factory()->user->create();
+		grant_super_admin( $super );
+		wp_set_current_user( $super );
+		$rows = array_column( rest_do_request( new WP_REST_Request( 'GET', '/sortcapy/v1/network/sites' ) )->get_data()['sites'], null, 'id' );
+		$this->assertSame( 1, $rows[ $site ]['decisions'] );
+		$this->assertSame( 1, $rows[ $site ]['sources'] );
 	}
 
 	/**
