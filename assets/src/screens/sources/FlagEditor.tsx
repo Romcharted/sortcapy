@@ -39,12 +39,17 @@ const FIELD_ACTION: Record< string, string > = {
 /**
  * A new label, from scratch or from an example.
  *
+ * A private note when the Source offers one (orders), otherwise no action:
+ * the label still shows where categories do (a form's e-mail subject).
+ *
  * @param flags   Labels already there (for a unique key).
  * @param example Example to start from.
+ * @param actions Actions the Source offers.
  */
 export function newFlag(
 	flags: DraftFlag[],
-	example?: FlagExample
+	example?: FlagExample,
+	actions: Array< { id: string } > = [ { id: 'note' } ]
 ): DraftFlag {
 	return {
 		key: `new-${ Date.now() }-${ flags.length }`,
@@ -53,7 +58,9 @@ export function newFlag(
 		label: example?.label ?? '',
 		description: example?.description ?? '',
 		threshold: String( DEFAULT_THRESHOLD ),
-		actions: [ 'note' ],
+		actions: actions.some( ( action ) => action.id === 'note' )
+			? [ 'note' ]
+			: [],
 		options: {},
 	};
 }
@@ -105,7 +112,7 @@ export function FlagEditor( {
 			</legend>
 			<p className="sc:text-sm sc:text-muted-foreground">
 				{ __(
-					'Labels are independent of the categories and of each other: an order can be a gift and urgent at once. The sentence is what the model reads, in plain English; a label is set when the model says yes with at least its threshold. Below it, nothing happens.',
+					'Labels are independent of the categories and of each other: a message or an order can get several at once, whatever its category. The sentence is what the model reads, in plain English; a label is set when the model says yes with at least its threshold. Below it, nothing happens.',
 					'sortcapy'
 				) }
 			</p>
@@ -147,7 +154,7 @@ export function FlagEditor( {
 							onClick={ () =>
 								onChange( [
 									...flags,
-									newFlag( flags, example ),
+									newFlag( flags, example, actions ),
 								] )
 							}
 						>
@@ -359,7 +366,12 @@ export function FlagEditor( {
 					variant="outline"
 					size="sm"
 					disabled={ full }
-					onClick={ () => onChange( [ ...flags, newFlag( flags ) ] ) }
+					onClick={ () =>
+						onChange( [
+							...flags,
+							newFlag( flags, undefined, actions ),
+						] )
+					}
 				>
 					<Plus aria-hidden="true" />
 					{ __( 'Add a label', 'sortcapy' ) }

@@ -3760,10 +3760,6 @@ msgstr "Note du client (données personnelles retirées) : %s"
 msgid "Labels"
 msgstr "Étiquettes"
 
-#: build/index.js:92
-msgid "Labels are independent of the categories and of each other: an order can be a gift and urgent at once. The sentence is what the model reads, in plain English; a label is set when the model says yes with at least its threshold. Below it, nothing happens."
-msgstr "Les étiquettes sont indépendantes des catégories et entre elles : une commande peut être à la fois un cadeau et urgente. La phrase est ce que lit le modèle, en anglais simple ; une étiquette est posée quand le modèle répond oui avec au moins son seuil. En dessous, rien ne se passe."
-
 #: build/index.js:93
 msgid "Examples:"
 msgstr "Exemples :"
@@ -4858,3 +4854,7 @@ msgstr "Inscriptions et communautés"
 #: build/index.js:99
 msgid "More sources"
 msgstr "Autres sources"
+
+#: build/index.js:92
+msgid "Labels are independent of the categories and of each other: a message or an order can get several at once, whatever its category. The sentence is what the model reads, in plain English; a label is set when the model says yes with at least its threshold. Below it, nothing happens."
+msgstr "Les étiquettes sont indépendantes des catégories et les unes des autres : un message ou une commande peut en recevoir plusieurs à la fois, quelle que soit sa catégorie. La phrase est ce que lit le modèle, en anglais simple ; une étiquette est posée quand le modèle répond oui avec au moins son seuil. En dessous, rien ne se passe."

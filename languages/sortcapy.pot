@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-09T15:49:05+00:00\n"
+"POT-Creation-Date: 2026-11-09T16:07:52+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
@@ -4680,7 +4680,7 @@ msgid "Labels"
 msgstr ""
 
 #: build/index.js:92
-msgid "Labels are independent of the categories and of each other: an order can be a gift and urgent at once. The sentence is what the model reads, in plain English; a label is set when the model says yes with at least its threshold. Below it, nothing happens."
+msgid "Labels are independent of the categories and of each other: a message or an order can get several at once, whatever its category. The sentence is what the model reads, in plain English; a label is set when the model says yes with at least its threshold. Below it, nothing happens."
 msgstr ""
 
 #. translators: 1: number of labels, 2: most labels.

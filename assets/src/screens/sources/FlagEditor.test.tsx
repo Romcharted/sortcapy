@@ -47,15 +47,17 @@ const EXAMPLES = [
 function Harness( {
 	initial = [],
 	max = 10,
+	actions = ACTIONS,
 }: {
 	initial?: DraftFlag[];
 	max?: number;
+	actions?: typeof ACTIONS;
 } ) {
 	const [ flags, setFlags ] = useState< DraftFlag[] >( initial );
 	return (
 		<FlagEditor
 			flags={ flags }
-			actions={ ACTIONS }
+			actions={ actions }
 			fields={ FIELDS }
 			examples={ EXAMPLES }
 			max={ max }
@@ -89,6 +91,29 @@ describe( 'FlagEditor', () => {
 		expect( screen.getByTestId( 'sortcapy-flags-cost' ) ).toHaveTextContent(
 			'1 label of 10. Each label is one more yes/no question for every item checked'
 		);
+	} );
+
+	it( 'starts a form label without any action, as forms take no note', async () => {
+		render(
+			<Harness
+				actions={ [
+					{
+						id: 'email',
+						label: 'Also send the notification to its addresses',
+					},
+					{ id: 'webhook', label: 'Call the webhook' },
+				] }
+			/>
+		);
+
+		await userEvent.click(
+			screen.getByRole( 'button', { name: 'Urgent' } )
+		);
+
+		const flag = screen.getByTestId( 'sortcapy-flag' );
+		for ( const box of within( flag ).getAllByRole( 'checkbox' ) ) {
+			expect( box ).not.toBeChecked();
+		}
 	} );
 
 	it( 'shows the address field once the e-mail action is checked', async () => {
