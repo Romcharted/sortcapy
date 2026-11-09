@@ -159,7 +159,9 @@ Sends an item to a custom Source, created in SortCapy > Sources (lot 18 bis). Un
 
 **Answer:** `item_id`, `reference`, `source`, `status` (`queued`, `error`, `auto`, `suggested`, `pending_review`, `reviewed`), `queued`, `category`, `confidence`, `action` (`accept`, `reject`, `review`, null without a decision), `labels`, `done` (`emails`, `webhook`, `review`), `decision_id`, `model`, `latency_ms`, `created_at`.
 
-It needs `classify_sortcapy`: give it to the user the automation tool signs in as, rather than an administrator's password. Refused with HTTP 409 when the Source is disabled, in demo mode or without a provider, 400 for an invalid input, 404 for an unknown Source and 429 beyond the Source's items per hour.
+It needs `classify_sortcapy`: create a dedicated user with the **SortCapy integration** role (`read` and `classify_sortcapy` only, created on every site and removed on uninstall) and an application password for it, rather than using an administrator's password (step by step: [sources.md](sources.md#zapier-make-or-n8n-a-dedicated-user)).
+
+**Annotations.** `submit` stores an item, so it is not readonly and runs with `POST`, the text in the JSON body. It is not destructive (it adds an item and changes nothing that exists) and not idempotent (each call is a new item, a new decision and possibly new e-mails). Per the rule of WordPress 7.1.4 described above, an ability that is both destructive and idempotent would run with `DELETE` and carry its input in the URL: `submit` is neither, and must stay so. Refused with HTTP 409 when the Source is disabled, in demo mode or without a provider, 400 for an invalid input, 404 for an unknown Source and 429 beyond the Source's items per hour.
 
 ## Calling the abilities over REST
 

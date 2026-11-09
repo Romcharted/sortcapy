@@ -159,7 +159,7 @@ Yes, on WordPress 7.0 or later, if you have no SortCapy key: SortCapy > Settings
 
 = Can I sort text that no supported plugin sends? =
 
-Yes, with a custom source (SortCapy > Sources > New custom source). Give it a name, say what to decide in one sentence, then set its categories, e-mails, webhook and labels like any source. Send it text with `sortcapy_classify( 'custom_your_source', $text )` from your theme or plugin, with `POST /wp-json/sortcapy/v1/sources/custom_your_source/items` and an application password, or with the sortcapy/submit ability from Zapier, Make or n8n. The answer says what to do with the text (accept, reject or ask a human); "How to send items" on the source's card shows ready-to-copy examples. A limit of items per hour protects your AI credit.
+Yes, with a custom source (SortCapy > Sources > New custom source). Give it a name, say what to decide in one sentence, then set its categories, e-mails, webhook and labels like any source. Send it text with `sortcapy_classify( 'custom_your_source', $text )` from your theme or plugin, with `POST /wp-json/sortcapy/v1/sources/custom_your_source/items` and an application password, or with the sortcapy/submit ability from Zapier, Make or n8n. The answer says what to do with the text (accept, reject or ask a human); "How to send items" on the source's card shows ready-to-copy examples. A limit of items per hour protects your AI credit. For Zapier, Make or n8n, create a dedicated user with the "SortCapy integration" role (it may only send items) and give the tool an application password of that user.
 
 = Can an AI agent use SortCapy? =
 

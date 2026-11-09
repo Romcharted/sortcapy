@@ -530,15 +530,25 @@ The ability `sortcapy/submit` takes the same input with `source` (see [abilities
 }
 ```
 
-- **Checks**, before anything is sent: the source exists and is on, SortCapy is not in demo mode and a provider is connected (409 otherwise); the text is not empty nor longer than the selected model reads (400); at most 20 context values (text, number or yes/no) under keys of 60 characters, 1,000 characters each (400); a reference of 191 characters (400); a REST body of 256 KB (413); the hourly cap (429). REST and the ability need `classify_sortcapy` (administrators have it; give it alone to the user an automation tool signs in as), creating, editing and deleting a source `manage_sortcapy`. Every route needs a signed-in user (the admin's cookie and REST nonce, or an application password).
+- **Checks**, before anything is sent: the source exists and is on, SortCapy is not in demo mode and a provider is connected (409 otherwise); the text is not empty nor longer than the selected model reads (400); at most 20 context values (text, number or yes/no) under keys of 60 characters, 1,000 characters each (400); a reference of 191 characters (400); a REST body of 256 KB (413); the hourly cap (429). REST and the ability need `classify_sortcapy` (administrators have it, and so does the **SortCapy integration** role, made for the user an automation tool signs in as: see below), creating, editing and deleting a source `manage_sortcapy`. Every route needs a signed-in user (the admin's cookie and REST nonce, or an application password).
 - **Masking.** E-mail addresses and runs of 8 digits or more become `[provided]` in the text and in each context value (`PersonalData::scrub()`), and a context value whose key looks personal (`email`, `phone`, `name`…: the form Sources' rules and filters, called with the source's identifier) becomes `[provided]`. Only masked values are sent and stored. Names inside the text cannot be found: do not send what does not need sorting.
 - **State.** `type` (`custom item`), `source` (its name), `site_language`, `fields` (the context) and `text`, sharing "Maximum text length" like the Posts Source's custom fields.
 - **Modes.** `sync` (default) classifies at once: within the real-time budget in PHP (3 s, a visitor may be waiting), 10 s per attempt and 20 s in all through REST and the ability. `async` stores the item, queues it (`sortcapy_classify`, Action Scheduler) and answers `queued` (REST: 202); the result reaches the webhook and `GET …/items/{id}`. **An outage** in `sync` mode answers `status: error`, `queued: true`, `action: null`: the item is classified again in the background like a comment, never accepted without a decision.
 - **Status and action.** `auto` returns the category's action; `suggested` returns it too, except `reject`, which becomes `review` (a cautious suggestion); `pending_review` and a category whose action is `review` return `review` and the item waits on SortCapy > Review, titled with its reference. After a review the status is `reviewed` and the action the chosen category's.
 
+### Zapier, Make or n8n: a dedicated user
+
+Do not give an automation tool an administrator's password. SortCapy creates a **SortCapy integration** role on every site (`sortcapy_integration`: `read` and `classify_sortcapy`, nothing else), removed when SortCapy is uninstalled:
+
+1. Users > Add New: a user such as `zapier-bot`, role **SortCapy integration**.
+2. Its profile > Application passwords: add one named after the tool, and copy it.
+3. In the tool, call `POST https://example.com/wp-json/wp-abilities/v1/abilities/sortcapy/submit/run` (or the items route) with HTTP Basic authentication: the user name and that application password, the body `{"input": {"source": "custom_support_tickets", "text": "…"}}`.
+
+The user can send items to the custom sources and read their results; it cannot open SortCapy's screens, change settings, review, or edit content. Revoke the application password to cut the tool off.
+
 ### E-mails and webhooks
 
-- A category's `notify_to` addresses get one e-mail per item ("[Billing] New item in Support tickets on My site"; "[Billing?]" for a suggestion), with the decision, the labels, the reference, the masked text (1,000 characters) and the link to SortCapy > Review. Never for a category whose action is `reject`, never on an outage; a doubt (`pending_review`) is e-mailed once a reviewer chooses its category.
+- A category's `notify_to` addresses get one e-mail per item ("[Billing] New item in Support tickets on My site"; "[Billing?]" for a suggestion), with the decision, the labels, the reference, the masked text (its first 300 characters) and the link to SortCapy > Review. Never for a category whose action is `reject`, never on an outage; a doubt (`pending_review`) is e-mailed once a reviewer chooses its category.
 - A label's actions run once per label and item, never on a rejected item nor on an outage: its own e-mail ("[Urgent] New item in …") and its own webhook.
 - The source's webhook is called after every decision and every review, with the same signature, queue and retries as the form webhooks (`X-SortCapy-Signature`, see above):
 
