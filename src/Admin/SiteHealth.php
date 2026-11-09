@@ -19,10 +19,12 @@ use SortCapy\Settings\DecryptionException;
 use SortCapy\Settings\Settings;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\SourceSettingsStore;
+use SortCapy\Stats\ModelComparison;
 
 /**
- * Tools > Site Health: three direct tests (provider key, background queue,
- * provider reachable) and a SortCapy section in the Info tab. The key itself
+ * Tools > Site Health: four direct tests (provider key, background queue,
+ * provider reachable, model version unchanged) and a SortCapy section in the
+ * Info tab. The key itself
  * never appears: only where it comes from.
  */
 final class SiteHealth {
@@ -42,6 +44,7 @@ final class SiteHealth {
 	 * @param SourceSettingsStore $sources  Source settings.
 	 * @param PrivacyRepository   $repo     Tables (row counts).
 	 * @param Migrator            $migrator Schema version.
+	 * @param ModelComparison     $models   Served model versions (lot 15).
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -51,6 +54,7 @@ final class SiteHealth {
 		private SourceSettingsStore $sources,
 		private PrivacyRepository $repo,
 		private Migrator $migrator,
+		private ModelComparison $models,
 	) {
 	}
 
@@ -61,21 +65,25 @@ final class SiteHealth {
 	 * @return array<mixed>
 	 */
 	public function tests( mixed $tests ): array {
-		$tests                       = is_array( $tests ) ? $tests : array();
-		$direct                      = isset( $tests['direct'] ) && is_array( $tests['direct'] ) ? $tests['direct'] : array();
-		$direct['sortcapy_key']      = array(
+		$tests                            = is_array( $tests ) ? $tests : array();
+		$direct                           = isset( $tests['direct'] ) && is_array( $tests['direct'] ) ? $tests['direct'] : array();
+		$direct['sortcapy_key']           = array(
 			'label' => __( 'SortCapy provider key', 'sortcapy' ),
 			'test'  => array( $this, 'key_test' ),
 		);
-		$direct['sortcapy_queue']    = array(
+		$direct['sortcapy_queue']         = array(
 			'label' => __( 'SortCapy background queue', 'sortcapy' ),
 			'test'  => array( $this, 'queue_test' ),
 		);
-		$direct['sortcapy_provider'] = array(
+		$direct['sortcapy_provider']      = array(
 			'label' => __( 'SortCapy provider availability', 'sortcapy' ),
 			'test'  => array( $this, 'provider_test' ),
 		);
-		$tests['direct']             = $direct;
+		$direct['sortcapy_model_version'] = array(
+			'label' => __( 'SortCapy model version', 'sortcapy' ),
+			'test'  => array( $this, 'model_version_test' ),
+		);
+		$tests['direct']                  = $direct;
 		return $tests;
 	}
 
@@ -168,6 +176,32 @@ final class SiteHealth {
 			);
 		}
 		return $this->result( 'sortcapy_provider', 'good', __( 'SortCapy can reach its provider', 'sortcapy' ), __( 'No recent failure paused the calls to the provider.', 'sortcapy' ) );
+	}
+
+	/**
+	 * Model version: the provider kept answering with the same version of the
+	 * selected model over the last 30 days (since the last change of model).
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function model_version_test(): array {
+		$drift = $this->models->report( null, 30, time() )['drift'];
+		if ( ! is_array( $drift ) || true !== ( $drift['detected'] ?? false ) || ! is_array( $drift['versions'] ?? null ) ) {
+			return $this->result( 'sortcapy_model_version', 'good', __( 'The model version SortCapy uses did not change', 'sortcapy' ), __( 'The provider answered with one version of the selected model, so the thresholds keep their meaning.', 'sortcapy' ) );
+		}
+		$versions = $drift['versions'];
+		$latest   = end( $versions );
+		return $this->result(
+			'sortcapy_model_version',
+			'recommended',
+			__( 'The provider changed the version of the SortCapy model', 'sortcapy' ),
+			sprintf(
+				/* translators: 1: model version, 2: date. */
+				__( 'The provider answers with %1$s since %2$s, without a change of model in SortCapy. Compare the versions in SortCapy > Quality and check the calibration of the thresholds.', 'sortcapy' ),
+				is_array( $latest ) && is_string( $latest['model'] ?? null ) ? $latest['model'] : '',
+				is_array( $latest ) && is_string( $latest['first_seen'] ?? null ) ? $latest['first_seen'] : ''
+			)
+		);
 	}
 
 	/**

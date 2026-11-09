@@ -399,6 +399,21 @@ final class Settings {
 	}
 
 	/**
+	 * Provider and model selected in some stored settings (the model history
+	 * compares the option before and after a change).
+	 *
+	 * @param array<mixed> $stored Stored settings.
+	 * @return array{provider: string, model: string}
+	 */
+	public function selection_of( array $stored ): array {
+		$provider = self::stored_provider( $stored );
+		return array(
+			'provider' => $provider->value,
+			'model'    => self::stored_model( $stored, $this->profiles->get( $provider ) ),
+		);
+	}
+
+	/**
 	 * The stored provider, or the default one.
 	 *
 	 * @param array<mixed> $stored Stored settings.

@@ -11,6 +11,7 @@ namespace SortCapy\Privacy;
 
 use SortCapy\Db\MetaMirror;
 use SortCapy\Db\PrivacyRepository;
+use SortCapy\Stats\ModelHistory;
 
 /**
  * Erases, from Tools > Erase Personal Data, what SortCapy stored about a
@@ -32,8 +33,9 @@ final class Eraser {
 	 * @param PersonalObjects   $objects Decisions by e-mail address.
 	 * @param PrivacyRepository $repo    Tables.
 	 * @param MetaMirror        $meta    Meta mirror.
+	 * @param ModelHistory      $history Who changed the model (lot 15).
 	 */
-	public function __construct( private PersonalObjects $objects, private PrivacyRepository $repo, private MetaMirror $meta ) {
+	public function __construct( private PersonalObjects $objects, private PrivacyRepository $repo, private MetaMirror $meta, private ModelHistory $history ) {
 	}
 
 	/**
@@ -84,7 +86,7 @@ final class Eraser {
 		$messages = array();
 		$user     = get_user_by( 'email', $email );
 		if ( 1 === $page && $user instanceof \WP_User ) {
-			$anonymised = $this->repo->forget_user( (int) $user->ID );
+			$anonymised = $this->repo->forget_user( (int) $user->ID ) + $this->history->forget_user( (int) $user->ID );
 			if ( $anonymised > 0 ) {
 				$removed   += $anonymised;
 				$messages[] = __( 'SortCapy kept the reviews and bulk jobs of this account without its name: they help calibrate the thresholds and hold no text.', 'sortcapy' );
