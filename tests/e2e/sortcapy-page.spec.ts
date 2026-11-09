@@ -26,6 +26,7 @@ test.describe( 'SortCapy dashboard', () => {
 		await expect( item.locator( '.wp-submenu a' ) ).toHaveText( [
 			'Dashboard',
 			'Review',
+			'Quality',
 			'Sources',
 			'Bulk',
 			'Settings',
