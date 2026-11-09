@@ -122,7 +122,7 @@ final class Reviewer {
 
 		if ( self::RECLASSIFY === $action ) {
 			if ( ! $this->gate->is_configured() ) {
-				return new WP_Error( 'sortcapy_no_key', __( 'Connect a provider in SortCapy > Settings before reclassifying.', 'sortcapy' ), array( 'status' => 409 ) );
+				return new WP_Error( 'sortcapy_no_key', __( 'Connect a provider in SortCapy > Settings before checking again.', 'sortcapy' ), array( 'status' => 409 ) );
 			}
 			$this->meta->mark_pending( $type, $object_id, time() );
 			if ( ! $this->scheduler->enqueue( $source->id(), $object_id ) ) {
@@ -136,7 +136,7 @@ final class Reviewer {
 		}
 
 		if ( $this->meta->read( $type, $object_id )['decision_id'] !== $decision_id ) {
-			return new WP_Error( 'sortcapy_decision_outdated', __( 'This item was classified again since: reload the page to see its latest decision.', 'sortcapy' ), array( 'status' => 409 ) );
+			return new WP_Error( 'sortcapy_decision_outdated', __( 'This item was checked again since: reload the page to see its latest decision.', 'sortcapy' ), array( 'status' => 409 ) );
 		}
 
 		$predicted = isset( $row['label'] ) && is_string( $row['label'] ) ? $row['label'] : null;

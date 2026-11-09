@@ -269,7 +269,7 @@ function WelcomeStep( {
 				<div className="sc:flex sc:flex-col sc:gap-3">
 					<p>
 						{ __(
-							'SortCapy sorts your comments, form messages, new accounts and posts with a decision model (Jev, or Cloudflare’s Clef), an AI model that answers precise questions: is this spam, which category, does it need a human?',
+							'SortCapy keeps spam out of your forms and comments, and sorts every genuine message so it reaches the right person: quote requests, support, or the categories you add.',
 							'sortcapy'
 						) }
 					</p>

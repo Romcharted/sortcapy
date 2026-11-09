@@ -134,7 +134,7 @@ export function BulkScreen() {
 					<ScreenTitle>{ __( 'Bulk', 'sortcapy' ) }</ScreenTitle>
 					<p className="sc:text-muted-foreground">
 						{ __(
-							'Classify the content you already have: old comments waiting for moderation, a thousand posts to file, existing accounts. Decisions appear in the lists and the review queue, like real-time ones.',
+							'Check the content you already have: old comments waiting for moderation, a thousand posts to file, existing accounts. Decisions appear in the lists and the review queue, like real-time ones.',
 							'sortcapy'
 						) }
 					</p>

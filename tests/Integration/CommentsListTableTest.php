@@ -195,7 +195,7 @@ final class CommentsListTableTest extends SourceTestCase {
 		$this->assertSame( 1, wp_verify_nonce( $args['_wpnonce'], ReviewLinks::nonce_action( $decision_id ) ) );
 		$this->assertFalse( wp_verify_nonce( $args['_wpnonce'], ReviewLinks::nonce_action( $decision_id + 1 ) ), 'One nonce per decision.' );
 
-		$this->assertStringContainsString( 'Not classified', $this->table()->cell( self::factory()->comment->create( array( 'comment_post_ID' => $this->post_id ) ) ) );
+		$this->assertStringContainsString( 'Not checked yet', $this->table()->cell( self::factory()->comment->create( array( 'comment_post_ID' => $this->post_id ) ) ) );
 	}
 
 	public function test_the_filters_narrow_the_comment_query(): void {

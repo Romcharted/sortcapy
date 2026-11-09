@@ -102,7 +102,7 @@ final class Notices {
 
 		printf(
 			'<div class="notice notice-error"><p>%s <a href="%s">%s</a></p></div>',
-			esc_html__( 'SortCapy cannot decrypt its saved API key, because the site\'s security keys changed. Classification is paused until you enter the key again.', 'sortcapy' ),
+			esc_html__( 'SortCapy cannot decrypt its saved API key, because the site\'s security keys changed. Spam checks and sorting are paused until you enter the key again.', 'sortcapy' ),
 			esc_url( admin_url( 'admin.php?page=' . Menu::SETTINGS_SLUG ) ),
 			esc_html__( 'Open SortCapy settings', 'sortcapy' )
 		);

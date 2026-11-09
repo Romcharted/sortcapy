@@ -156,7 +156,7 @@ final class Exporter {
 		return array(
 			'group_id'          => 'sortcapy-jobs',
 			'group_label'       => __( 'SortCapy bulk jobs', 'sortcapy' ),
-			'group_description' => __( 'Bulk classification jobs you started.', 'sortcapy' ),
+			'group_description' => __( 'Bulk clean-up jobs you started.', 'sortcapy' ),
 			'item_id'           => 'sortcapy-job-' . self::text( $row['id'] ?? '' ),
 			'data'              => self::pairs(
 				array(

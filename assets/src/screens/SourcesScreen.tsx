@@ -56,7 +56,7 @@ export function SourcesScreen() {
 				<ScreenTitle>{ __( 'Sources', 'sortcapy' ) }</ScreenTitle>
 				<p className="sc:text-muted-foreground">
 					{ __(
-						'A source sorts one kind of content as it arrives. Each one has its own categories, actions and confidence thresholds.',
+						'Turn on protection for each place where messages arrive: forms, comments, registrations, forums. Each one has its own categories, routing and confidence thresholds.',
 						'sortcapy'
 					) }
 				</p>

@@ -125,7 +125,7 @@ export function FlagEditor( {
 					max
 				) }{ ' ' }
 				{ __(
-					'Each label is one more yes/no question per order, in the same request: about 30 more input tokens, depending on its sentence. Cost estimates include them.',
+					'Each label is one more yes/no question for every item checked, in the same request: about 30 more input tokens, depending on its sentence. Cost estimates include them.',
 					'sortcapy'
 				) }
 			</p>

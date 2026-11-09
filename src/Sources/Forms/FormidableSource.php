@@ -238,7 +238,7 @@ final class FormidableSource extends FormSource {
 		}
 		if ( $routing->block ) {
 			$this->flagging[ $form_id ] = true;
-			if ( ! \FrmSpamEntriesHelper::maybe_flag_submission( (int) $form_id, self::SPAM_SOURCE, __( 'Classified as spam by SortCapy', 'sortcapy' ) ) ) {
+			if ( ! \FrmSpamEntriesHelper::maybe_flag_submission( (int) $form_id, self::SPAM_SOURCE, __( 'Marked as spam by SortCapy', 'sortcapy' ) ) ) {
 				// Formidable cannot store spam (an add-on too old for it):
 				// deliver, marked, rather than lose the message.
 				unset( $this->flagging[ $form_id ] );

@@ -143,11 +143,11 @@ export function NewJobForm( {
 		<Card data-testid="sortcapy-bulk-new">
 			<CardHeader>
 				<CardTitle>
-					{ __( 'Classify existing content', 'sortcapy' ) }
+					{ __( 'Clean up existing content', 'sortcapy' ) }
 				</CardTitle>
 				<CardDescription>
 					{ __(
-						'Choose what to classify, check the estimated cost, then start. The job runs in the background: you can close this page.',
+						'Choose what to check, see the estimated cost, then start. The job runs in the background: you can close this page.',
 						'sortcapy'
 					) }
 				</CardDescription>
@@ -284,7 +284,7 @@ export function NewJobForm( {
 					/>
 					<Label htmlFor={ `${ id }-unclassified` }>
 						{ __(
-							'Skip what SortCapy already classified',
+							'Skip what SortCapy already checked',
 							'sortcapy'
 						) }
 					</Label>
@@ -344,8 +344,8 @@ export function NewJobForm( {
 							{ sprintf(
 								/* translators: %s: number of items. */
 								_n(
-									'Classify %s item',
-									'Classify %s items',
+									'Check %s item',
+									'Check %s items',
 									estimate.count,
 									'sortcapy'
 								),
@@ -356,7 +356,7 @@ export function NewJobForm( {
 				</div>
 				<p className="sc:text-sm sc:text-muted-foreground">
 					{ __(
-						'Estimating sends up to 25 of the selected items to your provider, exactly as they would be sent when classified. Their answers are not kept.',
+						'Estimating sends up to 25 of the selected items to your provider, exactly as they would be sent when checked. Their answers are not kept.',
 						'sortcapy'
 					) }
 				</p>

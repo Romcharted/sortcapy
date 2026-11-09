@@ -344,7 +344,7 @@ function SettingsForm( {
 				<ScreenTitle>{ __( 'Settings', 'sortcapy' ) }</ScreenTitle>
 				<p className="sc:text-muted-foreground">
 					{ __(
-						'Connect SortCapy to a decision model that sorts your content: TypeSafe’s Jev, or Cloudflare’s Clef. You bring your own API key.',
+						'Choose the AI provider that powers SortCapy’s spam checks and sorting. You bring your own API key.',
 						'sortcapy'
 					) }
 				</p>

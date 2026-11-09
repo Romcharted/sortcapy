@@ -145,7 +145,7 @@ final class ReviewLinks {
 				/* translators: %s: number of items. */
 				Reviewer::CORRECT    => _n( 'SortCapy: %s label corrected.', 'SortCapy: %s labels corrected.', $done, 'sortcapy' ),
 				/* translators: %s: number of items. */
-				default              => _n( 'SortCapy: %s item queued for a new classification.', 'SortCapy: %s items queued for a new classification.', $done, 'sortcapy' ),
+				default              => _n( 'SortCapy: %s item queued to be checked again.', 'SortCapy: %s items queued to be checked again.', $done, 'sortcapy' ),
 			};
 			wp_admin_notice(
 				esc_html( sprintf( $message, number_format_i18n( $done ) ) ),
@@ -184,9 +184,9 @@ final class ReviewLinks {
 	 */
 	public static function error_message( string $code ): string {
 		return match ( $code ) {
-			'sortcapy_not_classified'      => __( 'SortCapy has not classified it.', 'sortcapy' ),
+			'sortcapy_not_classified'      => __( 'SortCapy has not checked it.', 'sortcapy' ),
 			'sortcapy_nothing_to_confirm'  => __( 'It has no label to confirm: choose its category instead.', 'sortcapy' ),
-			'sortcapy_decision_outdated'   => __( 'It was classified again since: reload the page.', 'sortcapy' ),
+			'sortcapy_decision_outdated'   => __( 'It was checked again since: reload the page.', 'sortcapy' ),
 			'sortcapy_review_forbidden'    => __( 'You are not allowed to review it.', 'sortcapy' ),
 			'sortcapy_invalid_label'       => __( 'This category does not exist for its source.', 'sortcapy' ),
 			'sortcapy_no_key'              => __( 'Connect a provider in SortCapy > Settings first.', 'sortcapy' ),

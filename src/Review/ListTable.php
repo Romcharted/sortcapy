@@ -128,7 +128,7 @@ abstract class ListTable {
 	public function cell( int $object_id ): string {
 		$mirror = $this->meta->read( $this->object_type(), $object_id );
 		if ( $mirror['decision_id'] <= 0 ) {
-			return '<span class="sortcapy-none" aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__( 'Not classified', 'sortcapy' ) . '</span>';
+			return '<span class="sortcapy-none" aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__( 'Not checked yet', 'sortcapy' ) . '</span>';
 		}
 
 		$categories = $this->categories();
@@ -168,7 +168,7 @@ abstract class ListTable {
 		$choices[] = sprintf(
 			'<li><a href="%s" class="sortcapy-reclassify">%s</a></li>',
 			esc_url( $this->links->url( $mirror['decision_id'], Reviewer::RECLASSIFY ) ),
-			esc_html__( 'Reclassify', 'sortcapy' )
+			esc_html__( 'Check again', 'sortcapy' )
 		);
 		$links[]   = '<details class="sortcapy-correct"><summary>' . esc_html__( 'Correct', 'sortcapy' ) . '</summary><ul>' . implode( '', $choices ) . '</ul></details>';
 
@@ -260,7 +260,7 @@ abstract class ListTable {
 			return $actions;
 		}
 		$actions[ self::BULK_CONFIRM ]    = __( 'Confirm SortCapy label', 'sortcapy' );
-		$actions[ self::BULK_RECLASSIFY ] = __( 'Reclassify with SortCapy', 'sortcapy' );
+		$actions[ self::BULK_RECLASSIFY ] = __( 'Check again with SortCapy', 'sortcapy' );
 
 		$labels = array();
 		foreach ( $this->categories() as $id => $name ) {
@@ -377,7 +377,7 @@ abstract class ListTable {
 			Decision::AUTO               => __( 'Applied automatically', 'sortcapy' ),
 			Decision::SUGGESTED          => __( 'Suggested', 'sortcapy' ),
 			Decision::PENDING_REVIEW     => __( 'Needs review', 'sortcapy' ),
-			Decision::ERROR              => __( 'Not classified (error)', 'sortcapy' ),
+			Decision::ERROR              => __( 'Not checked (error)', 'sortcapy' ),
 			Reviewer::STATUS_CONFIRMED   => __( 'Confirmed', 'sortcapy' ),
 			Reviewer::STATUS_CORRECTED   => __( 'Corrected', 'sortcapy' ),
 			default                      => $status,

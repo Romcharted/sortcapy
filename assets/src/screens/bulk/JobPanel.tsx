@@ -117,9 +117,9 @@ export function JobPanel( {
 				</div>
 				<p data-testid="sortcapy-bulk-progress">
 					{ sprintf(
-						/* translators: 1: items handled, 2: items selected, 3: classified, 4: skipped, 5: failed. */
+						/* translators: 1: items handled, 2: items selected, 3: sorted, 4: skipped, 5: failed. */
 						__(
-							'%1$s of %2$s handled: %3$s classified, %4$s skipped, %5$s failed.',
+							'%1$s of %2$s handled: %3$s sorted, %4$s skipped, %5$s failed.',
 							'sortcapy'
 						),
 						formatNumber( job.handled ),

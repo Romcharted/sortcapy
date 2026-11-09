@@ -181,7 +181,7 @@ class ActivitySource extends Source {
 			new Field(
 				self::KINDS,
 				Field::MULTISELECT,
-				__( 'What to classify', 'sortcapy' ),
+				__( 'What to check', 'sortcapy' ),
 				__( 'New activity updates, replies to them, or both.', 'sortcapy' ),
 				array( self::KIND_UPDATE, self::KIND_REPLY ),
 				array(

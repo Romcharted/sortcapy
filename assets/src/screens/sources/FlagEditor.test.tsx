@@ -87,7 +87,7 @@ describe( 'FlagEditor', () => {
 		// The same example is not offered twice.
 		expect( screen.getByRole( 'button', { name: 'Gift' } ) ).toBeDisabled();
 		expect( screen.getByTestId( 'sortcapy-flags-cost' ) ).toHaveTextContent(
-			'1 label of 10. Each label is one more yes/no question per order'
+			'1 label of 10. Each label is one more yes/no question for every item checked'
 		);
 	} );
 

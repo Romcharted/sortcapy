@@ -150,7 +150,7 @@ test.describe( 'Lot 7 bulk jobs', () => {
 		await expect( estimate ).toContainText( 'Measured on 12 of them' );
 		await screenshot( page, '01-estimate' );
 
-		await form.getByRole( 'button', { name: 'Classify 12 items' } ).click();
+		await form.getByRole( 'button', { name: 'Check 12 items' } ).click();
 		const panel = page.locator( '[data-testid^="sortcapy-bulk-job-"]' );
 		await expect( panel ).toBeVisible();
 		await panel.getByRole( 'button', { name: 'Pause' } ).click();

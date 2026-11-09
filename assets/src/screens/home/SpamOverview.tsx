@@ -90,7 +90,7 @@ export function SpamOverview( { report }: { report: StatsReport } ) {
 								formatNumber( spam.held )
 							)
 						: __(
-								'Spam and fake accounts applied automatically over the period.',
+								'Spam and fake accounts blocked automatically over the period.',
 								'sortcapy'
 							) }
 				</CardContent>

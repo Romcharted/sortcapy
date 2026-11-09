@@ -94,7 +94,7 @@ export function CorrectDialog( {
 										item.label_name
 									)
 								: __(
-										'The model could not classify this item. Choose its category: its action is applied and your choice is recorded.',
+										'The model could not sort this item. Choose its category: its action is applied and your choice is recorded.',
 										'sortcapy'
 									) }
 						</DialogDescription>

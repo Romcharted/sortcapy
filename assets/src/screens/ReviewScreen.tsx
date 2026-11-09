@@ -113,8 +113,8 @@ export function resultNotice(
 		text = sprintf(
 			/* translators: %d: number of items. */
 			_n(
-				'%d item queued for a new classification.',
-				'%d items queued for a new classification.',
+				'%d item queued to be checked again.',
+				'%d items queued to be checked again.',
 				result.done,
 				'sortcapy'
 			),
@@ -402,7 +402,7 @@ export function ReviewScreen() {
 								onClick={ () => run( 'reclassify', [ item ] ) }
 								aria-label={ sprintf(
 									/* translators: %s: item. */
-									__( 'Reclassify %s', 'sortcapy' ),
+									__( 'Check %s again', 'sortcapy' ),
 									name
 								) }
 							>
@@ -687,7 +687,7 @@ export function ReviewScreen() {
 								onClick={ () => run( 'reclassify', selected ) }
 							>
 								<RefreshCw aria-hidden="true" />
-								{ __( 'Reclassify', 'sortcapy' ) }
+								{ __( 'Check again', 'sortcapy' ) }
 							</Button>
 						</div>
 					) }

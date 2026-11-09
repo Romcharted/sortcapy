@@ -140,7 +140,7 @@ describe( 'BulkScreen', () => {
 		);
 
 		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Classify 1,000 items' } )
+			screen.getByRole( 'button', { name: 'Check 1,000 items' } )
 		);
 
 		expect( started ).toHaveBeenCalledWith(
@@ -266,7 +266,7 @@ describe( 'BulkScreen', () => {
 			'No API key is set for this provider.'
 		);
 		expect(
-			screen.queryByRole( 'button', { name: /Classify/ } )
+			screen.queryByRole( 'button', { name: /^Check [0-9]/ } )
 		).not.toBeInTheDocument();
 	} );
 } );

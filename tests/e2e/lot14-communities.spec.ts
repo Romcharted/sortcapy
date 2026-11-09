@@ -165,7 +165,7 @@ test.describe( 'Lot 14: bbPress and BuddyPress', () => {
 		await screenshot( page, 'en-01-sources' );
 
 		const dialog = await openConfigure( admin, page, 'forums' );
-		await expect( dialog.getByText( 'What to classify' ) ).toBeVisible();
+		await expect( dialog.getByText( 'What to check' ) ).toBeVisible();
 		await shot( page, 'en-02-configure-forums' );
 	} );
 

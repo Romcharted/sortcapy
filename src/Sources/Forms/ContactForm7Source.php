@@ -210,7 +210,7 @@ final class ContactForm7Source extends FormSource {
 					'agent'  => 'sortcapy',
 					'reason' => sprintf(
 						/* translators: 1: category name, 2: confidence in percent. */
-						__( 'SortCapy classified this message as %1$s (confidence %2$s%%).', 'sortcapy' ),
+						__( 'SortCapy sorted this message as %1$s (confidence %2$s%%).', 'sortcapy' ),
 						(string) $decision->label,
 						number_format_i18n( 100 * (float) $decision->confidence )
 					),

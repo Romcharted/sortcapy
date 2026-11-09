@@ -168,7 +168,7 @@ class ForumsSource extends Source {
 			new Field(
 				self::KINDS,
 				Field::MULTISELECT,
-				__( 'What to classify', 'sortcapy' ),
+				__( 'What to check', 'sortcapy' ),
 				__( 'New topics, new replies, or both.', 'sortcapy' ),
 				array( self::KIND_TOPIC, self::KIND_REPLY ),
 				array(
