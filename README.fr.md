@@ -1,0 +1,77 @@
+# <picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/export/readme-logo-dark.png"><img src="assets/brand/export/readme-logo-light.png" alt="SortCapy" width="384"></picture>
+
+[![CI](https://github.com/Romcharted/sortcapy/actions/workflows/ci.yml/badge.svg)](https://github.com/Romcharted/sortcapy/actions/workflows/ci.yml)
+![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
+![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)
+
+English: [README.md](README.md)
+
+**Un anti-spam intelligent pour vos formulaires de contact et vos commentaires, qui trie aussi chaque message et l'envoie à la bonne personne.**
+
+Les filtres anti-spam répondent à une seule question : spam ou pas. SortCapy lit le message. Les demandes de devis partent au service commercial, les questions de support et les réclamations au support, les messages urgents sont signalés, et le spam n'arrive jamais dans votre boîte.
+
+> Eux filtrent, SortCapy comprend. Il fonctionne à côté d'Akismet, de CleanTalk ou d'Antispam Bee : gardez-les si vous les aimez.
+
+## Ce qu'il fait
+
+### 1. Il bloque le spam des formulaires et des commentaires
+
+- **Formulaires :** Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms et Formidable Forms.
+- **Commentaires,** avis produits WooCommerce, forums et communautés (bbPress, BuddyPress).
+- Le spam est mis à part dans le dossier « indésirables » de chaque extension, sans envoyer ses e-mails de notification. Rien n'est supprimé.
+- Les faux comptes sont refusés à l'inscription (WordPress, WooCommerce, BuddyPress).
+
+### 2. Il trie chaque message selon son intention
+
+- Par défaut, les messages des formulaires sont rangés en demande de devis, support, réclamation, candidature, spam et autre. Renommez ces catégories, ou ajoutez les vôtres en une phrase chacune : partenariat, presse…
+- En plus de sa catégorie, un message peut recevoir des étiquettes indépendantes, comme **Urgent** : une demande de devis peut aussi être urgente.
+- Chaque décision a un score de confiance. Les décisions sûres sont appliquées ; les autres vous attendent dans une file de revue.
+- Chaque correction est gardée et mesurée : vous savez à quel point vous pouvez faire confiance aux seuils.
+
+### 3. Il aiguille
+
+Pour chaque catégorie, vous choisissez ce qui se passe :
+
+- **E-mail** à la bonne personne (commercial@, support@…).
+- **Étiquette :** la catégorie apparaît dans le sujet de l'e-mail (`[Demande de devis]`), et les commentaires, articles, commandes et messages de forum ont une colonne et un filtre dans leurs écrans WordPress habituels.
+- **Statut :** remettre ou garder comme spam pour un message de formulaire ; publier, retenir ou mettre en spam pour un commentaire.
+- **Webhook** signé, pour votre CRM ou votre outil de support.
+
+### 4. Il montre ce qui s'est passé, et ce que ça coûte
+
+- Un tableau de bord : volume par catégorie, précision mesurée sur vos corrections, coût et rapidité.
+- Avant de nettoyer vos anciens contenus en masse, SortCapy estime le coût sur un échantillon.
+
+### 5. Il utilise le fournisseur que vous choisissez
+
+- **Jev,** de TypeSafe AI, en direct ou via OpenRouter, Vercel AI Gateway ou Cloudflare. Ou **Clef,** de Cloudflare.
+- Vous apportez votre propre clé d'API : rien n'est inclus, rien ne passe par nous.
+- Un **mode démo** montre tous les écrans avec des données d'exemple, avant même d'avoir une clé.
+
+<details>
+<summary>Combien ça coûte ?</summary>
+
+Presque rien. SortCapy utilise un modèle de décision, pas un chatbot : il répond à quelques questions typées et n'écrit jamais de texte. Une décision coûte quelques millièmes de centime : un dollar de crédit trie des dizaines de milliers de messages, et trier mille anciens articles coûte quelques centimes.
+
+</details>
+
+## La promesse de Capy
+
+- **Ni harcèlement, ni pub** dans votre admin. Pas de bannière pour la version payante, pas de fenêtre « notez-nous ».
+- **Gratuit, généreusement.** L'extension est gratuite et open source (GPL). Vous ne payez que votre fournisseur d'IA, à son prix, avec votre propre clé.
+- **Légère.** Son CSS et son JavaScript ne se chargent que sur les écrans de SortCapy ; vos visiteurs n'en reçoivent rien.
+- **Vos données restent à vous.** Le contenu ne part que chez le fournisseur d'IA que vous avez choisi, et seulement pour les sources que vous activez. Noms, adresses e-mail, téléphones et adresses IP sont masqués avant l'envoi. SortCapy n'envoie rien à son auteur : aucun suivi, aucune statistique d'usage. Vos données ne vont nulle part ailleurs, sauf là où vous l'avez décidé (une adresse e-mail, un webhook).
+
+## Agents IA (MCP)
+
+SortCapy déclare quatre [abilities WordPress](docs/abilities.md) : `sortcapy/classify`, `sortcapy/stats`, `sortcapy/get-rules` et `sortcapy/update-rules`. Avec l'extension [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) (non incluse), un agent comme Claude ou Cursor relié à votre site peut répondre à :
+
+> Combien de spam mes formulaires de contact ont-ils bloqué cette semaine ?
+
+Les abilities vérifient les droits de l'utilisateur WordPress. `classify` n'applique jamais rien, et `update-rules` ne peut ni activer ni désactiver une source. Installation pour Claude et Cursor, schémas et droits (en anglais) : [docs/abilities.md](docs/abilities.md).
+
+## État du projet
+
+**Développement en cours.** Les lots 1 à 17 sur 21 sont terminés : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, et abilities pour les agents IA. Restent : les Sources JSON déclaratives et le multisite, le catalogue de Sources, la stabilisation, puis la version 1.0.0.
+
+Le reste de la documentation (installation, scripts, architecture) est en anglais : voir [README.md](README.md).

@@ -4,11 +4,75 @@
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 ![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)
 
-**SortCapy is an open-source WordPress plugin that sorts comments, form submissions, registrations and posts with AI.**
-It asks a bounded decision model, [Jev](https://typesafe.ai) by TypeSafe AI or [Clef](https://developers.cloudflare.com/workers-ai/models/clef/) by Cloudflare, typed questions about each item (spam or not, category, tone) and acts on confident answers.
-Everything else goes to a human review queue, and every correction is kept to calibrate the thresholds.
+Français : [README.fr.md](README.fr.md)
 
-> **Status: early development.** Lots 1 to 16 of 21 are done: the foundations (plugin skeleton, Docker WordPress, quality tooling, tests, CI, admin UI shell), the brand (Capy the capybara, logo, admin theme and illustrations, see [docs/brand.md](docs/brand.md)), the Jev client with its settings screen (three providers, encrypted API key, connection test), the engine with its first Sources (comments and WooCommerce product reviews are classified in real time, held during outages and classified again in the background), and the human in the loop: a SortCapy column, filters and bulk actions on the Comments screen, a Review page, feedback on every correction and a statistics dashboard (accuracy per prompt version, calibration, cost, latency). Lot 6 adds two Sources that prove the contract holds beyond comments: posts and custom post types filed in the terms of any taxonomy, and registrations from WordPress and WooCommerce (bots refused, suspicious accounts held for approval), each with its column on the native list table. Lot 7 classifies the content a site already has, in bulk: the cost is estimated on a sample before starting, and jobs run in the background with pause, resume, cancel and rate limits respected. Lot 8 opens the provider layer: Cloudflare serves Jev and its own Clef models, each model carries its context window, text limit and price, and adding a provider or a model is one catalogue entry. Lots 9 to 11 add the form Sources (Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms), the setup assistant, a demo mode, the privacy tools and the French translation. Lot 12 lets the posts Source send the custom fields (post meta, ACF) the owner chooses per content type, and pick a parent term then its child in one request. Lot 13 scores the fraud risk of new WooCommerce orders from signals that contain no personal data (a private note, risky paid orders held for review, never a cancellation), lets the merchant define order labels (gift, urgent, business customer…) read from the customer's note, files new products in product categories, and adds Formidable Forms. Lot 14 moderates communities: new bbPress topics and replies, BuddyPress activity updates and their replies (aggressive ones hidden until a review, as BuddyPress has no moderation queue) and BuddyPress sign-ups (bots refused, doubtful ones without an activation e-mail until an admin approves them). Lot 15 closes the loop on quality: thresholds suggested per Source and category from human feedback and applied in one click after a preview, daily statistics that keep the Dashboard fast and its history after the purge, a comparison of model versions, and the export of the labelled data (never the text). Lot 16 opens SortCapy to AI agents: four WordPress abilities (classify a text, read the statistics, read and change the rules of a Source) that Claude, Cursor or any MCP client reach through the official MCP Adapter plugin.
+**Smart anti-spam for your contact forms and comments, that also sorts every message and sends it to the right person.**
+
+Spam filters answer one question: spam or not. SortCapy reads the message. Quote requests go to sales, support questions and complaints to support, urgent messages are flagged, and spam never reaches your inbox.
+
+> They filter, SortCapy understands. It works next to Akismet, CleanTalk or Antispam Bee: keep them if you like them.
+
+## What it does
+
+### 1. Stops spam in your forms and comments
+
+- **Forms:** Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms and Formidable Forms.
+- **Comments,** WooCommerce product reviews, and forum and community posts (bbPress, BuddyPress).
+- Spam is kept apart in each plugin's own spam folder, without sending its notification e-mails. Nothing is deleted.
+- Fake accounts are refused at registration (WordPress, WooCommerce, BuddyPress).
+
+### 2. Sorts each message by intent
+
+- Out of the box, form messages are sorted into quote request, support, complaint, job application, spam and other. Rename them, or add your own in one sentence each: partnership, press…
+- On top of its category, a message can get independent labels, such as **Urgent**: a quote request can be urgent too.
+- Each decision comes with a confidence score. Confident decisions are applied; the others wait for you in a review queue.
+- Every correction you make is kept and measured, so you can trust the thresholds.
+
+### 3. Routes it
+
+For each category, choose what happens:
+
+- **E-mail** the right person (sales@, support@…).
+- **Label** it: the category goes in the e-mail subject (`[Quote request]`), and comments, posts, orders and forum posts get a column and a filter on their usual WordPress screens.
+- **Change its status:** deliver or keep as spam for a form message; publish, hold or spam for a comment.
+- **Call a webhook,** signed, for your CRM or helpdesk.
+
+### 4. Shows you what happened, and what it costs
+
+- A dashboard: volume per category, accuracy measured on your corrections, cost and speed.
+- Before you clean up your existing content in bulk, SortCapy estimates the cost on a sample.
+
+### 5. Uses the provider you choose
+
+- **Jev,** by TypeSafe AI, directly or through OpenRouter, Vercel AI Gateway or Cloudflare. Or **Clef,** by Cloudflare.
+- Bring your own API key: nothing is bundled, nothing goes through us.
+- A **demo mode** shows every screen with sample data before you have a key.
+
+<details>
+<summary>How much does it cost?</summary>
+
+Almost nothing. SortCapy uses a decision model, not a chatbot: it answers a few typed questions and never writes text. A decision costs a few thousandths of a cent, so one dollar of credit sorts tens of thousands of messages, and sorting a thousand old posts costs a few cents.
+
+</details>
+
+## The Capy promise
+
+- **No nags, no ads** in your admin. No upsell banners, no "rate us" pop-ups.
+- **Generously free.** The plugin is free and open source (GPL). You only pay your AI provider, at its price, with your own key.
+- **Light.** Its CSS and JavaScript load only on SortCapy's own screens; your visitors get none of it.
+- **Your data stays yours.** Content is sent only to the AI provider you chose, and only for the sources you turn on. Names, e-mail addresses, phone numbers and IP addresses are masked before sending. SortCapy sends nothing to its author: no tracking, no usage statistics. The only other places your data can go are the ones you set yourself (an e-mail address, a webhook).
+
+## AI agents (MCP)
+
+SortCapy registers four [WordPress abilities](docs/abilities.md): `sortcapy/classify`, `sortcapy/stats`, `sortcapy/get-rules` and `sortcapy/update-rules`. With the [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin (not bundled), an agent such as Claude or Cursor connected to your site can answer:
+
+> How much spam did my contact forms stop this week?
+
+The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stats` over 7 days and adds up their `spam` category: how many messages were stopped automatically and how many wait for a human. Abilities check the WordPress user's capabilities (`review_sortcapy` for the statistics, `manage_sortcapy` for the rest). `classify` never applies anything, and `update-rules` cannot turn a Source on or off. Setup for Claude and Cursor, schemas and permissions: [docs/abilities.md](docs/abilities.md).
+
+## Status
+
+**Early development.** Lots 1 to 17 of 21 are done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, and abilities for AI agents. Still to come: declarative JSON Sources and multisite, the catalogue of Sources, stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
 
 ## Stack
 
@@ -111,14 +175,6 @@ sortcapy/
 
 Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code cloud session: [docs/cloud-dev.md](docs/cloud-dev.md).
 
-## AI agents (MCP)
-
-SortCapy registers four [WordPress abilities](docs/abilities.md): `sortcapy/classify`, `sortcapy/stats`, `sortcapy/get-rules` and `sortcapy/update-rules`. With the [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin (not bundled), an agent such as Claude or Cursor connected to your site can answer:
-
-> How much spam did my contact forms stop this week?
-
-The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stats` over 7 days and adds up their `spam` category: how many messages were stopped automatically and how many wait for a human. Abilities check the WordPress user's capabilities (`review_sortcapy` for the statistics, `manage_sortcapy` for the rest). `classify` never applies anything, and `update-rules` cannot turn a Source on or off. Setup for Claude and Cursor, schemas and permissions: [docs/abilities.md](docs/abilities.md).
-
 ## Roadmap
 
 | Lot | Scope | Version |
@@ -139,7 +195,7 @@ The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stat
 | 14 | **Communities: bbPress and BuddyPress** (done) | V1 |
 | 15 | **Calibration, daily statistics, labelled data export, model comparison** (done) | V1 |
 | 16 | **Abilities API and MCP for AI agents (classify, stats, rules)** (done) | V1 |
-| 17 | Positioning: smart anti-spam and form sorting (readme, admin texts, screen order) | V1 |
+| 17 | **Positioning: smart anti-spam and form sorting (readme, admin texts, screen order)** (done) | V1 |
 | 18 | Declarative JSON Sources, WordPress AI Client, multisite | V1 |
 | 19 | Catalogue of Sources in the admin (infrastructure) | V1 |
 | 20 | Stabilisation: manual tests, security review, version matrix, performance | V1 |
