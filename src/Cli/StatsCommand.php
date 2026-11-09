@@ -34,7 +34,7 @@ final class StatsCommand {
 	 * Shows the statistics, or rebuilds the daily statistics.
 	 *
 	 * Without an action, prints the figures of the period per Source, per
-	 * day or per model version. `rebuild` recomputes stored days from the
+	 * category, per day or per model version. `rebuild` recomputes stored days from the
 	 * decisions (days the retention purge has started on are skipped: their
 	 * decisions are gone). `status` shows how far the daily statistics go.
 	 *
@@ -57,7 +57,7 @@ final class StatsCommand {
 	 * ---
 	 *
 	 * [--source=<source>]
-	 * : Only this Source (show --by=model).
+	 * : Only this Source (show --by=category or --by=model).
 	 *
 	 * [--by=<by>]
 	 * : Breakdown (show).
@@ -65,6 +65,7 @@ final class StatsCommand {
 	 * default: source
 	 * options:
 	 *   - source
+	 *   - category
 	 *   - day
 	 *   - model
 	 * ---
@@ -88,6 +89,7 @@ final class StatsCommand {
 	 * ## EXAMPLES
 	 *
 	 *     wp sortcapy stats
+	 *     wp sortcapy stats --by=category --source=comments
 	 *     wp sortcapy stats --by=model --days=90
 	 *     wp sortcapy stats rebuild --from=2026-10-01
 	 *     wp sortcapy stats status
@@ -109,6 +111,26 @@ final class StatsCommand {
 		$days   = max( 1, min( Stats::MAX_DAYS, (int) ( $assoc_args['days'] ?? 30 ) ) );
 		$format = (string) ( $assoc_args['format'] ?? 'table' );
 		$by     = (string) ( $assoc_args['by'] ?? 'source' );
+
+		if ( 'category' === $by ) {
+			$source = isset( $assoc_args['source'] ) ? (string) $assoc_args['source'] : null;
+			$rows   = array();
+			foreach ( $this->stats->volumes( $days, time(), $source )['sources'] as $item ) {
+				foreach ( $item['categories'] as $category ) {
+					$rows[] = array(
+						'source'         => $item['id'],
+						'category'       => '' === $category['id'] ? '-' : $category['id'],
+						'label'          => $category['label'],
+						'decisions'      => $category['decisions'],
+						'auto'           => $category['auto'],
+						'suggested'      => $category['suggested'],
+						'pending_review' => $category['pending_review'],
+					);
+				}
+			}
+			\WP_CLI\Utils\format_items( $format, $rows, array( 'source', 'category', 'label', 'decisions', 'auto', 'suggested', 'pending_review' ) );
+			return;
+		}
 
 		if ( 'model' === $by ) {
 			$source = isset( $assoc_args['source'] ) ? (string) $assoc_args['source'] : null;

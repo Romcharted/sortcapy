@@ -12,6 +12,7 @@ namespace SortCapy\Review;
 use SortCapy\Db\DecisionQuery;
 use SortCapy\Db\DecisionRepository;
 use SortCapy\Db\StatsRepository;
+use SortCapy\Pipeline\Decision;
 use SortCapy\Pipeline\RealtimeGate;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Source;
@@ -57,6 +58,103 @@ final class Stats {
 		private SourceSettingsStore $settings,
 		private PeriodGroups $periods,
 	) {
+	}
+
+	/**
+	 * Decisions per Source and per category chosen over the last $days days
+	 * (today included, days in the site's time zone), read from the daily
+	 * statistics (and the raw decisions for the days they do not hold yet).
+	 *
+	 * The plain reading other features reuse outside REST (WP-CLI
+	 * `wp sortcapy stats --by=category`, the abilities of a later lot): no
+	 * capability check, no text, no object. Categories come in the Source's
+	 * order, then any identifier that is no longer a category; decisions
+	 * without an answer (failed calls, no category) count under the id ''.
+	 *
+	 * @param int         $days   Period, 1 to MAX_DAYS.
+	 * @param int         $now    Unix time.
+	 * @param string|null $source Only this Source.
+	 * @return array{period: array{days: int, since: string, until: string}, sources: list<array{id: string, label: string, decisions: int, errors: int, categories: list<array{id: string, label: string, decisions: int, auto: int, suggested: int, pending_review: int}>}>}
+	 */
+	public function volumes( int $days, int $now, ?string $source = null ): array {
+		$days   = max( 1, min( self::MAX_DAYS, $days ) );
+		$bounds = $this->periods->days();
+		$today  = $bounds->date_of( $now );
+		$first  = DayBounds::shift( $today, 1 - $days );
+		$groups = $this->periods->load( $first, $today, $source )['groups'];
+
+		$by_source = array();
+		foreach ( $groups as $group ) {
+			$by_source[ $group['source'] ][] = $group;
+		}
+		if ( null !== $source && ! isset( $by_source[ $source ] ) ) {
+			$by_source[ $source ] = array();
+		}
+		ksort( $by_source );
+
+		$sources = array();
+		foreach ( $by_source as $id => $source_groups ) {
+			$id       = (string) $id;
+			$object   = $this->registry->get( $id );
+			$names    = array();
+			$counts   = array();
+			$settings = null === $object ? null : $this->settings->get( $object );
+			foreach ( null === $settings ? array() : $settings->categories as $category ) {
+				$names[ $category->id ]  = $category->label;
+				$counts[ $category->id ] = self::zero_counts();
+			}
+			$errors = 0;
+			foreach ( $source_groups as $group ) {
+				$label = Decision::ERROR === $group['status'] ? '' : $group['label'];
+				if ( Decision::ERROR === $group['status'] ) {
+					$errors += $group['decisions'];
+				}
+				$counts[ $label ]               = $counts[ $label ] ?? self::zero_counts();
+				$counts[ $label ]['decisions'] += $group['decisions'];
+				if ( isset( $counts[ $label ][ $group['status'] ] ) ) {
+					$counts[ $label ][ $group['status'] ] += $group['decisions'];
+				}
+			}
+
+			$categories = array();
+			foreach ( $counts as $category => $figures ) {
+				$category     = (string) $category;
+				$categories[] = array(
+					'id'    => $category,
+					'label' => $names[ $category ] ?? ( '' === $category ? __( 'No category', 'sortcapy' ) : $category ),
+				) + $figures;
+			}
+			$sources[] = array(
+				'id'         => $id,
+				'label'      => null === $object ? $id : $object->label(),
+				'decisions'  => array_sum( array_column( $categories, 'decisions' ) ),
+				'errors'     => $errors,
+				'categories' => $categories,
+			);
+		}//end foreach
+
+		return array(
+			'period'  => array(
+				'days'  => $days,
+				'since' => gmdate( 'c', (int) strtotime( $bounds->start( $first ) . ' UTC' ) ),
+				'until' => gmdate( 'c', $now ),
+			),
+			'sources' => $sources,
+		);
+	}
+
+	/**
+	 * Empty counters of a category.
+	 *
+	 * @return array{decisions: int, auto: int, suggested: int, pending_review: int}
+	 */
+	private static function zero_counts(): array {
+		return array(
+			'decisions'      => 0,
+			'auto'           => 0,
+			'suggested'      => 0,
+			'pending_review' => 0,
+		);
 	}
 
 	/**
@@ -159,7 +257,7 @@ final class Stats {
 	 * @param array[] $groups Daily groups.
 	 * @param string  $key    Dimension (status, source, model…).
 	 * @phpstan-param list<Group> $groups
-	 * @phpstan-param 'status'|'source'|'model'|'provider'|'prompt_version' $key
+	 * @phpstan-param 'status'|'source'|'model'|'provider'|'prompt_version'|'label' $key
 	 * @return array<string, int>
 	 */
 	public static function sum_by( array $groups, string $key ): array {

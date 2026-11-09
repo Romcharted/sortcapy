@@ -106,7 +106,7 @@ final class Migrator {
 			4 => fn (): bool => $this->create_tables( $this->schema->version_4() ) && $this->has_column( Schema::jobs_table(), 'per_request' ),
 			// Creating the table is instant; filling it from the existing
 			// decisions happens later, in the background (DailyRollup).
-			5 => fn (): bool => $this->create_tables( $this->schema->version_5() ) && $this->table_exists( Schema::stats_daily_table() ),
+			5 => fn (): bool => $this->create_tables( $this->schema->version_5() ) && $this->has_column( Schema::stats_daily_table(), 'label' ),
 		);
 	}
 

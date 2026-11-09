@@ -145,6 +145,35 @@ final class DailyStatsTest extends SourceTestCase {
 		$this->assertSame( 1, $this->report()['totals']['decisions'], 'The stored figures of that day are kept.' );
 	}
 
+	public function test_volumes_per_category_are_the_same_from_both_places(): void {
+		$this->decision( '2026-11-03 10:00:00', 'comments', 'auto', 0.95, 200, 12000, null, 'm1', 'spam' );
+		$this->decision( '2026-11-03 11:00:00', 'comments', 'suggested', 0.70, 200, 12000, null, 'm1', 'spam' );
+		$this->decision( '2026-11-04 10:00:00', 'comments', 'auto', 0.95, 200, 12000, null, 'm1', 'ham' );
+		$this->decision( '2026-11-04 11:00:00', 'comments', 'error', null, 3000, 0, 'timeout' );
+		$this->decision( '2026-11-04 12:00:00', 'reviews', 'pending_review', 0.40, 200, 12000, null, 'm1', 'ham' );
+
+		$raw = $this->container_get( Stats::class )->volumes( 30, self::NOW );
+		$this->container_get( DailyRollup::class )->catch_up( 60 );
+		$stored = $this->container_get( Stats::class )->volumes( 30, self::NOW );
+		$this->assertSame( $raw, $stored );
+
+		$comments = array_column( $stored['sources'], null, 'id' )['comments'];
+		$this->assertSame( 4, $comments['decisions'] );
+		$this->assertSame( 1, $comments['errors'] );
+		$categories = array_column( $comments['categories'], null, 'id' );
+		$this->assertSame( array( 'ham', 'spam', 'toxic', '' ), array_keys( $categories ), 'The Source\'s order, then no category.' );
+		$this->assertSame( 'Spam', $categories['spam']['label'] );
+		$this->assertSame( 2, $categories['spam']['decisions'] );
+		$this->assertSame( 1, $categories['spam']['auto'] );
+		$this->assertSame( 1, $categories['spam']['suggested'] );
+		$this->assertSame( 0, $categories['toxic']['decisions'] );
+		$this->assertSame( 1, $categories['']['decisions'], 'The failed call.' );
+
+		$only = $this->container_get( Stats::class )->volumes( 30, self::NOW, 'reviews' );
+		$this->assertSame( array( 'reviews' ), array_column( $only['sources'], 'id' ) );
+		$this->assertSame( 1, $only['sources'][0]['categories'][0]['pending_review'] );
+	}
+
 	public function test_a_review_after_the_rollup_is_caught_by_the_refresh(): void {
 		$id = $this->decision( '2026-11-03 10:00:00', 'comments', 'pending_review', 0.40, 200, 12000 );
 		$this->container_get( DailyRollup::class )->catch_up( 60 );
@@ -180,7 +209,7 @@ final class DailyStatsTest extends SourceTestCase {
 		return $days;
 	}
 
-	private function decision( string $created_at, string $source, string $status, ?float $confidence, int $latency, int $cost, ?string $error = null, string $model = 'm1' ): int {
+	private function decision( string $created_at, string $source, string $status, ?float $confidence, int $latency, int $cost, ?string $error = null, string $model = 'm1', string $label = 'ham' ): int {
 		global $wpdb;
 		$wpdb->insert(
 			Schema::decisions_table(),
@@ -190,7 +219,7 @@ final class DailyStatsTest extends SourceTestCase {
 				'object_id'      => wp_rand( 1, 100000 ),
 				'context'        => 'realtime',
 				'prompt_version' => 'pv-a',
-				'label'          => null === $confidence ? null : 'ham',
+				'label'          => null === $confidence ? null : $label,
 				'confidence'     => $confidence,
 				'provider'       => 'openrouter',
 				'model'          => $model,

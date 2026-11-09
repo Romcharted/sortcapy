@@ -210,7 +210,8 @@ final class Schema {
 
 	/**
 	 * Version 5 (lot 15): sortcapy_stats_daily, one row per local day ×
-	 * Source × provider × model × prompt version × status × error code, so the
+	 * Source × provider × model × prompt version × category chosen × status ×
+	 * error code, so the
 	 * Dashboard stays fast and keeps its history after decisions are purged.
 	 * `latency_hist` holds the counts of LatencyHistogram's buckets as text.
 	 *
@@ -229,6 +230,7 @@ final class Schema {
   provider varchar(20) NOT NULL,
   model varchar(64) NOT NULL,
   prompt_version varchar(40) NOT NULL,
+  label varchar(64) NOT NULL DEFAULT '',
   status varchar(16) NOT NULL,
   error_code varchar(40) NOT NULL DEFAULT '',
   decisions int(10) unsigned NOT NULL DEFAULT 0,

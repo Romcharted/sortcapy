@@ -19,9 +19,10 @@ use SortCapy\Stats\LatencyHistogram;
  * same shape, so that a day can be read from either place.
  *
  * A group is one local day × Source × provider × model × prompt version ×
- * status × error code. It holds no object, no text and no person.
+ * category chosen (`label`, '' without an answer) × status × error code. It
+ * holds no object, no text and no person.
  *
- * @phpstan-type Group array{date: string, source: string, provider: string, model: string, prompt_version: string, status: string, error_code: string, decisions: int, cost_nanos: int, confidence_sum: float, confidence_count: int, latency: list<int>}
+ * @phpstan-type Group array{date: string, source: string, provider: string, model: string, prompt_version: string, label: string, status: string, error_code: string, decisions: int, cost_nanos: int, confidence_sum: float, confidence_count: int, latency: list<int>}
  */
 final class DailyStatsRepository {
 
@@ -65,11 +66,11 @@ final class DailyStatsRepository {
 			$args[] = $source;
 		}
 
-		$sql = "SELECT {$case} AS day, source, provider, model, prompt_version, status, COALESCE( error_code, '' ) AS error_code,
+		$sql = "SELECT {$case} AS day, source, provider, model, prompt_version, COALESCE( label, '' ) AS label, status, COALESCE( error_code, '' ) AS error_code,
 				COUNT(*) AS decisions, COALESCE( SUM( cost_nanos ), 0 ) AS cost, COALESCE( SUM( confidence ), 0 ) AS confidence_sum, COUNT( confidence ) AS confidence_count, {$buckets}
 			FROM {$wpdb->prefix}sortcapy_decisions
 			WHERE {$where}
-			GROUP BY day, source, provider, model, prompt_version, status, error_code
+			GROUP BY day, source, provider, model, prompt_version, label, status, error_code
 			ORDER BY day, source";
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Placeholders only; the bucket expressions are constants.
@@ -83,6 +84,7 @@ final class DailyStatsRepository {
 				'provider'         => (string) $row['provider'],
 				'model'            => (string) $row['model'],
 				'prompt_version'   => (string) $row['prompt_version'],
+				'label'            => (string) $row['label'],
 				'status'           => (string) $row['status'],
 				'error_code'       => (string) $row['error_code'],
 				'decisions'        => (int) $row['decisions'],
@@ -125,6 +127,7 @@ final class DailyStatsRepository {
 				'provider'         => (string) $row['provider'],
 				'model'            => (string) $row['model'],
 				'prompt_version'   => (string) $row['prompt_version'],
+				'label'            => (string) $row['label'],
 				'status'           => (string) $row['status'],
 				'error_code'       => (string) $row['error_code'],
 				'decisions'        => (int) $row['decisions'],
@@ -165,7 +168,7 @@ final class DailyStatsRepository {
 			$rows = array();
 			$args = array();
 			foreach ( $chunk as $group ) {
-				$rows[] = '( %s, %s, %s, %s, %s, %s, %s, %d, %d, %f, %d, %s )';
+				$rows[] = '( %s, %s, %s, %s, %s, %s, %s, %s, %d, %d, %f, %d, %s )';
 				array_push(
 					$args,
 					$group['date'],
@@ -173,6 +176,7 @@ final class DailyStatsRepository {
 					$group['provider'],
 					$group['model'],
 					$group['prompt_version'],
+					$group['label'],
 					$group['status'],
 					$group['error_code'],
 					$group['decisions'],
@@ -184,7 +188,7 @@ final class DailyStatsRepository {
 			}
 			$values = implode( ', ', $rows );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name and generated placeholders.
-			$ok = false !== $wpdb->query( $wpdb->prepare( "INSERT INTO {$table} ( day, source, provider, model, prompt_version, status, error_code, decisions, cost_nanos, confidence_sum, confidence_count, latency_hist ) VALUES {$values}", ...$args ) );
+			$ok = false !== $wpdb->query( $wpdb->prepare( "INSERT INTO {$table} ( day, source, provider, model, prompt_version, label, status, error_code, decisions, cost_nanos, confidence_sum, confidence_count, latency_hist ) VALUES {$values}", ...$args ) );
 		}//end foreach
 		return $ok;
 	}
