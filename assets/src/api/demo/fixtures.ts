@@ -370,7 +370,7 @@ export function demoStats( days: number ): StatsReport {
 				mean_confidence: 0.95,
 			},
 		],
-		latency: { p50: 410, p95: 980, samples: total },
+		latency: { p50: 410, p95: 980, samples: total, approximate: true },
 		errors: [ { code: 'timeout', count: 1 } ],
 		queue: { size: 4, oldest: iso( 12 * 60 * 60 * 1000 ) },
 	};

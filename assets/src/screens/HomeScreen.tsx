@@ -14,6 +14,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
  * Internal dependencies
  */
 import type { StatsReport } from '@/api/stats';
+import { ApproxValue } from '@/components/ApproxValue';
 import { DataTable } from '@/components/DataTable';
 import {
 	Illustration,
@@ -48,6 +49,7 @@ export const PERIODS = [ 7, 30, 90 ] as const;
 
 const REVIEW_URL = 'admin.php?page=sortcapy-review';
 const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
+const QUALITY_URL = 'admin.php?page=sortcapy-quality';
 
 /**
  * Readable decision status.
@@ -71,7 +73,7 @@ function StatTile( {
 	testId,
 }: {
 	label: string;
-	value: string;
+	value: ReactNode;
 	detail?: ReactNode;
 	testId?: string;
 } ) {
@@ -248,14 +250,20 @@ function Figures( { report }: { report: StatsReport } ) {
 				<StatTile
 					testId="sortcapy-stat-latency"
 					label={ __( 'Latency (median)', 'sortcapy' ) }
-					value={ formatMs( latency.p50 ) }
+					value={
+						<ApproxValue
+							value={ formatMs( latency.p50 ) }
+							approximate={ latency.approximate === true }
+						/>
+					}
 					detail={ sprintf(
 						/* translators: 1: 95th percentile latency, 2: number of calls. */
 						__(
 							'95th percentile: %1$s, over %2$s calls',
 							'sortcapy'
 						),
-						formatMs( latency.p95 ),
+						( latency.approximate ? '≈ ' : '' ) +
+							formatMs( latency.p95 ),
 						formatNumber( latency.samples )
 					) }
 				/>
@@ -351,6 +359,18 @@ function Figures( { report }: { report: StatsReport } ) {
 							'sortcapy'
 						) }
 					</CardDescription>
+					<CardAction>
+						<a
+							href={ QUALITY_URL }
+							className="sc:inline-flex sc:items-center sc:gap-1 sc:text-sm sc:text-primary sc:underline-offset-4 sc:hover:underline"
+						>
+							{ __( 'Per source, with suggestions', 'sortcapy' ) }
+							<ArrowRight
+								className="sc:size-3"
+								aria-hidden="true"
+							/>
+						</a>
+					</CardAction>
 				</CardHeader>
 				<CardContent>
 					{ bands.length > 0 ? (

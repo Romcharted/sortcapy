@@ -61,7 +61,13 @@ export interface StatsReport {
 	} >;
 	sources: SourceStats[];
 	calibration: CalibrationBand[];
-	latency: { p50: number | null; p95: number | null; samples: number };
+	latency: {
+		p50: number | null;
+		p95: number | null;
+		samples: number;
+		/** Read from the daily statistics' histograms (lot 15). */
+		approximate?: boolean;
+	};
 	errors: Array< { code: string; count: number } >;
 	queue: { size: number; oldest: string | null };
 }
