@@ -239,6 +239,7 @@ Add the same `mcpServers` object to `.cursor/mcp.json` in your project, or to `~
 ## Cost and privacy
 
 - Each `sortcapy/classify` call is billed by the AI provider, like a real-time classification. The text goes to the provider selected in SortCapy > Settings, under the conditions listed in the readme's "External services".
+- `sortcapy/classify` sends the text exactly as the agent gives it. The form Sources replace personal fields (e-mail, phone, name…) with `[provided]` before sending them (`Sources\Forms\PersonalData`), but nothing masks the text of this ability. An agent should not send names, e-mail addresses or phone numbers that do not need to be classified.
 - `stats` and `get-rules` call no provider.
 - An agent connected to your site sees what its WordPress user may see. Use an account with only the capabilities it needs, and revoke its application password when you are done.
 
