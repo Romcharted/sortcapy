@@ -27,7 +27,16 @@ final class CustomDefinitionTest extends TestCase {
 		Functions\stubTranslationFunctions();
 		Functions\when( 'sanitize_text_field' )->alias( static fn ( string $text ): string => trim( strip_tags( $text ) ) );
 		Functions\when( 'sanitize_textarea_field' )->alias( static fn ( string $text ): string => trim( strip_tags( $text ) ) );
-		Functions\when( 'remove_accents' )->alias( static fn ( string $text ): string => strtr( $text, array( 'é' => 'e', 'è' => 'e', 'à' => 'a' ) ) );
+		Functions\when( 'remove_accents' )->alias(
+			static fn ( string $text ): string => strtr(
+				$text,
+				array(
+					'é' => 'e',
+					'è' => 'e',
+					'à' => 'a',
+				)
+			)
+		);
 	}
 
 	public function test_a_valid_definition_is_kept_as_given(): void {

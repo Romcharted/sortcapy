@@ -144,7 +144,7 @@ final class CustomSourcesTest extends SourceTestCase {
 	 * A model answer with the "urgent" label.
 	 */
 	private static function body( string $category, float $confidence, float $urgent = 0.05 ): string {
-		$body                          = json_decode( FakeHttp::choice_body( $category, $confidence ), true );
+		$body                           = json_decode( FakeHttp::choice_body( $category, $confidence ), true );
 		$body['answers']['flag_urgent'] = array(
 			'type' => 'noul',
 			'noul' => $urgent,
@@ -397,7 +397,17 @@ final class CustomSourcesTest extends SourceTestCase {
 		$robot = self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		( new \WP_User( $robot ) )->add_cap( Capabilities::CLASSIFY );
 		wp_set_current_user( $robot );
-		$this->assertSame( 403, $this->request( 'POST', '/custom-sources', array( 'name' => 'X', 'instructions' => 'Y' ) )->get_status() );
+		$this->assertSame(
+			403,
+			$this->request(
+				'POST',
+				'/custom-sources',
+				array(
+					'name'         => 'X',
+					'instructions' => 'Y',
+				)
+			)->get_status()
+		);
 
 		$response = $this->request(
 			'POST',
@@ -462,7 +472,14 @@ final class CustomSourcesTest extends SourceTestCase {
 		$this->assertFalse( $ability->get_meta()['annotations']['idempotent'] );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$this->assertFalse( $ability->check_permissions( array( 'source' => self::ID, 'text' => 'Hi' ) ) );
+		$this->assertFalse(
+			$ability->check_permissions(
+				array(
+					'source' => self::ID,
+					'text'   => 'Hi',
+				)
+			)
+		);
 
 		wp_set_current_user( $this->admin );
 		$this->http->respond( 200, self::body( 'billing', 0.92 ) );
@@ -503,7 +520,7 @@ final class CustomSourcesTest extends SourceTestCase {
 		global $wpdb;
 		$this->create_source();
 		$this->http->respond( 200, self::body( 'billing', 0.95 ) );
-		$old   = sortcapy_classify( self::ID, 'An old ticket' );
+		$old = sortcapy_classify( self::ID, 'An old ticket' );
 		$this->http->respond( 200, self::body( 'billing', 0.3 ) );
 		$doubt = sortcapy_classify( self::ID, 'An old doubt' );
 
