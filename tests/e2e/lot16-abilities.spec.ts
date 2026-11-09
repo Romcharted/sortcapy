@@ -56,7 +56,7 @@ async function mcpSession( request: APIRequestContext, nonce: string ) {
 		},
 	} );
 	expect( init.status() ).toBe( 200 );
-	const session = init.headers()[ 'mcp-session-id' ];
+	const session = init.headers()[ 'mcp-session-id' ] ?? '';
 	expect( session ).toBeTruthy();
 	headers[ 'Mcp-Session-Id' ] = session;
 	headers[ 'MCP-Protocol-Version' ] = PROTOCOL;
