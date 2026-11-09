@@ -133,6 +133,8 @@ test.describe( 'Lot 16: abilities for AI agents', () => {
 			'sortcapy/classify',
 			'sortcapy/get-rules',
 			'sortcapy/stats',
+			// Lot 18 bis: items for custom sources.
+			'sortcapy/submit',
 			'sortcapy/update-rules',
 		] );
 
