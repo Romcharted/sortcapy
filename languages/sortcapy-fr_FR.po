@@ -4677,7 +4677,7 @@ msgstr "Il a été revérifié depuis : rechargez la page."
 #: src/Sources/Community/ActivitySource.php:184
 #: src/Sources/Community/ForumsSource.php:171
 msgid "What to check"
-msgstr "Ce qu’il faut vérifier"
+msgstr "Que vérifier"
 
 #. translators: 1: category name, 2: confidence in percent.
 #: src/Sources/Forms/ContactForm7Source.php:213

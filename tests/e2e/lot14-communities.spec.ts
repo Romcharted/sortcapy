@@ -321,7 +321,7 @@ test.describe( 'Lot 14: bbPress and BuddyPress', () => {
 		await screenshot( page, 'fr-01-sources' );
 
 		const dialog = await openConfigure( admin, page, 'activity' );
-		await expect( dialog.getByText( 'Que classer' ) ).toBeVisible();
+		await expect( dialog.getByText( 'Que vérifier' ) ).toBeVisible();
 		await shot( page, 'fr-02-configure-activity' );
 
 		await page.setViewportSize( { width: 1440, height: 900 } );
