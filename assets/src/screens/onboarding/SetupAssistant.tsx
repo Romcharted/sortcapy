@@ -7,7 +7,7 @@ import { CircleAlert, ExternalLink, Loader2 } from 'lucide-react';
 /**
  * WordPress dependencies
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -30,6 +30,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useSettings } from '@/hooks/useSettings';
+import { useSources } from '@/hooks/useSources';
 import { errorMessage } from '@/lib/errors';
 import { page } from '@/lib/page';
 import { AccountField } from '../settings/AccountField';
@@ -592,13 +593,57 @@ function KeyStep( {
 	);
 }
 
+/**
+ * The form plugins found on the site, from the Sources (empty while they
+ * load or when they cannot be read: the card then names them all).
+ */
+function useFormPlugins(): string[] {
+	const { state } = useSources();
+	if ( state.status !== 'success' ) {
+		return [];
+	}
+	return state.data.sources
+		.filter( ( source ) => source.group === 'forms' && source.available )
+		.map( ( source ) => source.label );
+}
+
 function DoneStep( { onClose }: { onClose: () => void } ) {
+	const forms = useFormPlugins();
+	const choices = [
+		{
+			id: 'forms',
+			title: __( 'Contact forms', 'sortcapy' ),
+			text:
+				forms.length > 0
+					? sprintf(
+							/* translators: %s: form plugins found on the site, e.g. "Contact Form 7, WPForms". */
+							__(
+								'Stop spam and sort messages by intent. Found on this site: %s.',
+								'sortcapy'
+							),
+							forms.join( ', ' )
+						)
+					: __(
+							'Stop spam and sort messages by intent: Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms and Formidable Forms.',
+							'sortcapy'
+						),
+		},
+		{
+			id: 'comments',
+			title: __( 'Comments', 'sortcapy' ),
+			text: __(
+				'Stop spam and aggressive comments, and WooCommerce product reviews.',
+				'sortcapy'
+			),
+		},
+	];
+
 	return (
 		<>
 			<div className="sc:flex sc:items-center sc:gap-6">
 				<p>
 					{ __(
-						'SortCapy is connected. Turn on a source to start sorting what arrives: new comments, messages or accounts are classified within seconds.',
+						'SortCapy is connected. Turn on a source to start sorting what arrives: new comments, messages and accounts are checked within seconds.',
 						'sortcapy'
 					) }
 				</p>
@@ -607,15 +652,50 @@ function DoneStep( { onClose }: { onClose: () => void } ) {
 					className="sc:hidden sc:size-32 sc:shrink-0 sc:sm:block"
 				/>
 			</div>
+			<ul className="sc:m-0 sc:grid sc:gap-3 sc:sm:grid-cols-2">
+				{ choices.map( ( choice ) => (
+					<li key={ choice.id } className="sc:m-0">
+						<Card
+							className="sc:h-full sc:gap-3 sc:py-4"
+							data-testid={ `sortcapy-setup-${ choice.id }` }
+						>
+							<CardContent className="sc:flex sc:h-full sc:flex-col sc:items-start sc:gap-3 sc:px-4">
+								<h3 className="sc:m-0 sc:text-base sc:font-semibold">
+									{ choice.title }
+								</h3>
+								<p className="sc:m-0 sc:grow sc:text-sm sc:text-muted-foreground">
+									{ choice.text }
+								</p>
+								<Button
+									type="button"
+									onClick={ () =>
+										page.go(
+											`${ SOURCES_URL }#${ choice.id }`
+										)
+									}
+									aria-label={ sprintf(
+										/* translators: %s: kind of source, e.g. Contact forms. */
+										__( 'Protect: %s', 'sortcapy' ),
+										choice.title
+									) }
+								>
+									{ __( 'Protect', 'sortcapy' ) }
+								</Button>
+							</CardContent>
+						</Card>
+					</li>
+				) ) }
+			</ul>
 			<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
 				<Button
 					type="button"
+					variant="outline"
 					onClick={ () => page.go( SOURCES_URL ) }
 					data-testid="sortcapy-setup-sources"
 				>
-					{ __( 'Turn on a source', 'sortcapy' ) }
+					{ __( 'Other sources', 'sortcapy' ) }
 				</Button>
-				<Button type="button" variant="outline" onClick={ onClose }>
+				<Button type="button" variant="ghost" onClick={ onClose }>
 					{ __( 'Go to the dashboard', 'sortcapy' ) }
 				</Button>
 			</div>

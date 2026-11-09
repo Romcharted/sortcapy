@@ -194,6 +194,30 @@ describe( 'SetupAssistant', () => {
 				status: call.data?.status,
 				needed: false,
 			} ),
+			'GET /sortcapy/v1/sources': () => ( {
+				has_key: true,
+				rejected: [],
+				sources: [
+					{
+						id: 'cf7',
+						label: 'Contact Form 7',
+						group: 'forms',
+						available: true,
+					},
+					{
+						id: 'wpforms',
+						label: 'WPForms',
+						group: 'forms',
+						available: false,
+					},
+					{
+						id: 'comments',
+						label: 'Comments',
+						group: 'comments',
+						available: true,
+					},
+				],
+			} ),
 		} );
 		render( <App screen="home" onboarding /> );
 
@@ -254,10 +278,32 @@ describe( 'SetupAssistant', () => {
 		expect( screen.getByText( 'Not counted' ) ).toBeInTheDocument();
 		await user.click( screen.getByTestId( 'sortcapy-setup-next' ) );
 
-		// Done.
+		// Done: contact forms and comments first, the others one click away.
+		const go = vi.spyOn( page, 'go' ).mockImplementation( () => {} );
 		expect(
 			await screen.findByTestId( 'sortcapy-setup-sources' )
+		).toHaveTextContent( 'Other sources' );
+		const forms = screen.getByTestId( 'sortcapy-setup-forms' );
+		expect(
+			await within( forms ).findByText(
+				/Found on this site: Contact Form 7./
+			)
 		).toBeInTheDocument();
+		await user.click(
+			within( forms ).getByRole( 'button', {
+				name: 'Protect: Contact forms',
+			} )
+		);
+		expect( go ).toHaveBeenCalledWith(
+			'admin.php?page=sortcapy-sources#forms'
+		);
+		await user.click(
+			screen.getByRole( 'button', { name: 'Protect: Comments' } )
+		);
+		expect( go ).toHaveBeenLastCalledWith(
+			'admin.php?page=sortcapy-sources#comments'
+		);
+		go.mockRestore();
 		expect( calls( 'POST', '/sortcapy/v1/onboarding' )[ 0 ]?.data ).toEqual(
 			{ status: 'done' }
 		);
