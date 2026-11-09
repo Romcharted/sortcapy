@@ -102,7 +102,7 @@ final class CustomSource extends Source {
 	/**
 	 * Characters of the text in an e-mail.
 	 */
-	private const MAIL_EXCERPT = 1000;
+	private const MAIL_EXCERPT = 300;
 
 	/**
 	 * Builds the Source.
