@@ -16,7 +16,6 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: sortcapy.php
-#: src/Abilities/ClassifyText.php:103
 #: src/Admin/Menu.php:74
 #: src/Admin/Menu.php:75
 #: src/Admin/Menu.php:88
@@ -740,7 +739,6 @@ msgstr "Catégorie choisie par le réviseur (correct uniquement)."
 msgid "Decision identifier."
 msgstr "Identifiant de la décision."
 
-#: src/Abilities/ClassifyText.php:377
 #: src/Rest/ReviewController.php:427
 msgid "Model version that answered."
 msgstr "Version du modèle qui a répondu."
@@ -749,7 +747,6 @@ msgstr "Version du modèle qui a répondu."
 msgid "Hash of the questions sent."
 msgstr "Empreinte des questions envoyées."
 
-#: src/Abilities/ClassifyText.php:383
 #: src/Rest/ReviewController.php:441
 msgid "Cost of the call in billionths of a US dollar."
 msgstr "Coût de l’appel en milliardièmes de dollar américain."
@@ -838,7 +835,6 @@ msgstr "Si le mode démo peut être activé (aucune clé d’API n’existe)."
 msgid "API key description. The key itself is never returned."
 msgstr "Description de la clé d’API. La clé elle-même n’est jamais renvoyée."
 
-#: src/Abilities/ClassifyText.php:188
 #: src/Export/LabelledExport.php:104
 #: src/Export/LabelledExport.php:196
 #: src/Rest/QualityController.php:251
@@ -1657,14 +1653,12 @@ msgstr "Une source a besoin de %1$d à %2$d catégories."
 msgid "Each category needs an identifier, a name, a description and an action."
 msgstr "Chaque catégorie a besoin d’un identifiant, d’un nom, d’une description et d’une action."
 
-#: src/Abilities/ClassifyText.php:274
 #: src/Sources/SourceSettings.php:282
 #: src/Sources/SourceSettings.php:474
 msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
 msgstr "Les identifiants de catégorie utilisent 1 à 32 lettres minuscules, chiffres ou tirets bas."
 
 #. translators: %s: category identifier.
-#: src/Abilities/ClassifyText.php:278
 #: src/Sources/SourceSettings.php:478
 #, php-format
 msgid "The category identifier \"%s\" is used twice."
@@ -1677,7 +1671,6 @@ msgid "Category names have 1 to %d characters."
 msgstr "Les noms de catégorie font de 1 à %d caractères."
 
 #. translators: %d: maximum length.
-#: src/Abilities/ClassifyText.php:282
 #: src/Sources/SourceSettings.php:486
 #, php-format
 msgid "Category descriptions have 1 to %d characters."
@@ -4052,88 +4045,6 @@ msgstr "Publié"
 msgid "Sorts new BuddyPress activity updates and replies as they are posted: legitimate ones are published, spam is marked as spam, aggressive ones are hidden until you review them on SortCapy > Review (BuddyPress has no moderation queue: Activity > Spam lists them as \"Held for review\"). When the model cannot be reached, the activity is published, as without SortCapy, and classified again in the background."
 msgstr "Trie les nouvelles publications et réponses de l’activité BuddyPress dès leur envoi : les légitimes sont publiées, les indésirables marquées comme indésirables, les agressives masquées jusqu’à votre revue dans SortCapy > Revue (BuddyPress n’a pas de file de modération : Activité > Indésirables les liste avec la mention « Retenu pour une revue »). Si le modèle est injoignable, l’activité est publiée, comme sans SortCapy, puis classée de nouveau en arrière-plan."
 
-#: src/Abilities/ClassifyText.php:104
-msgid "Classify text with the decision model SortCapy uses."
-msgstr "Classer du texte avec le modèle de décision qu’utilise SortCapy."
-
-#: src/Abilities/ClassifyText.php:119
-msgid "Classify a text"
-msgstr "Classer un texte"
-
-#: src/Abilities/ClassifyText.php:120
-msgid "Classifies a text with the decision model selected in SortCapy, into the categories of a SortCapy source (for example \"comments\": legitimate, spam, aggressive) or into categories you give. Returns the category, the confidence and, with a source, what the source would do. Nothing is applied to the site and nothing is stored; each call is billed by the AI provider."
-msgstr "Classe un texte avec le modèle de décision choisi dans SortCapy, dans les catégories d’une source SortCapy (par exemple « comments » : légitime, spam, agressif) ou dans des catégories que vous donnez. Renvoie la catégorie, la confiance et, avec une source, ce que la source ferait. Rien n’est appliqué au site ni enregistré ; chaque appel est facturé par le fournisseur d’IA."
-
-#: src/Abilities/ClassifyText.php:162
-msgid "SortCapy is in demo mode: add an API key in SortCapy > Settings to classify real text."
-msgstr "SortCapy est en mode démo : ajoutez une clé d’API dans SortCapy > Réglages pour classer un vrai texte."
-
-#: src/Abilities/ClassifyText.php:168
-msgid "Give a text to classify."
-msgstr "Donnez un texte à classer."
-
-#. translators: %d: maximum number of characters.
-#: src/Abilities/ClassifyText.php:173
-#, php-format
-msgid "The text is longer than the %d characters the selected model reads."
-msgstr "Le texte dépasse les %d caractères que lit le modèle choisi."
-
-#: src/Abilities/ClassifyText.php:179
-msgid "Give either a source or categories, not both."
-msgstr "Donnez une source ou des catégories, pas les deux."
-
-#. translators: 1: minimum number of categories, 2: maximum number.
-#: src/Abilities/ClassifyText.php:262
-#, php-format
-msgid "Give between %1$d and %2$d categories."
-msgstr "Donnez entre %1$d et %2$d catégories."
-
-#. translators: %d: maximum length.
-#: src/Abilities/ClassifyText.php:290
-#, php-format
-msgid "Instructions have at most %d characters."
-msgstr "Les consignes font au plus %d caractères."
-
-#: src/Abilities/ClassifyText.php:307
-msgid "The text to classify. It is sent to the AI provider selected in SortCapy and not stored."
-msgstr "Le texte à classer. Il est envoyé au fournisseur d’IA choisi dans SortCapy et n’est pas enregistré."
-
-#: src/Abilities/ClassifyText.php:312
-msgid "Identifier of a SortCapy source whose categories, instructions and thresholds are used, for example \"comments\", \"posts\" or \"registrations\". Leave out to give categories."
-msgstr "Identifiant d’une source SortCapy dont les catégories, les consignes et les seuils sont utilisés, par exemple « comments », « posts » ou « registrations ». À omettre pour donner des catégories."
-
-#: src/Abilities/ClassifyText.php:317
-msgid "Categories to choose from when no source is given: 2 to 20, each with an identifier and a description."
-msgstr "Catégories parmi lesquelles choisir quand aucune source n’est donnée : de 2 à 20, chacune avec un identifiant et une description."
-
-#: src/Abilities/ClassifyText.php:339
-msgid "What to decide, with categories you give (optional)."
-msgstr "Ce qu’il faut décider, avec des catégories que vous donnez (facultatif)."
-
-#: src/Abilities/ClassifyText.php:358
-msgid "Category chosen by the model."
-msgstr "Catégorie choisie par le modèle."
-
-#: src/Abilities/ClassifyText.php:361
-msgid "Confidence between 0 and 1."
-msgstr "Confiance entre 0 et 1."
-
-#: src/Abilities/ClassifyText.php:365
-msgid "Probability of each category."
-msgstr "Probabilité de chaque catégorie."
-
-#: src/Abilities/ClassifyText.php:368
-msgid "With a source: auto (its action would be applied), suggested (a cautious version of it) or pending_review (held for a human)."
-msgstr "Avec une source : auto (son action serait appliquée), suggested (une version prudente de l’action) ou pending_review (retenu pour un humain)."
-
-#: src/Abilities/ClassifyText.php:369
-msgid "With a source: the action of the chosen category (never applied by this ability)."
-msgstr "Avec une source : l’action de la catégorie choisie (jamais appliquée par cette capacité)."
-
-#: src/Abilities/ClassifyText.php:372
-msgid "With a source: the labels the model set, with their probability."
-msgstr "Avec une source : les étiquettes posées par le modèle, avec leur probabilité."
-
 #: src/Admin/Menu.php:105
 msgid "SortCapy quality"
 msgstr "Qualité SortCapy"
@@ -4185,45 +4096,45 @@ msgstr[1] "%1$d lignes écrites dans %2$s."
 msgid "Dry run, nothing removed. A purge would empty %1$d raw answers and delete %2$d decisions, %3$d jobs and %4$d feedback rows."
 msgstr "Essai à blanc, rien n’est supprimé. Une purge viderait %1$d réponses brutes et supprimerait %2$d décisions, %3$d traitements et %4$d retours."
 
-#: src/Cli/StatsCommand.php:136
+#: src/Cli/StatsCommand.php:158
 msgid "The provider answered with more than one version of the selected model since it was chosen: compare them above, and check the calibration in SortCapy > Quality."
 msgstr "Le fournisseur a répondu avec plus d’une version du modèle choisi depuis qu’il a été sélectionné : comparez-les ci-dessus et vérifiez la calibration dans SortCapy > Qualité."
 
 #. translators: 1: "~" when approximate, 2: median latency, 3: 95th percentile, 4: number of calls.
-#: src/Cli/StatsCommand.php:172
+#: src/Cli/StatsCommand.php:194
 #, php-format
 msgid "Latency: p50 %1$s%2$s ms, p95 %1$s%3$s ms over %4$d calls."
 msgstr "Latence : p50 %1$s%2$s ms, p95 %1$s%3$s ms sur %4$d appels."
 
-#: src/Cli/StatsCommand.php:199
+#: src/Cli/StatsCommand.php:221
 msgid "Give --from and --to as dates (Y-m-d), the first one not after the second."
 msgstr "Donnez --from et --to sous forme de dates (A-m-j), la première pas après la seconde."
 
 #. translators: 1: number of days, 2: first date, 3: last date.
-#: src/Cli/StatsCommand.php:207
+#: src/Cli/StatsCommand.php:229
 #, php-format
 msgid "%1$d days kept as they are (%2$s to %3$s): the retention purge already removed some of their decisions."
 msgstr "%1$d jours gardés tels quels (du %2$s au %3$s) : la purge de rétention a déjà supprimé une partie de leurs décisions."
 
 #. translators: %d: number of days.
-#: src/Cli/StatsCommand.php:217
+#: src/Cli/StatsCommand.php:239
 #, php-format
 msgid "%d day rebuilt."
 msgid_plural "%d days rebuilt."
 msgstr[0] "%d jour recalculé."
 msgstr[1] "%d jours recalculés."
 
-#: src/Cli/StatsCommand.php:229
+#: src/Cli/StatsCommand.php:251
 msgid "The daily statistics are not filled yet: the Dashboard reads every decision meanwhile."
 msgstr "Les statistiques quotidiennes ne sont pas encore remplies : en attendant, le tableau de bord lit toutes les décisions."
 
 #. translators: %s: date.
-#: src/Cli/StatsCommand.php:235
+#: src/Cli/StatsCommand.php:257
 #, php-format
 msgid "Daily statistics stored up to %s (site time zone)."
 msgstr "Statistiques quotidiennes enregistrées jusqu’au %s (fuseau horaire du site)."
 
-#: src/Cli/StatsCommand.php:240
+#: src/Cli/StatsCommand.php:262
 msgid "Some finished days are not stored yet; a background run is filling them, and the Dashboard reads their decisions meanwhile."
 msgstr "Certains jours terminés ne sont pas encore enregistrés ; une tâche de fond les remplit, et en attendant le tableau de bord lit leurs décisions."
 
@@ -4644,3 +4555,7 @@ msgstr "Laissez vide pour utiliser le seuil ci-dessus. SortCapy > Qualité en su
 #, js-format
 msgid "%s (%%)"
 msgstr "%s (%%)"
+
+#: src/Review/Stats.php:124
+msgid "No category"
+msgstr "Sans catégorie"

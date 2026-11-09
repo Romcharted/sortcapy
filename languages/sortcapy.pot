@@ -9,14 +9,13 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-09T11:12:12+00:00\n"
+"POT-Creation-Date: 2026-11-09T11:39:30+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
 
 #. Plugin Name of the plugin
 #: sortcapy.php
-#: src/Abilities/ClassifyText.php:103
 #: src/Admin/Menu.php:74
 #: src/Admin/Menu.php:75
 #: src/Admin/Menu.php:88
@@ -55,126 +54,6 @@ msgstr ""
 #: sortcapy.php:38
 #, php-format
 msgid "SortCapy is not fully installed: its PHP dependencies are missing. Run %s in the plugin folder, or install a release zip."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:104
-msgid "Classify text with the decision model SortCapy uses."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:119
-msgid "Classify a text"
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:120
-msgid "Classifies a text with the decision model selected in SortCapy, into the categories of a SortCapy source (for example \"comments\": legitimate, spam, aggressive) or into categories you give. Returns the category, the confidence and, with a source, what the source would do. Nothing is applied to the site and nothing is stored; each call is billed by the AI provider."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:162
-msgid "SortCapy is in demo mode: add an API key in SortCapy > Settings to classify real text."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:168
-msgid "Give a text to classify."
-msgstr ""
-
-#. translators: %d: maximum number of characters.
-#: src/Abilities/ClassifyText.php:173
-#, php-format
-msgid "The text is longer than the %d characters the selected model reads."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:179
-msgid "Give either a source or categories, not both."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:188
-#: src/Export/LabelledExport.php:104
-#: src/Export/LabelledExport.php:196
-#: src/Rest/QualityController.php:251
-#: src/Rest/SourcesController.php:268
-msgid "This source does not exist."
-msgstr ""
-
-#. translators: 1: minimum number of categories, 2: maximum number.
-#: src/Abilities/ClassifyText.php:262
-#, php-format
-msgid "Give between %1$d and %2$d categories."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:274
-#: src/Sources/SourceSettings.php:282
-#: src/Sources/SourceSettings.php:474
-msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
-msgstr ""
-
-#. translators: %s: category identifier.
-#: src/Abilities/ClassifyText.php:278
-#: src/Sources/SourceSettings.php:478
-#, php-format
-msgid "The category identifier \"%s\" is used twice."
-msgstr ""
-
-#. translators: %d: maximum length.
-#: src/Abilities/ClassifyText.php:282
-#: src/Sources/SourceSettings.php:486
-#, php-format
-msgid "Category descriptions have 1 to %d characters."
-msgstr ""
-
-#. translators: %d: maximum length.
-#: src/Abilities/ClassifyText.php:290
-#, php-format
-msgid "Instructions have at most %d characters."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:307
-msgid "The text to classify. It is sent to the AI provider selected in SortCapy and not stored."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:312
-msgid "Identifier of a SortCapy source whose categories, instructions and thresholds are used, for example \"comments\", \"posts\" or \"registrations\". Leave out to give categories."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:317
-msgid "Categories to choose from when no source is given: 2 to 20, each with an identifier and a description."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:339
-msgid "What to decide, with categories you give (optional)."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:358
-msgid "Category chosen by the model."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:361
-msgid "Confidence between 0 and 1."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:365
-msgid "Probability of each category."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:368
-msgid "With a source: auto (its action would be applied), suggested (a cautious version of it) or pending_review (held for a human)."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:369
-msgid "With a source: the action of the chosen category (never applied by this ability)."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:372
-msgid "With a source: the labels the model set, with their probability."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:377
-#: src/Rest/ReviewController.php:427
-msgid "Model version that answered."
-msgstr ""
-
-#: src/Abilities/ClassifyText.php:383
-#: src/Rest/ReviewController.php:441
-msgid "Cost of the call in billionths of a US dollar."
 msgstr ""
 
 #. translators: %s: the command to run, wrapped in <code> tags.
@@ -512,50 +391,57 @@ msgstr ""
 msgid "Purged: %1$d raw answers, %2$d decisions, %3$d jobs, %4$d feedback rows."
 msgstr ""
 
-#: src/Cli/StatsCommand.php:136
+#: src/Cli/StatsCommand.php:158
 msgid "The provider answered with more than one version of the selected model since it was chosen: compare them above, and check the calibration in SortCapy > Quality."
 msgstr ""
 
 #. translators: 1: "~" when approximate, 2: median latency, 3: 95th percentile, 4: number of calls.
-#: src/Cli/StatsCommand.php:172
+#: src/Cli/StatsCommand.php:194
 #, php-format
 msgid "Latency: p50 %1$s%2$s ms, p95 %1$s%3$s ms over %4$d calls."
 msgstr ""
 
-#: src/Cli/StatsCommand.php:199
+#: src/Cli/StatsCommand.php:221
 msgid "Give --from and --to as dates (Y-m-d), the first one not after the second."
 msgstr ""
 
 #. translators: 1: number of days, 2: first date, 3: last date.
-#: src/Cli/StatsCommand.php:207
+#: src/Cli/StatsCommand.php:229
 #, php-format
 msgid "%1$d days kept as they are (%2$s to %3$s): the retention purge already removed some of their decisions."
 msgstr ""
 
 #. translators: %d: number of days.
-#: src/Cli/StatsCommand.php:217
+#: src/Cli/StatsCommand.php:239
 #, php-format
 msgid "%d day rebuilt."
 msgid_plural "%d days rebuilt."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Cli/StatsCommand.php:229
+#: src/Cli/StatsCommand.php:251
 msgid "The daily statistics are not filled yet: the Dashboard reads every decision meanwhile."
 msgstr ""
 
 #. translators: %s: date.
-#: src/Cli/StatsCommand.php:235
+#: src/Cli/StatsCommand.php:257
 #, php-format
 msgid "Daily statistics stored up to %s (site time zone)."
 msgstr ""
 
-#: src/Cli/StatsCommand.php:240
+#: src/Cli/StatsCommand.php:262
 msgid "Some finished days are not stored yet; a background run is filling them, and the Dashboard reads their decisions meanwhile."
 msgstr ""
 
 #: src/Export/LabelledExport.php:99
 msgid "The export format is csv or json."
+msgstr ""
+
+#: src/Export/LabelledExport.php:104
+#: src/Export/LabelledExport.php:196
+#: src/Rest/QualityController.php:251
+#: src/Rest/SourcesController.php:268
+msgid "This source does not exist."
 msgstr ""
 
 #: src/Export/LabelledExport.php:115
@@ -1013,8 +899,16 @@ msgstr ""
 msgid "Category chosen by the model, null when the attempt failed."
 msgstr ""
 
+#: src/Rest/ReviewController.php:427
+msgid "Model version that answered."
+msgstr ""
+
 #: src/Rest/ReviewController.php:432
 msgid "Hash of the questions sent."
+msgstr ""
+
+#: src/Rest/ReviewController.php:441
+msgid "Cost of the call in billionths of a US dollar."
 msgstr ""
 
 #: src/Rest/ReviewController.php:460
@@ -1440,6 +1334,10 @@ msgstr ""
 
 #: src/Review/ReviewLinks.php:193
 msgid "Try again."
+msgstr ""
+
+#: src/Review/Stats.php:124
+msgid "No category"
 msgstr ""
 
 #: src/Review/UsersListTable.php:79
@@ -2185,6 +2083,11 @@ msgstr ""
 msgid "At most %d category thresholds."
 msgstr ""
 
+#: src/Sources/SourceSettings.php:282
+#: src/Sources/SourceSettings.php:474
+msgid "Category identifiers use 1 to 32 lowercase letters, digits or underscores."
+msgstr ""
+
 #: src/Sources/SourceSettings.php:306
 msgid "Labels are a list."
 msgstr ""
@@ -2252,10 +2155,22 @@ msgstr ""
 msgid "Each category needs an identifier, a name, a description and an action."
 msgstr ""
 
+#. translators: %s: category identifier.
+#: src/Sources/SourceSettings.php:478
+#, php-format
+msgid "The category identifier \"%s\" is used twice."
+msgstr ""
+
 #. translators: %d: maximum length.
 #: src/Sources/SourceSettings.php:482
 #, php-format
 msgid "Category names have 1 to %d characters."
+msgstr ""
+
+#. translators: %d: maximum length.
+#: src/Sources/SourceSettings.php:486
+#, php-format
+msgid "Category descriptions have 1 to %d characters."
 msgstr ""
 
 #: src/Sources/WooCommerce/OrderSignals.php:280
