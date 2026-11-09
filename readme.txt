@@ -1,6 +1,6 @@
-=== SortCapy ===
+=== SortCapy – Smart Anti-Spam & Form Sorting ===
 Contributors: romcharted
-Tags: comments, spam, moderation, forms, ai
+Tags: anti-spam, spam protection, contact form spam, comment spam, form routing
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -8,21 +8,55 @@ Stable tag: 0.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI sorting for comments, form submissions, registrations and posts, powered by decision models (Jev or Clef).
+Smart anti-spam for contact forms and comments. SortCapy also sorts each message by intent and routes it to the right person.
 
 == Description ==
 
-**Early development.** This version classifies comments, WooCommerce product reviews, posts, WooCommerce products, registrations, bbPress topics and replies, BuddyPress activity updates and sign-ups, and the messages of Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms and Formidable Forms, scores the fraud risk of new WooCommerce orders, routes each form message to the right inbox, and lets moderators confirm or correct every decision (Comments screen and SortCapy > Review) and measure the results (SortCapy > Dashboard). Other Sources come in later versions.
+Spam filters answer one question: spam or not. SortCapy reads the message. Quote requests go to sales, support questions and complaints to support, urgent messages are flagged, and spam never reaches your inbox.
 
-SortCapy adds an AI classification engine to WordPress. Sources (comments, contact forms, registrations, posts…) send each new item to a bounded decision model (Jev by TypeSafe AI, or Clef by Cloudflare), which answers typed questions (spam or not, category, tone) with a confidence score. Confident decisions are applied automatically; the others wait in a review queue, and every correction is kept to calibrate the thresholds.
+They filter, SortCapy understands. It works next to Akismet, CleanTalk or Antispam Bee: keep them if you like them.
 
-* Bring your own API key: TypeSafe AI, OpenRouter, Vercel AI Gateway or Cloudflare.
-* Extensible: each Source declares its questions, hooks and actions (see docs/sources.md in the repository).
-* Human in the loop: review queue, bulk actions, feedback.
-* Quality: thresholds suggested from your corrections, per source and category, applied in one click after a preview; comparison of model versions; export of the labelled data, never the text.
-* A setup assistant, and a demo mode to explore the screens before you have a key.
-* Privacy tools: personal data export and erasure, a suggested privacy policy text, configurable retention.
-* Translated into French.
+= 1. Stops spam in your forms and comments =
+
+* Forms: Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms and Formidable Forms.
+* Comments, WooCommerce product reviews, bbPress forums and BuddyPress activity.
+* Spam goes to each plugin's own spam folder, without its notification e-mails. Nothing is deleted.
+* Fake accounts are refused at registration (WordPress, WooCommerce, BuddyPress).
+
+= 2. Sorts each message by intent =
+
+* Form messages are sorted into quote request, support, complaint, job application, spam and other out of the box. Rename them, or add your own in one sentence each.
+* On top of its category, a message can get independent labels, such as Urgent: a quote request can be urgent too.
+* Confident decisions are applied; the others wait for you in a review queue. Every correction is kept and measured.
+
+= 3. Routes it =
+
+* E-mail the right person for each category.
+* Label it: in the e-mail subject, and as a column and a filter on the usual WordPress screens.
+* Deliver, hold, publish or mark as spam.
+* Call a signed webhook for your CRM or helpdesk.
+
+= 4. Dashboard and cost preview =
+
+* Volume per category, accuracy measured on your corrections, cost and speed.
+* Clean up existing comments, posts and accounts in bulk, with a cost estimate before you start.
+
+= 5. Your provider, your key =
+
+* Jev by TypeSafe AI (directly, or through OpenRouter, Vercel AI Gateway or Cloudflare), or Clef by Cloudflare.
+* Bring your own API key. A demo mode shows every screen before you have one.
+* A decision costs a few thousandths of a cent: SortCapy uses a decision model that answers typed questions, not a chatbot.
+
+= The Capy promise =
+
+* No nags and no ads in your admin.
+* Free and open source. You only pay your AI provider, with your own key.
+* Light: its scripts and styles load only on SortCapy's screens, never for your visitors.
+* Content is sent only to the AI provider you choose, for the sources you turn on, with personal data masked. Nothing is sent to the plugin's author.
+
+Also included: WooCommerce order fraud scoring and order labels, product and post sorting into categories and tags, privacy tools (export, erasure, retention), and a French translation.
+
+Developers: each source of content is a small class that declares its questions, hooks and actions. See docs/sources.md in the GitHub repository.
 
 == External services ==
 

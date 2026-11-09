@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       SortCapy
+ * Plugin Name:       SortCapy – Smart Anti-Spam & Form Sorting
  * Plugin URI:        https://github.com/Romcharted/sortcapy
- * Description:       AI sorting for comments, form submissions, registrations and posts, powered by the Jev decision model.
+ * Description:       Smart anti-spam for contact forms and comments that also sorts each message and routes it to the right person.
  * Version:           0.1.0
  * Requires at least: 6.9
  * Requires PHP:      8.1

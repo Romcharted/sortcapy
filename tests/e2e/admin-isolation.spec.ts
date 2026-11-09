@@ -6,6 +6,13 @@ import type { Page } from '@playwright/test';
 
 import { test, expect } from './fixtures';
 
+/**
+ * SortCapy's slug for requestUtils: it is built from the "Plugin Name" header
+ * in kebab case, not from the folder ("SortCapy – Smart Anti-Spam & Form
+ * Sorting" since lot 17).
+ */
+const SORTCAPY = 'sortcapy-smart-anti-spam-form-sorting';
+
 /** wp-admin elements to compare, outside the plugin root. */
 const ELEMENTS = {
 	body: 'body',
@@ -136,7 +143,7 @@ test.describe( 'wp-admin isolation', () => {
 			'the fixture notice is displayed'
 		).not.toBeNull();
 
-		await requestUtils.deactivatePlugin( 'sortcapy' );
+		await requestUtils.deactivatePlugin( SORTCAPY );
 		try {
 			await admin.visitAdminPage( 'index.php', 'sortcapy-e2e-notice=1' );
 			const inactive = await snapshot( page, {
@@ -145,7 +152,7 @@ test.describe( 'wp-admin isolation', () => {
 			} );
 			expect( inactive ).toEqual( active );
 		} finally {
-			await requestUtils.activatePlugin( 'sortcapy' );
+			await requestUtils.activatePlugin( SORTCAPY );
 		}
 	} );
 
@@ -210,7 +217,7 @@ test.describe( 'wp-admin isolation', () => {
 			const active = await snapshot( page, screen );
 			delete active.listHeader?.width;
 
-			await requestUtils.deactivatePlugin( 'sortcapy' );
+			await requestUtils.deactivatePlugin( SORTCAPY );
 			try {
 				await admin.visitAdminPage( list.path );
 				await expect(
@@ -221,7 +228,7 @@ test.describe( 'wp-admin isolation', () => {
 				expect( active.listHeader ).not.toBeNull();
 				expect( inactive ).toEqual( active );
 			} finally {
-				await requestUtils.activatePlugin( 'sortcapy' );
+				await requestUtils.activatePlugin( SORTCAPY );
 			}
 		} );
 	}
