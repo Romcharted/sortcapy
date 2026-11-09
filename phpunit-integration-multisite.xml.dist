@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<phpunit
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+	bootstrap="tests/Integration/bootstrap.php"
+	colors="true"
+	beStrictAboutOutputDuringTests="true"
+	beStrictAboutTestsThatDoNotTestAnything="true"
+	convertDeprecationsToExceptions="true"
+	failOnRisky="true"
+	failOnWarning="true">
+	<php>
+		<!--
+			The same test library, installed as a network (WP_MULTISITE=1) under
+			its own table prefix: it never touches the single-site suite
+			(wptests_) or the :8889 site used by the E2E tests.
+		-->
+		<env name="WORDPRESS_TABLE_PREFIX" value="wpmstests_" force="true"/>
+		<env name="WP_MULTISITE" value="1" force="true"/>
+	</php>
+	<testsuites>
+		<testsuite name="integration-multisite">
+			<directory suffix="Test.php">tests/Integration/Multisite</directory>
+		</testsuite>
+	</testsuites>
+</phpunit>

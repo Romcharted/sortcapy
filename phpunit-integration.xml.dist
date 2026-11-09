@@ -20,6 +20,8 @@
 	<testsuites>
 		<testsuite name="integration">
 			<directory suffix="Test.php">tests/Integration</directory>
+			<!-- Run on a network by phpunit-integration-multisite.xml.dist. -->
+			<exclude>tests/Integration/Multisite</exclude>
 		</testsuite>
 	</testsuites>
 </phpunit>
