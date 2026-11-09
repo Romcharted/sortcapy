@@ -394,17 +394,17 @@ abstract class FormSource extends Source {
 			$this->webhook->queue(
 				$flag->option( self::FLAG_WEBHOOK ),
 				array(
-					'event'      => Webhook::FORM_FLAG_EVENT,
-					'source'     => $this->id(),
-					'site'       => home_url( '/' ),
-					'form'       => $form,
-					'entry_id'   => $target->object_id,
-					'label'      => array(
+					'event'       => Webhook::FORM_FLAG_EVENT,
+					'source'      => $this->id(),
+					'site'        => home_url( '/' ),
+					'form'        => $form,
+					'entry_id'    => $target->object_id,
+					'label'       => array(
 						'id'    => $flag->id,
 						'label' => $flag->label,
 					),
-					'confidence' => $probability,
-					'created_at' => gmdate( 'c' ),
+					'probability' => $probability,
+					'created_at'  => gmdate( 'c' ),
 				)
 			);
 		}//end foreach
