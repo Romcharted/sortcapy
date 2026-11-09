@@ -47,8 +47,8 @@ export function snippets( source: SourceInfo ): {
 			`$result = sortcapy_classify(`,
 			`\t'${ source.id }',`,
 			`\t$text,`,
-			`\tarray( 'channel' => 'chat' ),          // Optional context.`,
-			`\tarray( 'reference' => 'ticket-1234' )  // Optional: your identifier, mode sync or async.`,
+			`\tarray( 'channel' => 'chat' ),        // Context, optional.`,
+			`\tarray( 'reference' => 'ticket-1234' ) // Options: reference, mode.`,
 			`);`,
 			`if ( ! is_wp_error( $result ) && 'reject' === $result['action'] ) {`,
 			`\t// Drop the item.`,
@@ -128,7 +128,8 @@ function Snippet( {
 			<p className="sc:m-0 sc:text-xs sc:text-muted-foreground">
 				{ help }
 			</p>
-			<pre className="sc:m-0 sc:overflow-x-auto sc:rounded-md sc:bg-muted sc:p-3 sc:text-xs sc:leading-relaxed">
+			{ /* Wrapped for reading; Copy takes the text as written. */ }
+			<pre className="sc:m-0 sc:rounded-md sc:bg-muted sc:p-3 sc:text-xs sc:leading-relaxed sc:break-all sc:whitespace-pre-wrap sc:[tab-size:4]">
 				<code>{ code }</code>
 			</pre>
 		</section>
@@ -220,7 +221,7 @@ export function SendItemsDialog( {
 						{ __( 'Create an application password', 'sortcapy' ) }
 					</a>
 					<Button type="button" onClick={ onClose }>
-						{ __( 'Done', 'sortcapy' ) }
+						{ __( 'Close', 'sortcapy' ) }
 					</Button>
 				</DialogFooter>
 			</DialogContent>
