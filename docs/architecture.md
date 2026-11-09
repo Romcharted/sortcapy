@@ -12,7 +12,7 @@ This page mirrors the "02 — Architecture" decisions of the project. The full r
 
 - WordPress 6.9+ (required by Action Scheduler 4.x), PHP 8.1+.
 - Admin in React + TypeScript built with `@wordpress/scripts`, **shadcn/ui + Tailwind CSS v4, isolated** from wp-admin, **TanStack Table** for every table, `apiFetch` and `@wordpress/i18n`. React is the copy shipped by WordPress. (This replaces `@wordpress/components` / DataViews from the research report: decision of 30 October 2026.)
-- REST API `sortcapy/v1`, `wp sortcapy …` commands, WordPress 6.9+ abilities in V2.
+- REST API `sortcapy/v1`, `wp sortcapy …` commands, a WordPress 6.9+ ability (`sortcapy/classify-text`, lot 15, V1: the owner's roadmap moved it from V2).
 - Local WordPress: Docker via `@wordpress/env` (dev :8888, tests :8889).
 - Quality: WPCS 3 + PHPCompatibilityWP, PHPStan + WordPress extension, PHPUnit (unit with Brain Monkey, integration on WordPress), Playwright, Plugin Check, GitHub Actions.
 
@@ -32,7 +32,7 @@ sortcapy/
 │   ├── Jobs/         # bulk processing, cost estimate
 │   ├── Db/           # schema, migrations, repositories, meta mirror (lot 4)
 │   ├── Review/       # list table columns, filters, bulk actions
-│   ├── Cli/  Privacy/  Abilities/  Internal/
+│   ├── Cli/  Privacy/  Abilities/  Stats/  Export/
 ├── assets/src/       # React (TypeScript)
 ├── build/            # generated
 ├── languages/
@@ -42,7 +42,7 @@ sortcapy/
 └── .github/workflows/
 ```
 
-Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
+Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/`, `Export/` and `Abilities/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
 
 ## Lot 1 building blocks
 
@@ -517,7 +517,7 @@ Two more Sources on `FormSource`, with the lot 9 rules unchanged. What differs i
 | Policy text | `Privacy\PolicyText` | `wp_add_privacy_policy_content()`: what is sent, to the selected provider (its privacy page), and the retention periods. |
 | Site Health | `Admin\SiteHealth` | Direct tests `sortcapy_key`, `sortcapy_queue` (pending SortCapy actions late by more than an hour), `sortcapy_provider` (circuit breaker); a `debug_information` section without the key. |
 | Retention | `Privacy\Retention`, `Privacy\Purge`, `Db\PrivacyRepository` | Raw answers 15 days (`answers` set to NULL), decisions 90 days except those still waiting for a review, finished jobs 90 days, feedback without limit (0) or N days. A recurring Action Scheduler action (`sortcapy_purge`, daily, WP-Cron without Action Scheduler) works in batches of 1,000 per table and queues `sortcapy_purge_continue` when a batch was full; `wp sortcapy purge`. |
-| Uninstall | `uninstall.php` | Always removes the scheduled work. With `erase_on_uninstall` (default): capabilities, every `sortcapy_` option and transient, the three tables, every `_sortcapy_`/`sortcapy_` meta key, and the Action Scheduler rows of the `sortcapy` group. |
+| Uninstall | `uninstall.php` | Always removes the scheduled work. With `erase_on_uninstall` (default): capabilities, every `sortcapy_` option and transient, the four tables (lot 15 adds `sortcapy_stats_daily`), every `_sortcapy_`/`sortcapy_` meta key, and the Action Scheduler rows of the `sortcapy` group. |
 
 ### French
 
@@ -572,6 +572,47 @@ Three Sources in `Sources\Community`, each following the moderation model of the
 - **BuddyPress registrations** (`SignupsSource`, object type `bp_signup`): the Registrations Source's fields and rules, on the pending sign-ups BuddyPress 14 keeps in its own table. Holding a sign-up withholds its activation e-mail, so that it waits for an admin on Users > Pending accounts; the table has no meta table, so these decisions follow the Source API 1.4 rules (no mirror, no automatic new attempt).
 
 **Source API 1.9.** The activities need the meta mirror (list filters, review state) and the retries after an outage, which `MetaMirror` gave only to comments, posts, users and orders. It now reads and writes any meta table WordPress' metadata API knows (`_get_meta_table()`), and finds the objects waiting for a decision with one generic query on it. BuddyPress' meta tables name their key column `id`, not `meta_id`: the metadata calls on such a table rename the column in their queries, outside quoted values, as BuddyPress itself does (`bp_filter_metaid_column_name()`). The change is backward compatible: no method was added, and the existing types keep their own code paths.
+
+## Lot 15 building blocks: calibration, daily statistics, export, abilities
+
+### Daily statistics (`sortcapy_stats_daily`, schema 5)
+
+Decisions are purged after 90 days, while the Dashboard offers up to 365 days, and a busy site would make it read hundreds of thousands of rows. The daily table keeps one row per **local day** × Source × provider × model that answered × prompt version × status × error code, with the decisions, the cost, the sum and count of confidences and a latency histogram. It holds no object, text or person.
+
+- **Local days, daylight saving time included.** `Stats\DayBounds` computes each day's UTC bounds from the site's time zone (`wp_timezone()`): in Paris, 25 October 2026 lasts 25 hours, 29 March 23. Raw decisions are grouped with a `CASE WHEN created_at < <end of day>` over those bounds, never with a fixed offset.
+- **Filled in the background.** `Stats\DailyRollup` (recurring `sortcapy_stats_rollup`, daily, WP-Cron fallback) stores the finished days after `sortcapy_stats_rolled_until`, oldest first, at most 30 per run, jumping over days without decisions, and queues `sortcapy_stats_rollup_continue` while days are missing: the migration only creates the table, the history is filled later without holding a request. Each run also recomputes the last 7 stored days (a review changes a status), but only days whose decisions are all still there: a day the purge has started on is never recomputed, or its figures would shrink.
+- **Always right meanwhile.** `Stats\PeriodGroups` reads stored days from the table and every later day (today, and any day not stored yet) from the raw decisions, in the same shape. `GET /stats` keeps its format.
+- **The purge stores before it deletes.** `Privacy\Purge::decisions_cutoff()` never deletes a decision of a day that is not stored, and lets the rollup catch up first (12 rounds at most per run), so a late background run never holds the retention back.
+- **Latency.** Percentiles cannot be added up, bucket counts can: 12 buckets (100 ms to 10 s and above), p50 / p95 interpolated inside the bucket (`Stats\LatencyHistogram`). When stored days are involved the Dashboard says "≈", with a tooltip; a period read only from raw decisions keeps the exact nearest-rank values.
+- **No explicit transaction.** Replacing a day is a `DELETE` then multi-row `INSERT`s: `START TRANSACTION … COMMIT` would commit a transaction the caller opened (the WordPress test suite runs each test in one).
+- WP-CLI: `wp sortcapy stats [--days] [--by=source|day|model] [--format]`, `wp sortcapy stats rebuild [--from] [--to]`, `wp sortcapy stats status`; `wp sortcapy purge --dry-run` counts what a purge would remove.
+
+### Calibration and suggested thresholds
+
+- **Per category.** `SourceSettings::$category_thresholds` gives some categories an automatic threshold of their own; `DecisionPolicy::status()` uses the chosen category's. The review threshold stays per Source and may not exceed a category's own threshold. The Source contract does not change (it is a setting of the owner), and it works for derived categories (taxonomy terms), since the map is keyed by category identifier.
+- **Data.** `Db\CalibrationRepository` counts, per predicted category and confidence bin of 0.01, the latest feedback row of each decision (what humans checked, with how many were right) and the answered decisions (what the thresholds act on). Feedback rows detached from an erased decision (`decision_id` 0) now each count on their own in every accuracy query: they used to collapse into one.
+- **Rule** (`Stats\ThresholdAdvisor`): the automatic threshold is the lowest one, from 0.50 to 0.95 by 0.05, at or above which at least 95 % of the checked answers were right, on at least 30 of them; the review threshold is the lowest one from 0.30 such that at least 80 % of the checked answers between it and the automatic threshold were right, on at least 30. Without enough feedback there is no suggestion and the screen says how many checked answers are missing. Suggestions are on the 0.05 grid, so always within the setting's bounds.
+- **Proposal** (`Stats\Calibration::proposed()`): the complete, valid set of thresholds to apply (a category whose suggestion equals the Source's gets no threshold of its own; nothing goes below the review threshold).
+- **Preview** (`POST /sortcapy/v1/calibration/{source}/preview`): what any set of thresholds would have done over the period (decisions acted on automatically, cautiously or held; checked automatic and cautious actions that were wrong), and each change, flagged `big_drop` when an automatic threshold goes down by more than 0.10. Applying goes through `POST /sources/{id}` (`manage_sortcapy`), which takes `category_thresholds` (null gives a category back the Source's threshold).
+- **Limit.** Only checked answers count, and automatic actions are rarely checked unless someone undoes them: the high bands tend to look worse than they are, so the suggestions err on the safe side. Labels (Source API 1.8) keep their own thresholds and are not calibrated.
+
+### Model versions
+
+- `Stats\ModelHistory` notes every change of the selected provider or model (option `sortcapy_model_history`, 50 entries, autoload off) by watching the settings option, whatever made it (Settings screen, assistant, `wp sortcapy provider use`). The user ID is kept for the site's records but never returned by the REST API nor exported, and the eraser removes it.
+- `Stats\ModelComparison` compares, from the daily groups and the feedback, every version that answered (decisions, error rate, accuracy, mean confidence, share acted on automatically, cost per 1,000 decisions, latency) and the 14 days before and after each change (the day of the change mixes both and is left out). `GET /sortcapy/v1/model-versions`, `wp sortcapy stats --by=model`.
+- **Pinning.** The catalogue only offers pinned identifiers (lot 3); a provider may still change the version behind one (an OpenRouter snapshot `typesafe/jev-1.14-2026…`). When more than one served version appears since the last change of selection, the Quality screen and a Site Health test (`sortcapy_model_version`) say so: SortCapy can detect it, not prevent it.
+
+### Labelled data export
+
+`Export\LabelledExport` writes one row per decision a human checked (their latest word; `--all-feedback` for every row) from the feedback table, joined to the decision while it still exists, in CSV or JSON, 1,000 rows per query, straight to the output: memory stays flat whatever the size. Columns: `decision_id`, `decided_at`, `feedback_at`, `source`, `object_type`, `context`, `provider`, `model`, `prompt_version`, `predicted`, `confidence`, `status`, `applied_action`, `human_label`, `is_correct`, `feedback_type`, `cost_nanos`, `latency_ms`. Never the text, the object identifier or hash, the raw answers, the reviewer (`LabelledExport::FORBIDDEN`, checked by tests in both formats). CSV cells that a spreadsheet would read as a formula are prefixed with a quote. From SortCapy > Quality (`admin-post.php?action=sortcapy_export`, nonce, `manage_sortcapy`) and `wp sortcapy export`.
+
+### Abilities API
+
+`Abilities\ClassifyText` registers `sortcapy/classify-text` (category `sortcapy`): it classifies a given text with a Source's questions and thresholds, or with ad hoc categories, and applies or stores nothing. Annotations: not destructive, idempotent, **not read-only**, so that the REST API takes POST with the text in the body (a read-only ability is called with GET and its input in the URL). Permission `manage_sortcapy`. In demo mode it answers an error, never a simulated result. Details, the versions checked and the MCP Adapter setup for Claude and Cursor: [abilities.md](abilities.md).
+
+### Quality screen
+
+SortCapy > Quality (`review_sortcapy`; applying and exporting need `manage_sortcapy`): the calibration of one Source (bands, thresholds table with "Now", "Suggested" and why, "Apply the suggestion…" with the preview dialog), the model versions, and the export. In demo mode the screen reads sample data in the browser and nothing can be applied or exported. The shadcn `tooltip` component was added for the "≈" explanations; the CLI's parasite `cn` package and import were reverted, and its portal targets `#sortcapy-root`.
 
 ## Admin UI
 

@@ -19,6 +19,7 @@ SortCapy adds an AI classification engine to WordPress. Sources (comments, conta
 * Bring your own API key: TypeSafe AI, OpenRouter, Vercel AI Gateway or Cloudflare.
 * Extensible: each Source declares its questions, hooks and actions (see docs/sources.md in the repository).
 * Human in the loop: review queue, bulk actions, feedback.
+* Quality: thresholds suggested from your corrections, per source and category, applied in one click after a preview; comparison of model versions; export of the labelled data, never the text.
 * A setup assistant, and a demo mode to explore the screens before you have a key.
 * Privacy tools: personal data export and erasure, a suggested privacy policy text, configurable retention.
 * Translated into French.
@@ -107,6 +108,13 @@ If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libs
 == Changelog ==
 
 = Unreleased =
+* Quality screen: accuracy per confidence band for each source, thresholds suggested from human feedback (per source and per category) with what they rest on, and a preview of what they change, with a warning when an automatic threshold drops sharply, before you apply them.
+* Sources: a category may have an automatic threshold of its own.
+* Daily statistics: the Dashboard stays fast with many decisions and keeps its history after old decisions are purged; days follow the site's time zone.
+* Model versions: compare the versions that answered, and the two weeks before and after a change of model; Site Health warns when the provider changes the version behind the selected model.
+* Export of the labelled data (CSV or JSON): what the model said, what the human said, the source, model, question version, confidence, cost and latency, never the text.
+* Abilities API: the sortcapy/classify-text ability classifies a text without changing anything on the site; AI agents can call it through the MCP Adapter plugin.
+* WP-CLI: wp sortcapy stats, wp sortcapy stats rebuild, wp sortcapy export, wp sortcapy purge --dry-run.
 * bbPress: new topics and replies are sorted as they are posted, with bbPress' own spam folder and moderation; a SortCapy column and filters on the Topics and Replies screens.
 * BuddyPress: activity updates and replies are sorted as they are posted; aggressive ones are hidden until you review them, spam is marked spam, without mention or reply e-mails. Sign-ups on BuddyPress' registration page: bots are refused, doubtful sign-ups get no activation e-mail until you approve them on Users > Pending accounts.
 * WooCommerce orders: labels you define (gift, urgent, business customer…), read from the customer's note, each with a note, an e-mail, a webhook or a hold.
