@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace SortCapy;
 
+use SortCapy\Abilities\ClassifyText;
 use SortCapy\Admin\Assets;
 use SortCapy\Admin\Menu;
 use SortCapy\Admin\Notices;
@@ -18,9 +19,12 @@ use SortCapy\Cli\ClassifyCommand;
 use SortCapy\Cli\DecisionsCommand;
 use SortCapy\Cli\KeyCommand;
 use SortCapy\Cli\ProviderCommand;
+use SortCapy\Cli\ExportCommand;
 use SortCapy\Cli\PurgeCommand;
+use SortCapy\Cli\StatsCommand;
 use SortCapy\Cli\WebhookCommand;
 use SortCapy\Db\Migrator;
+use SortCapy\Export\LabelledExport;
 use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Pipeline\Pipeline;
 use SortCapy\Pipeline\Reclassifier;
@@ -32,6 +36,7 @@ use SortCapy\Privacy\Purge;
 use SortCapy\Rest\HealthController;
 use SortCapy\Rest\JobsController;
 use SortCapy\Rest\OnboardingController;
+use SortCapy\Rest\QualityController;
 use SortCapy\Rest\ReviewController;
 use SortCapy\Rest\SettingsController;
 use SortCapy\Rest\SourcesController;
@@ -45,6 +50,7 @@ use SortCapy\Review\ReviewGuard;
 use SortCapy\Review\ReviewLinks;
 use SortCapy\Review\SignupsListTable;
 use SortCapy\Review\UsersListTable;
+use SortCapy\Settings\Settings;
 use SortCapy\Sources\Comments\CommentFeedback;
 use SortCapy\Sources\Comments\CommentNotifications;
 use SortCapy\Sources\Comments\CommentsSource;
@@ -71,6 +77,8 @@ use SortCapy\Sources\Registry;
 use SortCapy\Sources\Source;
 use SortCapy\Sources\WooCommerce\OrdersSource;
 use SortCapy\Sources\WooCommerce\ProductsSource;
+use SortCapy\Stats\DailyRollup;
+use SortCapy\Stats\ModelHistory;
 
 /**
  * Wires SortCapy into WordPress. Holds the container; everything else is a
@@ -180,6 +188,7 @@ final class Plugin {
 				$this->container->get( Scheduler::class )->ensure_sweep();
 				$this->container->get( BulkScheduler::class )->ensure_watchdog();
 				$this->container->get( Purge::class )->ensure_scheduled();
+				$this->container->get( DailyRollup::class )->ensure_scheduled();
 			}
 		);
 		// Without Action Scheduler, the daily purge falls back to WP-Cron.
@@ -188,9 +197,18 @@ final class Plugin {
 			function (): void {
 				if ( ! function_exists( 'as_schedule_recurring_action' ) ) {
 					$this->container->get( Purge::class )->ensure_scheduled();
+					$this->container->get( DailyRollup::class )->ensure_scheduled();
 				}
 			}
 		);
+		foreach ( array( DailyRollup::HOOK, DailyRollup::CONTINUE_HOOK ) as $rollup_hook ) {
+			add_action(
+				$rollup_hook,
+				function (): void {
+					$this->container->get( DailyRollup::class )->run();
+				}
+			);
+		}
 		foreach ( array( Purge::HOOK, Purge::CONTINUE_HOOK ) as $purge_hook ) {
 			add_action(
 				$purge_hook,
@@ -199,6 +217,47 @@ final class Plugin {
 				}
 			);
 		}
+
+		// Abilities API (WordPress 6.9+): sortcapy/classify-text, also exposed
+		// to AI agents by the MCP Adapter plugin.
+		add_action(
+			'wp_abilities_api_categories_init',
+			function (): void {
+				$this->container->get( ClassifyText::class )->register_category();
+			}
+		);
+		add_action(
+			'wp_abilities_api_init',
+			function (): void {
+				$this->container->get( ClassifyText::class )->register();
+			}
+		);
+
+		// Labelled dataset download (SortCapy > Quality).
+		add_action(
+			'admin_post_' . LabelledExport::ACTION,
+			function (): void {
+				$this->container->get( LabelledExport::class )->download();
+			}
+		);
+
+		// Model history: every change of the selected provider or model.
+		add_action(
+			'update_option_' . Settings::OPTION,
+			function ( $old_value = null, $value = null ): void {
+				$this->container->get( ModelHistory::class )->on_change( $old_value, $value );
+			},
+			10,
+			2
+		);
+		add_action(
+			'add_option_' . Settings::OPTION,
+			function ( $option = '', $value = null ): void {
+				$this->container->get( ModelHistory::class )->on_change( array(), $value );
+			},
+			10,
+			2
+		);
 
 		// Privacy: personal data tools, policy text, Site Health.
 		add_filter(
@@ -284,6 +343,7 @@ final class Plugin {
 				$this->container->get( StatsController::class )->register_routes();
 				$this->container->get( JobsController::class )->register_routes();
 				$this->container->get( OnboardingController::class )->register_routes();
+				$this->container->get( QualityController::class )->register_routes();
 			}
 		);
 
@@ -311,6 +371,8 @@ final class Plugin {
 			\WP_CLI::add_command( 'sortcapy bulk', $this->container->get( BulkCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy webhook', $this->container->get( WebhookCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy purge', $this->container->get( PurgeCommand::class ) );
+			\WP_CLI::add_command( 'sortcapy stats', $this->container->get( StatsCommand::class ) );
+			\WP_CLI::add_command( 'sortcapy export', $this->container->get( ExportCommand::class ) );
 		}
 
 		if ( is_admin() ) {
@@ -541,5 +603,6 @@ final class Plugin {
 		$this->container->get( Scheduler::class )->clear();
 		$this->container->get( BulkScheduler::class )->clear();
 		Purge::unschedule();
+		DailyRollup::unschedule();
 	}
 }

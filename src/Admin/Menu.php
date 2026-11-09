@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Admin;
 
 use SortCapy\Capabilities;
+use SortCapy\Export\LabelledExport;
 use SortCapy\Settings\Settings;
 
 /**
@@ -31,6 +32,8 @@ final class Menu {
 	public const SOURCES_SLUG = 'sortcapy-sources';
 
 	public const BULK_SLUG = 'sortcapy-bulk';
+
+	public const QUALITY_SLUG = 'sortcapy-quality';
 
 	/**
 	 * Menu icon: Capy's head above two waves, a one-colour 20 x 20 SVG that
@@ -97,6 +100,15 @@ final class Menu {
 			fn () => $this->render( 'review' )
 		);
 
+		$quality = add_submenu_page(
+			self::SLUG,
+			__( 'SortCapy quality', 'sortcapy' ),
+			__( 'Quality', 'sortcapy' ),
+			Capabilities::REVIEW,
+			self::QUALITY_SLUG,
+			fn () => $this->render( 'quality' )
+		);
+
 		$sources = add_submenu_page(
 			self::SLUG,
 			__( 'SortCapy sources', 'sortcapy' ),
@@ -128,6 +140,7 @@ final class Menu {
 			array(
 				'home'     => is_string( $home ) ? $home : self::HOOK_SUFFIX,
 				'review'   => is_string( $review ) ? $review : '',
+				'quality'  => is_string( $quality ) ? $quality : '',
 				'sources'  => is_string( $sources ) ? $sources : '',
 				'bulk'     => is_string( $bulk ) ? $bulk : '',
 				'settings' => is_string( $settings ) ? $settings : '',
@@ -157,7 +170,9 @@ final class Menu {
 	 * Prints the page shell. The `wp-header-end` marker makes WordPress place
 	 * admin notices before the React root, so they keep wp-admin's styles.
 	 * `data-can-manage` only decides what the app offers (links to Settings,
-	 * system status); the REST routes check the capabilities themselves.
+	 * system status); the REST routes check the capabilities themselves. The
+	 * Quality screen also gets the export link (admin-post.php, with its
+	 * nonce) for users who manage SortCapy.
 	 *
 	 * @param string $screen Screen rendered by the React app.
 	 */
@@ -165,7 +180,7 @@ final class Menu {
 		?>
 		<div class="wrap sortcapy-wrap">
 			<hr class="wp-header-end" />
-			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>" data-can-manage="<?php echo current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>" data-demo="<?php echo $this->settings->demo() ? '1' : '0'; ?>" data-onboarding="<?php echo $this->onboarding->needed() && current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>">
+			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>" data-can-manage="<?php echo current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>" data-demo="<?php echo $this->settings->demo() ? '1' : '0'; ?>" data-onboarding="<?php echo $this->onboarding->needed() && current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>"<?php echo 'quality' === $screen && current_user_can( Capabilities::MANAGE ) ? ' data-export-url="' . esc_url( LabelledExport::url() ) . '"' : ''; ?>>
 				<p class="sortcapy-loading"><?php esc_html_e( 'Loading SortCapy…', 'sortcapy' ); ?></p>
 				<noscript><?php esc_html_e( 'SortCapy needs JavaScript to display this page.', 'sortcapy' ); ?></noscript>
 			</div>
