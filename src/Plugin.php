@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace SortCapy;
 
+use SortCapy\Abilities\Registrar;
+use SortCapy\Abilities\UpdateRules;
 use SortCapy\Admin\Assets;
 use SortCapy\Admin\Menu;
 use SortCapy\Admin\Notices;
@@ -329,6 +331,26 @@ final class Plugin {
 				$this->container->get( OnboardingController::class )->register_routes();
 				$this->container->get( QualityController::class )->register_routes();
 			}
+		);
+
+		// Abilities API (WordPress 6.9+): REST, PHP and AI agents through MCP.
+		add_action(
+			'wp_abilities_api_categories_init',
+			function (): void {
+				$this->container->get( Registrar::class )->register_category();
+			}
+		);
+		add_action(
+			'wp_abilities_api_init',
+			function (): void {
+				$this->container->get( Registrar::class )->register();
+			}
+		);
+		add_filter(
+			'wp_ability_validate_input',
+			fn ( $is_valid = true, $input = null, $name = '' ) => UpdateRules::explain_enabled( $is_valid, $input, (string) $name ),
+			10,
+			3
 		);
 
 		// Moderation e-mails are held back while a comment waits for a recheck.
