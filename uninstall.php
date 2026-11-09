@@ -48,6 +48,7 @@ $sortcapy_uninstall_site = static function (): bool {
 	foreach ( wp_roles()->role_objects as $role ) {
 		$role->remove_cap( 'manage_sortcapy' );
 		$role->remove_cap( 'review_sortcapy' );
+		$role->remove_cap( 'classify_sortcapy' );
 	}
 
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- The plugin's own tables, options and meta.
@@ -65,11 +66,13 @@ $sortcapy_uninstall_site = static function (): bool {
 		delete_option( (string) $option );
 	}
 
-	// Decisions, feedback, bulk jobs and daily statistics tables.
+	// Decisions, feedback, bulk jobs, daily statistics and custom Source items.
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_decisions" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_feedback" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_jobs" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_stats_daily" );
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_items" );
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_itemmeta" );
 
 	// Mirror of the latest decision on comments and posts, and the state
 	// SortCapy keeps on held posts.

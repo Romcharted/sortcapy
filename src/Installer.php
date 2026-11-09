@@ -52,8 +52,13 @@ final class Installer {
 			return;
 		}
 		$fresh = 0 === $this->migrator->installed_version();
-		if ( $this->migrator->maybe_migrate() && $fresh ) {
-			$this->capabilities->grant_to_administrators();
+		if ( ! $this->migrator->maybe_migrate() ) {
+			return;
+		}
+		// A schema change may come with a new capability (classify_sortcapy,
+		// schema 6): administrators get it on the update too.
+		$this->capabilities->grant_to_administrators();
+		if ( $fresh ) {
 			update_option( Plugin::VERSION_OPTION, SORTCAPY_VERSION, false );
 		}
 	}

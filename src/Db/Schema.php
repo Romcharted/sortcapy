@@ -35,10 +35,27 @@ final class Schema {
 	public const STATS_DAILY = 'sortcapy_stats_daily';
 
 	/**
+	 * Items sent to a custom Source, without the prefix (lot 18 bis).
+	 */
+	public const ITEMS = 'sortcapy_items';
+
+	/**
+	 * Meta of those items (the decision mirror), without the prefix. Named
+	 * after WordPress' convention, so that _get_meta_table( 'sortcapy_item' )
+	 * finds it once $wpdb->sortcapy_itemmeta is set (register_meta_table()).
+	 */
+	public const ITEM_META = 'sortcapy_itemmeta';
+
+	/**
+	 * Object type of the items, and meta type of their table.
+	 */
+	public const ITEM_TYPE = 'sortcapy_item';
+
+	/**
 	 * Every table of the plugin, without the prefix (uninstall.php keeps its
 	 * own copy of this list).
 	 */
-	public const TABLES = array( self::DECISIONS, self::FEEDBACK, self::JOBS, self::STATS_DAILY );
+	public const TABLES = array( self::DECISIONS, self::FEEDBACK, self::JOBS, self::STATS_DAILY, self::ITEMS, self::ITEM_META );
 
 	/**
 	 * Full name of the decisions table.
@@ -224,7 +241,7 @@ final class Schema {
 	 */
 	public function current(): array {
 		$latest = array();
-		foreach ( array( $this->version_1(), $this->version_2(), $this->version_3(), $this->version_4(), $this->version_5() ) as $statements ) {
+		foreach ( array( $this->version_1(), $this->version_2(), $this->version_3(), $this->version_4(), $this->version_5(), $this->version_6() ) as $statements ) {
 			foreach ( $statements as $statement ) {
 				if ( 1 === preg_match( '/^CREATE TABLE (\S+)/', $statement, $match ) ) {
 					$latest[ $match[1] ] = $statement;
@@ -269,6 +286,71 @@ final class Schema {
   KEY source_model_day (source,model,day)
 ) {$collate};",
 		);
+	}
+
+	/**
+	 * Version 6 (lot 18 bis): the items sent to custom Sources and their
+	 * meta. An item keeps its text and context already masked (never the raw
+	 * values) and the reference its sender gave: its decisions live in the
+	 * decisions table like any other object's.
+	 *
+	 * @return list<string>
+	 */
+	public function version_6(): array {
+		global $wpdb;
+		$collate = $wpdb->get_charset_collate();
+		$items   = self::items_table();
+		$meta    = self::item_meta_table();
+
+		return array(
+			"CREATE TABLE {$items} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  source varchar(32) NOT NULL,
+  reference varchar(191) NOT NULL DEFAULT '',
+  text longtext NULL,
+  context longtext NULL,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY source_created (source,created_at),
+  KEY source_reference (source,reference),
+  KEY created_at (created_at)
+) {$collate};",
+			"CREATE TABLE {$meta} (
+  meta_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  sortcapy_item_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  meta_key varchar(255) NULL,
+  meta_value longtext NULL,
+  PRIMARY KEY  (meta_id),
+  KEY sortcapy_item_id (sortcapy_item_id),
+  KEY meta_key (meta_key(191))
+) {$collate};",
+		);
+	}
+
+	/**
+	 * Name of the items table.
+	 */
+	public static function items_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . self::ITEMS;
+	}
+
+	/**
+	 * Name of the item meta table.
+	 */
+	public static function item_meta_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . self::ITEM_META;
+	}
+
+	/**
+	 * Points $wpdb->sortcapy_itemmeta to the current site's table, so that
+	 * the metadata API (and the meta mirror, Source API 1.9) handles items.
+	 * Called on load and on every switch_blog.
+	 */
+	public static function register_meta_table(): void {
+		global $wpdb;
+		$wpdb->sortcapy_itemmeta = self::item_meta_table();
 	}
 
 	/**

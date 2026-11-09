@@ -28,7 +28,7 @@ final class Migrator {
 	/**
 	 * Schema version this code expects.
 	 */
-	public const VERSION = 5;
+	public const VERSION = 6;
 
 	/**
 	 * A lock older than this is considered abandoned (fatal error mid-step).
@@ -64,7 +64,7 @@ final class Migrator {
 		if ( 0 === $installed && ! $this->table_exists( Schema::decisions_table() ) ) {
 			// A fresh site (each site of a network, for instance): the
 			// current tables at once, without ALTER TABLE.
-			return $this->run( array( self::VERSION => fn (): bool => $this->create_tables( $this->schema->current() ) && $this->table_exists( Schema::jobs_table() ) && $this->table_exists( Schema::stats_daily_table() ) ) );
+			return $this->run( array( self::VERSION => fn (): bool => $this->create_tables( $this->schema->current() ) && $this->table_exists( Schema::jobs_table() ) && $this->table_exists( Schema::stats_daily_table() ) && $this->table_exists( Schema::items_table() ) && $this->table_exists( Schema::item_meta_table() ) ) );
 		}
 		return $this->run( $this->steps() );
 	}
@@ -113,6 +113,7 @@ final class Migrator {
 			// Creating the table is instant; filling it from the existing
 			// decisions happens later, in the background (DailyRollup).
 			5 => fn (): bool => $this->create_tables( $this->schema->version_5() ) && $this->has_column( Schema::stats_daily_table(), 'label' ),
+			6 => fn (): bool => $this->create_tables( $this->schema->version_6() ) && $this->table_exists( Schema::items_table() ) && $this->table_exists( Schema::item_meta_table() ),
 		);
 	}
 

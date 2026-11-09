@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace SortCapy\Privacy;
 
+use SortCapy\Db\ItemRepository;
 use SortCapy\Db\PrivacyRepository;
 use SortCapy\Jev\Clock;
 use SortCapy\Pipeline\Scheduler;
@@ -49,8 +50,9 @@ final class Purge {
 	 * @param Settings          $settings Settings (retention).
 	 * @param Clock             $clock    Clock.
 	 * @param DailyRollup       $rollup   Daily statistics (filled before decisions go).
+	 * @param ItemRepository    $items    Items of the custom Sources (lot 18 bis).
 	 */
-	public function __construct( private PrivacyRepository $repo, private Settings $settings, private Clock $clock, private DailyRollup $rollup ) {
+	public function __construct( private PrivacyRepository $repo, private Settings $settings, private Clock $clock, private DailyRollup $rollup, private ItemRepository $items = new ItemRepository() ) {
 	}
 
 	/**
@@ -98,18 +100,22 @@ final class Purge {
 	 * Purges every table once, with batches of $limit rows.
 	 *
 	 * @param int $limit Rows per table.
-	 * @return array{answers: int, decisions: int, jobs: int, feedback: int, more: bool}
+	 * @return array{answers: int, decisions: int, jobs: int, feedback: int, items: int, more: bool}
 	 */
 	public function purge_once( int $limit ): array {
-		$retention      = $this->settings->retention();
-		$now            = (int) $this->clock->now();
+		$retention = $this->settings->retention();
+		$now       = (int) $this->clock->now();
+		// Texts of custom Source items go with the raw answers, the items
+		// themselves with the decisions.
+		$texts          = $this->items->purge_texts( Retention::cutoff( $retention->raw_days, $now ), $limit );
 		$counts         = array(
 			'answers'   => $this->repo->purge_answers( Retention::cutoff( $retention->raw_days, $now ), $limit ),
 			'decisions' => $this->repo->purge_decisions( $this->decisions_cutoff(), $limit ),
 			'jobs'      => $this->repo->purge_jobs( Retention::cutoff( $retention->decision_days, $now ), $limit ),
 			'feedback'  => $retention->feedback_days > 0 ? $this->repo->purge_feedback( Retention::cutoff( $retention->feedback_days, $now ), $limit ) : 0,
+			'items'     => $texts + $this->items->purge_items( Retention::cutoff( $retention->decision_days, $now ), $limit ),
 		);
-		$counts['more'] = max( $counts['answers'], $counts['decisions'], $counts['jobs'], $counts['feedback'] ) >= $limit;
+		$counts['more'] = max( $counts['answers'], $counts['decisions'], $counts['jobs'], $counts['feedback'], $texts, $counts['items'] - $texts ) >= $limit;
 		return $counts;
 	}
 

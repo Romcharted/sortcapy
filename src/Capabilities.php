@@ -14,11 +14,16 @@ namespace SortCapy;
  *
  * - manage_sortcapy: settings, API key, provider.
  * - review_sortcapy: review queue, corrections, bulk actions.
+ * - classify_sortcapy: send items to custom Sources through REST or the
+ *   sortcapy/submit ability (lot 18 bis), and read their result. It can be
+ *   given alone to the user an automation tool (Zapier, Make, n8n) signs in
+ *   as with an application password.
  */
 final class Capabilities {
 
-	public const MANAGE = 'manage_sortcapy';
-	public const REVIEW = 'review_sortcapy';
+	public const MANAGE   = 'manage_sortcapy';
+	public const REVIEW   = 'review_sortcapy';
+	public const CLASSIFY = 'classify_sortcapy';
 
 	/**
 	 * All capabilities owned by the plugin.
@@ -26,7 +31,7 @@ final class Capabilities {
 	 * @return list<string>
 	 */
 	public static function all(): array {
-		return array( self::MANAGE, self::REVIEW );
+		return array( self::MANAGE, self::REVIEW, self::CLASSIFY );
 	}
 
 	/**
