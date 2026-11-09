@@ -26,12 +26,14 @@ final class Registrar {
 	 * @param Stats       $stats        sortcapy/stats.
 	 * @param GetRules    $get_rules    sortcapy/get-rules.
 	 * @param UpdateRules $update_rules sortcapy/update-rules.
+	 * @param SubmitItem  $submit       sortcapy/submit (lot 18 bis).
 	 */
 	public function __construct(
 		private Classify $classify,
 		private Stats $stats,
 		private GetRules $get_rules,
 		private UpdateRules $update_rules,
+		private SubmitItem $submit,
 	) {
 	}
 
@@ -46,7 +48,7 @@ final class Registrar {
 			self::CATEGORY,
 			array(
 				'label'       => __( 'SortCapy', 'sortcapy' ),
-				'description' => __( 'Classify text, read the statistics and read or change the rules of the SortCapy sources.', 'sortcapy' ),
+				'description' => __( 'Classify text, send items to custom sources, read the statistics and read or change the rules of the SortCapy sources.', 'sortcapy' ),
 			)
 		);
 	}
@@ -58,7 +60,7 @@ final class Registrar {
 		if ( ! function_exists( 'wp_register_ability' ) ) {
 			return;
 		}
-		foreach ( array( $this->classify, $this->stats, $this->get_rules, $this->update_rules ) as $ability ) {
+		foreach ( array( $this->classify, $this->stats, $this->get_rules, $this->update_rules, $this->submit ) as $ability ) {
 			wp_register_ability( $ability->name(), array( 'category' => self::CATEGORY ) + $ability->args() );
 		}
 	}

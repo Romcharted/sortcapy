@@ -24,6 +24,8 @@ use SortCapy\Cli\ExportCommand;
 use SortCapy\Cli\PurgeCommand;
 use SortCapy\Cli\StatsCommand;
 use SortCapy\Cli\WebhookCommand;
+use SortCapy\Db\ItemRepository;
+use SortCapy\Db\Schema;
 use SortCapy\Export\LabelledExport;
 use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Multisite\Network;
@@ -34,6 +36,7 @@ use SortCapy\Privacy\Eraser;
 use SortCapy\Privacy\Exporter;
 use SortCapy\Privacy\PolicyText;
 use SortCapy\Privacy\Purge;
+use SortCapy\Rest\CustomSourcesController;
 use SortCapy\Rest\HealthController;
 use SortCapy\Rest\JobsController;
 use SortCapy\Rest\NetworkController;
@@ -62,6 +65,8 @@ use SortCapy\Sources\Community\ActivitySource;
 use SortCapy\Sources\Community\ForumFeedback;
 use SortCapy\Sources\Community\ForumsSource;
 use SortCapy\Sources\Community\SignupsSource;
+use SortCapy\Sources\Custom\CustomSource;
+use SortCapy\Sources\Custom\DefinitionStore;
 use SortCapy\Sources\Forms\ContactForm7Source;
 use SortCapy\Sources\Forms\FluentFormsSource;
 use SortCapy\Sources\Forms\FormidableSource;
@@ -77,6 +82,7 @@ use SortCapy\Sources\Registrations\RegistrationsSource;
 use SortCapy\Sources\Registrations\UserFeedback;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Source;
+use SortCapy\Sources\SourceSettingsStore;
 use SortCapy\Sources\WooCommerce\OrdersSource;
 use SortCapy\Sources\WooCommerce\ProductsSource;
 use SortCapy\Stats\DailyRollup;
@@ -145,6 +151,11 @@ final class Plugin {
 			return;
 		}
 		$this->booted = true;
+
+		// The meta table of custom Source items (lot 18 bis), for the current
+		// site and whichever site a request switches to.
+		Schema::register_meta_table();
+		add_action( 'switch_blog', array( Schema::class, 'register_meta_table' ) );
 
 		// The activation hook does not run on updates, nor on the sites of a
 		// network past the first batch: check the schema early.
@@ -350,6 +361,7 @@ final class Plugin {
 				$this->container->get( OnboardingController::class )->register_routes();
 				$this->container->get( QualityController::class )->register_routes();
 				$this->container->get( NetworkController::class )->register_routes();
+				$this->container->get( CustomSourcesController::class )->register_routes();
 			}
 		);
 
@@ -576,6 +588,20 @@ final class Plugin {
 		 * @param Registry $registry Call $registry->add( new My_Source() ).
 		 */
 		do_action( 'sortcapy/register_sources', $registry );
+
+		// Custom Sources (lot 18 bis) come last: a Source of a plugin keeps
+		// its identifier, and the Sources screen says why a custom one was
+		// refused (their custom_ prefix makes that unlikely).
+		foreach ( $this->container->get( DefinitionStore::class )->all() as $definition ) {
+			$registry->add(
+				new CustomSource(
+					$definition,
+					$this->container->get( SourceSettingsStore::class ),
+					$this->container->get( ItemRepository::class ),
+					$this->container->get( Webhook::class )
+				)
+			);
+		}
 
 		foreach ( $registry->all() as $source ) {
 			if ( $registry->is_available( $source ) ) {

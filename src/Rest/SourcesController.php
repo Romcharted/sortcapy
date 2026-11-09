@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace SortCapy\Rest;
 
+use SortCapy\Abilities\SubmitItem;
 use SortCapy\Capabilities;
 use SortCapy\Pipeline\RealtimeGate;
+use SortCapy\Sources\Custom\CustomSource;
 use SortCapy\Sources\Field;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Requirement;
@@ -199,7 +201,7 @@ final class SourcesController extends WP_REST_Controller {
 	 * @param Source $source Source.
 	 * @return array<string, mixed>
 	 */
-	private function describe( Source $source ): array {
+	public function describe( Source $source ): array {
 		$outcomes = array();
 		foreach ( $source->outcomes() as $id => $label ) {
 			$outcomes[] = array(
@@ -242,6 +244,11 @@ final class SourcesController extends WP_REST_Controller {
 			'flag_fields'         => array_map( static fn ( Field $field ): array => $field->to_array(), $source->flag_fields() ),
 			'flag_examples'       => $source->flag_examples(),
 			'max_flags'           => array() === $flag_actions ? 0 : SourceSettings::MAX_FLAGS,
+			'custom'              => $source instanceof CustomSource ? array(
+				'instructions' => $source->instructions(),
+				'items_url'    => rest_url( HealthController::REST_NAMESPACE . '/sources/' . $source->id() . '/items' ),
+				'ability'      => SubmitItem::NAME,
+			) : null,
 		);
 	}
 
@@ -295,7 +302,7 @@ final class SourcesController extends WP_REST_Controller {
 				'group'               => array(
 					'description' => __( 'Group the source is listed under in SortCapy > Sources.', 'sortcapy' ),
 					'type'        => 'string',
-					'enum'        => array( SourceGroup::FORMS, SourceGroup::COMMENTS, SourceGroup::COMMUNITY, SourceGroup::MORE ),
+					'enum'        => array( SourceGroup::FORMS, SourceGroup::COMMENTS, SourceGroup::COMMUNITY, SourceGroup::MORE, SourceGroup::CUSTOM ),
 					'readonly'    => true,
 				),
 				'available'           => array(
@@ -391,6 +398,16 @@ final class SourcesController extends WP_REST_Controller {
 					'description' => __( 'Most labels of the source (0: no labels).', 'sortcapy' ),
 					'type'        => 'integer',
 					'readonly'    => true,
+				),
+				'custom'              => array(
+					'description' => __( 'For a custom source: its instructions, and the REST route and ability that send it items; null otherwise.', 'sortcapy' ),
+					'type'        => array( 'object', 'null' ),
+					'readonly'    => true,
+					'properties'  => array(
+						'instructions' => array( 'type' => 'string' ),
+						'items_url'    => array( 'type' => 'string' ),
+						'ability'      => array( 'type' => 'string' ),
+					),
 				),
 				'settings'            => $values,
 				'defaults'            => $values + array( 'readonly' => true ),
