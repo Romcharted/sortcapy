@@ -4,12 +4,37 @@
  * with the plugin). No screen: requests only, as an AI agent would send them.
  * The provider answers come from the E2E Jev mock.
  */
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import type { APIRequestContext, Page } from '@playwright/test';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
 import { test, expect } from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
+
+/**
+ * Whether WordPress lets a plugin explain a refused ability input
+ * (`wp_ability_validate_input`, WordPress 7.1+). Before, the input schema
+ * refuses `enabled` with WordPress' own code.
+ */
+function explainsInput(): boolean {
+	const version = execFileSync(
+		process.execPath,
+		[
+			resolve( 'node_modules/@wordpress/env/bin/wp-env' ),
+			'--config=.wp-env.test.json',
+			'run',
+			'cli',
+			'wp',
+			'core',
+			'version',
+		],
+		{ encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ] }
+	).trim();
+	const [ major = 0, minor = 0 ] = version.split( '.' ).map( Number );
+	return major > 7 || ( 7 === major && minor >= 1 );
+}
 const MCP = '/wp-json/mcp/mcp-adapter-default-server';
 const RUN = '/wp-json/wp-abilities/v1/abilities';
 const PROTOCOL = '2025-11-25';
@@ -194,7 +219,9 @@ test.describe( 'Lot 16: abilities for AI agents', () => {
 		);
 		expect( enabled.status() ).toBe( 400 );
 		expect( ( await enabled.json() ).code ).toBe(
-			'sortcapy_enabled_not_allowed'
+			explainsInput()
+				? 'sortcapy_enabled_not_allowed'
+				: 'ability_invalid_input'
 		);
 	} );
 
