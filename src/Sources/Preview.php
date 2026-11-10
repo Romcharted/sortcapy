@@ -53,7 +53,8 @@ final class Preview {
 	}
 
 	/**
-	 * Array form, for REST.
+	 * Array form, for REST. The URL becomes a link in SortCapy > Review: a
+	 * Source of another plugin may build it, so only http and https pass.
 	 *
 	 * @return array{title: string, excerpt: string, author: string, url: string, state: string}
 	 */
@@ -62,7 +63,7 @@ final class Preview {
 			'title'   => $this->title,
 			'excerpt' => $this->excerpt,
 			'author'  => $this->author,
-			'url'     => $this->url,
+			'url'     => '' === $this->url ? '' : esc_url_raw( $this->url, array( 'http', 'https' ) ),
 			'state'   => $this->state,
 		);
 	}
