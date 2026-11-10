@@ -34,7 +34,7 @@ sortcapy/
 │   ├── Review/       # list table columns, filters, bulk actions
 │   ├── Cli/  Privacy/  Abilities/  Stats/  Export/
 │   ├── Catalog/      # curated Source plugins, install state (lot 19)
-│   ├── functions.php # sortcapy_classify(), loaded by Composer (lot 18 bis)
+│   ├── functions.php # sortcapy_classify(), loaded by sortcapy.php (lot 18 bis)
 ├── catalog/          # sources.json, the curated list shipped with the plugin (lot 19)
 ├── examples/         # the example Source plugin, not in the zip (lot 19)
 ├── assets/src/       # React (TypeScript)
@@ -741,7 +741,7 @@ A custom Source is created in the admin and fed by a PHP function, REST or an ab
 3. **State and thresholds** are the usual Source settings in `sortcapy_sources`: enabled, thresholds per Source and per category (so `DecisionPolicy::cap()` applies to the WordPress AI connector), categories, `notify_to`, webhook, labels.
 
 - **Items.** Schema 6 adds `sortcapy_items` and `sortcapy_itemmeta`. The meta table follows WordPress' naming (`$wpdb->sortcapy_itemmeta`, set on load and on `switch_blog`), so the meta mirror, the retries after an outage, the 15-day hold and the review queue of Source API 1.9 work for items unchanged. Only masked text is stored (`PersonalData::scrub()` and the personal key rules); the purge empties it with the raw answers and deletes the item with the decisions.
-- **One service.** `Sources\Custom\Submission` checks, masks, stores, classifies and answers for `sortcapy_classify()` (`src/functions.php`, loaded by Composer), `CustomSourcesController` (`POST|GET /sortcapy/v1/sources/{id}/items`, `POST|DELETE /sortcapy/v1/custom-sources[/{id}]`) and the `sortcapy/submit` ability. `sync` uses the real-time budget from PHP and 10 s / 20 s from REST (`RealtimeGate::decide()` takes optional `RequestOptions`); `async` and outages queue the item.
+- **One service.** `Sources\Custom\Submission` checks, masks, stores, classifies and answers for `sortcapy_classify()` (`src/functions.php`, loaded by `sortcapy.php`), `CustomSourcesController` (`POST|GET /sortcapy/v1/sources/{id}/items`, `POST|DELETE /sortcapy/v1/custom-sources[/{id}]`) and the `sortcapy/submit` ability. `sync` uses the real-time budget from PHP and 10 s / 20 s from REST (`RealtimeGate::decide()` takes optional `RequestOptions`); `async` and outages queue the item.
 - **Actions** are returned to the sender (`accept`, `reject`, `review`); `CustomSource::apply_later()` only writes e-mails, queues the signed webhook (`sortcapy.item_classified`, `sortcapy.item_reviewed`, `sortcapy.item_labelled`) and records what it did in the item's meta (`_sortcapy_done`), once per item for e-mails and once per label.
 - **Security.** `classify_sortcapy`, a new capability administrators get on install and on the schema update, lets an automation user send items without managing SortCapy. The **SortCapy integration** role (`sortcapy_integration`: `read`, `classify_sortcapy`) is created by `Installer` on every site (network activation, new sites, updates) and removed by uninstall; creating, editing and deleting need `manage_sortcapy`. Every route needs a signed-in user. Limits: the model's text limit, 20 context values, a 256 KB body and a per-Source cap of items per hour (`hourly_cap`, counted in the items table).
 - **Registry.** Custom Sources are added after `sortcapy/register_sources`; `CustomSources` keeps the Registry of the request in step when a source is created, renamed (`Registry::remove()` then `add()`) or deleted (`SourceSettingsStore::forget()`, items deleted by batches).
