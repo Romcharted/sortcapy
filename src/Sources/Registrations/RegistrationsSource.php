@@ -334,7 +334,7 @@ class RegistrationsSource extends Source {
 	 */
 	public function bulk_ids( BulkSelection $selection, int $after_id, int $limit ): array {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Keyset pagination; bulk_where() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Keyset pagination; bulk_where() is built with prepare().
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT u.ID FROM {$wpdb->users} u WHERE u.ID > %d", $after_id ) . $this->bulk_where( $selection ) . $wpdb->prepare( ' ORDER BY u.ID ASC LIMIT %d', max( 1, $limit ) ) );
 		return array_values( array_map( 'intval', $ids ) );
 	}
@@ -346,7 +346,7 @@ class RegistrationsSource extends Source {
 	 */
 	public function bulk_count( BulkSelection $selection ): int {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- bulk_where() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- bulk_where() is built with prepare().
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->users} u WHERE 1 = 1" . $this->bulk_where( $selection ) );
 	}
 

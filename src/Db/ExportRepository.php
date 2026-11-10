@@ -58,7 +58,7 @@ final class ExportRepository {
 			ORDER BY f.id ASC
 			LIMIT %d";
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Placeholders only; the joins and conditions are constants.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Placeholders only; the joins and conditions are constants.
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$args ), ARRAY_A );
 		return is_array( $rows ) ? array_values( $rows ) : array();
 	}

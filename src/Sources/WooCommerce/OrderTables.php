@@ -41,10 +41,10 @@ final class OrderTables {
 		global $wpdb;
 		$in = self::in( $statuses );
 		if ( $this->hpos() ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- WooCommerce's order table; $in is built with prepare(); cached by the caller.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- WooCommerce's order table; $in is built with prepare(); cached by the caller.
 			$average = $wpdb->get_var( $wpdb->prepare( "SELECT AVG( total_amount ) FROM {$wpdb->prefix}wc_orders WHERE type = 'shop_order' AND date_created_gmt >= %s", $since ) . " AND status {$in}" );
 		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Orders stored as posts; $in is built with prepare(); cached by the caller.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.SlowDBQuery.slow_db_query_meta_key, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Orders stored as posts; $in is built with prepare(); cached by the caller.
 			$average = $wpdb->get_var( $wpdb->prepare( "SELECT AVG( CAST( m.meta_value AS DECIMAL( 26, 8 ) ) ) FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_order_total' WHERE p.post_type = 'shop_order' AND p.post_date_gmt >= %s", $since ) . " AND p.post_status {$in}" );
 		}
 		return is_numeric( $average ) ? (float) $average : 0.0;
@@ -64,7 +64,7 @@ final class OrderTables {
 		global $wpdb;
 		$from = $this->from( $statuses, $selection, $source_id );
 		$id   = $this->hpos() ? 'o.id' : 'o.ID';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Keyset pagination on a constant column; from() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Keyset pagination on a constant column; from() is built with prepare().
 		$ids = $wpdb->get_col( "SELECT {$id} " . $from . $wpdb->prepare( " AND {$id} > %d ORDER BY {$id} ASC LIMIT %d", $after_id, max( 1, $limit ) ) );
 		return array_values( array_map( 'intval', $ids ) );
 	}
@@ -78,7 +78,7 @@ final class OrderTables {
 	 */
 	public function count( array $statuses, BulkSelection $selection, string $source_id ): int {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- from() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- from() is built with prepare().
 		return (int) $wpdb->get_var( 'SELECT COUNT(*) ' . $this->from( $statuses, $selection, $source_id ) );
 	}
 

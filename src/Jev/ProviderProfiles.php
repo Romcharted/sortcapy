@@ -130,6 +130,7 @@ final class ProviderProfiles {
 	 */
 	private function build(): array {
 		return array(
+			// phpcs:disable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Jev's /v1/systemone returns calibrated probabilities per question, which the WordPress AI Client cannot ask for; the AI Client is offered too (the last profile).
 			new ProviderProfile(
 				ProviderId::OpenRouter,
 				'OpenRouter',
@@ -139,6 +140,7 @@ final class ProviderProfiles {
 				'https://openrouter.ai/settings/keys',
 				'https://openrouter.ai/docs/guides/privacy/data-collection'
 			),
+			// phpcs:enable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration
 			new ProviderProfile(
 				ProviderId::TypeSafe,
 				'TypeSafe',
@@ -169,8 +171,10 @@ final class ProviderProfiles {
 					self::clef( 'clef-omni', 'Clef Omni', 64000, 0.15, self::CLEF_TEXT_LIMIT ),
 				),
 				'SORTCAPY_CLOUDFLARE_API_TOKEN',
+				// phpcs:disable PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Links shown in Settings (where to create a token, privacy policy), never loaded: the sniff matches any cloudflare.com URL but api.cloudflare.com.
 				'https://dash.cloudflare.com/profile/api-tokens',
 				'https://www.cloudflare.com/privacypolicy/',
+				// phpcs:enable PluginCheck.CodeAnalysis.Offloading.OffloadedContent
 				'/ai/run',
 				'SORTCAPY_CLOUDFLARE_ACCOUNT_ID'
 			),
