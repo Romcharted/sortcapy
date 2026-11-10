@@ -54,6 +54,12 @@ Pour chaque catégorie, vous choisissez ce qui se passe :
 - Envoyez-lui du texte depuis votre thème ou votre extension (`sortcapy_classify( 'custom_tickets', $text )`), par l'API REST, ou depuis Zapier, Make et n8n avec l'ability `sortcapy/submit` : tickets de support, messages de chat, avis d'un autre site.
 - La réponse donne la catégorie, la confiance, l'action à mener (accepter, refuser ou demander à un humain) et ce que SortCapy a fait. Les adresses e-mail et numéros de téléphone sont masqués avant tout ; les cas douteux attendent dans la file de revue.
 
+### 7. Il s'enrichit des Sources d'autres développeurs
+
+- SortCapy > Catalogue liste des extensions de Sources publiées sur WordPress.org et les installe par WordPress lui-même, en deux clics de votre part (installer, puis activer). La liste est livrée avec SortCapy : la page ne contacte rien d'elle-même.
+- Il montre aussi les extensions de Sources déjà installées, leurs Sources et ce qui leur manque.
+- Vous en écrivez une ? Partez de l'[extension exemple](examples/example-source-for-sortcapy) et du [guide des Sources](docs/sources.md) ; [docs/catalog.md](docs/catalog.md) explique comment la faire référencer.
+
 <details>
 <summary>Combien ça coûte ?</summary>
 

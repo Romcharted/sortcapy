@@ -54,6 +54,12 @@ For each category, choose what happens:
 - Send it text from your theme or plugin (`sortcapy_classify( 'custom_tickets', $text )`), from the REST API, or from Zapier, Make and n8n through the `sortcapy/submit` ability: support tickets, chat messages, reviews from another site.
 - The answer gives the category, the confidence, the action to take (accept, reject or ask a human) and what SortCapy did. E-mail addresses and phone numbers are masked first; doubts wait in the review queue.
 
+### 7. Grows with other developers' Sources
+
+- SortCapy > Catalog lists Source plugins published on WordPress.org and installs them through WordPress itself, in two clicks you make (install, then activate). The list ships with SortCapy: the page contacts nothing by itself.
+- It also shows the Source plugins already installed, their Sources and what they miss.
+- Writing one? Start from the [example plugin](examples/example-source-for-sortcapy) and the [Source guide](docs/sources.md); [docs/catalog.md](docs/catalog.md) explains how to get it listed.
+
 <details>
 <summary>How much does it cost?</summary>
 
@@ -154,9 +160,12 @@ sortcapy/
 │   ├── Export/             # Labelled data export (CSV, JSON)
 │   ├── Review/             # Confirm / correct / reclassify, list table column and bulk actions, stats report
 │   ├── Abilities/          # WordPress abilities: sortcapy/classify, stats, get-rules, update-rules
-│   ├── Rest/               # /sortcapy/v1/health, /settings, /sources, /decisions, /review, /stats, /calibration, /model-versions
+│   ├── Catalog/            # Curated Source plugins and their install state
+│   ├── Rest/               # /sortcapy/v1/health, /settings, /sources, /decisions, /review, /stats, /calibration, /model-versions, /catalog
 │   ├── Cli/                # wp sortcapy key, provider, classify, decisions, bulk, purge, stats, export
 │   └── Admin/              # Menu, Assets, Notices
+├── catalog/                # sources.json: the curated list of SortCapy > Catalog
+├── examples/               # Example Source for SortCapy (a guestbook), not in the zip
 ├── assets/src/             # Admin app (React + TypeScript)
 │   ├── components/ui/      # shadcn/ui components (copied by the shadcn CLI)
 │   ├── components/         # DataTable, PortalContainer
@@ -166,8 +175,8 @@ sortcapy/
 ├── languages/              # sortcapy.pot
 ├── tests/                  # Unit/ (PHP), Integration/ (PHP on WordPress), e2e/ (Playwright)
 ├── tools/                  # Dev tooling: PostCSS scope plugin, dist/zip, seed, cloud setup
-├── docs/                   # Architecture, Source contract, abilities and MCP, cloud sessions, screenshots
-└── .github/workflows/      # CI and (disabled) wordpress.org deploy
+├── docs/                   # Architecture, Source contract, catalog, abilities and MCP, cloud sessions, screenshots
+└── .github/                # CI, (disabled) wordpress.org deploy, Source submission issue form
 ```
 
 ## Architecture in short
@@ -205,7 +214,7 @@ Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code 
 | 17 | **Positioning: smart anti-spam and form sorting (readme, admin texts, screen order)** (done) | V1 |
 | 18 | **WordPress AI connector as a fallback, WordPress Multisite** (done) | V1 |
 | 18 bis | **Custom Source: created in the admin, fed by PHP, REST or an ability** (done) | V1 |
-| 19 | Catalogue of Sources in the admin (infrastructure) | V1 |
+| 19 | **Catalogue of Sources in the admin (infrastructure)** (done) | V1 |
 | 20 | Stabilisation: manual tests, security review, version matrix, performance | V1 |
 | 21 | 1.0.0 release (GitHub and wordpress.org) | V1 |
 

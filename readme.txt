@@ -53,6 +53,11 @@ They filter, SortCapy understands. It works next to Akismet, CleanTalk or Antisp
 * Feed it from your theme or plugin with one line of PHP, from the REST API, or from Zapier, Make and n8n through a WordPress ability.
 * The answer gives the category, the confidence and the action to take; doubts wait in the review queue.
 
+= 7. A catalog of sources by other developers =
+
+* SortCapy > Catalog lists plugins from WordPress.org that add a source to SortCapy, and shows the source plugins you already have, with what they miss.
+* Installing one is your choice: WordPress installs it from WordPress.org when you click Install, and you activate it with a second click. Nothing is installed or activated for you.
+
 = The Capy promise =
 
 * No nags and no ads in your admin.
@@ -62,7 +67,7 @@ They filter, SortCapy understands. It works next to Akismet, CleanTalk or Antisp
 
 Also included: WooCommerce order fraud scoring and order labels, product and post sorting into categories and tags, privacy tools (export, erasure, retention), and a French translation.
 
-Developers: each source of content is a small class that declares its questions, hooks and actions. See docs/sources.md in the GitHub repository.
+Developers: each source of content is a small class that declares its questions, hooks and actions. See docs/sources.md and the example Source plugin in the GitHub repository.
 
 == External services ==
 
@@ -161,6 +166,10 @@ Yes, on WordPress 7.0 or later, if you have no SortCapy key: SortCapy > Settings
 
 Yes, with a custom source (SortCapy > Sources > New custom source). Give it a name, say what to decide in one sentence, then set its categories, e-mails, webhook and labels like any source. Send it text with `sortcapy_classify( 'custom_your_source', $text )` from your theme or plugin, with `POST /wp-json/sortcapy/v1/sources/custom_your_source/items` and an application password, or with the sortcapy/submit ability from Zapier, Make or n8n. The answer says what to do with the text (accept, reject or ask a human); "How to send items" on the source's card shows ready-to-copy examples. A limit of items per hour protects your AI credit. For Zapier, Make or n8n, create a dedicated user with the "SortCapy integration" role (it may only send items) and give the tool an application password of that user.
 
+= Does the catalog contact WordPress.org? =
+
+Not by itself. The list of source plugins ships with SortCapy and is updated with each release, so the Catalog page sends no request when you open it. Only when you click Install does WordPress download that plugin from WordPress.org, exactly as in Plugins > Add New, with the same checks: you need the right to install plugins, plugin installation must be allowed on the site (DISALLOW_FILE_MODS), and on a multisite network only a network administrator installs plugins.
+
 = Can an AI agent use SortCapy? =
 
 Yes. SortCapy registers five WordPress abilities: classify a text, send an item to a custom source, read the statistics, read the rules of a source and change them. With the MCP Adapter plugin, an agent such as Claude or Cursor connected to your site can answer "How much spam did my contact forms stop this week?". The agent acts as the WordPress user it connects with: statistics need the review capability, the rest the SortCapy management capability. Classifying a text through an agent applies nothing and is billed by your AI provider like any classification; an agent can change thresholds and categories, but never turn a source on or off. Setup: docs/abilities.md in the plugin's GitHub repository.
@@ -168,6 +177,7 @@ Yes. SortCapy registers five WordPress abilities: classify a text, send an item 
 == Changelog ==
 
 = Unreleased =
+* New: SortCapy > Catalog, a list of source plugins by other developers from WordPress.org (none is published yet), with a search. You install one, then activate it, in two clicks; WordPress does the installing. It also shows the source plugins you already have and what they miss.
 * New: custom sources. Create a source in SortCapy > Sources (name, what to decide, categories and their actions, e-mails, a signed webhook, labels) and feed it from PHP (sortcapy_classify()), the REST API or the sortcapy/submit ability, in real time or in the background. Personal data is masked first, doubts wait in the review queue, and a limit of items per hour protects your credit.
 * New: the WordPress AI connector (WordPress 7.0+) as a fallback when no SortCapy key exists, turned on by a click, billed by your provider, with decisions kept as suggestions unless you let it act on its own.
 * New: WordPress Multisite support (network activation, new and deleted sites, uninstall on every site) and a read-only Network Admin > SortCapy screen.

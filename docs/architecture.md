@@ -33,7 +33,10 @@ sortcapy/
 │   ├── Db/           # schema, migrations, repositories, meta mirror (lot 4)
 │   ├── Review/       # list table columns, filters, bulk actions
 │   ├── Cli/  Privacy/  Abilities/  Stats/  Export/
+│   ├── Catalog/      # curated Source plugins, install state (lot 19)
 │   ├── functions.php # sortcapy_classify(), loaded by Composer (lot 18 bis)
+├── catalog/          # sources.json, the curated list shipped with the plugin (lot 19)
+├── examples/         # the example Source plugin, not in the zip (lot 19)
 ├── assets/src/       # React (TypeScript)
 ├── build/            # generated
 ├── languages/
@@ -43,7 +46,7 @@ sortcapy/
 └── .github/workflows/
 ```
 
-Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/` and `Export/`; lot 16 added `Abilities/`; lot 18 bis added `Sources/Custom/` and `src/functions.php`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
+Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/` and `Export/`; lot 16 added `Abilities/`; lot 18 bis added `Sources/Custom/` and `src/functions.php`; lot 19 added `Catalog/`, `catalog/` and `examples/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
 
 ## Lot 1 building blocks
 
@@ -744,6 +747,17 @@ A custom Source is created in the admin and fed by a PHP function, REST or an ab
 - **Registry.** Custom Sources are added after `sortcapy/register_sources`; `CustomSources` keeps the Registry of the request in step when a source is created, renamed (`Registry::remove()` then `add()`) or deleted (`SourceSettingsStore::forget()`, items deleted by batches).
 - **Admin.** SortCapy > Sources has a "Custom sources" group: a creation dialog (name, identifier made from it, description, instructions) that opens the Configure dialog; Edit, Delete (with a confirmation) and "How to send items" (PHP, REST and ability snippets) on each card. Source-level URL and e-mail fields render as inputs.
 - **Later.** Export and import of a custom source as JSON (owner's decision, 9/11/2026).
+
+## Lot 19 building blocks: the Source catalog
+
+SortCapy > Catalog lists Source plugins by other developers and installs them through WordPress itself. It adds no Source API version. Details, rules and the submission process: [docs/catalog.md](catalog.md).
+
+- **The list ships with the plugin.** `catalog/sources.json` (empty at launch) is read by `Catalog\Catalog` and checked entry by entry by `Catalog\Entry` (a wordpress.org slug, plain texts with a maximum length, Source ids, `min_api`); an invalid entry is left out whole. The `sortcapy/catalog/entries` filter adds entries with the same checks. No download: a remote list would be an external service and fall under guideline 8 ("regularly updated lists of data").
+- **WordPress installs.** The screen calls core's `POST /wp/v2/plugins { slug, status: "inactive" }`, then, on a second click, `POST /wp/v2/plugins/{plugin} { status: "active" }`. SortCapy has no upgrader code. Core checks `install_plugins`, which `map_meta_cap()` refuses with `DISALLOW_FILE_MODS` and, on a network, to anyone but a super admin (WordPress 7.1, `capabilities.php`), and `activate_plugins`. Activation on a network is per site; network activation stays in Network Admin > Plugins.
+- **Read-only route.** `GET /sortcapy/v1/catalog` (`manage_sortcapy`, `Rest\CatalogController`) returns the entries with their state (`not_installed`, `inactive`, `active` from `get_plugins()`), the installed Source plugins, the number of built-in Sources, the Source API version and the user's permissions (`can_install`, `can_activate`, `file_mods_allowed` read with core's own `capability_update_core` context, `multisite`). Nothing is fetched from wordpress.org.
+- **Installed Source plugins.** `Catalog\SourcePlugins` lists the plugins that declare `Requires Plugins: sortcapy` or registered a Source. A Source is tied to its plugin by the file of its class (`ReflectionClass::getFileName()`, then its folder under `WP_PLUGIN_DIR`). `Registry::rejected_class()` keeps the class of a refused Source, so a refusal is shown under its plugin too.
+- **The example.** `examples/example-source-for-sortcapy` (a guestbook, Source API 1.1) has its own PHPCS ruleset (`composer lint` runs both), is analysed by PHPStan, tested against the real pipeline (`tests/Integration/ExampleSourceTest.php`), mounted inactive in wp-env and left out of the zip (`.distignore`).
+- **Tests.** Unit (`tests/Unit/Catalog`), integration (`CatalogRouteTest`, `Multisite/CatalogTest`: a site administrator gets `can_install: false` and a 403 from core), Vitest (`CatalogScreen.test.tsx`) and E2E (`lot19-catalog.spec.ts`, with the `sortcapy_e2e_catalog` cookie of `tests/e2e/fixtures/sortcapy-e2e-catalog.php`; the install request is intercepted, so no test downloads anything).
 
 ## Admin UI
 

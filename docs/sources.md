@@ -15,7 +15,7 @@ A **Source** plugs one kind of content into SortCapy's engine: comments, product
 | 1.8 | Labels the owner defines: `flag_actions()`, `flag_fields()`, `flag_examples()`, `flag_questions()` and `flags()`, with `SourceSettings::$flags` (at most 10). All have defaults: a Source whose `flag_actions()` is empty (every Source but Orders) has no labels and asks nothing more. The Orders Source needs them and returns `'1.8'`. |
 | 1.9 | Object types with a meta table a plugin registers (`_get_meta_table()` finds it, as `activity` for BuddyPress, `$wpdb->activitymeta`) get the meta mirror and the automatic new attempts after an outage, like comments; `MetaMirror::pending_ids()` reads any such table, and tables whose key column is `id` instead of `meta_id` (BuddyPress') are supported. Nothing changes for other Sources. The Activity Source needs it and returns `'1.9'`. |
 
-The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/TermsSource.php` with `PostsSource.php` and `src/Sources/WooCommerce/ProductsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/WooCommerce/OrdersSource.php` (no real-time stage, objects stored in WooCommerce's order tables), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions), `src/Sources/Community/` (bbPress topics and replies, BuddyPress activities in their own meta table, BuddyPress sign-ups without one) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all). Site owners who write no code create [custom sources](#custom-sources-lot-18-bis) in the admin instead.
+The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/TermsSource.php` with `PostsSource.php` and `src/Sources/WooCommerce/ProductsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/WooCommerce/OrdersSource.php` (no real-time stage, objects stored in WooCommerce's order tables), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions), `src/Sources/Community/` (bbPress topics and replies, BuddyPress activities in their own meta table, BuddyPress sign-ups without one) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all). Site owners who write no code create [custom sources](#custom-sources-lot-18-bis) in the admin instead. A complete plugin to copy is [the example](#example-the-guestbook-plugin), and [Publishing a Source](#publishing-a-source) explains how one joins SortCapy > Catalog.
 
 ## Lifecycle
 
@@ -129,82 +129,68 @@ add_action(
 
 SortCapy > Sources lists the Sources in four groups (lot 17, `group` in `GET /sortcapy/v1/sources`): contact forms, comments and reviews, registrations and communities, then "More sources". The core decides (`Sources\SourceGroup`): a Source that extends `FormSource` joins the contact forms, any other Source of another plugin goes to "More sources", after the core ones, in the order it was registered.
 
-## Example: a minimal Source
+## Example: the guestbook plugin
+
+[`examples/example-source-for-sortcapy`](../examples/example-source-for-sortcapy) is a complete Source plugin to copy, "Example Source for SortCapy". It is linted with its own PHPCS ruleset, analysed by PHPStan and tested against the real pipeline (`tests/Integration/ExampleSourceTest.php`). wp-env installs it, inactive, on the dev and test sites, and it is not part of SortCapy's zip.
+
+| File | What it shows |
+| --- | --- |
+| `example-source-for-sortcapy.php` | The header with `Requires Plugins: sortcapy`, and the registration. |
+| `includes/class-guestbook.php` | The content being sorted: a private post type, the `[example_guestbook]` shortcode, a filter before the entry is saved (`example_source_for_sortcapy_entry_status`, default `pending`) and an action once it is (`example_source_for_sortcapy_entry_saved`). The guestbook works without SortCapy. |
+| `includes/class-guestbook-source.php` | `Guestbook_Source` (Source API 1.1): the state without the visitor's name, one correlation key for both stages, `apply()` that publishes only a sure "Friendly message", `apply_later()` that never overrides a moderator, and the review methods. |
+| `uninstall.php`, `readme.txt`, `phpcs.xml.dist` | A Source plugin's own data, readme ("External services" points to SortCapy's) and coding standards. |
+
+The registration loads the class that extends `Source` inside the callback: WordPress loads plugins in alphabetical order, so SortCapy's classes may not exist yet when the plugin's main file runs.
 
 ```php
-final class Guestbook_Source extends \SortCapy\Sources\Source {
-
-	public function id(): string { return 'guestbook'; }
-	public function label(): string { return __( 'Guestbook', 'my-guestbook' ); }
-	public function description(): string { return __( 'Sorts guestbook entries.', 'my-guestbook' ); }
-	public function object_type(): string { return 'post'; }
-
-	public function requires(): array {
-		return array( new \SortCapy\Sources\Requirement( 'class', 'My_Guestbook', 'My Guestbook' ) );
+add_action(
+	'sortcapy/register_sources',
+	static function ( \SortCapy\Sources\Registry $registry ): void {
+		require_once __DIR__ . '/includes/class-guestbook-source.php';
+		$registry->add( new Guestbook_Source() );
 	}
+);
+```
 
-	public function hooks(): array {
-		return array(
-			new \SortCapy\Sources\Hook( 'my_guestbook_entry_status', \SortCapy\Sources\Hook::PRE, 10, 2 ),
-			new \SortCapy\Sources\Hook( 'my_guestbook_entry_saved', \SortCapy\Sources\Hook::POST, 10, 1 ),
-		);
+The two stages, from `Guestbook_Source`:
+
+```php
+public function hooks(): array {
+	return array(
+		new Hook( Guestbook::STATUS_FILTER, Hook::PRE, 10, 2 ), // ( $status, $entry ) before the save.
+		new Hook( Guestbook::SAVED_ACTION, Hook::POST, 10, 2 ), // ( $post_id, $entry ) after it.
+	);
+}
+
+public function extract( string $stage, array $args ): ?Item {
+	$entry   = $args[1] ?? null;
+	$message = is_array( $entry ) && is_string( $entry['message'] ?? null ) ? $entry['message'] : '';
+	if ( '' === $message ) {
+		return null;
 	}
-
-	public function outcomes(): array {
-		return array( 'publish' => __( 'Publish', 'my-guestbook' ), 'hold' => __( 'Hold', 'my-guestbook' ) );
+	if ( Hook::POST === $stage ) {
+		return new Item( array(), self::correlation( $message ), (int) $args[0] );
 	}
+	// Only the message is sent, never the name; a moderator is never held back.
+	return new Item( self::state( $message ), self::correlation( $message ), 0, current_user_can( 'edit_others_posts' ) );
+}
 
-	public function default_settings(): \SortCapy\Sources\SourceSettings {
-		return new \SortCapy\Sources\SourceSettings( false, 0.85, 0.6, array(
-			new \SortCapy\Sources\Category( 'ok', __( 'Fine', 'my-guestbook' ), 'A friendly message for the site owner.', 'publish' ),
-			new \SortCapy\Sources\Category( 'spam', __( 'Spam', 'my-guestbook' ), 'Advertising, links or scams.', 'hold' ),
-		) );
-	}
-
-	public function instructions(): string { return 'Classify this guestbook entry.'; }
-
-	public function extract( string $stage, array $args ): ?\SortCapy\Sources\Item {
-		if ( \SortCapy\Sources\Hook::POST === $stage ) {
-			return new \SortCapy\Sources\Item( array(), 'entry', (int) $args[0] );
-		}
-		return new \SortCapy\Sources\Item( array( 'text' => wp_strip_all_tags( (string) $args[1]['message'] ) ), 'entry' );
-	}
-
-	public function load( int $object_id ): ?\SortCapy\Sources\Item {
-		$post = get_post( $object_id );
-		return $post ? new \SortCapy\Sources\Item( array( 'text' => wp_strip_all_tags( $post->post_content ) ), 'entry', $object_id ) : null;
-	}
-
-	public function apply( \SortCapy\Pipeline\Decision $decision, \SortCapy\Sources\Item $item, array $args ): \SortCapy\Sources\Applied {
-		$publish = \SortCapy\Pipeline\Decision::AUTO === $decision->status && 'publish' === $decision->action;
-		return new \SortCapy\Sources\Applied( $publish ? 'publish' : 'pending', $publish ? 'publish' : 'hold' );
-	}
-
-	public function apply_later( \SortCapy\Pipeline\Decision $decision, \SortCapy\Sources\Item $item ): ?string {
-		if ( 'pending' !== get_post_status( $item->object_id ) ) {
-			return null; // A human already decided.
-		}
-		$applied = $this->apply( $decision, $item, array() );
-		wp_update_post( array( 'ID' => $item->object_id, 'post_status' => $applied->value ) );
-		return $applied->action;
-	}
-
-	// Source API 1.1: optional, for the review tools.
-	public function apply_review( string $action, int $object_id ): ?string {
-		wp_update_post( array( 'ID' => $object_id, 'post_status' => 'publish' === $action ? 'publish' : 'pending' ) );
-		return $action;
-	}
-
-	public function can_review( int $object_id ): bool {
-		return parent::can_review( $object_id ) && current_user_can( 'edit_post', $object_id );
-	}
-
-	public function preview( int $object_id ): ?\SortCapy\Sources\Preview {
-		$post = get_post( $object_id );
-		return $post ? new \SortCapy\Sources\Preview( 'Guestbook', \SortCapy\Sources\Preview::excerpt( wp_strip_all_tags( $post->post_content ) ), get_the_author_meta( 'display_name', (int) $post->post_author ), (string) get_edit_post_link( $post, 'raw' ), $post->post_status ) : null;
-	}
+public function apply( Decision $decision, Item $item, array $args ): Applied {
+	$publish = Decision::AUTO === $decision->status && 'publish' === $decision->action;
+	return new Applied( $publish ? 'publish' : 'pending', $publish ? 'publish' : 'hold' );
 }
 ```
+
+## Publishing a Source
+
+A Source is an ordinary WordPress plugin:
+
+1. **Name it "X for SortCapy"** (slug `x-for-sortcapy`): wordpress.org refuses a slug that begins with another project's name (guideline 17).
+2. **Declare the dependency** with `Requires Plugins: sortcapy` in the header (WordPress 6.5+): WordPress refuses to activate the plugin without SortCapy, and to deactivate SortCapy while it is active.
+3. **Declare the Source API** it needs with `min_core_version()`: an older SortCapy refuses the Source with a message instead of failing.
+4. **Publish it on wordpress.org**, then ask for it to be listed in SortCapy > Catalog: [docs/catalog.md](catalog.md) gives the conditions, the submission form and the review checklist.
+
+Once installed, SortCapy > Catalog lists it under "Installed source plugins", listed or not, with its Sources, what they miss and any refusal.
 
 ## What the core stores
 
