@@ -36,6 +36,7 @@ use SortCapy\Privacy\Eraser;
 use SortCapy\Privacy\Exporter;
 use SortCapy\Privacy\PolicyText;
 use SortCapy\Privacy\Purge;
+use SortCapy\Rest\CatalogController;
 use SortCapy\Rest\CustomSourcesController;
 use SortCapy\Rest\HealthController;
 use SortCapy\Rest\JobsController;
@@ -362,6 +363,7 @@ final class Plugin {
 				$this->container->get( QualityController::class )->register_routes();
 				$this->container->get( NetworkController::class )->register_routes();
 				$this->container->get( CustomSourcesController::class )->register_routes();
+				$this->container->get( CatalogController::class )->register_routes();
 			}
 		);
 
