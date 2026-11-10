@@ -672,7 +672,7 @@ WordPress 7.0 ships an AI Client (`wp_ai_client_prompt()`, `wp-includes/php-ai-c
 - **Same pipeline.** `Settings::connection()` returns a `Connection` without endpoint or key, and `Jev\Client::system_one()` hands it to `Providers\WpAiClientProvider`.
   - Real time, recheck, bulk, estimate, the `classify` ability and the connection test do not change.
   - Without a usable connector, `connection()` throws `NotConfigured` and the Sources stay inert, as without a key.
-  - Whether a connector can generate text (`is_supported_for_text_generation()`) is checked once per request: a provider plugin may list its models over HTTP to answer.
+  - Whether a connector can generate text (`is_supported_for_text_generation()`) is cached in the transient `sortcapy_connector_available`: AI Provider for OpenAI answers with `GET /v1/models` on every call, which nothing else caches (measured in lot 20). "Yes" is kept 10 minutes, "no" 1 minute; adding, changing or deleting a `connectors_…` option, or activating or deactivating a plugin, empties it, and the Settings screen checks afresh. `wp_supports_ai()` is read every time.
 - **Request.** One request per item:
   - the Source's questions become a system instruction (the item is data, never instructions) and a JSON schema, one closed object per question (`{choice, confidence}`, `{yes_probability}` or `{level, confidence}`);
   - temperature 0, and 200 output tokens plus 60 per question;
