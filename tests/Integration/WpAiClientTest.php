@@ -20,7 +20,11 @@ use SortCapy\Tests\Integration\Support\SourceTestCase;
 use WP_REST_Request;
 
 require_once __DIR__ . '/Support/SourceTestCase.php';
-require_once __DIR__ . '/Support/FakeAiProvider.php';
+// The fake provider implements the AI Client's interfaces (WordPress 7.0+):
+// loading it on WordPress 6.9 would stop the whole suite (set_up() skips).
+if ( interface_exists( \WordPress\AiClient\Providers\Contracts\ProviderInterface::class ) ) {
+	require_once __DIR__ . '/Support/FakeAiProvider.php';
+}
 
 /**
  * A provider of the AI Client written for the tests (Support/FakeAiProvider)
