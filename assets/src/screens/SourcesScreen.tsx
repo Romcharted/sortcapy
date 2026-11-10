@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { CircleAlert, KeyRound, Loader2, Plus } from 'lucide-react';
+import { CircleAlert, KeyRound, Loader2, Plus, Store } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 /**
@@ -22,6 +22,8 @@ import { CustomSourceDialog } from './sources/CustomSourceDialog';
 import { SourceCard } from './sources/SourceCard';
 
 export const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
+
+export const CATALOG_URL = 'admin.php?page=sortcapy-catalog';
 
 export function SourcesScreen() {
 	const { state, replace, add, remove } = useSources();
@@ -61,7 +63,20 @@ export function SourcesScreen() {
 	return (
 		<div className="sc:flex sc:max-w-4xl sc:flex-col sc:gap-6 sc:py-4">
 			<header className="sc:flex sc:flex-col sc:gap-1">
-				<ScreenTitle>{ __( 'Sources', 'sortcapy' ) }</ScreenTitle>
+				<div className="sc:flex sc:flex-wrap sc:items-center sc:justify-between sc:gap-2">
+					<ScreenTitle>{ __( 'Sources', 'sortcapy' ) }</ScreenTitle>
+					<Button
+						asChild
+						variant="outline"
+						size="sm"
+						data-testid="sortcapy-catalog-link"
+					>
+						<a href={ CATALOG_URL }>
+							<Store aria-hidden="true" />
+							{ __( 'Find more sources', 'sortcapy' ) }
+						</a>
+					</Button>
+				</div>
 				<p className="sc:text-muted-foreground">
 					{ __(
 						'Turn on protection for each place where messages arrive: forms, comments, registrations, forums. Each one has its own categories, routing and confidence thresholds.',
