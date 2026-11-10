@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace SortCapy\Sources\Custom;
 
+use SortCapy\Capabilities;
 use SortCapy\Db\DecisionRepository;
 use SortCapy\Db\ItemRepository;
 use SortCapy\Db\MetaMirror;
@@ -40,7 +41,9 @@ use WP_Error;
  * - **Masks.** E-mail addresses and phone numbers become "[provided]" in the
  *   text and the context values (PersonalData::scrub()), and so does a
  *   context value whose key looks personal (`email`, `phone`, `name`…, the
- *   form Sources' rules and filters). Only masked values are stored.
+ *   form Sources' rules and filters); the `sortcapy/custom/masked_text`
+ *   filter masks the rest of the text (names), and e-mail addresses are
+ *   masked in the reference. Only masked values are stored.
  * - **Modes.** `sync` classifies at once (in PHP within the real-time
  *   budget, 3 s, since a visitor may be waiting; through REST or the
  *   ability within 20 s) and answers with the decision; `async` queues the
@@ -131,7 +134,9 @@ final class Submission {
 			/* translators: %d: maximum length. */
 			return new WP_Error( 'sortcapy_invalid_reference', sprintf( __( 'The reference is a text of at most %d characters.', 'sortcapy' ), self::REFERENCE_MAX ), array( 'status' => 400 ) );
 		}
-		$reference = sanitize_text_field( $reference );
+		// An identifier, not a text: only e-mail addresses are masked, so an
+		// order or ticket number stays usable.
+		$reference = PersonalData::scrub_emails( sanitize_text_field( $reference ) );
 
 		$text = is_string( $text ) ? trim( FormField::text( $text ) ) : '';
 		if ( '' === $text ) {
@@ -154,8 +159,11 @@ final class Submission {
 			return new WP_Error( 'sortcapy_rate_limited', sprintf( __( 'This source already received %d items in the last hour. Try again later, or raise "Items per hour" in its settings.', 'sortcapy' ), $cap ), array( 'status' => 429 ) );
 		}
 
-		$masked = PersonalData::scrub( $text );
-		$id     = $this->items->insert( $source->id(), $reference, $masked, $values );
+		$masked = $this->masked_text( $text, $source->id(), $values );
+		if ( '' === $masked ) {
+			return new WP_Error( 'sortcapy_empty_text', __( 'Give a text to classify.', 'sortcapy' ), array( 'status' => 400 ) );
+		}
+		$id = $this->items->insert( $source->id(), $reference, $masked, $values, get_current_user_id() );
 		if ( $id <= 0 ) {
 			return new WP_Error( 'sortcapy_store_failed', __( 'The item could not be stored. Try again later.', 'sortcapy' ), array( 'status' => 500 ) );
 		}
@@ -248,6 +256,52 @@ final class Submission {
 			'latency_ms'  => is_array( $decision ) && is_numeric( $decision['latency_ms'] ?? null ) ? (int) $decision['latency_ms'] : null,
 			'created_at'  => mysql_to_rfc3339( $row['created_at'] ),
 		);
+	}
+
+	/**
+	 * Whether a user may read the result of an item (`GET …/items/{id}`):
+	 * those who manage or review SortCapy read every item; a user who may
+	 * only send items (the SortCapy integration role) reads the items it
+	 * sent, so two automations sharing a site never see each other's.
+	 *
+	 * @param int $id      Item identifier.
+	 * @param int $user_id User identifier.
+	 */
+	public function can_read( int $id, int $user_id ): bool {
+		if ( $user_id <= 0 ) {
+			return false;
+		}
+		if ( user_can( $user_id, Capabilities::MANAGE ) || user_can( $user_id, Capabilities::REVIEW ) ) {
+			return true;
+		}
+		$row = $this->items->get( $id );
+		return null !== $row && $row['submitted_by'] === $user_id;
+	}
+
+	/**
+	 * The text sent to the model and stored: e-mail addresses and phone
+	 * numbers masked, then the `sortcapy/custom/masked_text` filter, for what
+	 * SortCapy cannot recognise (names, postal addresses, customer numbers).
+	 *
+	 * @param string                $text      Text as sent.
+	 * @param string                $source_id Custom Source identifier.
+	 * @param array<string, string> $context   Context, already masked.
+	 */
+	private function masked_text( string $text, string $source_id, array $context ): string {
+		$masked = PersonalData::scrub( $text );
+		/**
+		 * Filters the text of an item sent to a custom Source, before it is
+		 * sent to the provider and stored. SortCapy has already replaced
+		 * e-mail addresses and phone numbers by "[provided]"; mask here what
+		 * it cannot find, such as the names of your customers.
+		 *
+		 * @param string                $masked    Text, e-mail addresses and phone numbers masked.
+		 * @param string                $text      Text as sent (never stored).
+		 * @param string                $source_id Custom Source identifier (`custom_…`).
+		 * @param array<string, string> $context   Context values, already masked.
+		 */
+		$filtered = apply_filters( 'sortcapy/custom/masked_text', $masked, $text, $source_id, $context );
+		return is_string( $filtered ) ? trim( $filtered ) : $masked;
 	}
 
 	/**

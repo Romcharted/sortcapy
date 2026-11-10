@@ -26,7 +26,8 @@ use WP_REST_Server;
  * - POST   /sortcapy/v1/custom-sources/{id}         changes its name, description or instructions
  * - DELETE /sortcapy/v1/custom-sources/{id}         deletes it, its settings and its items
  * - POST   /sortcapy/v1/sources/{id}/items          sends it an item (classify_sortcapy)
- * - GET    /sortcapy/v1/sources/{id}/items/{item}   the result of an item (classify_sortcapy)
+ * - GET    /sortcapy/v1/sources/{id}/items/{item}   the result of an item (classify_sortcapy: the
+ *                                                   items the user sent; review_sortcapy: all)
  *
  * The settings of a custom Source (enabled, thresholds, categories,
  * e-mails, webhook, labels) go through POST /sortcapy/v1/sources/{id}, like
@@ -238,7 +239,9 @@ final class CustomSourcesController {
 		if ( $source instanceof WP_Error ) {
 			return $source;
 		}
-		$result = $this->submission->result( $source, (int) $request['item'] );
+		// Another user's item answers like a missing one: nothing to enumerate.
+		$id     = (int) $request['item'];
+		$result = $this->submission->can_read( $id, get_current_user_id() ) ? $this->submission->result( $source, $id ) : null;
 		if ( null === $result ) {
 			return new WP_Error( 'sortcapy_item_not_found', __( 'This item does not exist, or was deleted at the end of the retention period.', 'sortcapy' ), array( 'status' => 404 ) );
 		}

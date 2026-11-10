@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-10T18:42:52+00:00\n"
+"POT-Creation-Date: 2026-11-10T19:33:54+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
@@ -54,18 +54,19 @@ msgid "Classifies a text with the decision model selected in SortCapy, into the 
 msgstr ""
 
 #: src/Abilities/Classify.php:134
-#: src/Sources/Custom/Submission.php:118
+#: src/Sources/Custom/Submission.php:121
 msgid "SortCapy is in demo mode: add an API key in SortCapy > Settings to classify real text."
 msgstr ""
 
 #: src/Abilities/Classify.php:140
-#: src/Sources/Custom/Submission.php:138
+#: src/Sources/Custom/Submission.php:143
+#: src/Sources/Custom/Submission.php:164
 msgid "Give a text to classify."
 msgstr ""
 
 #. translators: %d: maximum number of characters.
 #: src/Abilities/Classify.php:145
-#: src/Sources/Custom/Submission.php:143
+#: src/Sources/Custom/Submission.php:148
 #, php-format
 msgid "The text is longer than the %d characters the selected model reads."
 msgstr ""
@@ -747,7 +748,7 @@ msgstr ""
 msgid "Sorry, you are not allowed to export SortCapy data."
 msgstr ""
 
-#: src/functions.php:50
+#: src/functions.php:52
 msgid "Call sortcapy_classify() on init or later: the SortCapy sources are not registered yet."
 msgstr ""
 
@@ -1032,7 +1033,7 @@ msgid "Retention periods must be between %1$d and %2$d days."
 msgstr ""
 
 #: src/Rest/CatalogController.php:72
-#: src/Rest/CustomSourcesController.php:131
+#: src/Rest/CustomSourcesController.php:132
 #: src/Rest/JobsController.php:157
 #: src/Rest/OnboardingController.php:122
 #: src/Rest/SettingsController.php:135
@@ -1064,19 +1065,19 @@ msgstr ""
 msgid "What the current user may do."
 msgstr ""
 
-#: src/Rest/CustomSourcesController.php:143
+#: src/Rest/CustomSourcesController.php:144
 msgid "Sorry, you are not allowed to send items to SortCapy."
 msgstr ""
 
-#: src/Rest/CustomSourcesController.php:210
+#: src/Rest/CustomSourcesController.php:211
 msgid "The request is too large: send at most 256 KB."
 msgstr ""
 
-#: src/Rest/CustomSourcesController.php:243
+#: src/Rest/CustomSourcesController.php:246
 msgid "This item does not exist, or was deleted at the end of the retention period."
 msgstr ""
 
-#: src/Rest/CustomSourcesController.php:296
+#: src/Rest/CustomSourcesController.php:299
 msgid "Identifier of the new source (custom_…); made from the name when left out."
 msgstr ""
 
@@ -1652,7 +1653,7 @@ msgid "This category does not exist for its source."
 msgstr ""
 
 #: src/Review/ReviewLinks.php:192
-#: src/Sources/Custom/Submission.php:121
+#: src/Sources/Custom/Submission.php:124
 msgid "Connect a provider in SortCapy > Settings first."
 msgstr ""
 
@@ -2130,7 +2131,7 @@ msgid "Text (personal data removed): %s"
 msgstr ""
 
 #: src/Sources/Custom/CustomSources.php:123
-#: src/Sources/Custom/Submission.php:272
+#: src/Sources/Custom/Submission.php:326
 msgid "This custom source does not exist."
 msgstr ""
 
@@ -2175,33 +2176,33 @@ msgstr ""
 msgid "Another source already uses the identifier \"%s\"."
 msgstr ""
 
-#: src/Sources/Custom/Submission.php:115
+#: src/Sources/Custom/Submission.php:118
 msgid "This source is disabled: enable it in SortCapy > Sources."
 msgstr ""
 
-#: src/Sources/Custom/Submission.php:127
+#: src/Sources/Custom/Submission.php:130
 msgid "The mode is \"sync\" or \"async\"."
 msgstr ""
 
 #. translators: %d: maximum length.
-#: src/Sources/Custom/Submission.php:132
+#: src/Sources/Custom/Submission.php:135
 #, php-format
 msgid "The reference is a text of at most %d characters."
 msgstr ""
 
 #. translators: %d: items per hour.
-#: src/Sources/Custom/Submission.php:154
+#: src/Sources/Custom/Submission.php:159
 #, php-format
 msgid "This source already received %d items in the last hour. Try again later, or raise \"Items per hour\" in its settings."
 msgstr ""
 
-#: src/Sources/Custom/Submission.php:160
-#: src/Sources/Custom/Submission.php:261
+#: src/Sources/Custom/Submission.php:168
+#: src/Sources/Custom/Submission.php:315
 msgid "The item could not be stored. Try again later."
 msgstr ""
 
 #. translators: 1: most values, 2: longest key, 3: longest value.
-#: src/Sources/Custom/Submission.php:321
+#: src/Sources/Custom/Submission.php:375
 #, php-format
 msgid "The context holds at most %1$d values, each a text, number or yes/no under a key of at most %2$d characters, and at most %3$d characters long."
 msgstr ""
@@ -2525,16 +2526,16 @@ msgstr ""
 msgid "Suggest: the term is shown in the list of posts, an editor confirms it. Add: the term is added automatically from the automatic threshold."
 msgstr ""
 
-#: src/Sources/Posts/TermsSource.php:317
+#: src/Sources/Posts/TermsSource.php:318
 msgid "None of these"
 msgstr ""
 
-#: src/Sources/Posts/TermsSource.php:814
+#: src/Sources/Posts/TermsSource.php:838
 #: build/index.js:1
 msgid "Published"
 msgstr ""
 
-#: src/Sources/Posts/TermsSource.php:815
+#: src/Sources/Posts/TermsSource.php:839
 msgid "Published, scheduled, pending, private and drafts"
 msgstr ""
 
@@ -2742,22 +2743,22 @@ msgstr ""
 msgid "Category names have 1 to %d characters."
 msgstr ""
 
-#: src/Sources/WooCommerce/OrderSignals.php:280
+#: src/Sources/WooCommerce/OrderSignals.php:285
 msgid "throwaway e-mail domain"
 msgstr ""
 
-#: src/Sources/WooCommerce/OrderSignals.php:283
+#: src/Sources/WooCommerce/OrderSignals.php:288
 msgid "countries differ"
 msgstr ""
 
 #. translators: %s: how many times the store's average order, e.g. 4.2.
-#: src/Sources/WooCommerce/OrderSignals.php:288
+#: src/Sources/WooCommerce/OrderSignals.php:293
 #, php-format
 msgid "%s × the average order"
 msgstr ""
 
 #. translators: %d: number of orders.
-#: src/Sources/WooCommerce/OrderSignals.php:293
+#: src/Sources/WooCommerce/OrderSignals.php:298
 #, php-format
 msgid "%d other order from the same IP address today"
 msgid_plural "%d other orders from the same IP address today"
@@ -2765,14 +2766,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of orders.
-#: src/Sources/WooCommerce/OrderSignals.php:298
+#: src/Sources/WooCommerce/OrderSignals.php:303
 #, php-format
 msgid "%d failed order today"
 msgid_plural "%d failed orders today"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Sources/WooCommerce/OrderSignals.php:301
+#: src/Sources/WooCommerce/OrderSignals.php:306
 msgid "shipped to another address"
 msgstr ""
 
@@ -5483,7 +5484,7 @@ msgid "How to send items"
 msgstr ""
 
 #: build/index.js:115
-msgid "Each item is classified into this source's categories; the answer gives the category, the confidence, the action to take (accept, reject or review) and what SortCapy did. E-mail addresses and phone numbers are masked first. The source must be on."
+msgid "Each item is classified into this source's categories; the answer gives the category, the confidence, the action to take (accept, reject or review) and what SortCapy did. E-mail addresses and phone numbers are masked first, names are not: leave them out, or mask them in PHP with the sortcapy/custom/masked_text filter. The source must be on."
 msgstr ""
 
 #: build/index.js:115
@@ -5499,7 +5500,7 @@ msgid "Through the REST API"
 msgstr ""
 
 #: build/index.js:115
-msgid "Sign in with an application password of a dedicated user with the \"SortCapy integration\" role, who may send items and nothing else (an administrator works too). \"async\" answers 202 with the item number; GET the same address followed by /{item number} for the result."
+msgid "Sign in with an application password of a dedicated user with the \"SortCapy integration\" role, who may send items and nothing else (an administrator works too). \"async\" answers 202 with the item number; GET the same address followed by /{item number} for the result. Such a user reads only the results of the items it sent."
 msgstr ""
 
 #: build/index.js:115

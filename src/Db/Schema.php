@@ -241,7 +241,7 @@ final class Schema {
 	 */
 	public function current(): array {
 		$latest = array();
-		foreach ( array( $this->version_1(), $this->version_2(), $this->version_3(), $this->version_4(), $this->version_5(), $this->version_6() ) as $statements ) {
+		foreach ( array( $this->version_1(), $this->version_2(), $this->version_3(), $this->version_4(), $this->version_5(), $this->version_6(), $this->version_7() ) as $statements ) {
 			foreach ( $statements as $statement ) {
 				if ( 1 === preg_match( '/^CREATE TABLE (\S+)/', $statement, $match ) ) {
 					$latest[ $match[1] ] = $statement;
@@ -324,6 +324,23 @@ final class Schema {
   KEY sortcapy_item_id (sortcapy_item_id),
   KEY meta_key (meta_key(191))
 ) {$collate};",
+		);
+	}
+
+	/**
+	 * Version 7 (lot 20): who sent each item (`submitted_by`, a user ID; 0
+	 * for an item sent by PHP without a signed-in user, or before this
+	 * version), so a user who may only send items reads its own results.
+	 *
+	 * @return list<string>
+	 */
+	public function version_7(): array {
+		return array(
+			str_replace(
+				"  reference varchar(191) NOT NULL DEFAULT '',\n",
+				"  reference varchar(191) NOT NULL DEFAULT '',\n  submitted_by bigint(20) unsigned NOT NULL DEFAULT 0,\n",
+				$this->version_6()[0]
+			),
 		);
 	}
 

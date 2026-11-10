@@ -30,24 +30,26 @@ final class ItemRepository {
 	/**
 	 * Stores an item.
 	 *
-	 * @param string                $source    Source identifier.
-	 * @param string                $reference Sender's reference ('' for none).
-	 * @param string                $text      Masked text.
-	 * @param array<string, string> $context   Masked context.
+	 * @param string                $source       Source identifier.
+	 * @param string                $reference    Sender's reference ('' for none).
+	 * @param string                $text         Masked text.
+	 * @param array<string, string> $context      Masked context.
+	 * @param int                   $submitted_by User who sent it (0 for none).
 	 * @return int Item identifier, 0 on failure.
 	 */
-	public function insert( string $source, string $reference, string $text, array $context ): int {
+	public function insert( string $source, string $reference, string $text, array $context, int $submitted_by = 0 ): int {
 		global $wpdb;
 		$ok = $wpdb->insert(
 			Schema::items_table(),
 			array(
-				'source'     => $source,
-				'reference'  => $reference,
-				'text'       => $text,
-				'context'    => array() === $context ? null : (string) wp_json_encode( $context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
-				'created_at' => current_time( 'mysql', true ),
+				'source'       => $source,
+				'reference'    => $reference,
+				'submitted_by' => max( 0, $submitted_by ),
+				'text'         => $text,
+				'context'      => array() === $context ? null : (string) wp_json_encode( $context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
+				'created_at'   => current_time( 'mysql', true ),
 			),
-			array( '%s', '%s', '%s', '%s', '%s' )
+			array( '%s', '%s', '%d', '%s', '%s', '%s' )
 		);
 		return false === $ok ? 0 : (int) $wpdb->insert_id;
 	}
@@ -56,7 +58,7 @@ final class ItemRepository {
 	 * An item, or null.
 	 *
 	 * @param int $id Item identifier.
-	 * @return array{id: int, source: string, reference: string, text: string|null, context: array<string, string>, created_at: string}|null
+	 * @return array{id: int, source: string, reference: string, submitted_by: int, text: string|null, context: array<string, string>, created_at: string}|null
 	 */
 	public function get( int $id ): ?array {
 		global $wpdb;
@@ -72,12 +74,13 @@ final class ItemRepository {
 			}
 		}
 		return array(
-			'id'         => (int) $row['id'],
-			'source'     => (string) $row['source'],
-			'reference'  => (string) $row['reference'],
-			'text'       => is_string( $row['text'] ?? null ) ? $row['text'] : null,
-			'context'    => $values,
-			'created_at' => (string) $row['created_at'],
+			'id'           => (int) $row['id'],
+			'source'       => (string) $row['source'],
+			'reference'    => (string) $row['reference'],
+			'submitted_by' => (int) ( $row['submitted_by'] ?? 0 ),
+			'text'         => is_string( $row['text'] ?? null ) ? $row['text'] : null,
+			'context'      => $values,
+			'created_at'   => (string) $row['created_at'],
 		);
 	}
 

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Security
+
+- Custom sources (lot 20): a user who may only send items (`classify_sortcapy`, the SortCapy integration role) reads the results of the items it sent, and gets a 404 for the others, as for a missing item; reviewers and managers read every item. Schema 7 adds `sortcapy_items.submitted_by` (0 for the items sent before, which only reviewers and managers read).
+- Custom sources: e-mail addresses are masked in the sender's reference too, and the filter `sortcapy/custom/masked_text` masks what SortCapy cannot find in the text (names) before it is sent and stored.
+
 ### Added
 
 - Source catalog (lot 19): SortCapy > Catalog, right after Sources, lists the Source plugins of `catalog/sources.json` (shipped with the plugin, empty for now, never downloaded) with a search, and installs one through core's `POST /wp/v2/plugins` on a click, then activates it on a second click. WordPress checks `install_plugins` (refused with `DISALLOW_FILE_MODS`, and to anyone but a super admin on a network) and `activate_plugins`; the screen says why a button is missing. "View on WordPress.org" is a plain link: the page contacts nothing by itself. An empty catalog says so and points to the built-in Sources, custom Sources, the Source guide and the submission form. `GET /sortcapy/v1/catalog`, filter `sortcapy/catalog/entries` (same checks: wordpress.org slugs only). See `docs/catalog.md`.

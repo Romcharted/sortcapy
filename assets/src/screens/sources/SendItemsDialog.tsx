@@ -171,7 +171,7 @@ export function SendItemsDialog( {
 					</DialogTitle>
 					<DialogDescription>
 						{ __(
-							"Each item is classified into this source's categories; the answer gives the category, the confidence, the action to take (accept, reject or review) and what SortCapy did. E-mail addresses and phone numbers are masked first. The source must be on.",
+							"Each item is classified into this source's categories; the answer gives the category, the confidence, the action to take (accept, reject or review) and what SortCapy did. E-mail addresses and phone numbers are masked first, names are not: leave them out, or mask them in PHP with the sortcapy/custom/masked_text filter. The source must be on.",
 							'sortcapy'
 						) }
 					</DialogDescription>
@@ -194,7 +194,7 @@ export function SendItemsDialog( {
 						id="sortcapy-snippet-rest"
 						title={ __( 'Through the REST API', 'sortcapy' ) }
 						help={ __(
-							'Sign in with an application password of a dedicated user with the "SortCapy integration" role, who may send items and nothing else (an administrator works too). "async" answers 202 with the item number; GET the same address followed by /{item number} for the result.',
+							'Sign in with an application password of a dedicated user with the "SortCapy integration" role, who may send items and nothing else (an administrator works too). "async" answers 202 with the item number; GET the same address followed by /{item number} for the result. Such a user reads only the results of the items it sent.',
 							'sortcapy'
 						) }
 						code={ code.rest }

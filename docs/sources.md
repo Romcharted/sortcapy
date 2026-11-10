@@ -465,7 +465,7 @@ A custom source is a Source the site owner creates in SortCapy > Sources, withou
   - 2 to 20 categories, each a one-sentence description, an action and `notify_to` addresses. The actions are what the **sender** should do, returned in the answer: `accept`, `reject`, or `review` (Source API 1.7: the item joins the review queue). SortCapy applies nothing on the site;
   - `webhook` (one signed URL for the source), "Maximum text length" (4,000 characters by default) and `hourly_cap` ("Items per hour", 500 by default);
   - up to 10 labels (Source API 1.8), with an e-mail (`notify_to`) and a webhook each; Urgent and Unhappy in one click.
-- **Items.** Each item is a row of `{prefix}sortcapy_items` (object type `sortcapy_item`): the masked text, the masked context and the sender's reference. Its meta table, `{prefix}sortcapy_itemmeta`, follows WordPress' naming (`$wpdb->sortcapy_itemmeta`, set again on `switch_blog`), so the meta mirror, the background attempts after an outage, the 15-day hold, "Reclassify" and the review queue work as for comments (Source API 1.9).
+- **Items.** Each item is a row of `{prefix}sortcapy_items` (object type `sortcapy_item`): the masked text, the masked context, the sender's reference and the user who sent it (`submitted_by`, schema 7; 0 from PHP without a signed-in user). Its meta table, `{prefix}sortcapy_itemmeta`, follows WordPress' naming (`$wpdb->sortcapy_itemmeta`, set again on `switch_blog`), so the meta mirror, the background attempts after an outage, the 15-day hold, "Reclassify" and the review queue work as for comments (Source API 1.9).
 
 ### Sending items
 
@@ -517,7 +517,16 @@ The ability `sortcapy/submit` takes the same input with `source` (see [abilities
 ```
 
 - **Checks**, before anything is sent: the source exists and is on, SortCapy is not in demo mode and a provider is connected (409 otherwise); the text is not empty nor longer than the selected model reads (400); at most 20 context values (text, number or yes/no) under keys of 60 characters, 1,000 characters each (400); a reference of 191 characters (400); a REST body of 256 KB (413); the hourly cap (429). REST and the ability need `classify_sortcapy` (administrators have it, and so does the **SortCapy integration** role, made for the user an automation tool signs in as: see below), creating, editing and deleting a source `manage_sortcapy`. Every route needs a signed-in user (the admin's cookie and REST nonce, or an application password).
-- **Masking.** E-mail addresses and runs of 8 digits or more become `[provided]` in the text and in each context value (`PersonalData::scrub()`), and a context value whose key looks personal (`email`, `phone`, `name`…: the form Sources' rules and filters, called with the source's identifier) becomes `[provided]`. Only masked values are sent and stored. Names inside the text cannot be found: do not send what does not need sorting.
+- **Masking.** E-mail addresses and runs of 8 digits or more become `[provided]` in the text and in each context value (`PersonalData::scrub()`), and a context value whose key looks personal (`email`, `phone`, `name`…: the form Sources' rules and filters, called with the source's identifier) becomes `[provided]`. E-mail addresses become `[provided]` in the reference too (digits are kept: it is an order or ticket number). Only masked values are sent and stored. Names inside the text cannot be found: do not send what does not need sorting, or mask them with the filter below, which runs before the text is sent and stored:
+
+```php
+// $masked: e-mail addresses and phone numbers already masked; $text: as sent (never stored).
+add_filter( 'sortcapy/custom/masked_text', function ( string $masked, string $text, string $source_id, array $context ): string {
+	return 'custom_support_tickets' === $source_id ? my_plugin_mask_customer_names( $masked ) : $masked;
+}, 10, 4 );
+```
+
+  A text the filter empties is refused (400 `sortcapy_empty_text`) before any call.
 - **State.** `type` (`custom item`), `source` (its name), `site_language`, `fields` (the context) and `text`, sharing "Maximum text length" like the Posts Source's custom fields.
 - **Modes.** `sync` (default) classifies at once: within the real-time budget in PHP (3 s, a visitor may be waiting), 10 s per attempt and 20 s in all through REST and the ability. `async` stores the item, queues it (`sortcapy_classify`, Action Scheduler) and answers `queued` (REST: 202); the result reaches the webhook and `GET …/items/{id}`. **An outage** in `sync` mode answers `status: error`, `queued: true`, `action: null`: the item is classified again in the background like a comment, never accepted without a decision.
 - **Status and action.** `auto` returns the category's action; `suggested` returns it too, except `reject`, which becomes `review` (a cautious suggestion); `pending_review` and a category whose action is `review` return `review` and the item waits on SortCapy > Review, titled with its reference. After a review the status is `reviewed` and the action the chosen category's.
@@ -530,7 +539,7 @@ Do not give an automation tool an administrator's password. SortCapy creates a *
 2. Its profile > Application passwords: add one named after the tool, and copy it.
 3. In the tool, call `POST https://example.com/wp-json/wp-abilities/v1/abilities/sortcapy/submit/run` (or the items route) with HTTP Basic authentication: the user name and that application password, the body `{"input": {"source": "custom_support_tickets", "text": "…"}}`.
 
-The user can send items to the custom sources and read their results; it cannot open SortCapy's screens, change settings, review, or edit content. Revoke the application password to cut the tool off.
+The user can send items to the custom sources and read the results of the items **it** sent: `GET …/items/{id}` answers 404 for another user's item, as for a missing one, so two tools sharing a site never see each other's items (users with `review_sortcapy` or `manage_sortcapy` read every item). It cannot open SortCapy's screens, change settings, review, or edit content. Revoke the application password to cut the tool off.
 
 ### E-mails and webhooks
 

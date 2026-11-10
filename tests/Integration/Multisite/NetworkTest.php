@@ -92,8 +92,42 @@ final class NetworkTest extends TestCase {
 				$migrator = Plugin::instance()->container()->get( Migrator::class );
 				$this->assertSame( Migrator::VERSION, $migrator->installed_version() );
 				$this->assertTrue( $migrator->table_exists( Schema::items_table() ), "Site $site has sortcapy_items." );
+				$this->assertTrue( $migrator->has_column( Schema::items_table(), 'submitted_by' ), "Site $site has schema 7." );
 				$this->assertTrue( $migrator->has_column( Schema::item_meta_table(), 'sortcapy_item_id' ), "Site $site has sortcapy_itemmeta." );
 				$this->assertNotNull( get_role( Capabilities::INTEGRATION_ROLE ) );
+			}
+		);
+	}
+
+	public function test_a_site_at_schema_6_gets_submitted_by_on_its_next_request(): void {
+		global $wpdb;
+		$site = self::factory()->blog->create();
+		$this->on_site(
+			$site,
+			function () use ( $wpdb ): void {
+				$installer = Plugin::instance()->container()->get( Installer::class );
+				$migrator  = Plugin::instance()->container()->get( Migrator::class );
+				$installer->install();
+				// The site as lot 18 bis left it, with one item.
+				$wpdb->query( 'ALTER TABLE ' . Schema::items_table() . ' DROP COLUMN submitted_by' );
+				update_option( Migrator::OPTION, 6 );
+				$wpdb->insert(
+					Schema::items_table(),
+					array(
+						'source'     => 'custom_tickets',
+						'text'       => 'Hello',
+						'created_at' => '2026-11-09 10:00:00',
+					)
+				);
+				$item = (int) $wpdb->insert_id;
+
+				$installer->maybe_install();
+
+				$this->assertSame( 7, $migrator->installed_version() );
+				$this->assertTrue( $migrator->has_column( Schema::items_table(), 'submitted_by' ) );
+				$stored = Plugin::instance()->container()->get( ItemRepository::class )->get( $item );
+				$this->assertNotNull( $stored );
+				$this->assertSame( 0, $stored['submitted_by'], 'An item from before has no known sender.' );
 			}
 		);
 	}

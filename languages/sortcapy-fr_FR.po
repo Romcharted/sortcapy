@@ -636,7 +636,7 @@ msgid "Estimate shown before starting, kept with the job."
 msgstr "Estimation affichée avant le lancement, conservée avec la tâche."
 
 #: src/Rest/CatalogController.php:72
-#: src/Rest/CustomSourcesController.php:131
+#: src/Rest/CustomSourcesController.php:132
 #: src/Rest/JobsController.php:157
 #: src/Rest/OnboardingController.php:122
 #: src/Rest/SettingsController.php:135
@@ -1068,7 +1068,7 @@ msgid "This category does not exist for its source."
 msgstr "Cette catégorie n’existe pas pour sa source."
 
 #: src/Review/ReviewLinks.php:192
-#: src/Sources/Custom/Submission.php:121
+#: src/Sources/Custom/Submission.php:124
 msgid "Connect a provider in SortCapy > Settings first."
 msgstr "Connectez d’abord un fournisseur dans SortCapy > Réglages."
 
@@ -1477,16 +1477,16 @@ msgstr "Retenir pour une revue"
 msgid "When SortCapy is not sure, content published by authors and contributors is saved as \"Pending\" for an editor. Editors and administrators are never held."
 msgstr "Quand SortCapy n’est pas sûr, les contenus publiés par les auteurs et les contributeurs sont enregistrés « En attente » pour un éditeur. Les éditeurs et les administrateurs ne sont jamais retenus."
 
-#: src/Sources/Posts/TermsSource.php:317
+#: src/Sources/Posts/TermsSource.php:318
 msgid "None of these"
 msgstr "Aucun de ceux-ci"
 
-#: src/Sources/Posts/TermsSource.php:814
+#: src/Sources/Posts/TermsSource.php:838
 #: build/index.js:1
 msgid "Published"
 msgstr "Publiés"
 
-#: src/Sources/Posts/TermsSource.php:815
+#: src/Sources/Posts/TermsSource.php:839
 msgid "Published, scheduled, pending, private and drafts"
 msgstr "Publiés, planifiés, en attente, privés et brouillons"
 
@@ -3422,22 +3422,22 @@ msgstr "Trie les messages de Formidable Forms : les indésirables vont dans l�
 msgid "Submitted"
 msgstr "Envoyée"
 
-#: src/Sources/WooCommerce/OrderSignals.php:280
+#: src/Sources/WooCommerce/OrderSignals.php:285
 msgid "throwaway e-mail domain"
 msgstr "domaine d’adresse jetable"
 
-#: src/Sources/WooCommerce/OrderSignals.php:283
+#: src/Sources/WooCommerce/OrderSignals.php:288
 msgid "countries differ"
 msgstr "pays différents"
 
 #. translators: %s: how many times the store's average order, e.g. 4.2.
-#: src/Sources/WooCommerce/OrderSignals.php:288
+#: src/Sources/WooCommerce/OrderSignals.php:293
 #, php-format
 msgid "%s × the average order"
 msgstr "%s × la commande moyenne"
 
 #. translators: %d: number of orders.
-#: src/Sources/WooCommerce/OrderSignals.php:293
+#: src/Sources/WooCommerce/OrderSignals.php:298
 #, php-format
 msgid "%d other order from the same IP address today"
 msgid_plural "%d other orders from the same IP address today"
@@ -3445,14 +3445,14 @@ msgstr[0] "%d autre commande depuis la même adresse IP aujourd’hui"
 msgstr[1] "%d autres commandes depuis la même adresse IP aujourd’hui"
 
 #. translators: %d: number of orders.
-#: src/Sources/WooCommerce/OrderSignals.php:298
+#: src/Sources/WooCommerce/OrderSignals.php:303
 #, php-format
 msgid "%d failed order today"
 msgid_plural "%d failed orders today"
 msgstr[0] "%d commande échouée aujourd’hui"
 msgstr[1] "%d commandes échouées aujourd’hui"
 
-#: src/Sources/WooCommerce/OrderSignals.php:301
+#: src/Sources/WooCommerce/OrderSignals.php:306
 msgid "shipped to another address"
 msgstr "livrée à une autre adresse"
 
@@ -4475,18 +4475,19 @@ msgid "Classifies a text with the decision model selected in SortCapy, into the 
 msgstr "Classe un texte avec le modèle de décision choisi dans SortCapy, dans les catégories d’une source SortCapy (par exemple « comments » : légitime, indésirable, agressif) ou dans des catégories que vous donnez. Renvoie la catégorie, la confiance et, avec une source, ce que la source ferait. Rien n’est appliqué au site et rien n’est enregistré ; chaque appel est facturé par le fournisseur d’IA."
 
 #: src/Abilities/Classify.php:134
-#: src/Sources/Custom/Submission.php:118
+#: src/Sources/Custom/Submission.php:121
 msgid "SortCapy is in demo mode: add an API key in SortCapy > Settings to classify real text."
 msgstr "SortCapy est en mode démo : ajoutez une clé d’API dans SortCapy > Réglages pour classer un vrai texte."
 
 #: src/Abilities/Classify.php:140
-#: src/Sources/Custom/Submission.php:138
+#: src/Sources/Custom/Submission.php:143
+#: src/Sources/Custom/Submission.php:164
 msgid "Give a text to classify."
 msgstr "Donnez un texte à classer."
 
 #. translators: %d: maximum number of characters.
 #: src/Abilities/Classify.php:145
-#: src/Sources/Custom/Submission.php:143
+#: src/Sources/Custom/Submission.php:148
 #, php-format
 msgid "The text is longer than the %d characters the selected model reads."
 msgstr "Le texte dépasse les %d caractères que lit le modèle choisi."
@@ -5144,23 +5145,23 @@ msgstr "Que faire de l’élément : accept (accepter), reject (refuser) ou revi
 msgid "What SortCapy did: addresses written to, webhook queued, review queue joined."
 msgstr "Ce que SortCapy a fait : adresses prévenues, webhook mis en file, file de revue rejointe."
 
-#: src/functions.php:50
+#: src/functions.php:52
 msgid "Call sortcapy_classify() on init or later: the SortCapy sources are not registered yet."
 msgstr "Appelez sortcapy_classify() sur init ou plus tard : les sources SortCapy ne sont pas encore enregistrées."
 
-#: src/Rest/CustomSourcesController.php:143
+#: src/Rest/CustomSourcesController.php:144
 msgid "Sorry, you are not allowed to send items to SortCapy."
 msgstr "Désolé, vous n’avez pas l’autorisation d’envoyer des éléments à SortCapy."
 
-#: src/Rest/CustomSourcesController.php:210
+#: src/Rest/CustomSourcesController.php:211
 msgid "The request is too large: send at most 256 KB."
 msgstr "La requête est trop grande : envoyez 256 Ko au plus."
 
-#: src/Rest/CustomSourcesController.php:243
+#: src/Rest/CustomSourcesController.php:246
 msgid "This item does not exist, or was deleted at the end of the retention period."
 msgstr "Cet élément n’existe pas, ou a été supprimé à la fin de la durée de conservation."
 
-#: src/Rest/CustomSourcesController.php:296
+#: src/Rest/CustomSourcesController.php:299
 msgid "Identifier of the new source (custom_…); made from the name when left out."
 msgstr "Identifiant de la nouvelle source (custom_…) ; tiré du nom s’il est omis."
 
@@ -5272,7 +5273,7 @@ msgid "Text (personal data removed): %s"
 msgstr "Texte (données personnelles retirées) : %s"
 
 #: src/Sources/Custom/CustomSources.php:123
-#: src/Sources/Custom/Submission.php:272
+#: src/Sources/Custom/Submission.php:326
 msgid "This custom source does not exist."
 msgstr "Cette source personnalisée n’existe pas."
 
@@ -5310,33 +5311,33 @@ msgstr "Le champ %s doit être un texte."
 msgid "A site has at most %d custom sources."
 msgstr "Un site compte %d sources personnalisées au plus."
 
-#: src/Sources/Custom/Submission.php:115
+#: src/Sources/Custom/Submission.php:118
 msgid "This source is disabled: enable it in SortCapy > Sources."
 msgstr "Cette source est désactivée : activez-la dans SortCapy > Sources."
 
-#: src/Sources/Custom/Submission.php:127
+#: src/Sources/Custom/Submission.php:130
 msgid "The mode is \"sync\" or \"async\"."
 msgstr "Le mode est « sync » ou « async »."
 
 #. translators: %d: maximum length.
-#: src/Sources/Custom/Submission.php:132
+#: src/Sources/Custom/Submission.php:135
 #, php-format
 msgid "The reference is a text of at most %d characters."
 msgstr "La référence est un texte de %d caractères au plus."
 
 #. translators: %d: items per hour.
-#: src/Sources/Custom/Submission.php:154
+#: src/Sources/Custom/Submission.php:159
 #, php-format
 msgid "This source already received %d items in the last hour. Try again later, or raise \"Items per hour\" in its settings."
 msgstr "Cette source a déjà reçu %d éléments dans la dernière heure. Réessayez plus tard, ou augmentez « Éléments par heure » dans ses réglages."
 
-#: src/Sources/Custom/Submission.php:160
-#: src/Sources/Custom/Submission.php:261
+#: src/Sources/Custom/Submission.php:168
+#: src/Sources/Custom/Submission.php:315
 msgid "The item could not be stored. Try again later."
 msgstr "L’élément n’a pas pu être enregistré. Réessayez plus tard."
 
 #. translators: 1: most values, 2: longest key, 3: longest value.
-#: src/Sources/Custom/Submission.php:321
+#: src/Sources/Custom/Submission.php:375
 #, php-format
 msgid "The context holds at most %1$d values, each a text, number or yes/no under a key of at most %2$d characters, and at most %3$d characters long."
 msgstr "Le contexte contient %1$d valeurs au plus, chacune un texte, un nombre ou un oui/non sous une clé de %2$d caractères au plus, et longue de %3$d caractères au plus."
@@ -5418,10 +5419,6 @@ msgid "How to send items"
 msgstr "Comment envoyer des éléments"
 
 #: build/index.js:115
-msgid "Each item is classified into this source's categories; the answer gives the category, the confidence, the action to take (accept, reject or review) and what SortCapy did. E-mail addresses and phone numbers are masked first. The source must be on."
-msgstr "Chaque élément est classé dans les catégories de cette source ; la réponse donne la catégorie, la confiance, l’action à mener (accept, reject ou review) et ce que SortCapy a fait. Les adresses e-mail et numéros de téléphone sont d’abord masqués. La source doit être activée."
-
-#: build/index.js:115
 msgid "From PHP (a theme or a plugin)"
 msgstr "Depuis PHP (un thème ou une extension)"
 
@@ -5464,10 +5461,6 @@ msgstr "Triez tout texte que votre code, un formulaire ou un outil d’automatis
 #: build/index.js:122
 msgid "Custom sources"
 msgstr "Sources personnalisées"
-
-#: build/index.js:115
-msgid "Sign in with an application password of a dedicated user with the \"SortCapy integration\" role, who may send items and nothing else (an administrator works too). \"async\" answers 202 with the item number; GET the same address followed by /{item number} for the result."
-msgstr "Connectez-vous avec un mot de passe d’application d’un utilisateur dédié doté du rôle « SortCapy integration », qui peut envoyer des éléments et rien d’autre (un administrateur fonctionne aussi). « async » répond 202 avec le numéro de l’élément ; faites un GET sur la même adresse suivie de /{numéro de l’élément} pour le résultat."
 
 #: src/Admin/Menu.php:135
 msgid "SortCapy catalog"
@@ -5709,3 +5702,11 @@ msgstr "Active"
 msgctxt "plugin state"
 msgid "Not active"
 msgstr "Inactive"
+
+#: build/index.js:115
+msgid "Each item is classified into this source's categories; the answer gives the category, the confidence, the action to take (accept, reject or review) and what SortCapy did. E-mail addresses and phone numbers are masked first, names are not: leave them out, or mask them in PHP with the sortcapy/custom/masked_text filter. The source must be on."
+msgstr "Chaque élément est classé dans les catégories de cette source ; la réponse donne la catégorie, la confiance, l’action à mener (accept, reject ou review) et ce que SortCapy a fait. Les adresses e-mail et numéros de téléphone sont d’abord masqués, pas les noms : ne les envoyez pas, ou masquez-les en PHP avec le filtre sortcapy/custom/masked_text. La source doit être activée."
+
+#: build/index.js:115
+msgid "Sign in with an application password of a dedicated user with the \"SortCapy integration\" role, who may send items and nothing else (an administrator works too). \"async\" answers 202 with the item number; GET the same address followed by /{item number} for the result. Such a user reads only the results of the items it sent."
+msgstr "Connectez-vous avec un mot de passe d’application d’un utilisateur dédié doté du rôle « SortCapy integration », qui peut envoyer des éléments et rien d’autre (un administrateur fonctionne aussi). « async » répond 202 avec le numéro de l’élément ; faites un GET sur la même adresse suivie de /{numéro de l’élément} pour le résultat. Un tel utilisateur ne lit que les résultats des éléments qu’il a envoyés."

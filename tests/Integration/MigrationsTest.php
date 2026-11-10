@@ -128,6 +128,33 @@ final class MigrationsTest extends TestCase {
 		$wpdb->query( 'DELETE FROM ' . Schema::jobs_table() ); // phpcs:ignore WordPress.DB
 	}
 
+	public function test_version_7_adds_submitted_by_and_keeps_the_items(): void {
+		global $wpdb;
+		// A site at schema version 6 (lot 18 bis) with one item.
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . Schema::items_table() ); // phpcs:ignore WordPress.DB
+		update_option( Migrator::OPTION, 5 );
+		$this->assertTrue( $this->migrator->run( array( 6 => $this->migrator->steps()[6] ) ) );
+		$this->assertSame( 6, $this->migrator->installed_version() );
+		$this->assertNotContains( 'submitted_by', $this->columns( Schema::items_table() ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test fixture in the plugin's own table.
+		$wpdb->insert(
+			Schema::items_table(),
+			array(
+				'source'     => 'custom_tickets',
+				'reference'  => 'ticket-1',
+				'text'       => 'Hello',
+				'created_at' => '2026-11-09 10:00:00',
+			)
+		);
+
+		$this->assertTrue( $this->migrator->maybe_migrate() );
+
+		$this->assertSame( Migrator::VERSION, $this->migrator->installed_version() );
+		$this->assertContains( 'submitted_by', $this->columns( Schema::items_table() ) );
+		$this->assertSame( '0', (string) $wpdb->get_var( 'SELECT submitted_by FROM ' . Schema::items_table() . " WHERE reference = 'ticket-1'" ), 'Items from before have no known sender.' ); // phpcs:ignore WordPress.DB
+		$wpdb->query( 'DELETE FROM ' . Schema::items_table() ); // phpcs:ignore WordPress.DB
+	}
+
 	/**
 	 * @return list<string>
 	 */

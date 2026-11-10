@@ -438,6 +438,86 @@ final class CustomSourcesTest extends SourceTestCase {
 		$this->assertSame( 'reject', $sync->get_data()['action'] );
 	}
 
+	public function test_a_user_who_may_only_send_items_reads_only_its_own(): void {
+		$this->create_source();
+		$robots = array();
+		foreach ( array( 'zapier', 'make' ) as $name ) {
+			$robots[ $name ] = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+			( new \WP_User( $robots[ $name ] ) )->add_cap( Capabilities::CLASSIFY );
+		}
+		$send        = function ( int $user ): int {
+			wp_set_current_user( $user );
+			$response = $this->request(
+				'POST',
+				'/sources/' . self::ID . '/items',
+				array(
+					'text' => 'My invoice is wrong.',
+					'mode' => 'async',
+				)
+			);
+			$this->assertSame( 202, $response->get_status() );
+			return (int) $response->get_data()['item_id'];
+		};
+		$zapier_item = $send( $robots['zapier'] );
+		$make_item   = $send( $robots['make'] );
+		$this->assertSame( (string) $robots['zapier'], $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT submitted_by FROM %i WHERE id = %d', Schema::items_table(), $zapier_item ) ) );
+
+		$status = function ( int $user, int $item ): int {
+			wp_set_current_user( $user );
+			return $this->request( 'GET', '/sources/' . self::ID . '/items/' . $item )->get_status();
+		};
+		$this->assertSame( 200, $status( $robots['zapier'], $zapier_item ) );
+		$this->assertSame( 404, $status( $robots['zapier'], $make_item ), "Another automation's item answers like a missing one." );
+		$this->assertSame( 200, $status( $robots['make'], $make_item ) );
+
+		// Sent by the site's code as the admin: not the robots'.
+		wp_set_current_user( $this->admin );
+		$this->http->respond( 200, self::body( 'billing', 0.9 ) );
+		$php_item = sortcapy_classify( self::ID, 'Where is my refund?' );
+		$this->assertIsArray( $php_item );
+		$this->assertSame( 404, $status( $robots['zapier'], (int) $php_item['item_id'] ) );
+
+		// Those who review or manage SortCapy read every item.
+		$reviewer = self::factory()->user->create( array( 'role' => 'editor' ) );
+		( new \WP_User( $reviewer ) )->add_cap( Capabilities::REVIEW );
+		( new \WP_User( $reviewer ) )->add_cap( Capabilities::CLASSIFY );
+		foreach ( array( $reviewer, $this->admin ) as $user ) {
+			$this->assertSame( 200, $status( $user, $zapier_item ) );
+			$this->assertSame( 200, $status( $user, $make_item ) );
+		}
+	}
+
+	public function test_a_filter_masks_names_and_e_mails_are_masked_in_the_reference(): void {
+		$this->create_source();
+		add_filter(
+			'sortcapy/custom/masked_text',
+			static function ( string $masked, string $text, string $source_id ): string {
+				return self::ID === $source_id && str_contains( $text, 'Jeanne' ) ? str_replace( 'Jeanne Martin', '[customer]', $masked ) : $masked;
+			},
+			10,
+			3
+		);
+		$this->http->respond( 200, self::body( 'billing', 0.93 ) );
+
+		$result = sortcapy_classify( self::ID, 'Jeanne Martin says she was charged twice.', array(), array( 'reference' => 'jeanne.martin@example.com' ) );
+
+		$this->assertIsArray( $result );
+		$this->assertSame( '[provided]', $result['reference'] );
+		$this->assertSame( '[customer] says she was charged twice.', $this->sent_state()['text'] );
+		$stored = $this->container_get( ItemRepository::class )->get( (int) $result['item_id'] );
+		$this->assertNotNull( $stored );
+		$this->assertSame( '[customer] says she was charged twice.', $stored['text'] );
+		$this->assertSame( '[provided]', $stored['reference'] );
+
+		// A filter that leaves nothing to sort refuses the item before any call.
+		add_filter( 'sortcapy/custom/masked_text', '__return_empty_string', 20 );
+		$requests = count( $this->http->requests );
+		$empty    = sortcapy_classify( self::ID, 'Jeanne Martin again.' );
+		$this->assertInstanceOf( WP_Error::class, $empty );
+		$this->assertSame( 'sortcapy_empty_text', $empty->get_error_code() );
+		$this->assertCount( $requests, $this->http->requests );
+	}
+
 	public function test_invalid_items_and_the_hourly_cap_are_refused_before_any_call(): void {
 		$this->create_source( array( 'options' => array( 'hourly_cap' => 2 ) ) );
 		$this->http->respond( 200, self::body( 'billing', 0.9 ) );
