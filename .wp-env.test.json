@@ -6,12 +6,14 @@
 	"testsEnvironment": false,
 	"mappings": {
 		"wp-content/plugins/sortcapy": ".",
+		"wp-content/plugins/example-source-for-sortcapy": "./examples/example-source-for-sortcapy",
 		"wp-content/mu-plugins/sortcapy-dev-mailbox.php": "./tools/wp-env/sortcapy-dev-mailbox.php",
 		"wp-content/mu-plugins/sortcapy-dev-memory.php": "./tools/wp-env/sortcapy-dev-memory.php",
 		"wp-content/mu-plugins/sortcapy-e2e-notice.php": "./tests/e2e/fixtures/sortcapy-e2e-notice.php",
 		"wp-content/mu-plugins/sortcapy-e2e-jev-mock.php": "./tests/e2e/fixtures/sortcapy-e2e-jev-mock.php",
 		"wp-content/mu-plugins/sortcapy-e2e-comments.php": "./tests/e2e/fixtures/sortcapy-e2e-comments.php",
-		"wp-content/mu-plugins/sortcapy-e2e-openai-mock.php": "./tests/e2e/fixtures/sortcapy-e2e-openai-mock.php"
+		"wp-content/mu-plugins/sortcapy-e2e-openai-mock.php": "./tests/e2e/fixtures/sortcapy-e2e-openai-mock.php",
+		"wp-content/mu-plugins/sortcapy-e2e-catalog.php": "./tests/e2e/fixtures/sortcapy-e2e-catalog.php"
 	},
 	"config": {
 		"WP_DEBUG": true,
