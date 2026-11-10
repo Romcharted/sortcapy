@@ -191,7 +191,7 @@ sortcapy/
 - **The API key is never shown back.** A `wp-config.php` constant wins; otherwise the key is encrypted with libsodium before it is saved, and the UI and REST only ever show a fingerprint.
 - **The admin UI is isolated from wp-admin.** No Tailwind Preflight, an `sc:` class prefix, every rule and CSS variable scoped to `#sortcapy-root`, and Radix portals rendered inside that root. An E2E test checks that the admin menu, admin bar and notices keep the same computed styles.
 
-Details: [docs/architecture.md](docs/architecture.md). Working in a Claude Code cloud session: [docs/cloud-dev.md](docs/cloud-dev.md).
+Details: [docs/architecture.md](docs/architecture.md). Measures of real-time and bulk classification: [docs/performance.md](docs/performance.md). Working in a Claude Code cloud session: [docs/cloud-dev.md](docs/cloud-dev.md).
 
 ## Roadmap
 

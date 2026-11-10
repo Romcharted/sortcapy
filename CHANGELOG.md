@@ -9,6 +9,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Custom sources (lot 20): a user who may only send items (`classify_sortcapy`, the SortCapy integration role) reads the results of the items it sent, and gets a 404 for the others, as for a missing item; reviewers and managers read every item. Schema 7 adds `sortcapy_items.submitted_by` (0 for the items sent before, which only reviewers and managers read).
 - Custom sources: e-mail addresses are masked in the sender's reference too, and the filter `sortcapy/custom/masked_text` masks what SortCapy cannot find in the text (names) before it is sent and stored.
+- SortCapy > Review only links to http and https preview URLs (`Preview::to_array()`), whatever a Source of another plugin returns.
+
+### Fixed (lot 20)
+
+- Real time: a retry never outlives the request budget. A provider slower than the timeout held a comment 5.4 s for a 3 s budget; a retry now gets what is left of the budget as its timeout, and is skipped below 0.5 s.
+- `src/functions.php` stops when loaded outside WordPress (Plugin Check); `sortcapy.php` loads it instead of Composer's `files`.
+- `npm run i18n:pot` runs WP-CLI with 1 GB of memory: parsing the minified `build/index.js` exhausted the default 128 MB.
+- French: the plugin state badges of SortCapy > Catalog and the network screen read « Active » / « Inactive » (`_x()`, context `plugin state`).
+- The E2E test of product reviews checks each review is stored; README.md explains the WSL `/etc/hosts` setting behind its timeouts.
+
+### Changed (lot 20)
+
+- The WordPress AI connector's availability is cached for 10 minutes (1 minute when unavailable) in the transient `sortcapy_connector_available`, emptied when an option of Settings > Connectors or a plugin changes: AI Provider for OpenAI listed its models over HTTP on every request that classified.
+- Queries name tables and columns with `%i` and pass lists of IDs as placeholders; the default term and the order being classified are left out in PHP rather than with `NOT IN`. The remaining Plugin Check warnings are explained in place (`phpcs:ignore` with the reason).
+- The package leaves out `README.fr.md`.
+- `tools/perf.php` and `docs/performance.md`: how real-time and bulk classification were measured, and the results.
 
 ### Added
 
