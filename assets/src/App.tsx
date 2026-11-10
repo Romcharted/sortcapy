@@ -10,6 +10,7 @@ import { DemoBanner } from '@/components/DemoBanner';
 import { PortalContainer } from '@/components/PortalContainer';
 import { BillingContext } from '@/lib/billing';
 import { BulkScreen } from '@/screens/BulkScreen';
+import { CatalogScreen } from '@/screens/CatalogScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { NetworkScreen } from '@/screens/NetworkScreen';
 import { QualityScreen } from '@/screens/QualityScreen';
@@ -19,13 +20,21 @@ import { SettingsScreen } from '@/screens/SettingsScreen';
 import { SourcesScreen } from '@/screens/SourcesScreen';
 
 export type Screen =
-	'home' | 'review' | 'quality' | 'sources' | 'bulk' | 'settings' | 'network';
+	| 'home'
+	| 'review'
+	| 'quality'
+	| 'sources'
+	| 'catalog'
+	| 'bulk'
+	| 'settings'
+	| 'network';
 
 export const SCREENS: readonly Screen[] = [
 	'home',
 	'review',
 	'quality',
 	'sources',
+	'catalog',
 	'bulk',
 	'settings',
 	'network',
@@ -76,6 +85,8 @@ export function App( {
 		);
 	} else if ( screen === 'sources' ) {
 		current = <SourcesScreen />;
+	} else if ( screen === 'catalog' ) {
+		current = <CatalogScreen />;
 	} else if ( screen === 'bulk' ) {
 		current = <BulkScreen />;
 	} else if ( screen === 'settings' ) {

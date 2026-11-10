@@ -18,8 +18,8 @@ use SortCapy\Settings\Settings;
 /**
  * Adds the SortCapy menu and renders the React mount point of each screen.
  *
- * The Dashboard (statistics) and Review screens need review_sortcapy; Sources
- * and Settings need manage_sortcapy. A user with neither sees no menu, and
+ * The Dashboard (statistics) and Review screens need review_sortcapy; Sources,
+ * Catalog and Settings need manage_sortcapy. A user with neither sees no menu, and
  * WordPress refuses the pages ("Sorry, you are not allowed to access this
  * page").
  */
@@ -32,6 +32,8 @@ final class Menu {
 	public const SETTINGS_SLUG = 'sortcapy-settings';
 
 	public const SOURCES_SLUG = 'sortcapy-sources';
+
+	public const CATALOG_SLUG = 'sortcapy-catalog';
 
 	public const BULK_SLUG = 'sortcapy-bulk';
 
@@ -126,6 +128,17 @@ final class Menu {
 			fn () => $this->render( 'sources' )
 		);
 
+		// Lot 19: Source plugins of other developers, from wordpress.org.
+		// Viewing needs manage_sortcapy; installing is core's install_plugins.
+		$catalog = add_submenu_page(
+			self::SLUG,
+			__( 'SortCapy catalog', 'sortcapy' ),
+			__( 'Catalog', 'sortcapy' ),
+			Capabilities::MANAGE,
+			self::CATALOG_SLUG,
+			fn () => $this->render( 'catalog' )
+		);
+
 		$bulk = add_submenu_page(
 			self::SLUG,
 			__( 'SortCapy bulk', 'sortcapy' ),
@@ -150,6 +163,7 @@ final class Menu {
 				'review'   => is_string( $review ) ? $review : '',
 				'quality'  => is_string( $quality ) ? $quality : '',
 				'sources'  => is_string( $sources ) ? $sources : '',
+				'catalog'  => is_string( $catalog ) ? $catalog : '',
 				'bulk'     => is_string( $bulk ) ? $bulk : '',
 				'settings' => is_string( $settings ) ? $settings : '',
 			)
