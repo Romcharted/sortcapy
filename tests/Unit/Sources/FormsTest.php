@@ -499,6 +499,15 @@ final class FormsTest extends TestCase {
 		$this->assertTrue( $data->is_dropped( new FormField( 'consent-1', '', 'consent', 'yes' ) ) );
 	}
 
+	public function test_a_source_whose_form_plugin_is_missing_lists_no_forms(): void {
+		// Contact Form 7 is not loaded in unit tests: listing its forms used
+		// to call WPCF7_ContactForm::find() anyway (a fatal error).
+		$this->assertFalse( class_exists( 'WPCF7_ContactForm' ) );
+		$source = new \SortCapy\Sources\Forms\ContactForm7Source( new SourceSettingsStore(), new PersonalData(), new Webhook( new \SortCapy\Settings\Encryptor() ) );
+
+		$this->assertSame( array( 'all' ), $source->settings_fields()[0]->allowed() );
+	}
+
 	public function test_form_sources_declare_their_fields(): void {
 		$source = $this->source();
 
