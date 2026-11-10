@@ -389,6 +389,36 @@ final class ClientHttpTest extends TestCase {
 		$this->assertTrue( $this->breaker()->is_open() );
 	}
 
+	public function test_a_retry_gets_what_is_left_of_the_budget(): void {
+		// Real-time options: 2.5 s per attempt, 3 s in all, one retry.
+		$realtime = new RequestOptions( timeout: 2.5, budget: 3.0, max_retries: 1 );
+		$slow     = function ( float $seconds, \WP_Error|array $outcome ): \Closure {
+			return function ( array $args ) use ( $seconds, $outcome ) {
+				$this->clock->time += min( $seconds, (float) $args['timeout'] );
+				return $outcome;
+			};
+		};
+
+		// A provider that never answers: the first timeout uses the budget,
+		// no second attempt starts.
+		$start = $this->clock->now();
+		$this->http->respond_with( $slow( 10.0, new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out after 2500 milliseconds' ) ) );
+		$this->expect_failure( ErrorKind::Timeout, $realtime );
+		$this->assertCount( 1, $this->http->requests, 'No retry: 0.5 s of delay would leave nothing.' );
+		$this->assertLessThanOrEqual( 3.0, $this->clock->now() - $start );
+
+		// A quick 503 after 1.5 s: the retry gets the 1 s left, not 2.5 s.
+		$this->breaker()->reset();
+		$this->http->requests = array();
+		$this->http->respond_with( $slow( 1.5, FakeHttp::response( 503, 'Service Unavailable' ) ) );
+		$start = $this->clock->now();
+		$this->expect_failure( ErrorKind::Server, $realtime );
+		$this->assertCount( 2, $this->http->requests );
+		$this->assertEqualsWithDelta( 2.5, $this->http->requests[0]['args']['timeout'], 0.001 );
+		$this->assertEqualsWithDelta( 1.0, $this->http->requests[1]['args']['timeout'], 0.001 );
+		$this->assertLessThanOrEqual( 3.0, $this->clock->now() - $start );
+	}
+
 	public function test_the_budget_limits_retries(): void {
 		$this->http
 			->respond( 429, '', array( 'retry-after' => '30' ) )

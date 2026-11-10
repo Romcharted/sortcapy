@@ -36,6 +36,12 @@ final class Client {
 	private const MAX_RESPONSE_BYTES = 1048576;
 
 	/**
+	 * Shortest timeout worth a retry, in seconds: below it, the retry would
+	 * only add a request bound to time out.
+	 */
+	public const MIN_ATTEMPT = 0.5;
+
+	/**
 	 * Builds the client.
 	 *
 	 * @param RetryPolicy        $policy    Retry policy.
@@ -75,22 +81,27 @@ final class Client {
 		if ( $connector && ( '' === $state || array() === $state ) ) {
 			throw new InvalidArgumentException( 'A Jev request needs a non-empty state.' );
 		}
-		$body  = $connector ? '' : $this->body( $connection, $state, $questions );
-		$start = $this->clock->now();
-		$retry = 0;
+		$body    = $connector ? '' : $this->body( $connection, $state, $questions );
+		$start   = $this->clock->now();
+		$retry   = 0;
+		$attempt = $options;
 
 		while ( true ) {
 			try {
 				$result = $connector
-					? $this->connector->classify( $state, $questions, $options )
-					: $this->send( $connection, $body, $questions, $options );
+					? $this->connector->classify( $state, $questions, $attempt )
+					: $this->send( $connection, $body, $questions, $attempt );
 				$this->breaker->reset();
 				return $result;
 			} catch ( JevException $error ) {
 				$delay = $this->policy->delay( $retry, $error->retry_after );
-				$fits  = ( $this->clock->now() - $start ) + $delay + 0.1 < $options->budget;
+				// What a retry would have left of the budget once the delay is
+				// over: it gets that as its timeout, so the budget holds even
+				// when every attempt times out (lot 20: 2.5 s, then 2.5 s more,
+				// kept a visitor 5.4 s with a 3 s budget).
+				$left = $options->budget - ( $this->clock->now() - $start ) - $delay;
 
-				if ( $retry >= $options->max_retries || ! $fits || ! $this->policy->is_retryable( $error ) ) {
+				if ( $retry >= $options->max_retries || $left < self::MIN_ATTEMPT || ! $this->policy->is_retryable( $error ) ) {
 					if ( $options->respect_breaker && $this->policy->trips_breaker( $error ) ) {
 						$this->breaker->trip( $this->policy->cool_down( $error ) );
 					}
@@ -99,7 +110,8 @@ final class Client {
 
 				$this->clock->sleep( $delay );
 				++$retry;
-			}
+				$attempt = $options->with_timeout( $left );
+			}//end try
 		}//end while
 	}
 

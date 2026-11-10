@@ -30,4 +30,14 @@ final class RequestOptions {
 		public readonly bool $respect_breaker = true,
 	) {
 	}
+
+	/**
+	 * The same options with a shorter timeout: a retry gets what is left of
+	 * the budget, never a full timeout of its own.
+	 *
+	 * @param float $timeout HTTP timeout of the attempt, in seconds.
+	 */
+	public function with_timeout( float $timeout ): self {
+		return new self( min( $this->timeout, $timeout ), $this->budget, $this->max_retries, $this->respect_breaker );
+	}
 }
