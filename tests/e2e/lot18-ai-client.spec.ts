@@ -135,6 +135,16 @@ async function shots( page: Page, target: Locator, name: string ) {
 test.use( screenshotOptions );
 
 test.describe( 'Lot 18 WordPress AI connector', () => {
+	// The AI Client exists from WordPress 7.0; SortCapy supports 6.9 too
+	// (the version matrix of lot 20 runs these tests on both).
+	test.skip(
+		wpCli(
+			'eval',
+			'echo function_exists( "wp_ai_client_prompt" ) ? "yes" : "no";'
+		).trim() !== 'yes',
+		'The WordPress AI Client exists from WordPress 7.0.'
+	);
+
 	let postId = 0;
 	let link = '';
 
