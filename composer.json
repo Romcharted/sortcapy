@@ -57,7 +57,7 @@
 	"scripts-descriptions": {
 		"lint": "Check PHP code (the plugin, then the example Source plugin) against WordPress Coding Standards and PHPCompatibilityWP.",
 		"lint:fix": "Fix what PHPCS can fix automatically.",
-		"analyse": "Run PHPStan (level 6, WordPress extension).",
+		"analyse": "Run PHPStan (level 8, WordPress extension).",
 		"test:unit": "Run PHP unit tests (Brain Monkey, no WordPress)."
 	}
 }
