@@ -282,7 +282,9 @@ test.describe( 'Real-time comment sorting', () => {
 			).trim()
 		);
 
-		// What the review form of a product page posts.
+		// What the review form of a product page posts. These requests leave
+		// from Node, not from the browser: each new connection resolves
+		// `localhost` again (see "WSL" in README.md when they time out).
 		const visitor: APIRequestContext =
 			await playwright.request.newContext( VISITOR );
 		for ( const [ text, author, rating ] of [
@@ -293,7 +295,7 @@ test.describe( 'Real-time comment sorting', () => {
 				'5',
 			],
 		] ) {
-			await visitor.post( '/wp-comments-post.php', {
+			const posted = await visitor.post( '/wp-comments-post.php', {
 				form: {
 					comment_post_ID: String( product ),
 					comment: text!,
@@ -303,6 +305,9 @@ test.describe( 'Real-time comment sorting', () => {
 				},
 				maxRedirects: 0,
 			} );
+			// WordPress redirects to the product once the review is stored,
+			// whatever SortCapy decided: anything else means it never was.
+			expect( posted.status(), `Review "${ text }" stored.` ).toBe( 302 );
 		}
 		await visitor.dispose();
 

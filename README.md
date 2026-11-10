@@ -143,6 +143,8 @@ Then open <http://localhost:8888/wp-admin> (user `admin`, password `password`) a
 
 `npm run check`, `test:integration`, `test:e2e` and `plugin-check` need the sites to be running (`npm run env:start`).
 
+**WSL:** `/etc/hosts` must map `::1` to `localhost` too (`::1 localhost ip6-localhost ip6-loopback`, with `generateHosts = false` under `[network]` in `/etc/wsl.conf` so WSL keeps it). Otherwise Node waits about 10 seconds for each new connection to `localhost`, and the E2E tests that post as a visitor from Node (product reviews, guest checkout) time out.
+
 ## Repository layout
 
 ```text
