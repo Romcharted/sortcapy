@@ -54,8 +54,9 @@
 /playwright-report
 /coverage
 
-# Documentation for developers
+# Documentation for developers, and the example Source plugin
 /docs
+/examples
 /README.md
 /CLAUDE.md
 /CHANGELOG.md

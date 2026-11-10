@@ -43,13 +43,19 @@
 		}
 	},
 	"scripts": {
-		"lint": "phpcs",
-		"lint:fix": "phpcbf",
+		"lint": [
+			"phpcs",
+			"phpcs --standard=examples/example-source-for-sortcapy/phpcs.xml.dist"
+		],
+		"lint:fix": [
+			"phpcbf",
+			"phpcbf --standard=examples/example-source-for-sortcapy/phpcs.xml.dist"
+		],
 		"analyse": "phpstan analyse --memory-limit=1G",
 		"test:unit": "phpunit -c phpunit-unit.xml.dist"
 	},
 	"scripts-descriptions": {
-		"lint": "Check PHP code against WordPress Coding Standards and PHPCompatibilityWP.",
+		"lint": "Check PHP code (the plugin, then the example Source plugin) against WordPress Coding Standards and PHPCompatibilityWP.",
 		"lint:fix": "Fix what PHPCS can fix automatically.",
 		"analyse": "Run PHPStan (level 6, WordPress extension).",
 		"test:unit": "Run PHP unit tests (Brain Monkey, no WordPress)."

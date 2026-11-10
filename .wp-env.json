@@ -6,6 +6,7 @@
 	"testsEnvironment": false,
 	"mappings": {
 		"wp-content/plugins/sortcapy": ".",
+		"wp-content/plugins/example-source-for-sortcapy": "./examples/example-source-for-sortcapy",
 		"wp-content/mu-plugins/sortcapy-dev-mailbox.php": "./tools/wp-env/sortcapy-dev-mailbox.php",
 		"wp-content/mu-plugins/sortcapy-dev-memory.php": "./tools/wp-env/sortcapy-dev-memory.php"
 	},

@@ -14,6 +14,9 @@
 	<!-- Plain PHP CLI build script, not WordPress code. -->
 	<exclude-pattern>/tools/dist.php</exclude-pattern>
 	<exclude-pattern>/dist/*</exclude-pattern>
+	<!-- The example Source plugin has its own text domain and prefix: its
+	     own ruleset (composer lint runs both). -->
+	<exclude-pattern>/examples/*</exclude-pattern>
 
 	<arg name="extensions" value="php"/>
 	<arg name="basepath" value="."/>
