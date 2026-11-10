@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed (lot 20)
 
+- A site without Contact Form 7 got a fatal error on SortCapy > Sources, the Dashboard and the Review screen: describing the Source listed its forms through `WPCF7_ContactForm`. A form Source now lists no forms while its plugin is missing (Fluent Forms and Ninja Forms no longer query absent tables either).
 - Real time: a retry never outlives the request budget. A provider slower than the timeout held a comment 5.4 s for a 3 s budget; a retry now gets what is left of the budget as its timeout, and is skipped below 0.5 s.
 - `src/functions.php` stops when loaded outside WordPress (Plugin Check); `sortcapy.php` loads it instead of Composer's `files`.
 - `npm run i18n:pot` runs WP-CLI with 1 GB of memory: parsing the minified `build/index.js` exhausted the default 128 MB.
