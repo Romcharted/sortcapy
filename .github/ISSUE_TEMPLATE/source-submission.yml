@@ -1,0 +1,82 @@
+name: Source submission
+description: Ask for your Source plugin to be listed in SortCapy > Catalog.
+title: "Catalog: "
+labels: ["catalog"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for writing a Source! The conditions and the review are described in [docs/catalog.md](https://github.com/Romcharted/sortcapy/blob/main/docs/catalog.md). Only plugins published on WordPress.org can be listed: SortCapy installs them through WordPress itself.
+  - type: input
+    id: slug
+    attributes:
+      label: WordPress.org slug
+      description: The part after wordpress.org/plugins/.
+      placeholder: acme-forms-for-sortcapy
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: WordPress.org page
+      placeholder: https://wordpress.org/plugins/acme-forms-for-sortcapy/
+    validations:
+      required: true
+  - type: input
+    id: sources
+    attributes:
+      label: Source identifiers
+      description: What id() returns, comma-separated.
+      placeholder: acme_forms
+    validations:
+      required: true
+  - type: input
+    id: min_api
+    attributes:
+      label: Source API version
+      description: What min_core_version() returns.
+      placeholder: "1.9"
+    validations:
+      required: true
+  - type: input
+    id: integrates_with
+    attributes:
+      label: Plugins it works with
+      description: Name, and WordPress.org slug when there is one.
+      placeholder: Acme Forms (acme-forms)
+  - type: textarea
+    id: description
+    attributes:
+      label: Short description
+      description: One or two sentences in English, at most 300 characters, plain text. The maintainers may edit it.
+    validations:
+      required: true
+  - type: input
+    id: maintainer
+    attributes:
+      label: Maintainer
+      description: Who answers questions and security reports about the plugin.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      description: See docs/catalog.md for each point.
+      options:
+        - label: The plugin is published on WordPress.org under a GPL-compatible licence, free and complete (no locked feature).
+          required: true
+        - label: Its header has `Requires Plugins: sortcapy`, and its name follows the "X for SortCapy" format.
+          required: true
+        - label: The Source is disabled by default and lists the plugins it needs in `requires()`.
+          required: true
+        - label: "`Item::$state` holds no personal data (e-mail, IP address, user agent, name, URL)."
+          required: true
+        - label: It follows the five decision rules of docs/sources.md (never more permissive on an outage, cautious suggestions, a human's choice wins).
+          required: true
+        - label: "`can_review()` checks the object's own capability."
+          required: true
+        - label: Plugin Check passes without errors.
+          required: true
+        - label: I tried it with SortCapy, and it appears without refusal in SortCapy > Catalog > Installed source plugins.
+          required: true
