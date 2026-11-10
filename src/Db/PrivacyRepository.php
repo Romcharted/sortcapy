@@ -47,9 +47,9 @@ final class PrivacyRepository {
 		if ( array() === $object_ids ) {
 			return array();
 		}
-		$in = implode( ', ', $object_ids );
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in holds integers only.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}sortcapy_decisions WHERE source = %s AND object_type = %s AND object_id IN ( {$in} ) ORDER BY id ASC", $source, $object_type ), ARRAY_A );
+		$in = implode( ', ', array_fill( 0, count( $object_ids ), '%d' ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Generated placeholders.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}sortcapy_decisions WHERE source = %s AND object_type = %s AND object_id IN ( {$in} ) ORDER BY id ASC", ...array_merge( array( $source, $object_type ), $object_ids ) ), ARRAY_A );
 		return is_array( $rows ) ? array_values( $rows ) : array();
 	}
 
@@ -67,9 +67,9 @@ final class PrivacyRepository {
 		if ( array() === $ids ) {
 			return 0;
 		}
-		$in = implode( ', ', $ids );
-		$wpdb->query( "UPDATE {$wpdb->prefix}sortcapy_feedback SET decision_id = 0 WHERE decision_id IN ( {$in} )" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Integers only.
-		$deleted = $wpdb->query( "DELETE FROM {$wpdb->prefix}sortcapy_decisions WHERE id IN ( {$in} )" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Integers only.
+		$in = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}sortcapy_feedback SET decision_id = 0 WHERE decision_id IN ( {$in} )", ...$ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Generated placeholders.
+		$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}sortcapy_decisions WHERE id IN ( {$in} )", ...$ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Generated placeholders.
 		return is_int( $deleted ) ? $deleted : 0;
 	}
 
@@ -112,12 +112,11 @@ final class PrivacyRepository {
 		global $wpdb;
 		$count = 0;
 		foreach ( array(
-			"UPDATE {$wpdb->prefix}sortcapy_feedback SET user_id = NULL WHERE user_id = %d",
-			"UPDATE {$wpdb->prefix}sortcapy_decisions SET reviewed_by = NULL WHERE reviewed_by = %d",
-			"UPDATE {$wpdb->prefix}sortcapy_jobs SET user_id = NULL WHERE user_id = %d",
-		) as $sql ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared here; table names only are interpolated.
-			$updated = $wpdb->query( $wpdb->prepare( $sql, $user_id ) );
+			array( Schema::feedback_table(), 'user_id' ),
+			array( Schema::decisions_table(), 'reviewed_by' ),
+			array( Schema::jobs_table(), 'user_id' ),
+		) as list( $table, $column ) ) {
+			$updated = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET %i = NULL WHERE %i = %d', $table, $column, $column, $user_id ) );
 			$count  += is_int( $updated ) ? $updated : 0;
 		}
 		return $count;

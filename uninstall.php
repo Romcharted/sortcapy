@@ -84,8 +84,7 @@ $sortcapy_uninstall_site = static function (): bool {
 		if ( false === $table ) {
 			continue;
 		}
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Core meta table name.
-		$keys = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT meta_key FROM {$table} WHERE meta_key LIKE %s OR meta_key LIKE %s", $wpdb->esc_like( '_sortcapy_' ) . '%', $wpdb->esc_like( 'sortcapy_' ) . '%' ) );
+		$keys = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT meta_key FROM %i WHERE meta_key LIKE %s OR meta_key LIKE %s', $table, $wpdb->esc_like( '_sortcapy_' ) . '%', $wpdb->esc_like( 'sortcapy_' ) . '%' ) );
 		foreach ( $keys as $meta_key ) {
 			delete_metadata( $meta_type, 0, (string) $meta_key, '', true );
 		}

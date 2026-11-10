@@ -155,7 +155,7 @@ final class MetaMirror {
 		if ( ! array_key_exists( $type, $known ) ) {
 			global $wpdb;
 			$table          = _get_meta_table( $type );
-			$columns        = false === $table ? array() : $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the meta API; once per request.
+			$columns        = false === $table ? array() : $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name from the meta API; once per request.
 			$known[ $type ] = ! in_array( 'meta_id', $columns, true ) && in_array( 'id', $columns, true );
 		}
 		return $known[ $type ];
@@ -437,8 +437,8 @@ final class MetaMirror {
 			return array();
 		}
 		$column = sanitize_key( $type . '_id' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table and column names come from the meta API; a handful of rows at most.
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE meta_key = %s AND CAST( meta_value AS UNSIGNED ) < %d ORDER BY CAST( meta_value AS UNSIGNED ) ASC LIMIT %d", self::PENDING, $before, max( 1, $limit ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table and column names come from the meta API; a handful of rows at most.
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT %i FROM %i WHERE meta_key = %s AND CAST( meta_value AS UNSIGNED ) < %d ORDER BY CAST( meta_value AS UNSIGNED ) ASC LIMIT %d', $column, $table, self::PENDING, $before, max( 1, $limit ) ) );
 		return array_values( array_map( 'intval', $ids ) );
 	}
 

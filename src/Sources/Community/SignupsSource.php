@@ -554,7 +554,7 @@ class SignupsSource extends Source {
 		if ( '' === $table ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- BuddyPress' table; keyset pagination; bulk_where() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- BuddyPress' table; keyset pagination; bulk_where() is built with prepare().
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT s.signup_id FROM {$table} s WHERE s.signup_id > %d", $after_id ) . $this->bulk_where( $selection ) . $wpdb->prepare( ' ORDER BY s.signup_id ASC LIMIT %d', max( 1, $limit ) ) );
 		return array_values( array_map( 'intval', $ids ) );
 	}
@@ -570,7 +570,7 @@ class SignupsSource extends Source {
 		if ( '' === $table ) {
 			return 0;
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- BuddyPress' table; bulk_where() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- BuddyPress' table; bulk_where() is built with prepare().
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} s WHERE 1 = 1" . $this->bulk_where( $selection ) );
 	}
 
@@ -597,8 +597,8 @@ class SignupsSource extends Source {
 		if ( '' === $table ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- BuddyPress' table, paged privacy request.
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT signup_id FROM {$table} WHERE user_email = %s ORDER BY signup_id ASC LIMIT %d OFFSET %d", $email, max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- BuddyPress' table, paged privacy request.
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT signup_id FROM %i WHERE user_email = %s ORDER BY signup_id ASC LIMIT %d OFFSET %d', $table, $email, max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) );
 		return array_values( array_map( 'intval', $ids ) );
 	}
 

@@ -627,7 +627,7 @@ class ActivitySource extends Source {
 		if ( null === $where || '' === $table ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- BuddyPress' table; keyset pagination; bulk_where() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- BuddyPress' table; keyset pagination; bulk_where() is built with prepare().
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT a.id FROM {$table} a WHERE a.id > %d", $after_id ) . $where . $wpdb->prepare( ' ORDER BY a.id ASC LIMIT %d', max( 1, $limit ) ) );
 		return array_values( array_map( 'intval', $ids ) );
 	}
@@ -644,7 +644,7 @@ class ActivitySource extends Source {
 		if ( null === $where || '' === $table ) {
 			return 0;
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- BuddyPress' table; bulk_where() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- BuddyPress' table; bulk_where() is built with prepare().
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} a WHERE 1 = 1" . $where );
 	}
 
@@ -679,8 +679,8 @@ class ActivitySource extends Source {
 		if ( ! $user instanceof \WP_User || '' === $table ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- BuddyPress' table, paged privacy request.
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE user_id = %d AND type IN ( %s, %s ) ORDER BY id ASC LIMIT %d OFFSET %d", (int) $user->ID, self::KIND_UPDATE, self::KIND_REPLY, max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- BuddyPress' table, paged privacy request.
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE user_id = %d AND type IN ( %s, %s ) ORDER BY id ASC LIMIT %d OFFSET %d', $table, (int) $user->ID, self::KIND_UPDATE, self::KIND_REPLY, max( 1, $per_page ), max( 0, $page - 1 ) * max( 1, $per_page ) ) );
 		return array_values( array_map( 'intval', $ids ) );
 	}
 

@@ -124,12 +124,10 @@ final class JobRepository {
 		global $wpdb;
 		$final = in_array( $status, array( Job::DONE, Job::CANCELLED, Job::FAILED ), true );
 		$now   = current_time( 'mysql', true );
-		$where = '';
-		if ( array() !== $from ) {
-			$where = " AND status IN ( '" . implode( "','", array_map( 'esc_sql', $from ) ) . "' )";
-		}
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where holds escaped status constants.
-		$changed = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}sortcapy_jobs SET status = %s, last_error = IF( %d = 1, %s, last_error ), finished_at = IF( %d = 1, %s, NULL ), updated_at = %s WHERE id = %d{$where}", $status, null === $error ? 0 : 1, (string) $error, $final ? 1 : 0, $now, $now, $id ) );
+		$in    = array() === $from ? '' : ' AND status IN ( ' . implode( ', ', array_fill( 0, count( $from ), '%s' ) ) . ' )';
+		$args  = array_merge( array( $status, null === $error ? 0 : 1, (string) $error, $final ? 1 : 0, $now, $now, $id ), array_values( $from ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Generated placeholders.
+		$changed = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}sortcapy_jobs SET status = %s, last_error = IF( %d = 1, %s, last_error ), finished_at = IF( %d = 1, %s, NULL ), updated_at = %s WHERE id = %d{$in}", ...$args ) );
 		return is_int( $changed ) && $changed > 0;
 	}
 

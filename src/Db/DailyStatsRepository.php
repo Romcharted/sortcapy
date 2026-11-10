@@ -73,7 +73,7 @@ final class DailyStatsRepository {
 			GROUP BY day, source, provider, model, prompt_version, label, status, error_code
 			ORDER BY day, source";
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Placeholders only; the bucket expressions are constants.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Placeholders only; the bucket expressions are constants.
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$args ), ARRAY_A );
 
 		$groups = array();
@@ -112,11 +112,9 @@ final class DailyStatsRepository {
 		}
 		$table = self::table();
 		if ( null === $source ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name only.
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE day >= %s AND day <= %s ORDER BY day, source", $from, $to ), ARRAY_A );
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE day >= %s AND day <= %s ORDER BY day, source', $table, $from, $to ), ARRAY_A );
 		} else {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name only.
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE day >= %s AND day <= %s AND source = %s ORDER BY day, source", $from, $to, $source ), ARRAY_A );
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE day >= %s AND day <= %s AND source = %s ORDER BY day, source', $table, $from, $to, $source ), ARRAY_A );
 		}
 
 		$groups = array();
@@ -159,16 +157,15 @@ final class DailyStatsRepository {
 		// No explicit transaction: it would commit one the caller may have
 		// opened. One DELETE and multi-row INSERTs keep the gap a reader may
 		// see as short as two statements.
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name and generated placeholders.
-		$ok = false !== $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE day IN ( {$placeholders} )", ...$dates ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Generated placeholders.
+		$ok = false !== $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE day IN ( {$placeholders} )", ...array_merge( array( $table ), $dates ) ) );
 		foreach ( array_chunk( $groups, 500 ) as $chunk ) {
 			if ( ! $ok ) {
 				break;
 			}
-			$rows = array();
-			$args = array();
+			$values = implode( ', ', array_fill( 0, count( $chunk ), '( %s, %s, %s, %s, %s, %s, %s, %s, %d, %d, %f, %d, %s )' ) );
+			$args   = array( $table );
 			foreach ( $chunk as $group ) {
-				$rows[] = '( %s, %s, %s, %s, %s, %s, %s, %s, %d, %d, %f, %d, %s )';
 				array_push(
 					$args,
 					$group['date'],
@@ -186,9 +183,8 @@ final class DailyStatsRepository {
 					LatencyHistogram::encode( $group['latency'] )
 				);
 			}
-			$values = implode( ', ', $rows );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name and generated placeholders.
-			$ok = false !== $wpdb->query( $wpdb->prepare( "INSERT INTO {$table} ( day, source, provider, model, prompt_version, label, status, error_code, decisions, cost_nanos, confidence_sum, confidence_count, latency_hist ) VALUES {$values}", ...$args ) );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Generated placeholders.
+			$ok = false !== $wpdb->query( $wpdb->prepare( "INSERT INTO %i ( day, source, provider, model, prompt_version, label, status, error_code, decisions, cost_nanos, confidence_sum, confidence_count, latency_hist ) VALUES {$values}", ...$args ) );
 		}//end foreach
 		return $ok;
 	}
@@ -218,9 +214,7 @@ final class DailyStatsRepository {
 	 */
 	public function oldest_day(): ?string {
 		global $wpdb;
-		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name only.
-		$oldest = $wpdb->get_var( "SELECT MIN( day ) FROM {$table}" );
+		$oldest = $wpdb->get_var( $wpdb->prepare( 'SELECT MIN( day ) FROM %i', self::table() ) );
 		return is_string( $oldest ) && '' !== $oldest ? $oldest : null;
 	}
 
@@ -230,7 +224,6 @@ final class DailyStatsRepository {
 	public function truncate(): void {
 		global $wpdb;
 		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name only.
-		$wpdb->query( "DELETE FROM {$table}" );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $table ) );
 	}
 }
