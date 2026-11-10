@@ -68,9 +68,28 @@ final class WpAiClientProvider {
 	private const MODEL_MAX = 64;
 
 	/**
+	 * Transient that remembers, across requests, whether a connector offers
+	 * a text model ("yes" or "no"): the provider plugin answers by listing
+	 * its models over HTTP (`GET /v1/models` for OpenAI, measured in lot 20),
+	 * which no layer caches, on every page that classifies.
+	 */
+	public const CACHE = 'sortcapy_connector_available';
+
+	/**
+	 * How long a "yes" is kept: a connector rarely goes away, and the cache
+	 * is emptied as soon as a connector option or a plugin changes.
+	 */
+	public const CACHE_TTL = 10 * MINUTE_IN_SECONDS;
+
+	/**
+	 * How long a "no" is kept: short, so a provider that was down is tried
+	 * again soon.
+	 */
+	public const CACHE_TTL_NO = MINUTE_IN_SECONDS;
+
+	/**
 	 * Whether a connector could be used, remembered for the rest of the
-	 * request: checking may cost the provider plugin a request of its own
-	 * (listing its models).
+	 * request.
 	 *
 	 * @var bool|null
 	 */
@@ -87,13 +106,46 @@ final class WpAiClientProvider {
 	 * Whether a configured connector can generate text now: AI is allowed on
 	 * the site, and at least one provider with a key offers a text model.
 	 *
-	 * @param bool $fresh Check again rather than reuse this request's answer (admin screens).
+	 * The models check is kept in CACHE (see there); `wp_supports_ai()`, a
+	 * setting, is read every time.
+	 *
+	 * @param bool $fresh Check again rather than reuse a cached answer (admin screens).
 	 */
 	public function available( bool $fresh = false ): bool {
-		if ( $fresh || null === $this->available ) {
-			$this->available = self::exists() && wp_supports_ai() && true === wp_ai_client_prompt( 'SortCapy' )->is_supported_for_text_generation();
+		if ( ! $fresh && null !== $this->available ) {
+			return $this->available;
 		}
+		if ( ! self::exists() || ! wp_supports_ai() ) {
+			$this->available = false;
+			return false;
+		}
+		$cached = $fresh ? false : get_transient( self::CACHE );
+		if ( 'yes' === $cached || 'no' === $cached ) {
+			$this->available = 'yes' === $cached;
+			return $this->available;
+		}
+		$this->available = true === wp_ai_client_prompt( 'SortCapy' )->is_supported_for_text_generation();
+		set_transient( self::CACHE, $this->available ? 'yes' : 'no', $this->available ? self::CACHE_TTL : self::CACHE_TTL_NO );
 		return $this->available;
+	}
+
+	/**
+	 * Forgets the cached answer: a connector option (`connectors_…`, its
+	 * key) or a plugin (a provider plugin) changed.
+	 */
+	public static function forget(): void {
+		delete_transient( self::CACHE );
+	}
+
+	/**
+	 * Calls forget() when the option that changed belongs to Settings > Connectors.
+	 *
+	 * @param mixed $option Option name.
+	 */
+	public static function forget_if_connector_option( mixed $option ): void {
+		if ( is_string( $option ) && str_starts_with( $option, 'connectors_' ) ) {
+			self::forget();
+		}
 	}
 
 	/**

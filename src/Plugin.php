@@ -30,6 +30,7 @@ use SortCapy\Export\LabelledExport;
 use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Multisite\Network;
 use SortCapy\Pipeline\Pipeline;
+use SortCapy\Providers\WpAiClientProvider;
 use SortCapy\Pipeline\Reclassifier;
 use SortCapy\Pipeline\Scheduler;
 use SortCapy\Privacy\Eraser;
@@ -157,6 +158,15 @@ final class Plugin {
 		// site and whichever site a request switches to.
 		Schema::register_meta_table();
 		add_action( 'switch_blog', array( Schema::class, 'register_meta_table' ) );
+
+		// Whether the WordPress AI connector can be used is cached (lot 20):
+		// a key in Settings > Connectors or a provider plugin that changes
+		// is seen at once.
+		foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $hook ) {
+			add_action( $hook, array( WpAiClientProvider::class, 'forget_if_connector_option' ) );
+		}
+		add_action( 'activated_plugin', array( WpAiClientProvider::class, 'forget' ) );
+		add_action( 'deactivated_plugin', array( WpAiClientProvider::class, 'forget' ) );
 
 		// The activation hook does not run on updates, nor on the sites of a
 		// network past the first batch: check the schema early.

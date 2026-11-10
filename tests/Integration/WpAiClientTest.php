@@ -198,6 +198,38 @@ final class WpAiClientTest extends SourceTestCase {
 		$this->assertCount( 1, FakeAiProvider::$requests );
 	}
 
+	public function test_the_models_check_is_cached_across_requests_until_a_connector_changes(): void {
+		$this->assertTrue( ( new WpAiClientProvider() )->available() );
+		$this->assertSame( 'yes', get_transient( WpAiClientProvider::CACHE ) );
+
+		// The next request (a new instance) reuses the answer, without asking
+		// the provider again, even though it would now say no.
+		FakeAiProvider::$configured = false;
+		$this->assertTrue( ( new WpAiClientProvider() )->available() );
+
+		// Admin screens check afresh, and a negative answer is kept shorter.
+		$this->assertFalse( ( new WpAiClientProvider() )->available( true ) );
+		$this->assertSame( 'no', get_transient( WpAiClientProvider::CACHE ) );
+
+		// A key saved in Settings > Connectors empties the cache.
+		FakeAiProvider::$configured = true;
+		update_option( 'connectors_ai_fake_api_key', 'sk-fake' );
+		$this->assertFalse( get_transient( WpAiClientProvider::CACHE ) );
+		$this->assertTrue( ( new WpAiClientProvider() )->available() );
+
+		// Another option leaves it alone; a plugin turned off empties it.
+		update_option( 'blogname', 'Renamed' );
+		$this->assertSame( 'yes', get_transient( WpAiClientProvider::CACHE ) );
+		do_action( 'deactivated_plugin', 'ai-provider-for-openai/plugin.php', false );
+		$this->assertFalse( get_transient( WpAiClientProvider::CACHE ) );
+
+		// AI turned off for the site wins over the cache.
+		set_transient( WpAiClientProvider::CACHE, 'yes', 60 );
+		add_filter( 'wp_supports_ai', '__return_false' );
+		$this->assertFalse( ( new WpAiClientProvider() )->available() );
+		remove_filter( 'wp_supports_ai', '__return_false' );
+	}
+
 	private function use_connector(): void {
 		$this->container_get( Settings::class )->update( ProviderId::WpAiClient );
 	}
