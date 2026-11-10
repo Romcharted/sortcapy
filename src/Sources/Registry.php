@@ -37,6 +37,14 @@ final class Registry {
 	private array $rejected = array();
 
 	/**
+	 * Class of each refused Source, with the keys of $rejected (the catalog
+	 * finds the plugin that declared it).
+	 *
+	 * @var array<string, class-string<Source>>
+	 */
+	private array $rejected_classes = array();
+
+	/**
 	 * Builds the registry.
 	 *
 	 * @param string $api_version Source API version of this core.
@@ -54,24 +62,32 @@ final class Registry {
 		$id = $source->id();
 
 		if ( 1 !== preg_match( '/^[a-z0-9_]{1,32}$/', $id ) ) {
-			$this->rejected[ get_class( $source ) ] = __( 'Its identifier is invalid (1 to 32 lowercase letters, digits or underscores).', 'sortcapy' );
+			$this->reject( get_class( $source ), __( 'Its identifier is invalid (1 to 32 lowercase letters, digits or underscores).', 'sortcapy' ), $source );
 			return false;
 		}
 		if ( isset( $this->sources[ $id ] ) ) {
-			$this->rejected[ $id . ':' . get_class( $source ) ] = sprintf(
-				/* translators: %s: source identifier. */
-				__( 'Another source already uses the identifier "%s".', 'sortcapy' ),
-				$id
+			$this->reject(
+				$id . ':' . get_class( $source ),
+				sprintf(
+					/* translators: %s: source identifier. */
+					__( 'Another source already uses the identifier "%s".', 'sortcapy' ),
+					$id
+				),
+				$source
 			);
 			return false;
 		}
 		if ( version_compare( $source->min_core_version(), $this->api_version, '>' ) ) {
-			$this->rejected[ $id ] = sprintf(
-				/* translators: 1: source name, 2: required Source API version, 3: available version. */
-				__( '%1$s needs version %2$s of the SortCapy source API; this site has version %3$s. Update SortCapy.', 'sortcapy' ),
-				$source->label(),
-				$source->min_core_version(),
-				$this->api_version
+			$this->reject(
+				$id,
+				sprintf(
+					/* translators: 1: source name, 2: required Source API version, 3: available version. */
+					__( '%1$s needs version %2$s of the SortCapy source API; this site has version %3$s. Update SortCapy.', 'sortcapy' ),
+					$source->label(),
+					$source->min_core_version(),
+					$this->api_version
+				),
+				$source
 			);
 			return false;
 		}
@@ -115,6 +131,27 @@ final class Registry {
 	 */
 	public function rejected(): array {
 		return $this->rejected;
+	}
+
+	/**
+	 * Class of a refused Source, by its key in rejected() ('' if unknown).
+	 *
+	 * @param string $key Key of rejected().
+	 */
+	public function rejected_class( string $key ): string {
+		return $this->rejected_classes[ $key ] ?? '';
+	}
+
+	/**
+	 * Keeps why a Source was refused.
+	 *
+	 * @param string $key    Identifier, or class name when the identifier is unusable.
+	 * @param string $reason Translated reason.
+	 * @param Source $source Source.
+	 */
+	private function reject( string $key, string $reason, Source $source ): void {
+		$this->rejected[ $key ]         = $reason;
+		$this->rejected_classes[ $key ] = get_class( $source );
 	}
 
 	/**

@@ -48,6 +48,18 @@ final class RegistryTest extends TestCase {
 		$this->assertStringContainsString( 'comments', (string) current( $registry->rejected() ) );
 	}
 
+	public function test_the_class_of_a_refused_source_is_kept(): void {
+		$registry = new Registry( '1' );
+		$registry->add( new CommentsSource() );
+		$registry->add( new ReviewsSource() );
+		$registry->add( new ReviewsSource() );
+
+		$keys = array_keys( $registry->rejected() );
+		$this->assertCount( 1, $keys );
+		$this->assertSame( ReviewsSource::class, $registry->rejected_class( (string) $keys[0] ) );
+		$this->assertSame( '', $registry->rejected_class( 'comments' ) );
+	}
+
 	public function test_an_invalid_identifier_is_refused(): void {
 		$source = new class() extends CommentsSource {
 			public function id(): string {
