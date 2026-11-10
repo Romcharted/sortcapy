@@ -296,18 +296,19 @@ abstract class TermsSource extends Source {
 		if ( $nested && array() !== $taxonomies ) {
 			$categories = $this->nested_categories( $taxonomies, $action );
 		} elseif ( array() !== $taxonomies ) {
-			$terms = get_terms(
+			$exclude = $this->default_terms();
+			$terms   = $this->terms_without(
 				array(
 					'taxonomy'   => $taxonomies,
 					'hide_empty' => false,
 					'orderby'    => 'count',
 					'order'      => 'DESC',
 					'number'     => self::MAX_TERMS + 1,
-					'exclude'    => $this->default_terms(),
-				)
+				),
+				$exclude
 			);
-			$many  = count( $taxonomies ) > 1;
-			foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+			$many    = count( $taxonomies ) > 1;
+			foreach ( $terms as $term ) {
 				if ( ! $term instanceof WP_Term || count( $categories ) >= self::MAX_TERMS ) {
 					continue;
 				}
@@ -331,7 +332,7 @@ abstract class TermsSource extends Source {
 	private function nested_categories( array $taxonomies, string $action ): array {
 		$many    = count( $taxonomies ) > 1;
 		$exclude = $this->default_terms();
-		$parents = get_terms(
+		$parents = $this->terms_without(
 			array(
 				'taxonomy'   => $taxonomies,
 				'hide_empty' => false,
@@ -339,30 +340,30 @@ abstract class TermsSource extends Source {
 				'order'      => 'DESC',
 				'parent'     => 0,
 				'number'     => self::MAX_TERMS + 1,
-				'exclude'    => $exclude,
-			)
+			),
+			$exclude
 		);
 		$top     = array();
-		foreach ( is_array( $parents ) ? $parents : array() as $term ) {
-			if ( $term instanceof WP_Term && count( $top ) < self::MAX_TERMS ) {
+		foreach ( $parents as $term ) {
+			if ( count( $top ) < self::MAX_TERMS ) {
 				$top[ $term->term_id ] = $term;
 			}
 		}
 
 		$below  = array();
 		$nested = array_values( array_filter( $taxonomies, 'is_taxonomy_hierarchical' ) );
-		$all    = array() === $top || array() === $nested ? array() : get_terms(
+		$all    = array() === $top || array() === $nested ? array() : $this->terms_without(
 			array(
 				'taxonomy'   => $nested,
 				'hide_empty' => false,
 				'orderby'    => 'count',
 				'order'      => 'DESC',
-				'exclude'    => $exclude,
 				'number'     => 500,
-			)
+			),
+			$exclude
 		);
-		foreach ( is_array( $all ) ? $all : array() as $term ) {
-			if ( ! $term instanceof WP_Term || 0 === $term->parent || count( $below ) >= self::MAX_TERMS ) {
+		foreach ( $all as $term ) {
+			if ( 0 === $term->parent || count( $below ) >= self::MAX_TERMS ) {
 				continue;
 			}
 			$path = $this->path_of( $term );
@@ -376,6 +377,29 @@ abstract class TermsSource extends Source {
 			$categories[] = $this->category_of( $term, $many, $action );
 		}
 		return array_merge( $categories, $below );
+	}
+
+	/**
+	 * Terms from get_terms(), some left out: here rather than by `exclude`
+	 * (a NOT IN query), and as many more terms are asked for, so `number`
+	 * still counts the terms kept.
+	 *
+	 * @param array<string, mixed> $args    get_terms() arguments, with `number`.
+	 * @param int[]                $exclude Term identifiers to leave out.
+	 * @phpstan-param list<int> $exclude
+	 * @return list<WP_Term>
+	 */
+	private function terms_without( array $args, array $exclude ): array {
+		$exclude        = array_values( array_filter( $exclude, static fn ( int $id ): bool => $id > 0 ) );
+		$args['number'] = (int) $args['number'] + count( $exclude );
+		$terms          = get_terms( $args );
+		$kept           = array();
+		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+			if ( $term instanceof WP_Term && ! in_array( $term->term_id, $exclude, true ) ) {
+				$kept[] = $term;
+			}
+		}
+		return array_slice( $kept, 0, (int) $args['number'] - count( $exclude ) );
 	}
 
 	/**
@@ -826,7 +850,7 @@ abstract class TermsSource extends Source {
 	 */
 	public function bulk_ids( BulkSelection $selection, int $after_id, int $limit ): array {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Keyset pagination; bulk_where() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Keyset pagination; bulk_where() is built with prepare().
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p WHERE p.ID > %d", $after_id ) . $this->bulk_where( $selection ) . $wpdb->prepare( ' ORDER BY p.ID ASC LIMIT %d', max( 1, $limit ) ) );
 		return array_values( array_map( 'intval', $ids ) );
 	}
@@ -838,7 +862,7 @@ abstract class TermsSource extends Source {
 	 */
 	public function bulk_count( BulkSelection $selection ): int {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- bulk_where() is built with prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- bulk_where() is built with prepare().
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE 1 = 1" . $this->bulk_where( $selection ) );
 	}
 

@@ -52,6 +52,11 @@ final class OrderSignals {
 	public const MAX_ITEMS = 10;
 
 	/**
+	 * Most other orders counted (previous paid orders, orders of the last 24 hours).
+	 */
+	public const OTHERS_MAX = 50;
+
+	/**
 	 * Throwaway e-mail domains (the most common ones; `sortcapy/orders/disposable_domains` adds others).
 	 */
 	public const DISPOSABLE = array(
@@ -388,16 +393,12 @@ final class OrderSignals {
 		$user_id = (int) $order->get_customer_id();
 		$user    = $user_id > 0 ? get_userdata( $user_id ) : false;
 		$key     = $user_id > 0 ? $user_id : (string) $order->get_billing_email();
-		$paid    = '' === $key ? 0 : count(
-			wc_get_orders(
-				array(
-					'customer' => $key,
-					'type'     => 'shop_order',
-					'status'   => wc_get_is_paid_statuses(),
-					'exclude'  => array( $order->get_id() ),
-					'limit'    => 50,
-					'return'   => 'ids',
-				)
+		$paid    = '' === $key ? 0 : self::others(
+			$order,
+			array(
+				'customer' => $key,
+				'type'     => 'shop_order',
+				'status'   => wc_get_is_paid_statuses(),
 			)
 		);
 		$age     = false === $user ? null : (int) floor( max( 0, time() - (int) strtotime( (string) $user->user_registered . ' UTC' ) ) / DAY_IN_SECONDS );
@@ -425,19 +426,39 @@ final class OrderSignals {
 		if ( '' === $value ) {
 			return null;
 		}
-		return count(
-			wc_get_orders(
-				array(
-					$field         => $value,
-					'type'         => 'shop_order',
-					'status'       => array() === $statuses ? 'any' : $statuses,
-					'date_created' => '>' . ( time() - DAY_IN_SECONDS ),
-					'exclude'      => array( $order->get_id() ),
-					'limit'        => 50,
-					'return'       => 'ids',
-				)
+		return self::others(
+			$order,
+			array(
+				$field         => $value,
+				'type'         => 'shop_order',
+				'status'       => array() === $statuses ? 'any' : $statuses,
+				'date_created' => '>' . ( time() - DAY_IN_SECONDS ),
 			)
 		);
+	}
+
+	/**
+	 * How many orders match a query, this one left out, OTHERS_MAX at most.
+	 * The order is left out here rather than by `exclude` (a NOT IN query):
+	 * one more identifier is asked for instead.
+	 *
+	 * @param WC_Order             $order Order.
+	 * @param array<string, mixed> $query wc_get_orders() arguments.
+	 */
+	private static function others( WC_Order $order, array $query ): int {
+		$ids    = wc_get_orders(
+			array(
+				'limit'  => self::OTHERS_MAX + 1,
+				'return' => 'ids',
+			) + $query
+		);
+		$others = 0;
+		foreach ( is_array( $ids ) ? $ids : array() as $id ) {
+			if ( is_numeric( $id ) && (int) $id !== $order->get_id() ) {
+				++$others;
+			}
+		}
+		return min( self::OTHERS_MAX, $others );
 	}
 
 	/**

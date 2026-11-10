@@ -11,6 +11,7 @@ namespace SortCapy\Tests\Integration;
 
 use SortCapy\Db\MetaMirror;
 use SortCapy\Sources\BulkSelection;
+use SortCapy\Sources\WooCommerce\OrderSignals;
 use SortCapy\Sources\WooCommerce\OrdersSource;
 use SortCapy\Tests\Integration\Support\FakeHttp;
 use SortCapy\Tests\Integration\Support\OrdersTestCase;
@@ -164,6 +165,22 @@ final class OrdersSourceTest extends OrdersTestCase {
 		$this->assertSame( '', $fresh->get_meta( OrdersSource::TOUCHED ) );
 		$this->assertStringContainsString( 'changed by hand since the checkout', $this->notes( $order->get_id() ) );
 		$this->assertContains( $order->get_id(), $this->queue_ids() );
+	}
+
+	/**
+	 * @dataProvider storages
+	 */
+	public function test_order_counts_leave_the_order_itself_out( bool $hpos ): void {
+		$this->storage( $hpos );
+		$this->paid_after_checkout();
+		$this->paid_after_checkout();
+		$order = $this->paid_after_checkout();
+
+		$state = $this->container_get( OrderSignals::class )->state( $order );
+
+		$this->assertSame( 2, $state['customer']['previous_paid_orders'], 'The two earlier paid orders, not this one.' );
+		$this->assertSame( 2, $state['orders_same_ip_24h'] );
+		$this->assertSame( 0, $state['failed_orders_same_customer_24h'] );
 	}
 
 	public function test_a_doubtful_risk_only_notes_and_a_normal_order_gets_its_score(): void {
