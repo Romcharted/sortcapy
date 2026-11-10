@@ -1,6 +1,6 @@
 <?php
 /**
- * Public functions of SortCapy, loaded by Composer.
+ * Public functions of SortCapy, loaded by sortcapy.php.
  *
  * @package SortCapy
  */
@@ -10,6 +10,8 @@ declare(strict_types=1);
 use SortCapy\Plugin;
 use SortCapy\Sources\Custom\Submission;
 use SortCapy\Sources\Registry;
+
+defined( 'ABSPATH' ) || exit;
 
 if ( ! function_exists( 'sortcapy_classify' ) ) {
 	/**

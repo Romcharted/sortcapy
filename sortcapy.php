@@ -50,6 +50,9 @@ if ( ! is_readable( SORTCAPY_PATH . 'vendor/autoload.php' ) ) {
 // every bundled copy registers itself and only the newest one is initialised.
 require_once SORTCAPY_PATH . 'vendor/woocommerce/action-scheduler/action-scheduler.php';
 require_once SORTCAPY_PATH . 'vendor/autoload.php';
+// Not a Composer "files" entry: it exits outside WordPress, and the unit
+// tests load the autoloader without WordPress.
+require_once SORTCAPY_PATH . 'src/functions.php';
 
 register_activation_hook(
 	__FILE__,
