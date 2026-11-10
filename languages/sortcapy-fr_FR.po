@@ -1290,8 +1290,6 @@ msgstr "Trie les messages des formulaires Forminator : les indésirables sont g
 
 #: src/Sources/Forms/ForminatorSource.php:377
 #: src/Sources/Registrations/RegistrationsSource.php:492
-#: build/index.js:25
-#: build/index.js:49
 msgid "Active"
 msgstr "Actif"
 
@@ -4958,10 +4956,6 @@ msgstr "Les sites n’ont pas pu être chargés."
 msgid "Site"
 msgstr "Site"
 
-#: build/index.js:49
-msgid "Not active"
-msgstr "Inactif"
-
 #. translators: %s: provider name, such as OpenRouter.
 #: build/index.js:50
 #, js-format
@@ -5704,3 +5698,14 @@ msgstr "Proposez votre source au catalogue"
 #: build/index.js:122
 msgid "Find more sources"
 msgstr "Trouver d’autres sources"
+
+#: build/index.js:25
+#: build/index.js:49
+msgctxt "plugin state"
+msgid "Active"
+msgstr "Active"
+
+#: build/index.js:49
+msgctxt "plugin state"
+msgid "Not active"
+msgstr "Inactive"

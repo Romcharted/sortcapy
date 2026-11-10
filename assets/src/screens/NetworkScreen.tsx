@@ -8,7 +8,7 @@ import { CircleAlert, ExternalLink, Loader2 } from 'lucide-react';
 /**
  * WordPress dependencies
  */
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -134,11 +134,11 @@ export function NetworkScreen() {
 				cell: ( { row } ) =>
 					row.original.active ? (
 						<Badge variant="secondary">
-							{ __( 'Active', 'sortcapy' ) }
+							{ _x( 'Active', 'plugin state', 'sortcapy' ) }
 						</Badge>
 					) : (
 						<Badge variant="outline">
-							{ __( 'Not active', 'sortcapy' ) }
+							{ _x( 'Not active', 'plugin state', 'sortcapy' ) }
 						</Badge>
 					),
 			},

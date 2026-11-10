@@ -7,7 +7,7 @@ import { useState } from 'react';
 /**
  * WordPress dependencies
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -40,7 +40,7 @@ import { ExternalAnchor } from './links';
  */
 export function stateLabel( state: PluginState ): string {
 	if ( state === 'active' ) {
-		return __( 'Active', 'sortcapy' );
+		return _x( 'Active', 'plugin state', 'sortcapy' );
 	}
 	if ( state === 'inactive' ) {
 		return __( 'Installed, inactive', 'sortcapy' );
