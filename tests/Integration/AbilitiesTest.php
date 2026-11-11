@@ -288,9 +288,15 @@ final class AbilitiesTest extends SourceTestCase {
 		);
 
 		$this->assertSame( 400, $result->get_status() );
+		$this->assertFalse( get_option( SourceSettingsStore::OPTION ) );
+		// A plugin may explain a refused input from WordPress 7.1
+		// (wp_ability_validate_input); before, the input schema refuses it.
+		if ( version_compare( get_bloginfo( 'version' ), '7.1', '<' ) ) {
+			$this->assertSame( 'ability_invalid_input', $result->get_data()['code'] );
+			return;
+		}
 		$this->assertSame( 'sortcapy_enabled_not_allowed', $result->get_data()['code'] );
 		$this->assertStringContainsString( 'SortCapy > Sources', $result->get_data()['message'] );
-		$this->assertFalse( get_option( SourceSettingsStore::OPTION ) );
 	}
 
 	public function test_update_rules_needs_a_known_source_and_a_rule(): void {
