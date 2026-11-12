@@ -123,8 +123,9 @@ final class NetworkTest extends TestCase {
 
 				$installer->maybe_install();
 
-				$this->assertSame( 7, $migrator->installed_version() );
+				$this->assertSame( Migrator::VERSION, $migrator->installed_version() );
 				$this->assertTrue( $migrator->has_column( Schema::items_table(), 'submitted_by' ) );
+				$this->assertTrue( $migrator->table_exists( Schema::shadow_table() ), 'And the later steps: the shadow table (schema 8).' );
 				$stored = Plugin::instance()->container()->get( ItemRepository::class )->get( $item );
 				$this->assertNotNull( $stored );
 				$this->assertSame( 0, $stored['submitted_by'], 'An item from before has no known sender.' );
