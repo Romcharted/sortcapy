@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E Jev mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid", "vck-e2e-valid" or "cf-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), "sk-e2e-nocredit" gets a 402 (no credit left), anything else gets a 401; Google AI Studio (lot 20.1) takes keys starting with "AIza-e2e-valid" in x-goog-api-key and answers in its own shape. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. Cloudflare (api.cloudflare.com) gets its own shapes: Jev's body wrapped in "input", answers in the REST envelope {result, success, errors} without cost, errors as {errors: [{code, message}]}. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would; the sortcapy_e2e_locale=fr_FR cookie switches the locale to French.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid", "vck-e2e-valid" or "cf-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), "sk-e2e-nocredit" gets a 402 (no credit left), anything else gets a 401; Google AI Studio (lot 20.1) takes keys starting with "AIza-e2e-valid" in x-goog-api-key and answers in its own shape; Gemini Decision answers "ham" at 0.8 to a text holding "sortcapy-e2e-shadow-differs" (lot 20.2). Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. Cloudflare (api.cloudflare.com) gets its own shapes: Jev's body wrapped in "input", answers in the REST envelope {result, success, errors} without cost, errors as {errors: [{code, message}]}. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would; the sortcapy_e2e_locale=fr_FR cookie switches the locale to French.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy
@@ -255,6 +255,12 @@ add_filter(
 					$score  = 0.93;
 				} elseif ( str_contains( $text, 'sortcapy-e2e-unsure' ) ) {
 					$score = 0.4;
+				}
+				// Lot 20.2: Gemini Decision disagrees about a marked text, so
+				// the shadow model comparison has a disagreement to show.
+				if ( str_contains( $model, 'gemini' ) && str_contains( $text, 'sortcapy-e2e-shadow-differs' ) ) {
+					$choice = 'ham';
+					$score  = 0.8;
 				}
 				if ( ! in_array( $choice, $labels, true ) ) {
 					$choice = (string) ( $labels[0] ?? 'ham' );
