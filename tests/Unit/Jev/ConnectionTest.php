@@ -221,6 +221,87 @@ final class ConnectionTest extends TestCase {
 		);
 	}
 
+	public function test_gemini_decision_is_offered_on_openrouter_vercel_and_google(): void {
+		$profiles = new ProviderProfiles();
+		$expected = array(
+			ProviderId::OpenRouter->value => array( 'google/gemini-decision-1', array( 'text', 'image', 'audio', 'video', 'pdf' ) ),
+			ProviderId::Vercel->value     => array( 'google/gemini-decision-1', array( 'text', 'image' ) ),
+			ProviderId::Google->value     => array( 'gemini-decision-1', array( 'text', 'image', 'audio', 'video', 'pdf' ) ),
+		);
+
+		foreach ( $expected as $provider => list( $id, $inputs ) ) {
+			$profile = $profiles->get( ProviderId::from( $provider ) );
+			$this->assertTrue( $profile->supports_model( $id ), $provider );
+			$model = $profile->model( $id );
+			$this->assertSame( ModelFamily::GeminiDecision, $model->family, $provider );
+			$this->assertSame( 0.10, $model->price, $provider );
+			$this->assertSame( 0.0, $model->output_price, $provider );
+			$this->assertSame( 262144, $model->context_tokens, $provider );
+			$this->assertSame( $inputs, $model->to_array()['inputs'], $provider );
+			$this->assertFalse( $model->zero_data_retention, $provider . ': served by Google AI Studio, outside the ZDR routing.' );
+		}
+
+		$this->assertNotSame( 'google/gemini-decision-1', $profiles->get( ProviderId::OpenRouter )->default_model(), 'Jev stays the default.' );
+		$this->assertTrue( $profiles->get( ProviderId::OpenRouter )->model( 'typesafe/jev-1.14' )->zero_data_retention );
+		$this->assertSame( array( 'text', 'image' ), $profiles->get( ProviderId::OpenRouter )->model( 'typesafe/jev-1.14' )->to_array()['inputs'] );
+		$this->assertSame( array( 'text', 'image', 'audio', 'video' ), $profiles->get( ProviderId::Cloudflare )->model( '@cf/cloudflare/clef-omni' )->to_array()['inputs'] );
+	}
+
+	public function test_google_endpoint_and_key_header(): void {
+		$google     = ( new ProviderProfiles() )->get( ProviderId::Google );
+		$connection = new Connection( $google, 'gemini-decision-1', new Privacy(), self::KEY );
+
+		$this->assertSame( 'https://generativelanguage.googleapis.com/v1beta/decisions', $connection->endpoint() );
+		$this->assertSame( 'SORTCAPY_GOOGLE_API_KEY', $google->key_constant );
+		$this->assertSame( self::KEY, $connection->headers()['x-goog-api-key'] );
+		$this->assertArrayNotHasKey( 'Authorization', $connection->headers(), 'The key travels in Google\'s own header only.' );
+		$this->assertSame( 'Invalid key [redacted]', $connection->redact( 'Invalid key ' . self::KEY ) );
+		$this->assertSame( array(), $google->privacy_fields( new Privacy() ) );
+		$this->assertSame( array(), $google->privacy_headers( new Privacy() ) );
+	}
+
+	public function test_google_body_uses_input_and_its_own_criteria_names(): void {
+		\Brain\Monkey\Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
+		$google    = ( new ProviderProfiles() )->get( ProviderId::Google );
+		$model     = $google->model( 'gemini-decision-1' );
+		$questions = ( new \SortCapy\Jev\QuestionSet(
+			array(
+				'category' => new \SortCapy\Jev\ChoiceQuestion(
+					'Which kind of comment is this?',
+					array(
+						'spam' => 'Advertising.',
+						'ham'  => 'A real comment.',
+					)
+				),
+				'flag_x'   => new \SortCapy\Jev\NoulQuestion( 'Is it rude?', 'Insults or slurs.', 'Polite.' ),
+			)
+		) )->to_wire();
+
+		$body = $google->payload( $model, array( 'comment' => 'Buy now' ), $questions, new Privacy() );
+
+		$this->assertSame( array( 'model', 'input', 'questions' ), array_keys( $body ) );
+		$this->assertSame( 'gemini-decision-1', $body['model'] );
+		$this->assertSame( '{"comment":"Buy now"}', $body['input'], 'A JSON state is sent as text.' );
+		$this->assertSame( 'choice', $body['questions']->category['type'] );
+		$this->assertSame(
+			array(
+				'true_description'  => 'Insults or slurs.',
+				'false_description' => 'Polite.',
+			),
+			(array) $body['questions']->flag_x['criteria']
+		);
+		$this->assertSame( 'Hello', $google->payload( $model, 'Hello', $questions, new Privacy() )['input'] );
+	}
+
+	public function test_google_refuses_a_question_key_it_cannot_take(): void {
+		$google                    = ( new ProviderProfiles() )->get( ProviderId::Google );
+		$questions                 = new \stdClass();
+		$questions->{'not a key!'} = array( 'type' => 'noul' );
+
+		$this->expectException( InvalidArgumentException::class );
+		$google->payload( $google->models[0], 'Hello', $questions, new Privacy() );
+	}
+
 	public function test_privacy_from_array_ignores_bad_values(): void {
 		$privacy = Privacy::from_array(
 			array(

@@ -57,23 +57,25 @@ final class Connection {
 	}
 
 	/**
-	 * Request headers, the Authorization header included.
+	 * Request headers, the key header included: Authorization with a bearer
+	 * token, or the provider's own header (Google: x-goog-api-key).
 	 *
 	 * @return array<string, string>
 	 */
 	public function headers(): array {
 		return array(
-			'Authorization' => $this->authorization(),
-			'Content-Type'  => 'application/json',
-			'Accept'        => 'application/json',
+			$this->profile->key_header => $this->authorization(),
+			'Content-Type'             => 'application/json',
+			'Accept'                   => 'application/json',
 		) + $this->profile->privacy_headers( $this->privacy );
 	}
 
 	/**
-	 * The Authorization header value.
+	 * The value of the key header: a bearer token, or the bare key when the
+	 * provider has its own header.
 	 */
 	public function authorization(): string {
-		return 'Bearer ' . $this->api_key;
+		return ProviderProfile::BEARER === $this->profile->key_header ? 'Bearer ' . $this->api_key : $this->api_key;
 	}
 
 	/**

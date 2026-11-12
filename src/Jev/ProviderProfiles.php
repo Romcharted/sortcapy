@@ -51,6 +51,25 @@ final class ProviderProfiles {
 	public const CLEF_FLASH_TEXT_LIMIT = 22000;
 
 	/**
+	 * Gemini Decision 1's list price, USD per million input tokens, at Google
+	 * (paid tier), OpenRouter and Vercel alike (output is free).
+	 */
+	public const GEMINI_DECISION_PRICE = 0.10;
+
+	/**
+	 * Gemini Decision 1's context: 262,144 tokens for the input and every
+	 * question together.
+	 */
+	public const GEMINI_DECISION_CONTEXT = 262144;
+
+	/**
+	 * Characters of text Gemini Decision 1 reads in every language (about one
+	 * token per character in Chinese and Japanese), with room for the
+	 * questions.
+	 */
+	public const GEMINI_DECISION_TEXT_LIMIT = 200000;
+
+	/**
 	 * The WordPress AI connector's only "model": whichever default text model
 	 * the connector picks. SortCapy does not know its price.
 	 */
@@ -99,28 +118,45 @@ final class ProviderProfiles {
 	}
 
 	/**
-	 * A Jev model as every provider but Cloudflare serves it.
+	 * A Jev model as every provider but Cloudflare serves it: text and images
+	 * (OpenRouter and Vercel catalogues, TypeSafe's image guide), on every
+	 * zero data retention list.
 	 *
 	 * @param string $id    Identifier at this provider.
 	 * @param string $label Display name.
 	 */
 	private static function jev( string $id, string $label ): Model {
-		return new Model( $id, $label, ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT );
+		return new Model( $id, $label, ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, inputs: array( InputType::Image ), zero_data_retention: true );
 	}
 
 	/**
 	 * A Clef model on Cloudflare (native body, one path per model).
 	 *
-	 * @param string $name           Short name (clef, clef-flash, clef-omni).
-	 * @param string $label          Display name.
-	 * @param int    $context_tokens Context window.
-	 * @param float  $price          USD per million input tokens.
-	 * @param int    $text_limit     Characters of text.
+	 * @param string      $name           Short name (clef, clef-flash, clef-omni).
+	 * @param string      $label          Display name.
+	 * @param int         $context_tokens Context window.
+	 * @param float       $price          USD per million input tokens.
+	 * @param int         $text_limit     Characters of text.
+	 * @param InputType[] $inputs         Kinds of input besides text.
 	 * @phpstan-param positive-int $context_tokens
 	 * @phpstan-param positive-int $text_limit
+	 * @phpstan-param list<InputType> $inputs
 	 */
-	private static function clef( string $name, string $label, int $context_tokens, float $price, int $text_limit ): Model {
-		return new Model( '@cf/cloudflare/' . $name, $label, ModelFamily::Clef, $context_tokens, $price, $text_limit, $name, '/ai/run/@cf/cloudflare/' . $name );
+	private static function clef( string $name, string $label, int $context_tokens, float $price, int $text_limit, array $inputs ): Model {
+		return new Model( '@cf/cloudflare/' . $name, $label, ModelFamily::Clef, $context_tokens, $price, $text_limit, $name, '/ai/run/@cf/cloudflare/' . $name, inputs: $inputs, zero_data_retention: true );
+	}
+
+	/**
+	 * Gemini Decision 1 on a TypeSafe-compatible gateway (OpenRouter,
+	 * Vercel): same body as Jev, served by Google AI Studio, so outside the
+	 * gateways' zero data retention routing.
+	 *
+	 * @param string      $id     Identifier at this provider.
+	 * @param InputType[] $inputs Kinds of input the gateway forwards besides text.
+	 * @phpstan-param list<InputType> $inputs
+	 */
+	private static function gemini_decision( string $id, array $inputs ): Model {
+		return new Model( $id, 'Gemini Decision 1', ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, inputs: $inputs );
 	}
 
 	/**
@@ -135,7 +171,12 @@ final class ProviderProfiles {
 				ProviderId::OpenRouter,
 				'OpenRouter',
 				'https://openrouter.ai/api',
-				array( self::jev( 'typesafe/jev-1.14', 'Jev 1.14' ), self::jev( 'typesafe/jev-1.13', 'Jev 1.13' ) ),
+				array(
+					self::jev( 'typesafe/jev-1.14', 'Jev 1.14' ),
+					self::jev( 'typesafe/jev-1.13', 'Jev 1.13' ),
+					// https://openrouter.ai/google/gemini-decision-1: text, images, audio, video, files.
+					self::gemini_decision( 'google/gemini-decision-1', array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ) ),
+				),
 				'SORTCAPY_OPENROUTER_API_KEY',
 				'https://openrouter.ai/settings/keys',
 				'https://openrouter.ai/docs/guides/privacy/data-collection'
@@ -154,7 +195,12 @@ final class ProviderProfiles {
 				ProviderId::Vercel,
 				'Vercel AI Gateway',
 				'https://ai-gateway.vercel.sh/typesafe',
-				array( self::jev( 'typesafe-ai/jev-1.14.0', 'Jev 1.14' ) ),
+				array(
+					self::jev( 'typesafe-ai/jev-1.14.0', 'Jev 1.14' ),
+					// The TypeSafe-compatible API forwards text and images only
+					// (https://vercel.com/changelog/gemini-decision-1-now-available-on-ai-gateway).
+					self::gemini_decision( 'google/gemini-decision-1', array( InputType::Image ) ),
+				),
 				'SORTCAPY_VERCEL_API_KEY',
 				'https://vercel.com/docs/ai-gateway/authentication-and-byok',
 				'https://vercel.com/docs/ai-gateway/security-and-compliance/zdr'
@@ -164,11 +210,12 @@ final class ProviderProfiles {
 				'Cloudflare',
 				self::CLOUDFLARE_BASE,
 				array(
-					// Third-party model on the universal endpoint: body wrapped in `input`.
-					new Model( 'typesafe/jev-1.14.0', 'Jev 1.14', ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, null, null, RequestShape::Wrapped ),
-					self::clef( 'clef-flash', 'Clef Flash', 24576, 0.038, self::CLEF_FLASH_TEXT_LIMIT ),
-					self::clef( 'clef', 'Clef', 65536, 0.24, self::CLEF_TEXT_LIMIT ),
-					self::clef( 'clef-omni', 'Clef Omni', 64000, 0.15, self::CLEF_TEXT_LIMIT ),
+					// Third-party model on the universal endpoint: body wrapped in
+					// `input`. Cloudflare documents text only for it.
+					new Model( 'typesafe/jev-1.14.0', 'Jev 1.14', ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, null, null, RequestShape::Wrapped, zero_data_retention: true ),
+					self::clef( 'clef-flash', 'Clef Flash', 24576, 0.038, self::CLEF_FLASH_TEXT_LIMIT, array( InputType::Image ) ),
+					self::clef( 'clef', 'Clef', 65536, 0.24, self::CLEF_TEXT_LIMIT, array( InputType::Image ) ),
+					self::clef( 'clef-omni', 'Clef Omni', 64000, 0.15, self::CLEF_TEXT_LIMIT, array( InputType::Image, InputType::Audio, InputType::Video ) ),
 				),
 				'SORTCAPY_CLOUDFLARE_API_TOKEN',
 				// phpcs:disable PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Links shown in Settings (where to create a token, privacy policy), never loaded: the sniff matches any cloudflare.com URL but api.cloudflare.com.
@@ -178,6 +225,25 @@ final class ProviderProfiles {
 				'/ai/run',
 				'SORTCAPY_CLOUDFLARE_ACCOUNT_ID'
 			),
+			// phpcs:disable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Google's Decisions API returns calibrated probabilities per question, which the WordPress AI Client cannot ask for.
+			new ProviderProfile(
+				ProviderId::Google,
+				'Google AI Studio',
+				'https://generativelanguage.googleapis.com/v1beta',
+				array(
+					// https://aistudio.google.com/docs/models/gemini-decision-1:
+					// Google publishes no dated version; the model that answered
+					// is recorded with every decision, as for Clef.
+					new Model( 'gemini-decision-1', 'Gemini Decision 1', ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, null, null, RequestShape::GoogleDecisions, array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ) ),
+				),
+				'SORTCAPY_GOOGLE_API_KEY',
+				'https://aistudio.google.com/apikey',
+				'https://ai.google.dev/gemini-api/terms',
+				'/decisions',
+				null,
+				'x-goog-api-key'
+			),
+			// phpcs:enable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration
 			// No endpoint, no key: Providers\WpAiClientProvider goes through
 			// wp_ai_client_prompt() and the key of Settings > Connectors.
 			new ProviderProfile(

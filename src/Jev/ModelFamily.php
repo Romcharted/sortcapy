@@ -27,6 +27,12 @@ enum ModelFamily: string {
 	case Clef = 'clef';
 
 	/**
+	 * Google's Gemini Decision, on the Decisions API (Google AI Studio) and on
+	 * the TypeSafe-compatible endpoints of OpenRouter and Vercel.
+	 */
+	case GeminiDecision = 'gemini_decision';
+
+	/**
 	 * The default text model of the site's WordPress AI connector: a
 	 * generative model asked for JSON (Providers\WpAiClientProvider).
 	 */
@@ -40,9 +46,10 @@ enum ModelFamily: string {
 	 */
 	public static function label( ModelFamily $family ): string {
 		return match ( $family ) {
-			self::Jev       => 'Jev',
-			self::Clef      => 'Clef',
-			self::Connector => 'WordPress AI connector',
+			self::Jev            => 'Jev',
+			self::Clef           => 'Clef',
+			self::GeminiDecision => 'Gemini Decision',
+			self::Connector      => 'WordPress AI connector',
 		};
 	}
 }

@@ -38,6 +38,16 @@ final class ProviderProfile {
 	public const ACCOUNT_PATTERN = '/^[0-9a-f]{32}$/';
 
 	/**
+	 * Header that carries the key as a bearer token.
+	 */
+	public const BEARER = 'Authorization';
+
+	/**
+	 * Question keys Google's Decisions API accepts.
+	 */
+	public const GOOGLE_QUESTION_KEY = '/^[A-Za-z0-9_-]{1,64}$/';
+
+	/**
 	 * Builds a profile.
 	 *
 	 * @param ProviderId  $id               Identifier.
@@ -49,6 +59,7 @@ final class ProviderProfile {
 	 * @param string      $privacy_url      Official privacy or data policy page.
 	 * @param string      $path             Path appended to the base URL, unless a model has its own.
 	 * @param string|null $account_constant wp-config.php constant of the account identifier, when the URL needs one.
+	 * @param string      $key_header       Header that carries the key: Authorization (as a bearer token), or the provider's own header (Google: x-goog-api-key).
 	 * @phpstan-param non-empty-list<Model> $models
 	 */
 	public function __construct(
@@ -61,6 +72,7 @@ final class ProviderProfile {
 		public readonly string $privacy_url,
 		public readonly string $path = self::ENDPOINT_PATH,
 		public readonly ?string $account_constant = null,
+		public readonly string $key_header = self::BEARER,
 	) {
 	}
 
@@ -145,8 +157,17 @@ final class ProviderProfile {
 	 * @param stdClass                        $questions Questions, as sent on the wire (QuestionSet::to_wire()).
 	 * @param Privacy                         $privacy   Privacy options.
 	 * @return array<string, mixed>
+	 * @throws InvalidArgumentException When Google's Decisions API cannot take a question key or the state.
 	 */
 	public function payload( Model $model, string|array $state, stdClass $questions, Privacy $privacy ): array {
+		if ( RequestShape::GoogleDecisions === $model->shape ) {
+			return array(
+				'model'     => $model->wire(),
+				'input'     => self::google_input( $state ),
+				'questions' => self::google_questions( $questions ),
+			) + $this->privacy_fields( $privacy );
+		}
+
 		$request = array(
 			'state'     => $state,
 			'questions' => $questions,
@@ -160,6 +181,56 @@ final class ProviderProfile {
 			: array( 'model' => $model->wire() ) + $request;
 
 		return $body + $this->privacy_fields( $privacy );
+	}
+
+	/**
+	 * Google's `input`: the text as is, a JSON state serialised to text, as
+	 * the Decisions API asks for structured data (keys stay plain data).
+	 *
+	 * @param string|array<int|string, mixed> $state State.
+	 * @throws InvalidArgumentException When the state cannot be encoded.
+	 */
+	private static function google_input( string|array $state ): string {
+		if ( is_string( $state ) ) {
+			return $state;
+		}
+		$text = wp_json_encode( $state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION );
+		if ( false === $text ) {
+			throw new InvalidArgumentException( 'The state could not be encoded as JSON (invalid UTF-8 or non-finite number).' );
+		}
+		return $text;
+	}
+
+	/**
+	 * The questions in Google's spelling: a yes/no question's criteria are
+	 * `true_description` and `false_description` instead of `true` and
+	 * `false`; everything else is the System One shape.
+	 *
+	 * @param stdClass $questions Questions, as sent on the wire (QuestionSet::to_wire()).
+	 * @throws InvalidArgumentException When a question key is not one Google accepts.
+	 */
+	private static function google_questions( stdClass $questions ): stdClass {
+		$google = new stdClass();
+		foreach ( get_object_vars( $questions ) as $id => $question ) {
+			$id = (string) $id;
+			if ( 1 !== preg_match( self::GOOGLE_QUESTION_KEY, $id ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Plain text for logs, never rendered as HTML.
+				throw new InvalidArgumentException( sprintf( 'Google\'s Decisions API does not accept the question key "%s".', $id ) );
+			}
+			if ( is_array( $question ) && 'noul' === ( $question['type'] ?? null ) && isset( $question['criteria'] ) ) {
+				$criteria     = (array) $question['criteria'];
+				$descriptions = array();
+				if ( isset( $criteria['true'] ) ) {
+					$descriptions['true_description'] = $criteria['true'];
+				}
+				if ( isset( $criteria['false'] ) ) {
+					$descriptions['false_description'] = $criteria['false'];
+				}
+				$question['criteria'] = (object) $descriptions;
+			}
+			$google->{$id} = $question;
+		}
+		return $google;
 	}
 
 	/**
