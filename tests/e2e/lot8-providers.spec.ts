@@ -115,22 +115,27 @@ test.describe( 'Lot 8 providers', () => {
 		await account.fill( ACCOUNT );
 		await root.getByLabel( 'API key', { exact: true } ).fill( TOKEN );
 
-		await root.getByTestId( 'sortcapy-model' ).click();
-		const listbox = page.getByRole( 'listbox' );
-		await expect( listbox.getByRole( 'option' ) ).toHaveText( [
-			'Jev 1.14 · typesafe/jev-1.14.0 (recommended)',
-			'Clef Flash · @cf/cloudflare/clef-flash',
-			'Clef · @cf/cloudflare/clef',
-			'Clef Omni · @cf/cloudflare/clef-omni',
+		// Lot 20.1: the models side by side, with their prices.
+		const models = root.getByRole( 'table', {
+			name: 'Models available on Cloudflare',
+		} );
+		await expect( models.getByRole( 'radio' ) ).toHaveCount( 4 );
+		await expect( models.locator( 'tbody code' ) ).toHaveText( [
+			'typesafe/jev-1.14.0',
+			'@cf/cloudflare/clef-flash',
+			'@cf/cloudflare/clef',
+			'@cf/cloudflare/clef-omni',
 		] );
-		await listbox
-			.getByRole( 'option', {
-				name: 'Clef Flash · @cf/cloudflare/clef-flash',
-			} )
-			.click();
-		await expect( listbox ).toHaveCount( 0 );
-		await expect( root.getByTestId( 'sortcapy-model-facts' ) ).toHaveText(
-			'Reads 24,576 tokens; SortCapy sends at most 22,000 characters of text per object. List price: $0.038 per million input tokens, output free.'
+		await models.getByRole( 'radio', { name: /^Clef Flash/ } ).click();
+		const flash = models.locator( 'tr', {
+			has: page.getByText( '@cf/cloudflare/clef-flash' ),
+		} );
+		await expect( flash ).toContainText( '$0.038' );
+		await expect( flash ).toContainText( '24,576 tokens' );
+		await expect(
+			root.getByTestId( 'sortcapy-model-facts' )
+		).toContainText(
+			'SortCapy sends Clef Flash at most 22,000 characters of text per object'
 		);
 		await expect(
 			root.getByText( /Cloudflare publishes Clef without a version/ )
@@ -169,12 +174,9 @@ test.describe( 'Lot 8 providers', () => {
 		await screenshot( page, '02-clef-tested' );
 
 		// Jev through Cloudflare: the body is wrapped in `input`.
-		await root.getByTestId( 'sortcapy-model' ).click();
-		await page
-			.getByRole( 'listbox' )
-			.getByRole( 'option', {
-				name: 'Jev 1.14 · typesafe/jev-1.14.0 (recommended)',
-			} )
+		await root
+			.getByRole( 'table', { name: 'Models available on Cloudflare' } )
+			.getByRole( 'radio', { name: /^Jev 1\.14/ } )
 			.click();
 		await root.getByRole( 'button', { name: 'Test connection' } ).click();
 		await expect(

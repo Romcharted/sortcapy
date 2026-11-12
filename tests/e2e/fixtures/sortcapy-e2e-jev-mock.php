@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E Jev mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid", "vck-e2e-valid" or "cf-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), anything else gets a 401. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. Cloudflare (api.cloudflare.com) gets its own shapes: Jev's body wrapped in "input", answers in the REST envelope {result, success, errors} without cost, errors as {errors: [{code, message}]}. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would; the sortcapy_e2e_locale=fr_FR cookie switches the locale to French.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid", "vck-e2e-valid" or "cf-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), "sk-e2e-nocredit" gets a 402 (no credit left), anything else gets a 401; Google AI Studio (lot 20.1) takes keys starting with "AIza-e2e-valid" in x-goog-api-key and answers in its own shape. Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. Cloudflare (api.cloudflare.com) gets its own shapes: Jev's body wrapped in "input", answers in the REST envelope {result, success, errors} without cost, errors as {errors: [{code, message}]}. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would; the sortcapy_e2e_locale=fr_FR cookie switches the locale to French.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy
@@ -50,13 +50,44 @@ add_filter(
 	'pre_http_request',
 	static function ( $preempt, array $args, string $url ) {
 		$host = wp_parse_url( $url, PHP_URL_HOST );
-		if ( ! in_array( $host, array( 'openrouter.ai', 'api.typesafe.ai', 'ai-gateway.vercel.sh', 'api.cloudflare.com' ), true ) ) {
+		if ( ! in_array( $host, array( 'openrouter.ai', 'api.typesafe.ai', 'ai-gateway.vercel.sh', 'api.cloudflare.com', 'generativelanguage.googleapis.com' ), true ) ) {
 			return $preempt;
 		}
 
 		$authorization = (string) ( $args['headers']['Authorization'] ?? '' );
 		$body          = json_decode( (string) ( $args['body'] ?? '' ), true );
 		$cloudflare    = 'api.cloudflare.com' === $host;
+		// Google's Decisions API (lot 20.1): the key in x-goog-api-key, the
+		// state as text in `input` (a JSON state serialised), no model nor cost
+		// in the answer. Keys starting with "AIza-e2e-valid" succeed.
+		$google = 'generativelanguage.googleapis.com' === $host;
+		if ( $google ) {
+			$authorization = 'Bearer ' . (string) ( $args['headers']['x-goog-api-key'] ?? '' );
+			if ( is_array( $body ) && isset( $body['input'] ) && is_string( $body['input'] ) ) {
+				$decoded       = json_decode( $body['input'], true );
+				$body['state'] = is_array( $decoded ) ? $decoded : $body['input'];
+			}
+			if ( ! str_starts_with( $authorization, 'Bearer AIza-e2e-valid' ) ) {
+				return array(
+					'headers'  => array(),
+					'body'     => (string) wp_json_encode(
+						array(
+							'error' => array(
+								'code'    => 'authentication',
+								'message' => 'API key not valid. Please pass a valid API key.',
+							),
+						)
+					),
+					'response' => array(
+						'code'    => 401,
+						'message' => get_status_header_desc( 401 ),
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
+			$authorization = 'Bearer sk-e2e-valid';
+		}
 		// Jev on Cloudflare's universal endpoint: {model, input: {state, questions}}.
 		if ( $cloudflare && is_array( $body ) && isset( $body['input'] ) && is_array( $body['input'] ) ) {
 			$body = array( 'model' => $body['model'] ?? 'unknown' ) + $body['input'];
@@ -85,6 +116,19 @@ add_filter(
 					'error' => array(
 						'code'    => 429,
 						'message' => 'Rate limit exceeded',
+					),
+				)
+			);
+		}
+
+		// Lot 20.1: an account without credit, refused on every request.
+		if ( str_starts_with( $authorization, 'Bearer sk-e2e-nocredit' ) ) {
+			return $respond(
+				402,
+				array(
+					'error' => array(
+						'code'    => 402,
+						'message' => 'Insufficient credits. Add more using https://openrouter.ai/settings/credits',
 					),
 				)
 			);
@@ -253,6 +297,26 @@ add_filter(
 
 		$tokens = 120 + intdiv( strlen( (string) wp_json_encode( is_array( $body ) ? ( $body['state'] ?? '' ) : '' ) ), 4 );
 
+		if ( $google ) {
+			return $respond(
+				200,
+				array(
+					'answers' => $answers,
+					'usage'   => array(
+						'total_input_tokens'       => $tokens,
+						'input_tokens_by_modality' => array(
+							array(
+								'modality' => 'text',
+								'tokens'   => $tokens,
+							),
+						),
+						'total_output_tokens'      => 0,
+						'total_tokens'             => $tokens,
+					),
+				)
+			);
+		}
+
 		if ( $cloudflare ) {
 			// No cost: SortCapy prices the tokens with the model's price.
 			return $respond(
@@ -276,7 +340,8 @@ add_filter(
 		return $respond(
 			200,
 			array(
-				'model'   => 'openrouter.ai' === $host ? $model . '-20261014' : $model,
+				// OpenRouter names the dated snapshot that answered.
+				'model'   => 'openrouter.ai' === $host ? $model . ( str_contains( $model, 'gemini' ) ? '-20261111' : '-20261014' ) : $model,
 				'answers' => $answers,
 				// Billed by length, like the real model: the bulk estimate
 				// has something to measure (0.042 USD per million tokens).

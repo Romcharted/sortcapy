@@ -24,6 +24,7 @@ test.describe( 'SortCapy settings', () => {
 			'typesafe',
 			'vercel',
 			'cloudflare',
+			'google',
 		] ) {
 			await requestUtils.rest( {
 				method: 'DELETE',
@@ -177,44 +178,41 @@ test.describe( 'SortCapy settings', () => {
 		await screenshot( page, '04-key-in-wp-config' );
 	} );
 
-	test( 'the model select opens inside #sortcapy-root, above the admin bar', async ( {
+	test( 'the models table selects a model with the keyboard and saves it', async ( {
 		admin,
 		page,
+		requestUtils,
 	} ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
 		const root = page.locator( '#sortcapy-root' );
-
-		await root.getByTestId( 'sortcapy-model' ).click();
-		const listbox = page.getByRole( 'listbox' );
-		await expect( listbox ).toBeVisible();
-		expect(
-			await listbox.evaluate(
-				( element ) => element.closest( '#sortcapy-root' ) !== null
-			)
-		).toBe( true );
-		const zIndex = await listbox.evaluate( ( element ) => {
-			let node: Element | null = element;
-			let highest = 0;
-			while ( node ) {
-				const value = parseInt( getComputedStyle( node ).zIndex, 10 );
-				if ( ! Number.isNaN( value ) ) {
-					highest = Math.max( highest, value );
-				}
-				node = node.parentElement;
-			}
-			return highest;
+		const models = root.getByRole( 'table', {
+			name: 'Models available on OpenRouter',
 		} );
-		expect( zIndex ).toBeGreaterThanOrEqual( 100000 );
-		await expect( listbox.getByRole( 'option' ) ).toHaveText( [
-			'Jev 1.14 · typesafe/jev-1.14 (recommended)',
-			'Jev 1.13 · typesafe/jev-1.13',
-		] );
 
-		await listbox
-			.getByRole( 'option', { name: 'Jev 1.13 · typesafe/jev-1.13' } )
-			.click();
+		await expect( models.locator( 'tbody code' ) ).toHaveText( [
+			'typesafe/jev-1.14',
+			'typesafe/jev-1.13',
+			'google/gemini-decision-1',
+		] );
+		const current = models.getByRole( 'radio', { name: /^Jev 1\.14/ } );
+		await expect( current ).toBeChecked();
+
+		// A radio group: the arrow keys move the choice, as in any form. The
+		// key is held as a person holds it: Radix checks the radio that gets
+		// the focus while an arrow key is down, and press() releases it first.
+		await current.click();
+		await page.keyboard.down( 'ArrowDown' );
+		await expect(
+			models.getByRole( 'radio', { name: /^Jev 1\.13/ } )
+		).toBeChecked();
+		await page.keyboard.up( 'ArrowDown' );
 		await root.getByRole( 'button', { name: 'Save settings' } ).click();
 		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
+
+		const settings = await requestUtils.rest< { model: string } >( {
+			path: '/sortcapy/v1/settings',
+		} );
+		expect( settings.model ).toBe( 'typesafe/jev-1.13' );
 	} );
 
 	test( 'removes a saved key after confirmation', async ( {
