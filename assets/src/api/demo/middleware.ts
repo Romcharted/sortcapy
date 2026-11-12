@@ -20,6 +20,7 @@ import {
 	demoCalibration,
 	demoModelVersions,
 	demoPreview,
+	demoShadowComparison,
 } from './qualityFixtures';
 
 /**
@@ -92,6 +93,15 @@ export function createDemoMiddleware(): APIFetchMiddleware {
 			/^model-versions$/,
 			( query ) =>
 				demoModelVersions(
+					query.get( 'source' ) ?? '',
+					Number( query.get( 'days' ) ?? 90 )
+				),
+		],
+		[
+			'GET',
+			/^shadow-comparison$/,
+			( query ) =>
+				demoShadowComparison(
 					query.get( 'source' ) ?? '',
 					Number( query.get( 'days' ) ?? 90 )
 				),

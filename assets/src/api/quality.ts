@@ -7,6 +7,7 @@ import apiFetch from '@wordpress/api-fetch';
  * Internal dependencies
  */
 import { withQuery } from './review';
+import type { ShadowInfo } from './settings';
 
 /** Thresholds of a Source (see src/Stats/Calibration.php). */
 export interface Thresholds {
@@ -164,6 +165,96 @@ export interface ModelVersionsReport {
 			decisions: number;
 		} >;
 	};
+}
+
+/** Counts of one confidence band, for one model. */
+export interface ShadowBandSide {
+	answers: number;
+	correct: number;
+}
+
+/** Both models side by side. */
+export interface PairOf< T > {
+	active: T;
+	shadow: T;
+}
+
+/** One shadow model compared with the active model (src/Stats/ShadowComparison.php). */
+export interface ShadowComparisonRow {
+	provider: string;
+	provider_label: string;
+	model: string;
+	model_label: string;
+	/** USD per million input tokens. */
+	price: number | null;
+	/** Versions of the shadow model that answered. */
+	models: string[];
+	/** Versions of the active model on the same items. */
+	active_models: string[];
+	/** Whether it is the shadow model set now. */
+	current: boolean;
+	first_seen: string;
+	last_seen: string;
+	rows: number;
+	answered: number;
+	/** Items both models answered. */
+	pairs: number;
+	agreement: number | null;
+	disagreements: Array< { active: string; shadow: string; count: number } >;
+	/** Items a person checked. */
+	checked: number;
+	enough_checked: boolean;
+	accuracy: PairOf< number | null >;
+	calibration: Array< {
+		from: number;
+		to: number;
+		active: ShadowBandSide;
+		shadow: ShadowBandSide;
+	} >;
+	auto_share: PairOf< number | null >;
+	mean_confidence: PairOf< number | null >;
+	latency: PairOf< { p50: number | null; p95: number | null } >;
+	cost: {
+		active_nanos: number;
+		shadow_nanos: number;
+		active_per_1000: number | null;
+		shadow_per_1000: number | null;
+		/** What the shadow model would cost in 30 days for the whole traffic. */
+		switch_month: number | null;
+	};
+	/** Items without a shadow answer, by reason or error code. */
+	skipped: Record< string, number >;
+}
+
+/** Response of GET /sortcapy/v1/shadow-comparison. */
+export interface ShadowComparisonReport {
+	source: string | null;
+	days: number;
+	since: string;
+	/** Items a shadow model would see in 30 days at 100 %. */
+	month_decisions: number;
+	min_checked: number;
+	shadow: ShadowInfo;
+	active: {
+		provider: string;
+		provider_label: string;
+		model: string;
+		model_label: string;
+		price: number;
+	};
+	comparisons: ShadowComparisonRow[];
+}
+
+export function fetchShadowComparison(
+	source: string,
+	days: number
+): Promise< ShadowComparisonReport > {
+	return apiFetch< ShadowComparisonReport >( {
+		path: withQuery( '/sortcapy/v1/shadow-comparison', {
+			days,
+			...( source ? { source } : {} ),
+		} ),
+	} );
 }
 
 export function fetchCalibration(

@@ -12,6 +12,7 @@ import type {
 	Metrics,
 	ModelVersionsReport,
 	Preview,
+	ShadowComparisonReport,
 	Suggestion,
 	Thresholds,
 } from '@/api/quality';
@@ -367,5 +368,134 @@ export function demoModelVersions(
 			},
 		],
 		drift: { detected: false, since: '2026-10-09', versions: [] },
+	};
+}
+
+/**
+ * GET /shadow-comparison in demo mode: Gemini Decision 1 on Google AI Studio
+ * in the shadow of Jev 1.14 (lot 20.2).
+ *
+ * @param source Source identifier.
+ * @param days   Period.
+ */
+export function demoShadowComparison(
+	source: string,
+	days: number
+): ShadowComparisonReport {
+	const side = ( answers: number, correct: number ) => ( {
+		answers,
+		correct,
+	} );
+	return {
+		source: source || null,
+		days,
+		since: SINCE,
+		month_decisions: 1240,
+		min_checked: 30,
+		shadow: {
+			enabled: true,
+			provider: 'google',
+			model: 'gemini-decision-1',
+			sample_rate: 10,
+			monthly_cap: 1,
+			provider_label: 'Google AI Studio',
+			model_label: 'Gemini Decision 1',
+			price: 0.1,
+			output_price: 0,
+			text_limit: 200000,
+			state: 'active',
+			has_key: true,
+			month: '202611',
+			spent_nanos: 9_600_000,
+			cap_nanos: 1_000_000_000,
+			estimate_nanos: 11_800_000,
+			breaker: {
+				open: false,
+				until: null,
+				until_label: null,
+				reason: null,
+				provider: null,
+				key_refused: false,
+			},
+		},
+		active: {
+			provider: 'openrouter',
+			provider_label: 'OpenRouter',
+			model: 'typesafe/jev-1.14',
+			model_label: 'Jev 1.14',
+			price: 0.042,
+		},
+		comparisons: [
+			{
+				provider: 'google',
+				provider_label: 'Google AI Studio',
+				model: 'gemini-decision-1',
+				model_label: 'Gemini Decision 1',
+				price: 0.1,
+				models: [ 'gemini-decision-1' ],
+				active_models: [ 'typesafe/jev-1.14-20261014' ],
+				current: true,
+				first_seen: '2026-10-14 09:12:00',
+				last_seen: '2026-11-11 18:40:00',
+				rows: 131,
+				answered: 124,
+				pairs: 124,
+				agreement: 0.9194,
+				disagreements: [
+					{ active: 'ham', shadow: 'spam', count: 4 },
+					{ active: 'spam', shadow: 'ham', count: 3 },
+					{ active: 'toxic', shadow: 'ham', count: 3 },
+				],
+				checked: 41,
+				enough_checked: true,
+				accuracy: { active: 0.9268, shadow: 0.9512 },
+				calibration: [
+					{
+						from: 0,
+						to: 0.6,
+						active: side( 2, 1 ),
+						shadow: side( 2, 1 ),
+					},
+					{
+						from: 0.6,
+						to: 0.7,
+						active: side( 4, 3 ),
+						shadow: side( 3, 2 ),
+					},
+					{
+						from: 0.7,
+						to: 0.8,
+						active: side( 6, 5 ),
+						shadow: side( 5, 5 ),
+					},
+					{
+						from: 0.8,
+						to: 0.9,
+						active: side( 9, 9 ),
+						shadow: side( 10, 10 ),
+					},
+					{
+						from: 0.9,
+						to: 1,
+						active: side( 20, 20 ),
+						shadow: side( 21, 21 ),
+					},
+				],
+				auto_share: { active: 0.81, shadow: 0.85 },
+				mean_confidence: { active: 0.88, shadow: 0.9 },
+				latency: {
+					active: { p50: 420, p95: 1010 },
+					shadow: { p50: 650, p95: 1480 },
+				},
+				cost: {
+					active_nanos: 124 * 14_700,
+					shadow_nanos: 124 * 77_400,
+					active_per_1000: 14_700_000,
+					shadow_per_1000: 77_400_000,
+					switch_month: 95_976_000,
+				},
+				skipped: { too_long: 1, changed: 2, gone: 4 },
+			},
+		],
 	};
 }

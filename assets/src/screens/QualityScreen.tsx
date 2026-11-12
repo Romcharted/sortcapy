@@ -29,6 +29,7 @@ import { errorMessage } from '@/lib/errors';
 import { CalibrationCard } from './quality/CalibrationCard';
 import { ExportCard } from './quality/ExportCard';
 import { ModelVersionsCard } from './quality/ModelVersionsCard';
+import { ShadowComparisonCard } from './quality/ShadowComparisonCard';
 
 export const QUALITY_PERIODS = [ 30, 90, 180, 365 ] as const;
 
@@ -40,7 +41,8 @@ type State =
 /**
  * SortCapy > Quality: calibration of each Source's thresholds from human
  * feedback (with a suggestion applied in one click after a preview), the
- * comparison of model versions, and the export of the labelled data.
+ * shadow model next to the active one (lot 20.2), the comparison of model
+ * versions, and the export of the labelled data.
  *
  * @param props            Props.
  * @param props.canManage  Whether the user has manage_sortcapy (apply, export).
@@ -198,6 +200,15 @@ export function QualityScreen( {
 					canManage={ canManage }
 					demo={ demo }
 					onApplied={ () => setVersion( ( v ) => v + 1 ) }
+				/>
+			) }
+
+			{ source && (
+				<ShadowComparisonCard
+					source={ source }
+					days={ days }
+					canManage={ canManage }
+					demo={ demo }
 				/>
 			) }
 
