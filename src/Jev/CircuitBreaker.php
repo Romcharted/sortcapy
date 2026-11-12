@@ -129,12 +129,15 @@ final class CircuitBreaker {
 	/**
 	 * State for REST and Site Health.
 	 *
-	 * @return array{open: bool, until: int|null, reason: string|null, provider: string|null, key_refused: bool}
+	 * @return array{open: bool, until: int|null, until_label: string|null, reason: string|null, provider: string|null, key_refused: bool}
 	 */
 	public function describe(): array {
+		$until = $this->until();
 		return array(
 			'open'        => $this->is_open(),
-			'until'       => $this->until(),
+			'until'       => $until,
+			// In the site's time zone and time format, like the admin notice.
+			'until_label' => null === $until ? null : (string) wp_date( (string) get_option( 'time_format', 'H:i' ), $until ),
 			'reason'      => $this->reason()?->value,
 			'provider'    => $this->provider(),
 			'key_refused' => $this->is_key_refused(),

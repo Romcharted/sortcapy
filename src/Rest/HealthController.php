@@ -225,6 +225,10 @@ final class HealthController extends WP_REST_Controller {
 					'description' => __( 'Unix time at which calls resume.', 'sortcapy' ),
 					'type'        => array( 'integer', 'null' ),
 				),
+				'until_label' => array(
+					'description' => __( 'Time at which calls resume, in the site\'s time zone and time format.', 'sortcapy' ),
+					'type'        => array( 'string', 'null' ),
+				),
 				'reason'      => array( 'type' => array( 'string', 'null' ) ),
 				'provider'    => array( 'type' => array( 'string', 'null' ) ),
 				'key_refused' => array( 'type' => 'boolean' ),

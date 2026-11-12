@@ -101,13 +101,14 @@ function providerRow( health: Health ): HealthRow {
 			status: 'ok',
 		};
 	}
-	const until =
-		breaker.until === null
-			? ''
-			: new Intl.DateTimeFormat(
-					document.documentElement.lang || undefined,
-					{ hour: '2-digit', minute: '2-digit' }
-				).format( new Date( breaker.until * 1000 ) );
+	// The site's time, as in the admin notice and Site Health.
+	let until = breaker.until_label ?? '';
+	if ( until === '' && breaker.until !== null ) {
+		until = new Intl.DateTimeFormat(
+			document.documentElement.lang || undefined,
+			{ hour: '2-digit', minute: '2-digit' }
+		).format( new Date( breaker.until * 1000 ) );
+	}
 	return {
 		id: 'provider',
 		name,

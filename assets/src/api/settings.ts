@@ -92,6 +92,8 @@ export interface BreakerState {
 	open: boolean;
 	/** Unix time at which calls resume. */
 	until: number | null;
+	/** The same, in the site's time zone and time format. */
+	until_label?: string | null;
 	/** ErrorKind that opened it. */
 	reason: string | null;
 	/** Label of the provider that failed. */

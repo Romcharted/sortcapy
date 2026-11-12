@@ -102,7 +102,11 @@ export function SystemStatus( { state }: { state: HealthState } ) {
 	);
 
 	const rows = state.status === 'success' ? healthRows( state.health ) : [];
-	const hasError = rows.some( ( row ) => row.status === 'error' );
+	// The provider row is not a requirement: a refused key has its own badge.
+	const hasError = rows.some(
+		( row ) => row.id !== 'provider' && row.status === 'error'
+	);
+	const paused = state.status === 'success' && state.health.breaker?.open;
 
 	return (
 		<section className="sc:flex sc:flex-col sc:gap-3">
@@ -152,6 +156,12 @@ export function SystemStatus( { state }: { state: HealthState } ) {
 										'sortcapy'
 									) }
 						</Badge>
+						{ paused && (
+							<Badge variant="destructive">
+								<CircleAlert aria-hidden="true" />
+								{ __( 'Provider calls paused', 'sortcapy' ) }
+							</Badge>
+						) }
 					</>
 				) }
 			</div>

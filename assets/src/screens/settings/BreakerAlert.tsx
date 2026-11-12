@@ -58,7 +58,7 @@ export function BreakerAlert( { breaker }: { breaker: BreakerState } ) {
 						'Spam checks and sorting are paused until %s so that visitors do not wait for a refused request; new items wait for moderation meanwhile. Check the key, the credit and the permissions, then save: saving resumes the requests at once.',
 						'sortcapy'
 					),
-					timeOf( breaker.until )
+					breaker.until_label ?? timeOf( breaker.until )
 				) }
 			</AlertDescription>
 		</Alert>

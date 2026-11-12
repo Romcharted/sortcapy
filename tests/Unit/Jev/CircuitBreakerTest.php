@@ -36,6 +36,7 @@ final class CircuitBreakerTest extends TestCase {
 		$this->options = array();
 		$this->clock   = new FakeClock();
 		Functions\when( 'get_option' )->alias( fn ( string $name, $fallback = false ) => $this->options[ $name ] ?? $fallback );
+		Functions\when( 'wp_date' )->alias( static fn ( string $format, int $time ): string => gmdate( $format, $time ) );
 		Functions\when( 'update_option' )->alias(
 			function ( string $name, $value ): bool {
 				$this->options[ $name ] = $value;
@@ -63,6 +64,7 @@ final class CircuitBreakerTest extends TestCase {
 			array(
 				'open'        => true,
 				'until'       => 1_800_000_300,
+				'until_label' => '08:05',
 				'reason'      => 'authentication',
 				'provider'    => 'OpenRouter',
 				'key_refused' => true,
