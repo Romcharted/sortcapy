@@ -268,11 +268,122 @@ final class Settings {
 			}
 		}
 		$this->assert_privacy_fits( $models, $current );
+		$this->assert_shadow_fits( $this->shadow(), $current );
 
 		$stored['provider'] = $provider->value;
 		$stored['models']   = $models;
 		$stored['privacy']  = $current;
 		update_option( self::OPTION, $stored, true );
+	}
+
+	/**
+	 * The shadow model setting (lot 20.2).
+	 */
+	public function shadow(): ShadowSettings {
+		$shadow = $this->stored()['shadow'] ?? array();
+		return ShadowSettings::from_array( is_array( $shadow ) ? $shadow : array() );
+	}
+
+	/**
+	 * Changes the shadow model setting. Refused: a model the provider does
+	 * not serve, the active model itself, and a model outside the zero data
+	 * retention routing the owner asked for (never turned off for them: it
+	 * would also apply to the active model's calls).
+	 *
+	 * @param array<string, mixed> $input Fields to change (enabled, provider, model, sample_rate, monthly_cap).
+	 * @throws \InvalidArgumentException When the setting is not valid.
+	 */
+	public function update_shadow( array $input ): ShadowSettings {
+		$shadow = $this->shadow()->with_input( $input );
+		if ( null !== $shadow->provider && null !== $shadow->model ) {
+			if ( ! $this->profiles->get( $shadow->provider )->supports_model( $shadow->model ) ) {
+				throw new \InvalidArgumentException( __( 'This model is not available for the selected provider.', 'sortcapy' ) );
+			}
+			if ( $shadow->enabled && $this->is_active( $shadow->provider, $shadow->model ) ) {
+				throw new \InvalidArgumentException( __( 'The shadow model is compared with the active model: choose another model, or the same model at another provider.', 'sortcapy' ) );
+			}
+		}
+		$this->assert_shadow_fits( $shadow, $this->privacy()->to_array() );
+
+		$stored           = $this->stored();
+		$stored['shadow'] = $shadow->to_array();
+		update_option( self::OPTION, $stored, true );
+		return $shadow;
+	}
+
+	/**
+	 * "Switch to this model": the shadow model becomes the active one, and
+	 * the active one becomes the shadow model with the same share and cap,
+	 * so the comparison goes on and going back is one more switch. The
+	 * WordPress AI connector cannot be a shadow model: switching away from
+	 * it turns the shadow model off.
+	 *
+	 * @throws \InvalidArgumentException When no shadow model is set, or the privacy options refuse it.
+	 */
+	public function switch_to_shadow(): void {
+		$shadow = $this->shadow();
+		if ( null === $shadow->provider || null === $shadow->model ) {
+			throw new \InvalidArgumentException( __( 'No shadow model is set.', 'sortcapy' ) );
+		}
+		$old_provider = $this->provider();
+		$old_model    = $this->model( $old_provider );
+
+		$this->update( $shadow->provider, $shadow->model );
+
+		$next             = ProviderId::WpAiClient === $old_provider
+			? new ShadowSettings( false, null, null, $shadow->sample_rate, $shadow->monthly_cap )
+			: $shadow->with_model( $old_provider, $old_model, $shadow->enabled );
+		$stored           = $this->stored();
+		$stored['shadow'] = $next->to_array();
+		update_option( self::OPTION, $stored, true );
+	}
+
+	/**
+	 * Whether a provider and model are the active selection.
+	 *
+	 * @param ProviderId $provider Provider.
+	 * @param string     $model    Model identifier.
+	 */
+	public function is_active( ProviderId $provider, string $model ): bool {
+		return $this->provider() === $provider && $this->model( $provider ) === $model;
+	}
+
+	/**
+	 * Connection of the shadow model: its provider's key and account, and the
+	 * privacy options as saved (never relaxed, unlike a key test).
+	 *
+	 * @throws JevException NotConfigured without a shadow model or its key, KeyUnreadable when the key cannot be decrypted.
+	 */
+	public function shadow_connection(): Connection {
+		$shadow = $this->shadow();
+		if ( ! $shadow->enabled || null === $shadow->provider || null === $shadow->model ) {
+			throw new JevException( ErrorKind::NotConfigured, '' );
+		}
+		$profile = $this->profiles->get( $shadow->provider );
+		if ( ! $profile->supports_model( $shadow->model ) ) {
+			throw new JevException( ErrorKind::NotConfigured, $profile->label );
+		}
+		try {
+			$api_key = $this->keys->key( $shadow->provider );
+		} catch ( DecryptionException ) {
+			throw new JevException( ErrorKind::KeyUnreadable, $profile->label );
+		}
+		if ( null === $api_key || '' === $api_key ) {
+			throw new JevException( ErrorKind::NotConfigured, $profile->label );
+		}
+		$account = $this->account_id( $shadow->provider );
+		if ( $profile->needs_account() && null === $account ) {
+			throw new JevException( ErrorKind::NotConfigured, $profile->label, 0, JevException::ACCOUNT_MISSING );
+		}
+		return new Connection( $profile, $shadow->model, $this->privacy(), $api_key, $account ?? '' );
+	}
+
+	/**
+	 * Whether the shadow provider has a key SortCapy can use.
+	 */
+	public function shadow_has_key(): bool {
+		$provider = $this->shadow()->provider;
+		return null !== $provider && KeySource::None !== $this->keys->source( $provider );
 	}
 
 	/**
@@ -456,6 +567,44 @@ final class Settings {
 					)
 				);
 			}
+		}
+	}
+
+	/**
+	 * The zero data retention rule of lot 20.1 for the shadow model: a model
+	 * the gateway does not serve under its zero data retention routing is
+	 * refused while that option is on. Unlike the active model's choice, the
+	 * option is not turned off for the owner (Q5 of lot 20.2): it would also
+	 * apply to the active model's calls.
+	 *
+	 * @param ShadowSettings      $shadow  Shadow model.
+	 * @param array<string, bool> $privacy Privacy options.
+	 * @throws \InvalidArgumentException When the two do not fit.
+	 */
+	private function assert_shadow_fits( ShadowSettings $shadow, array $privacy ): void {
+		if ( ! $shadow->enabled || null === $shadow->provider || null === $shadow->model ) {
+			return;
+		}
+		$options = array(
+			ProviderId::OpenRouter->value => array( 'openrouter_zdr', __( 'Zero data retention only', 'sortcapy' ) ),
+			ProviderId::Vercel->value     => array( 'vercel_zero_data_retention', __( 'Zero data retention', 'sortcapy' ) ),
+		);
+		$profile = $this->profiles->get( $shadow->provider );
+		if ( ! isset( $options[ $shadow->provider->value ] ) || ! $profile->supports_model( $shadow->model ) ) {
+			return;
+		}
+		list( $option, $option_label ) = $options[ $shadow->provider->value ];
+		$model                         = $profile->model( $shadow->model );
+		if ( true === ( $privacy[ $option ] ?? false ) && ! $model->zero_data_retention ) {
+			throw new \InvalidArgumentException(
+				sprintf(
+					/* translators: 1: model name, 2: provider name, 3: privacy option name. */
+					__( '%1$s is not served with zero data retention on %2$s, so every shadow request would fail. Turn off "%3$s" in Privacy (it also applies to the active model\'s calls), or choose another provider for the shadow model.', 'sortcapy' ),
+					$model->label,
+					$profile->label,
+					$option_label
+				)
+			);
 		}
 	}
 
