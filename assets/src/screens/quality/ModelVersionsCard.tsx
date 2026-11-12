@@ -268,9 +268,12 @@ export function ModelVersionsCard( {
 								'sortcapy'
 							) }
 						/>
-						{ state.report.changes.map( ( change ) => (
+						{ state.report.changes.map( ( change, index ) => (
 							<section
-								key={ change.at }
+								// Two changes may share a second (a switch
+								// right after a save): the position tells
+								// them apart.
+								key={ `${ change.at }|${ index }` }
 								className="sc:flex sc:flex-col sc:gap-2"
 								data-testid="sortcapy-model-change"
 							>
