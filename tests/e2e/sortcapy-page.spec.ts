@@ -87,7 +87,11 @@ test.describe( 'SortCapy dashboard', () => {
 		).toBeVisible();
 
 		const table = root.getByRole( 'table', { name: 'System status' } );
-		await expect( table.locator( 'tbody tr' ) ).toHaveCount( 6 );
+		// Lot 20.1 adds "Provider calls".
+		await expect( table.locator( 'tbody tr' ) ).toHaveCount( 7 );
+		await expect(
+			table.locator( 'tr', { hasText: 'Provider calls' } )
+		).toContainText( 'Running' );
 	} );
 
 	test( 'sorts the status table', async ( { page } ) => {
