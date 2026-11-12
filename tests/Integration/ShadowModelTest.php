@@ -366,6 +366,54 @@ final class ShadowModelTest extends SourceTestCase {
 		$this->assertStringContainsString( 'Google AI Studio', $text );
 	}
 
+	public function test_the_quality_screen_compares_both_models_on_the_same_items(): void {
+		list( , $first )  = $this->shadowed_comment();
+		list( , $second ) = $this->spam_comment();
+		$this->http->respond( 200, FakeHttp::choice_body( 'spam', 0.95, array(), self::SHADOW_SNAPSHOT ) );
+		do_action( Shadow::HOOK, $second );
+		// A moderator says the first comment was legitimate: the shadow model was right.
+		$repo = $this->container_get( \SortCapy\Db\DecisionRepository::class );
+		$this->container_get( \SortCapy\Db\FeedbackRepository::class )->record( (array) $repo->find( $first ), 'ham', \SortCapy\Db\FeedbackRepository::CORRECTED, 1 );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		global $wp_rest_server;
+		$wp_rest_server = new \WP_REST_Server();
+		$server         = $wp_rest_server;
+		do_action( 'rest_api_init', $server );
+		$data = $server->dispatch( new \WP_REST_Request( 'GET', '/sortcapy/v1/shadow-comparison' ) )->get_data();
+
+		$this->assertSame( 'typesafe/jev-1.14', $data['active']['model'] );
+		$this->assertCount( 1, $data['comparisons'] );
+		$compared = $data['comparisons'][0];
+		$this->assertTrue( $compared['current'] );
+		$this->assertSame( 'Jev 1.13', $compared['model_label'] );
+		$this->assertSame( array( self::SHADOW_SNAPSHOT ), $compared['models'] );
+		$this->assertSame( 2, $compared['pairs'] );
+		$this->assertSame( 0.5, $compared['agreement'] );
+		$this->assertSame(
+			array(
+				array(
+					'active' => 'spam',
+					'shadow' => 'ham',
+					'count'  => 1,
+				),
+			),
+			$compared['disagreements']
+		);
+		$this->assertSame( 1, $compared['checked'] );
+		$this->assertFalse( $compared['enough_checked'] );
+		$this->assertSame( 0.0, $compared['accuracy']['active'] );
+		$this->assertSame( 1.0, $compared['accuracy']['shadow'] );
+		$this->assertSame( 1.0, $compared['auto_share']['active'] );
+		$this->assertSame( 0.5, $compared['auto_share']['shadow'] );
+		$this->assertGreaterThan( 0, $compared['cost']['shadow_per_1000'] );
+		$this->assertNotNull( $compared['cost']['switch_month'] );
+
+		wp_set_current_user( 0 );
+		$this->assertSame( 401, $server->dispatch( new \WP_REST_Request( 'GET', '/sortcapy/v1/shadow-comparison' ) )->get_status() );
+		$wp_rest_server = null;
+	}
+
 	public function test_the_estimate_follows_the_traffic_share_and_price(): void {
 		$this->spam_comment();
 		$this->spam_comment();

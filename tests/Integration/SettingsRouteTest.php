@@ -432,6 +432,11 @@ final class SettingsRouteTest extends TestCase {
 		$this->assertTrue( $data['shadow']['enabled'] );
 	}
 
+	public function test_only_managers_switch_the_model(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertSame( 403, $this->request( 'POST', '/settings/switch-model' )->get_status() );
+	}
+
 	public function test_saving_the_settings_resumes_calls_paused_by_a_refused_key(): void {
 		$breaker = Plugin::instance()->container()->get( CircuitBreaker::class );
 		$breaker->trip( 300.0, \SortCapy\Jev\ErrorKind::Authentication, 'OpenRouter' );

@@ -16,6 +16,7 @@ use SortCapy\Sources\Source;
 use SortCapy\Sources\SourceSettingsStore;
 use SortCapy\Stats\Calibration;
 use SortCapy\Stats\ModelComparison;
+use SortCapy\Stats\ShadowComparison;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -42,8 +43,9 @@ final class QualityController extends WP_REST_Controller {
 	 * @param Registry            $registry    Sources.
 	 * @param SourceSettingsStore $settings    Source settings.
 	 * @param ModelComparison     $models      Model versions.
+	 * @param ShadowComparison    $shadow      Active and shadow model (lot 20.2).
 	 */
-	public function __construct( private Calibration $calibration, private Registry $registry, private SourceSettingsStore $settings, private ModelComparison $models ) {
+	public function __construct( private Calibration $calibration, private Registry $registry, private SourceSettingsStore $settings, private ModelComparison $models, private ShadowComparison $shadow ) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'calibration';
 	}
@@ -98,6 +100,31 @@ final class QualityController extends WP_REST_Controller {
 							'default'     => ModelComparison::DEFAULT_DAYS,
 							'minimum'     => 1,
 							'maximum'     => ModelComparison::MAX_DAYS,
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			HealthController::REST_NAMESPACE,
+			'/shadow-comparison',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'shadow_comparison' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+					'args'                => array(
+						'source' => array(
+							'description' => __( 'Source identifier; every source when missing.', 'sortcapy' ),
+							'type'        => 'string',
+						),
+						'days'   => array(
+							'description' => __( 'Number of days covered.', 'sortcapy' ),
+							'type'        => 'integer',
+							'default'     => ShadowComparison::DEFAULT_DAYS,
+							'minimum'     => 1,
+							'maximum'     => ShadowComparison::MAX_DAYS,
 						),
 					),
 				),
@@ -242,6 +269,23 @@ final class QualityController extends WP_REST_Controller {
 			return $this->not_found();
 		}
 		return new WP_REST_Response( $this->models->report( $id, (int) $request['days'], time() ), 200 );
+	}
+
+	/**
+	 * GET /shadow-comparison: the active model and the shadow model on the
+	 * same items (lot 20.2).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function shadow_comparison( $request ) {
+		$id = is_string( $request['source'] ) && '' !== $request['source'] ? $request['source'] : null;
+		if ( null !== $id && null === $this->registry->get( $id ) ) {
+			return $this->not_found();
+		}
+		return new WP_REST_Response( $this->shadow->report( $id, (int) $request['days'], time() ), 200 );
 	}
 
 	/**
