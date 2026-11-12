@@ -38,7 +38,8 @@ final class ProviderCommand {
 	}
 
 	/**
-	 * Lists every provider and model, with context window and price.
+	 * Lists every provider and model, with context window, input and output
+	 * prices (USD per million tokens) and the inputs each model accepts.
 	 *
 	 * ## OPTIONS
 	 *
@@ -74,12 +75,14 @@ final class ProviderCommand {
 					'context'    => $model->context_tokens,
 					'text_limit' => $model->text_limit,
 					'price'      => $this->settings->price( $profile->id, $model->id ),
+					'output'     => $model->output_price,
+					'inputs'     => implode( ',', $model->to_array()['inputs'] ),
 					'key'        => $this->keys->describe( $profile->id )['has_key'] ? 'yes' : 'no',
 					'selected'   => $profile->id === $selected && $model->id === $chosen ? 'yes' : '',
 				);
 			}
 		}
-		Utils\format_items( $assoc_args['format'] ?? 'table', $rows, array( 'provider', 'model', 'family', 'context', 'text_limit', 'price', 'key', 'selected' ) );
+		Utils\format_items( $assoc_args['format'] ?? 'table', $rows, array( 'provider', 'model', 'family', 'context', 'text_limit', 'price', 'output', 'inputs', 'key', 'selected' ) );
 	}
 
 	/**
