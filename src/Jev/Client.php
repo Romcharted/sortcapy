@@ -72,11 +72,14 @@ final class Client {
 	public function system_one( Connection $connection, string|array $state, QuestionSet $questions, ?RequestOptions $options = null ): Result {
 		$options  = $options ?? new RequestOptions();
 		$provider = $connection->profile->label;
+		// The active model's breaker, unless the call brings its own (the
+		// shadow model's, lot 20.2).
+		$breaker = $options->breaker ?? $this->breaker;
 
-		if ( $options->respect_breaker && $this->breaker->is_open() ) {
+		if ( $options->respect_breaker && $breaker->is_open() ) {
 			// The detail names why the breaker opened, so the message can say
 			// "key refused" rather than "provider failing".
-			throw new JevException( ErrorKind::CircuitOpen, $this->breaker->provider() ?? $provider, 0, $this->breaker->reason()->value ?? '', $this->breaker->remaining() );
+			throw new JevException( ErrorKind::CircuitOpen, $breaker->provider() ?? $provider, 0, $breaker->reason()->value ?? '', $breaker->remaining() );
 		}
 
 		$connector = ProviderId::WpAiClient === $connection->profile->id;
@@ -93,7 +96,7 @@ final class Client {
 				$result = $connector
 					? $this->connector->classify( $state, $questions, $attempt )
 					: $this->send( $connection, $body, $questions, $attempt );
-				$this->breaker->reset();
+				$breaker->reset();
 				return $result;
 			} catch ( JevException $error ) {
 				$delay = $this->policy->delay( $retry, $error->retry_after );
@@ -105,7 +108,7 @@ final class Client {
 
 				if ( $retry >= $options->max_retries || $left < self::MIN_ATTEMPT || ! $this->policy->is_retryable( $error ) ) {
 					if ( $options->respect_breaker && $this->policy->trips_breaker( $error ) ) {
-						$this->breaker->trip( $this->policy->cool_down( $error ), $error->kind, $provider );
+						$breaker->trip( $this->policy->cool_down( $error ), $error->kind, $provider );
 					}
 					throw $error;
 				}

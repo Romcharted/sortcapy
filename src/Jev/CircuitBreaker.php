@@ -35,9 +35,12 @@ final class CircuitBreaker {
 	/**
 	 * Builds the breaker.
 	 *
-	 * @param Clock $clock Time source.
+	 * @param Clock  $clock  Time source.
+	 * @param string $option Option that holds the state: the active model's
+	 *                       by default, the shadow model's for its own breaker
+	 *                       (Pipeline\Shadow::BREAKER_OPTION, lot 20.2).
 	 */
-	public function __construct( private Clock $clock ) {
+	public function __construct( private Clock $clock, private string $option = self::OPTION ) {
 	}
 
 	/**
@@ -96,7 +99,7 @@ final class CircuitBreaker {
 	public function trip( float $seconds, ?ErrorKind $reason = null, string $provider = '' ): void {
 		$seconds = max( 1.0, min( $seconds, RetryPolicy::RETRY_AFTER_MAX ) );
 		update_option(
-			self::OPTION,
+			$this->option,
 			array(
 				'until'    => (int) ceil( $this->clock->now() + $seconds ),
 				'reason'   => $reason?->value,
@@ -110,8 +113,8 @@ final class CircuitBreaker {
 	 * Resumes calls.
 	 */
 	public function reset(): void {
-		if ( false !== get_option( self::OPTION, false ) ) {
-			delete_option( self::OPTION );
+		if ( false !== get_option( $this->option, false ) ) {
+			delete_option( $this->option );
 		}
 	}
 
@@ -150,7 +153,7 @@ final class CircuitBreaker {
 	 * @return array{until: float|null, reason: ErrorKind|null, provider: string|null}
 	 */
 	private function stored(): array {
-		$value = get_option( self::OPTION, 0 );
+		$value = get_option( $this->option, 0 );
 		if ( is_numeric( $value ) ) {
 			// Before lot 20.1: a bare timestamp.
 			return array(

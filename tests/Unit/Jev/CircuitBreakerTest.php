@@ -100,6 +100,21 @@ final class CircuitBreakerTest extends TestCase {
 		$this->assertFalse( $breaker->is_key_refused() );
 	}
 
+	public function test_a_breaker_on_another_option_is_independent(): void {
+		$active = new CircuitBreaker( $this->clock );
+		$shadow = new CircuitBreaker( $this->clock, 'sortcapy_shadow_down_until' );
+
+		$shadow->trip( CircuitBreaker::KEY_REFUSED_COOL_DOWN, ErrorKind::Authentication, 'Google AI Studio' );
+		$this->assertTrue( $shadow->is_open() );
+		$this->assertFalse( $active->is_open(), 'The shadow model never pauses the active one.' );
+		$this->assertArrayNotHasKey( CircuitBreaker::OPTION, $this->options );
+
+		$active->trip( 60.0, ErrorKind::RateLimited, 'OpenRouter' );
+		$shadow->reset();
+		$this->assertTrue( $active->is_open(), 'Closing the shadow breaker leaves the active one alone.' );
+		$this->assertFalse( $shadow->is_open() );
+	}
+
 	public function test_a_garbled_option_means_closed(): void {
 		$this->options[ CircuitBreaker::OPTION ] = array( 'reason' => 'authentication' );
 
