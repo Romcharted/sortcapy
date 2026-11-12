@@ -122,6 +122,32 @@ final class ModelVersionsTest extends SourceTestCase {
 		$this->assertSame( 'recommended', $test['status'] );
 	}
 
+	public function test_a_switch_to_gemini_decision_is_compared_like_any_other_model(): void {
+		$now = (int) $this->clock->time;
+		// Three days ago, the owner picks Gemini Decision 1 (ZDR off, as required).
+		$this->clock->time = (float) ( $now - 3 * DAY_IN_SECONDS );
+		$this->container_get( Settings::class )->update( ProviderId::OpenRouter, 'google/gemini-decision-1', array( 'openrouter_zdr' => false ) );
+		$this->clock->time = (float) $now;
+		// From then on, only Gemini answers.
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at >= %s', Schema::decisions_table(), gmdate( 'Y-m-d H:i:s', $now - 3 * DAY_IN_SECONDS ) ) );
+		for ( $day = 2; $day >= 1; $day-- ) {
+			$this->decision( 'google/gemini-decision-1-20261111', $now - $day * DAY_IN_SECONDS, 'auto', 300, 31000 );
+		}
+
+		$report = $this->container_get( ModelComparison::class )->report( null, 30, $now );
+
+		$models = array_column( $report['models'], null, 'model' );
+		$this->assertSame( array( self::OLD, self::NEW, 'google/gemini-decision-1-20261111' ), array_keys( $models ) );
+		$this->assertSame( 2, $models['google/gemini-decision-1-20261111']['decisions'] );
+		$this->assertSame( 31000000, $models['google/gemini-decision-1-20261111']['cost_per_1000_nanos'] );
+		$change = end( $report['changes'] );
+		$this->assertSame( 'typesafe/jev-1.13', $change['previous_model'] );
+		$this->assertSame( 'google/gemini-decision-1', $change['model'] );
+		$this->assertContains( 'google/gemini-decision-1-20261111', $change['after']['models'] );
+		$this->assertFalse( $report['drift']['detected'], 'A change of model is not a drift.' );
+	}
+
 	public function test_the_rest_route_never_shows_who_changed_the_model(): void {
 		$response = rest_do_request( new WP_REST_Request( 'GET', '/sortcapy/v1/model-versions' ) );
 		$this->assertSame( 200, $response->get_status() );
