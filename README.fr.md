@@ -41,6 +41,7 @@ Pour chaque catégorie, vous choisissez ce qui se passe :
 
 - Un tableau de bord : volume par catégorie, précision mesurée sur vos corrections, coût et rapidité.
 - Avant de nettoyer vos anciens contenus en masse, SortCapy estime le coût sur un échantillon.
+- **Comparez deux modèles sur votre vrai trafic** avant d'en changer : un modèle ombre reclasse un échantillon en arrière-plan, ne décide rien et reste sous un plafond mensuel ; SortCapy > Qualité montre côte à côte l'accord, la précision sur vos corrections, la calibration, la latence et le coût, puis « Switch to this model ».
 
 ### 5. Il utilise le fournisseur que vous choisissez
 

@@ -91,6 +91,8 @@ Data is sent in two cases:
 
 SortCapy never sends the author's or the visitor's full e-mail address, IP address or user agent, nor a comment author's name or website. Texts are cut at the source's "Maximum text length", and never longer than the selected model reads (30,000 characters for Jev, 22,000 for Clef Flash, 58,000 for Clef and Clef Omni, 200,000 for Gemini Decision 1). SortCapy sends text only, whatever inputs the model accepts. It stores the answer, a SHA-256 fingerprint of what was sent (not the text), the model, the cost and the time taken in its own database tables.
 
+If you turn on a shadow model in SortCapy > Settings (off by default), a share of the items you choose (10 % by default) is also sent, in the background, to a second model, possibly at another provider, with exactly the same fields, to compare the two before you switch. That second model decides nothing; what it costs is capped each month ($1 by default). Bulk jobs, and forms that do not store their entries, are never sent to it. Its answers are kept like the decisions, purged with them and included in the personal data export and erasure.
+
 The API key travels only in the Authorization header over HTTPS (in the x-goog-api-key header for Google AI Studio, as Google asks). If the provider refuses the key or the account (no credit left, revoked key), SortCapy stops calling it for five minutes instead of sending every item to a refused request; saving a key or the settings resumes the calls. Cloudflare's account ID, which is not a secret, is part of the endpoint's address. The request's user agent is "SortCapy/<version>", without your site's address.
 
 * TypeSafe AI (https://typesafe.ai), endpoint https://api.typesafe.ai — Privacy policy: https://typesafe.ai/legal/privacy-policy — Data processing agreement: https://typesafe.ai/legal/data-processing — Terms: https://typesafe.ai/legal/mca
@@ -152,6 +154,10 @@ Yes, in SortCapy > Bulk: choose a source, a status and a period, and SortCapy co
 
 Jev on OpenRouter is the default: one key, no waitlist, zero data retention, the lowest price ($0.042 per million input tokens) and the thresholds were calibrated with it. Cloudflare offers the same Jev and its own Clef models, which read longer texts (Clef and Clef Omni) or cost a little less (Clef Flash). Gemini Decision 1, by Google, reads much longer texts (262,144 tokens) at $0.10 per million input tokens, through OpenRouter, Vercel or Google AI Studio. SortCapy > Settings compares the models of each provider side by side (input and output price, context, accepted inputs), and the selected model's price is used for estimates and costs. If you switch to Clef or Gemini Decision, watch the review queue for a few days: their confidence is not the same as Jev's.
 
+= Can I compare two models before switching? =
+
+Yes. In SortCapy > Settings, turn on a shadow model: a second model (Gemini Decision 1 at Google AI Studio, for instance) classifies a share of your real traffic again, in the background, without deciding anything, within a monthly cap. SortCapy > Quality then shows both side by side on the same items (agreement, accuracy on the items you checked, calibration, latency and cost) and switches in one click, after a confirmation; the previous model becomes the shadow model, so you can switch back.
+
 = Where is my API key stored? =
 
 If you define it in wp-config.php, nowhere else. Otherwise it is encrypted (libsodium) with a key derived from your site's security keys before being saved, and it is never displayed again: SortCapy only shows a short fingerprint.
@@ -179,6 +185,7 @@ Yes. SortCapy registers five WordPress abilities: classify a text, send an item 
 == Changelog ==
 
 = Unreleased =
+* New: the shadow model. A second model classifies a sample of your real traffic in the background, decides nothing and stays within a monthly cap; SortCapy > Quality compares both models on the same items (agreement, accuracy on your corrections, calibration, latency, cost) and switches in one click.
 * New: SortCapy > Catalog, a list of source plugins by other developers from WordPress.org (none is published yet), with a search. You install one, then activate it, in two clicks; WordPress does the installing. It also shows the source plugins you already have and what they miss.
 * New: custom sources. Create a source in SortCapy > Sources (name, what to decide, categories and their actions, e-mails, a signed webhook, labels) and feed it from PHP (sortcapy_classify()), the REST API or the sortcapy/submit ability, in real time or in the background. Personal data is masked first, doubts wait in the review queue, and a limit of items per hour protects your credit.
 * New: the WordPress AI connector (WordPress 7.0+) as a fallback when no SortCapy key exists, turned on by a click, billed by your provider, with decisions kept as suggestions unless you let it act on its own.

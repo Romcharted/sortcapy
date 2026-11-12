@@ -41,6 +41,7 @@ For each category, choose what happens:
 
 - A dashboard: volume per category, accuracy measured on your corrections, cost and speed.
 - Before you clean up your existing content in bulk, SortCapy estimates the cost on a sample.
+- **Compare two models on your real traffic** before switching: a shadow model classifies a sample again in the background, decides nothing and stays within a monthly cap; SortCapy > Quality shows agreement, accuracy on your corrections, calibration, latency and cost side by side, then "Switch to this model".
 
 ### 5. Uses the provider you choose
 
@@ -220,6 +221,7 @@ Details: [docs/architecture.md](docs/architecture.md). Measures of real-time and
 | 19 | **Catalogue of Sources in the admin (infrastructure)** (done) | V1 |
 | 20 | Stabilisation: manual tests, security review, version matrix, performance | V1 |
 | 20.1 | **Gemini Decision 1, model choice with prices, pause on a refused key** (done) | V1 |
+| 20.2 | **Shadow model: compare two models on the real traffic** (done) | V1 |
 | 21 | 1.0.0 release (GitHub and wordpress.org) | V1 |
 
 ## License

@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added (lot 20.2)
+
+- The shadow model: a second model classifies a sample of the real traffic again (real time, recheck and custom Sources; never bulk jobs nor forms that keep no entry), in the background through Action Scheduler, and decides nothing. Settings: provider and model with both prices side by side, share of the traffic (10 % by default), monthly cap ($1 by default), its own key for another provider, what it spent this month and a 30-day estimate. Off by default.
+- SortCapy > Quality compares the active model and the shadow model on the same items: agreement and the most frequent disagreements, accuracy on checked items, calibration by confidence band, the share each would act on automatically, latency, cost per 1,000 items and what switching would cost; "Switch to this model" swaps them after a confirmation. `GET /sortcapy/v1/shadow-comparison`, `POST /sortcapy/v1/settings/switch-model`, `wp sortcapy shadow status|use|off`.
+- Schema 8: `sortcapy_shadow`, purged with the retention and covered by the personal data export and eraser. The suggested privacy text names a shadow provider that is not the active one. The home screen's Cost tile adds what the shadow model spent this month, apart from the real cost.
+
+### Changed (lot 20.2)
+
+- A request may carry its own circuit breaker: the shadow model's never pauses nor resumes the active model's calls.
+- The zero data retention rule of lot 20.1 applies to the shadow model, without ever turning the option off: it would also apply to the active model's calls.
+
+### Fixed (lot 20.2)
+
+- SortCapy > Quality: two changes of model in the same second no longer share a React key in the model versions card.
+
 ### Added (lot 20.1)
 
 - Gemini Decision 1, by Google, a third model family next to Jev and Clef: `google/gemini-decision-1` on OpenRouter and Vercel AI Gateway (their TypeSafe-compatible endpoint), and `gemini-decision-1` on a new direct provider, Google AI Studio (`v1beta/decisions`, key in `x-goog-api-key`, constant `SORTCAPY_GOOGLE_API_KEY`). $0.10 per million input tokens, output free, 262,144 tokens of context; SortCapy sends at most 200,000 characters.
