@@ -55,6 +55,7 @@ final class Pipeline {
 	 * @param Scheduler           $scheduler Background queue.
 	 * @param CircuitBreaker      $breaker   Global breaker.
 	 * @param ReviewGuard         $guard     Raised while the Source acts on the new object.
+	 * @param Shadow              $shadow    Shadow model (lot 20.2).
 	 */
 	public function __construct(
 		private SourceSettingsStore $settings,
@@ -64,6 +65,7 @@ final class Pipeline {
 		private Scheduler $scheduler,
 		private CircuitBreaker $breaker,
 		private ReviewGuard $guard,
+		private Shadow $shadow,
 	) {
 	}
 
@@ -143,6 +145,7 @@ final class Pipeline {
 			$this->meta->write( $type, $target->object_id, $decision_id, $decision, $entry['action'] );
 		}
 		$this->guard->run( static fn () => $source->after_store( $decision, $target, $entry['action'] ) );
+		$this->shadow->offer( $decision_id, $decision, $target->object_id );
 
 		if ( $mirrored && $decision->is_deferred() ) {
 			$this->meta->mark_pending( $type, $target->object_id, time() );

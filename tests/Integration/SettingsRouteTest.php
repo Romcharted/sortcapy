@@ -313,6 +313,125 @@ final class SettingsRouteTest extends TestCase {
 		$this->assertSame( 400, $response->get_status(), 'Vercel\'s ZDR option follows the same rule.' );
 	}
 
+	public function test_the_shadow_model_is_off_by_default_with_ten_percent_and_one_dollar(): void {
+		$shadow = $this->request( 'GET', '/settings' )->get_data()['shadow'];
+
+		$this->assertFalse( $shadow['enabled'] );
+		$this->assertNull( $shadow['provider'] );
+		$this->assertSame( 10, $shadow['sample_rate'] );
+		$this->assertSame( 1.0, $shadow['monthly_cap'] );
+		$this->assertSame( 1_000_000_000, $shadow['cap_nanos'] );
+		$this->assertSame( 'off', $shadow['state'] );
+		$this->assertSame( 0, $shadow['spent_nanos'] );
+	}
+
+	public function test_a_shadow_model_is_saved_with_its_own_key_without_changing_the_active_one(): void {
+		$data = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'shadow'       => array(
+					'enabled'     => true,
+					'provider'    => 'google',
+					'model'       => 'gemini-decision-1',
+					'sample_rate' => 20,
+					'monthly_cap' => 2.5,
+				),
+				'api_key'      => 'AIza-route-test-key-2222222222222222222222',
+				'key_provider' => 'google',
+			)
+		)->get_data();
+
+		$this->assertSame( 'openrouter', $data['provider'], 'The active provider did not change.' );
+		$this->assertFalse( $data['key']['has_key'], 'The key went to Google AI Studio.' );
+		$this->assertTrue( $data['shadow']['enabled'] );
+		$this->assertSame( 'Gemini Decision 1', $data['shadow']['model_label'] );
+		$this->assertSame( 0.1, $data['shadow']['price'] );
+		$this->assertTrue( $data['shadow']['has_key'] );
+		$this->assertSame( 'active', $data['shadow']['state'] );
+		$this->assertSame( 20, $data['shadow']['sample_rate'] );
+		$this->assertSame( 2_500_000_000, $data['shadow']['cap_nanos'] );
+		$this->assert_no_key( $this->request( 'GET', '/settings' ), 'AIza-route-test-key-2222222222222222222222' );
+	}
+
+	public function test_the_shadow_model_follows_the_zero_data_retention_rule_without_turning_it_off(): void {
+		$shadow   = array(
+			'enabled'  => true,
+			'provider' => 'openrouter',
+			'model'    => 'google/gemini-decision-1',
+		);
+		$response = $this->request( 'POST', '/settings', array( 'shadow' => $shadow ) );
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertStringContainsString( 'it also applies to the active model', $response->get_data()['message'] );
+		$data = $this->request( 'GET', '/settings' )->get_data();
+		$this->assertTrue( $data['privacy']['openrouter_zdr'], 'Never turned off for the owner.' );
+		$this->assertFalse( $data['shadow']['enabled'] );
+
+		$data = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'privacy' => array( 'openrouter_zdr' => false ),
+				'shadow'  => $shadow,
+			)
+		)->get_data();
+		$this->assertTrue( $data['shadow']['enabled'], 'Saved once the owner turned the option off.' );
+
+		$response = $this->request( 'POST', '/settings', array( 'privacy' => array( 'openrouter_zdr' => true ) ) );
+		$this->assertSame( 400, $response->get_status(), 'Turning it back on with that shadow model is refused too.' );
+	}
+
+	public function test_the_active_model_and_the_connector_cannot_be_the_shadow_model(): void {
+		$response = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'shadow' => array(
+					'enabled'  => true,
+					'provider' => 'openrouter',
+					'model'    => 'typesafe/jev-1.14',
+				),
+			)
+		);
+		$this->assertSame( 400, $response->get_status() );
+
+		$response = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'shadow' => array(
+					'enabled'  => true,
+					'provider' => 'wp_ai_client',
+					'model'    => 'wp-ai-client',
+				),
+			)
+		);
+		$this->assertSame( 400, $response->get_status() );
+
+		$response = $this->request( 'POST', '/settings', array( 'shadow' => array( 'sample_rate' => 0 ) ) );
+		$this->assertSame( 400, $response->get_status() );
+	}
+
+	public function test_switching_makes_the_shadow_model_active_and_keeps_comparing(): void {
+		$this->request(
+			'POST',
+			'/settings',
+			array(
+				'shadow' => array(
+					'enabled'  => true,
+					'provider' => 'openrouter',
+					'model'    => 'typesafe/jev-1.13',
+				),
+			)
+		);
+
+		$data = $this->request( 'POST', '/settings/switch-model' )->get_data();
+
+		$this->assertSame( 'typesafe/jev-1.13', $data['model'] );
+		$this->assertSame( 'typesafe/jev-1.14', $data['shadow']['model'] );
+		$this->assertTrue( $data['shadow']['enabled'] );
+	}
+
 	public function test_saving_the_settings_resumes_calls_paused_by_a_refused_key(): void {
 		$breaker = Plugin::instance()->container()->get( CircuitBreaker::class );
 		$breaker->trip( 300.0, \SortCapy\Jev\ErrorKind::Authentication, 'OpenRouter' );

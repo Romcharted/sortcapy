@@ -17,12 +17,14 @@ use SortCapy\Jev\JevException;
 use SortCapy\Jev\Privacy;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Jev\ProviderProfiles;
+use SortCapy\Pipeline\Shadow;
 use SortCapy\Privacy\Retention;
 use SortCapy\Providers\WpAiClientProvider;
 use SortCapy\Settings\ApiKeyStore;
 use SortCapy\Settings\DemoRefusedException;
 use SortCapy\Settings\InvalidKeyException;
 use SortCapy\Settings\Settings;
+use SortCapy\Settings\ShadowSettings;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -34,6 +36,7 @@ use WP_REST_Server;
  * - POST   /sortcapy/v1/settings           partial update; api_key is write-only
  * - DELETE /sortcapy/v1/settings/key       removes a stored key
  * - POST   /sortcapy/v1/settings/test-key  minimal real request
+ * - POST   /sortcapy/v1/settings/switch-model  the shadow model becomes the active one (lot 20.2)
  *
  * Every route requires manage_sortcapy. No response ever contains a key:
  * only has_key, its source and a fingerprint.
@@ -49,6 +52,7 @@ final class SettingsController extends WP_REST_Controller {
 	 * @param ConnectionTester   $tester   Key test.
 	 * @param WpAiClientProvider $connector The WordPress AI connector.
 	 * @param CircuitBreaker     $breaker   Provider circuit breaker.
+	 * @param Shadow             $shadow    Shadow model (lot 20.2).
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -57,6 +61,7 @@ final class SettingsController extends WP_REST_Controller {
 		private ConnectionTester $tester,
 		private WpAiClientProvider $connector,
 		private CircuitBreaker $breaker,
+		private Shadow $shadow,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'settings';
@@ -120,6 +125,20 @@ final class SettingsController extends WP_REST_Controller {
 				'schema' => array( $this, 'get_test_schema' ),
 			)
 		);
+
+		register_rest_route(
+			HealthController::REST_NAMESPACE,
+			'/settings/switch-model',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'switch_model' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+					'args'                => array(),
+				),
+				'schema' => array( $this, 'get_public_item_schema' ),
+			)
+		);
 	}
 
 	/**
@@ -168,8 +187,12 @@ final class SettingsController extends WP_REST_Controller {
 		$price    = $request->get_param( 'price' );
 		$api_key  = $request->get_param( 'api_key' );
 		$account  = $request->get_param( 'account_id' );
+		$shadow   = $request->get_param( 'shadow' );
 
-		$target = $provider ?? $this->settings->provider();
+		// The key may belong to another provider than the active one (the
+		// shadow model's, lot 20.2) without selecting that provider.
+		$key_for = $request->get_param( 'key_provider' );
+		$target  = ( is_string( $key_for ) ? ProviderId::tryFrom( $key_for ) : null ) ?? $provider ?? $this->settings->provider();
 
 		if ( ProviderId::WpAiClient === $provider && ! $this->connector->available( true ) ) {
 			return new WP_Error( 'sortcapy_no_connector', __( 'No WordPress AI connector can generate text on this site. Set one up in Settings > Connectors first.', 'sortcapy' ), array( 'status' => 409 ) );
@@ -216,12 +239,15 @@ final class SettingsController extends WP_REST_Controller {
 				is_bool( $demo ) ? $demo : null,
 				is_bool( $erase ) ? $erase : null
 			);
+			if ( is_array( $shadow ) ) {
+				$this->settings->update_shadow( $shadow );
+			}
 		} catch ( DemoRefusedException $error ) {
 			return new WP_Error( 'sortcapy_demo_refused', $error->getMessage(), array( 'status' => 409 ) );
 		} catch ( \InvalidArgumentException $error ) {
-			$code = is_string( $model ) && ! $this->settings->connection_profile( $target )->supports_model( $model ) ? 'sortcapy_invalid_model' : 'sortcapy_invalid_settings';
+			$code = is_string( $model ) && ! $this->settings->connection_profile( $provider ?? $this->settings->provider() )->supports_model( $model ) ? 'sortcapy_invalid_model' : 'sortcapy_invalid_settings';
 			return new WP_Error( $code, $error->getMessage(), array( 'status' => 400 ) );
-		}
+		}//end try
 
 		if ( $has_key ) {
 			try {
@@ -232,6 +258,26 @@ final class SettingsController extends WP_REST_Controller {
 			$this->settings->leave_demo();
 		}
 
+		return new WP_REST_Response( $this->payload(), 200 );
+	}
+
+	/**
+	 * POST /settings/switch-model: "Switch to this model" on the Quality
+	 * screen. The shadow model becomes the active one and the active one
+	 * the shadow model, with the same share and cap.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function switch_model( $request ) {
+		try {
+			$this->settings->switch_to_shadow();
+		} catch ( \InvalidArgumentException $error ) {
+			return new WP_Error( 'sortcapy_invalid_settings', $error->getMessage(), array( 'status' => 400 ) );
+		}
+		$this->shadow->breaker()->reset();
 		return new WP_REST_Response( $this->payload(), 200 );
 	}
 
@@ -338,6 +384,7 @@ final class SettingsController extends WP_REST_Controller {
 			'demo_available'     => ! $this->keys->any(),
 			'erase_on_uninstall' => $this->settings->erase_on_uninstall(),
 			'breaker'            => $this->breaker->describe(),
+			'shadow'             => $this->shadow->describe(),
 			'connector'          => array(
 				'supported'    => WpAiClientProvider::exists(),
 				'available'    => $this->connector->available( true ),
@@ -398,7 +445,18 @@ final class SettingsController extends WP_REST_Controller {
 				'maximum'     => Settings::MAX_PRICE,
 			),
 			'api_key'              => $this->api_key_arg(),
+			'key_provider'         => array(
+				'description' => __( 'Provider the api_key belongs to, when it is not the active one (the shadow model\'s).', 'sortcapy' ),
+				'type'        => 'string',
+				'enum'        => ProviderId::values(),
+			),
 			'account_id'           => $this->account_arg(),
+			'shadow'               => array(
+				'description'          => __( 'The shadow model: a second model that classifies a sample of the traffic again, in the background, without deciding anything.', 'sortcapy' ),
+				'type'                 => 'object',
+				'properties'           => self::shadow_properties(),
+				'additionalProperties' => false,
+			),
 			'retention'            => array(
 				'description'          => __( 'Retention periods in days. feedback_days 0 keeps the feedback without limit.', 'sortcapy' ),
 				'type'                 => 'object',
@@ -455,6 +513,35 @@ final class SettingsController extends WP_REST_Controller {
 				'type'    => 'integer',
 				'minimum' => 0,
 				'maximum' => Retention::MAX_DAYS,
+			),
+		);
+	}
+
+	/**
+	 * Writable properties of the shadow model setting.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function shadow_properties(): array {
+		return array(
+			'enabled'     => array( 'type' => 'boolean' ),
+			'provider'    => array(
+				'type' => 'string',
+				'enum' => ProviderId::values(),
+			),
+			'model'       => array(
+				'type'      => 'string',
+				'maxLength' => 100,
+			),
+			'sample_rate' => array(
+				'type'    => 'integer',
+				'minimum' => 1,
+				'maximum' => 100,
+			),
+			'monthly_cap' => array(
+				'type'    => 'number',
+				'minimum' => ShadowSettings::MIN_MONTHLY_CAP,
+				'maximum' => ShadowSettings::MAX_MONTHLY_CAP,
 			),
 		);
 	}
@@ -644,6 +731,33 @@ final class SettingsController extends WP_REST_Controller {
 					'context'     => array( 'view', 'edit' ),
 				),
 				'breaker'            => HealthController::breaker_schema(),
+				'shadow'             => array(
+					'description' => __( 'The shadow model, its state, what it spent this month and what it would spend in 30 days (nanodollars).', 'sortcapy' ),
+					'type'        => 'object',
+					'context'     => array( 'view', 'edit' ),
+					'properties'  => array_merge(
+						self::shadow_properties(),
+						array(
+							'provider'       => array( 'type' => array( 'string', 'null' ) ),
+							'model'          => array( 'type' => array( 'string', 'null' ) ),
+							'provider_label' => array( 'type' => array( 'string', 'null' ) ),
+							'model_label'    => array( 'type' => array( 'string', 'null' ) ),
+							'price'          => array( 'type' => array( 'number', 'null' ) ),
+							'output_price'   => array( 'type' => array( 'number', 'null' ) ),
+							'text_limit'     => array( 'type' => array( 'integer', 'null' ) ),
+							'state'          => array(
+								'type' => 'string',
+								'enum' => array( Shadow::STATE_OFF, Shadow::STATE_ACTIVE, Shadow::SKIP_SAME, Shadow::SKIP_NO_KEY, Shadow::SKIP_CAP, Shadow::SKIP_PAUSED ),
+							),
+							'has_key'        => array( 'type' => 'boolean' ),
+							'month'          => array( 'type' => 'string' ),
+							'spent_nanos'    => array( 'type' => 'integer' ),
+							'cap_nanos'      => array( 'type' => 'integer' ),
+							'estimate_nanos' => array( 'type' => array( 'integer', 'null' ) ),
+							'breaker'        => HealthController::breaker_schema(),
+						)
+					),
+				),
 				'connector'          => array(
 					'description' => __( 'The WordPress AI connector (WordPress 7.0+), used instead of a SortCapy key once turned on.', 'sortcapy' ),
 					'type'        => 'object',

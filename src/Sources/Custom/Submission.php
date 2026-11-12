@@ -18,6 +18,7 @@ use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Jev\RequestOptions;
 use SortCapy\Pipeline\Decision;
 use SortCapy\Pipeline\RealtimeGate;
+use SortCapy\Pipeline\Shadow;
 use SortCapy\Pipeline\Scheduler;
 use SortCapy\Review\Reviewer;
 use SortCapy\Settings\Settings;
@@ -84,6 +85,7 @@ final class Submission {
 	 * @param CircuitBreaker      $breaker   Global breaker.
 	 * @param ItemRepository      $items     Items table.
 	 * @param PersonalData        $personal  Personal data rules.
+	 * @param Shadow              $shadow    Shadow model (lot 20.2).
 	 */
 	public function __construct(
 		private Registry $registry,
@@ -96,6 +98,7 @@ final class Submission {
 		private CircuitBreaker $breaker,
 		private ItemRepository $items,
 		private PersonalData $personal,
+		private Shadow $shadow,
 	) {
 	}
 
@@ -190,6 +193,7 @@ final class Submission {
 		$action      = $source->apply_later( $decision, $item );
 		$decision_id = $this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, $action );
 		$this->meta->write( $type, $id, $decision_id, $decision, $action );
+		$this->shadow->offer( $decision_id, $decision, $id );
 		return $this->answer( $source, $id );
 	}
 

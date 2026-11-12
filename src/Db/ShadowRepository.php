@@ -179,7 +179,7 @@ final class ShadowRepository {
 				$after_id,
 				$limit
 			),
-			// phpcs:enable
+			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			ARRAY_A
 		);
 
@@ -209,6 +209,23 @@ final class ShadowRepository {
 			);
 		}//end foreach
 		return $pairs;
+	}
+
+	/**
+	 * The traffic a shadow model would sample: answered decisions about a
+	 * stored object outside bulk jobs since a date, and their mean input
+	 * tokens.
+	 *
+	 * @param string $since UTC date (`Y-m-d H:i:s`).
+	 * @return array{decisions: int, input_tokens: float}
+	 */
+	public function traffic( string $since ): array {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) AS decisions, AVG( input_tokens ) AS input_tokens FROM {$wpdb->prefix}sortcapy_decisions WHERE created_at >= %s AND job_id IS NULL AND object_id > 0 AND label IS NOT NULL AND error_code IS NULL", $since ), ARRAY_A );
+		return array(
+			'decisions'    => is_array( $row ) && is_numeric( $row['decisions'] ) ? (int) $row['decisions'] : 0,
+			'input_tokens' => is_array( $row ) && is_numeric( $row['input_tokens'] ) ? (float) $row['input_tokens'] : 0.0,
+		);
 	}
 
 	/**

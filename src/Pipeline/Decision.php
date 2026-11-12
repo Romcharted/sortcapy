@@ -36,6 +36,11 @@ final class Decision {
 	public const CONTEXT_BULK     = 'bulk';
 
 	/**
+	 * A shadow model's answer (lot 20.2): never stored as a decision, never applied.
+	 */
+	public const CONTEXT_SHADOW = 'shadow';
+
+	/**
 	 * Builds a decision.
 	 *
 	 * @param string      $status         One of the constants above.

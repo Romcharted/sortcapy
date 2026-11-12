@@ -52,6 +52,7 @@ final class Reclassifier {
 	 * @param MetaMirror          $meta      Meta mirror.
 	 * @param Scheduler           $scheduler Queue.
 	 * @param CircuitBreaker      $breaker   Global breaker.
+	 * @param Shadow              $shadow    Shadow model (lot 20.2).
 	 */
 	public function __construct(
 		private Registry $registry,
@@ -61,6 +62,7 @@ final class Reclassifier {
 		private MetaMirror $meta,
 		private Scheduler $scheduler,
 		private CircuitBreaker $breaker,
+		private Shadow $shadow,
 	) {
 	}
 
@@ -127,6 +129,7 @@ final class Reclassifier {
 		$this->meta->write( $type, $id, $decision_id, $decision, $action );
 		$this->meta->clear_pending( $type, $id );
 		$this->resolved( $source->id(), $id );
+		$this->shadow->offer( $decision_id, $decision, $id );
 	}
 
 	/**
