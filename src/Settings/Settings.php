@@ -267,6 +267,7 @@ final class Settings {
 				$current[ $name ] = (bool) $value;
 			}
 		}
+		$this->assert_privacy_fits( $models, $current );
 
 		$stored['provider'] = $provider->value;
 		$stored['models']   = $models;
@@ -394,6 +395,39 @@ final class Settings {
 	 */
 	public function connection_profile( ?ProviderId $provider = null ): ProviderProfile {
 		return $this->profiles->get( $provider ?? $this->provider() );
+	}
+
+	/**
+	 * Refuses a gateway's zero data retention routing with a model that the
+	 * gateway does not serve under it (Gemini Decision 1 on OpenRouter and
+	 * Vercel): every request would fail with "no endpoint matches your data
+	 * policy". The owner chooses, knowingly: the option is never dropped
+	 * silently.
+	 *
+	 * @param array<string, string> $models  Model per provider identifier.
+	 * @param array<string, bool>   $privacy Privacy options.
+	 * @throws \InvalidArgumentException When the two do not fit.
+	 */
+	private function assert_privacy_fits( array $models, array $privacy ): void {
+		$checks = array(
+			array( ProviderId::OpenRouter, 'openrouter_zdr', __( 'Zero data retention only', 'sortcapy' ) ),
+			array( ProviderId::Vercel, 'vercel_zero_data_retention', __( 'Zero data retention', 'sortcapy' ) ),
+		);
+		foreach ( $checks as list( $id, $option, $option_label ) ) {
+			$profile = $this->profiles->get( $id );
+			$model   = $profile->model( $models[ $id->value ] ?? $profile->default_model() );
+			if ( true === ( $privacy[ $option ] ?? false ) && ! $model->zero_data_retention ) {
+				throw new \InvalidArgumentException(
+					sprintf(
+						/* translators: 1: model name, 2: provider name, 3: privacy option name. */
+						__( '%2$s does not serve %1$s with zero data retention, so every request would fail. Turn off "%3$s" to use it, or choose another model.', 'sortcapy' ),
+						$model->label,
+						$profile->label,
+						$option_label
+					)
+				);
+			}
+		}
 	}
 
 	/**

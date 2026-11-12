@@ -122,7 +122,8 @@ final class SettingsRouteTest extends TestCase {
 		$this->assertSame( 'SORTCAPY_OPENROUTER_API_KEY', $data['key']['constant_name'] );
 		$this->assertTrue( $data['privacy']['openrouter_zdr'] );
 		$this->assertFalse( $data['privacy']['vercel_zero_data_retention'] );
-		$this->assertSame( array( 'openrouter', 'typesafe', 'vercel', 'cloudflare' ), array_column( $data['providers'], 'id' ) );
+		$this->assertSame( array( 'openrouter', 'typesafe', 'vercel', 'cloudflare', 'google' ), array_column( $data['providers'], 'id' ) );
+		$this->assertFalse( $data['breaker']['open'] );
 		$this->assertSame( 0.042, $data['price'] );
 		$this->assertSame( 30000, $data['text_limit'] );
 		$this->assertTrue( $data['privacy']['cloudflare_skip_payload_logs'] );
@@ -246,6 +247,84 @@ final class SettingsRouteTest extends TestCase {
 		$this->assertSame( array( 0.05, 0.04, 0.24, 0.15 ), array_column( $data['providers'][3]['models'], 'price' ) );
 		$this->assertEqualsWithDelta( 40.0, Settings::nanos_per_token(), 0.0001, 'Decisions use the selected model\'s price.' );
 		$this->assertSame( 22000, Settings::text_limit() );
+	}
+
+	public function test_each_model_shows_its_prices_context_and_inputs(): void {
+		$data       = $this->request( 'GET', '/settings' )->get_data();
+		$providers  = array_column( $data['providers'], null, 'id' );
+		$openrouter = array_column( $providers['openrouter']['models'], null, 'id' );
+		$gemini     = $openrouter['google/gemini-decision-1'];
+
+		$this->assertSame( array( 'typesafe/jev-1.14', 'typesafe/jev-1.13', 'google/gemini-decision-1' ), array_keys( $openrouter ) );
+		$this->assertSame( 'gemini_decision', $gemini['family'] );
+		$this->assertSame( 0.1, $gemini['list_price'] );
+		$this->assertSame( 0.1, $gemini['price'] );
+		$this->assertSame( 0.0, $gemini['output_price'] );
+		$this->assertSame( 262144, $gemini['context_tokens'] );
+		$this->assertSame( array( 'text', 'image', 'audio', 'video', 'pdf' ), $gemini['inputs'] );
+		$this->assertFalse( $gemini['zero_data_retention'] );
+		$this->assertTrue( $openrouter['typesafe/jev-1.14']['zero_data_retention'] );
+		$this->assertSame( array( 'text', 'image' ), array_column( $providers['vercel']['models'], null, 'id' )['google/gemini-decision-1']['inputs'] );
+
+		$google = $providers['google'];
+		$this->assertSame( 'SORTCAPY_GOOGLE_API_KEY', $google['key']['constant_name'] );
+		$this->assertSame( array( 'gemini-decision-1' ), array_column( $google['models'], 'id' ) );
+		$this->assertFalse( $google['account']['required'] );
+	}
+
+	public function test_zero_data_retention_and_a_model_outside_it_are_never_saved_together(): void {
+		$response = $this->request(
+			'POST',
+			'/settings',
+			array( 'model' => 'google/gemini-decision-1' )
+		);
+		$this->assertSame( 400, $response->get_status(), 'OpenRouter routes Gemini only outside its ZDR list.' );
+		$this->assertSame( 'sortcapy_invalid_settings', $response->get_data()['code'] );
+		$this->assertStringContainsString( 'Zero data retention only', $response->get_data()['message'] );
+		$this->assertSame( 'typesafe/jev-1.14', $this->request( 'GET', '/settings' )->get_data()['model'], 'Nothing was written.' );
+
+		$data = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'model'   => 'google/gemini-decision-1',
+				'privacy' => array( 'openrouter_zdr' => false ),
+			)
+		)->get_data();
+		$this->assertSame( 'google/gemini-decision-1', $data['model'] );
+		$this->assertFalse( $data['privacy']['openrouter_zdr'] );
+		$this->assertTrue( $data['privacy']['openrouter_deny_data_collection'], 'The other options stay as they were.' );
+		$this->assertSame( 0.1, $data['price'] );
+		$this->assertSame( 200000, $data['text_limit'] );
+		$this->assertEqualsWithDelta( 100.0, Settings::nanos_per_token(), 0.0001, 'Decisions are priced at Gemini\'s rate.' );
+
+		$response = $this->request( 'POST', '/settings', array( 'privacy' => array( 'openrouter_zdr' => true ) ) );
+		$this->assertSame( 400, $response->get_status(), 'Turning ZDR back on with Gemini selected is refused too.' );
+
+		$response = $this->request(
+			'POST',
+			'/settings',
+			array(
+				'provider' => 'vercel',
+				'model'    => 'google/gemini-decision-1',
+				'privacy'  => array( 'vercel_zero_data_retention' => true ),
+			)
+		);
+		$this->assertSame( 400, $response->get_status(), 'Vercel\'s ZDR option follows the same rule.' );
+	}
+
+	public function test_saving_the_settings_resumes_calls_paused_by_a_refused_key(): void {
+		$breaker = Plugin::instance()->container()->get( CircuitBreaker::class );
+		$breaker->trip( 300.0, \SortCapy\Jev\ErrorKind::Authentication, 'OpenRouter' );
+
+		$data = $this->request( 'GET', '/settings' )->get_data();
+		$this->assertTrue( $data['breaker']['open'] );
+		$this->assertTrue( $data['breaker']['key_refused'] );
+		$this->assertSame( 'authentication', $data['breaker']['reason'] );
+		$this->assertSame( 'OpenRouter', $data['breaker']['provider'] );
+
+		$data = $this->request( 'POST', '/settings', array( 'api_key' => self::KEY ) )->get_data();
+		$this->assertFalse( $data['breaker']['open'] );
 	}
 
 	public function test_saving_a_key_stores_it_encrypted_and_returns_only_its_fingerprint(): void {
