@@ -12,6 +12,7 @@ import type {
 	ProviderInfo,
 	Settings,
 } from '@/api/settings';
+import { shadowInfo } from '@/test/shadow';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
@@ -224,6 +225,7 @@ function settings( providers: ProviderInfo[] = [] ): Settings {
 			provider: null,
 			key_refused: false,
 		},
+		shadow: shadowInfo(),
 		connector: {
 			supported: false,
 			available: false,

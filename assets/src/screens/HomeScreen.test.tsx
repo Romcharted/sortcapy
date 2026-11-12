@@ -190,6 +190,28 @@ describe( 'HomeScreen', () => {
 		} );
 	} );
 
+	it( 'shows the shadow model’s spending apart from the real cost', async () => {
+		serve(
+			report( {
+				shadow: {
+					enabled: true,
+					model_label: 'Gemini Decision 1',
+					spent_nanos: 420_000_000,
+					cap_nanos: 1_000_000_000,
+				},
+			} )
+		);
+		render( <App /> );
+
+		const cost = await screen.findByTestId( 'sortcapy-stat-cost' );
+		expect( within( cost ).getByText( '$0.00006' ) ).toBeInTheDocument();
+		expect(
+			within( cost ).getByTestId( 'sortcapy-stat-shadow-cost' )
+		).toHaveTextContent(
+			'+ $0.4200 for the shadow model this month (cap $1.00)'
+		);
+	} );
+
 	it( 'starts with the spam stopped, then the messages by category', async () => {
 		serve(
 			report( {

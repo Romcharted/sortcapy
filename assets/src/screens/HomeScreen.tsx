@@ -250,16 +250,40 @@ function Figures( { report }: { report: StatsReport } ) {
 					label={ __( 'Cost', 'sortcapy' ) }
 					value={ formatCost( totals.cost_nanos ) }
 					detail={
-						billedBy === ''
-							? __( 'As billed by the provider', 'sortcapy' )
-							: sprintf(
-									/* translators: %s: connector name, such as OpenAI. */
-									__(
-										'Connector requests: billed by %s on your account',
-										'sortcapy'
-									),
-									billedBy
-								)
+						<>
+							{ billedBy === ''
+								? __( 'As billed by the provider', 'sortcapy' )
+								: sprintf(
+										/* translators: %s: connector name, such as OpenAI. */
+										__(
+											'Connector requests: billed by %s on your account',
+											'sortcapy'
+										),
+										billedBy
+									) }
+							{ report.shadow &&
+								( report.shadow.enabled ||
+									report.shadow.spent_nanos > 0 ) && (
+									<span
+										className="sc:block"
+										data-testid="sortcapy-stat-shadow-cost"
+									>
+										{ sprintf(
+											/* translators: 1: amount spent this month, 2: monthly cap. */
+											__(
+												'+ %1$s for the shadow model this month (cap %2$s)',
+												'sortcapy'
+											),
+											formatCost(
+												report.shadow.spent_nanos
+											),
+											formatCost(
+												report.shadow.cap_nanos
+											)
+										) }
+									</span>
+								) }
+						</>
 					}
 				/>
 				<StatTile

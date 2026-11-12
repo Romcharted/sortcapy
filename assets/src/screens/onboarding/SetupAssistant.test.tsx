@@ -12,6 +12,7 @@ import type {
 	Settings,
 } from '@/api/settings';
 import { page } from '@/lib/page';
+import { shadowInfo } from '@/test/shadow';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
@@ -134,6 +135,7 @@ function settings(
 			provider: null,
 			key_refused: false,
 		},
+		shadow: shadowInfo(),
 		connector: {
 			supported: false,
 			available: false,

@@ -11,6 +11,7 @@ namespace SortCapy\Rest;
 
 use SortCapy\Capabilities;
 use SortCapy\Pipeline\RealtimeGate;
+use SortCapy\Pipeline\Shadow;
 use SortCapy\Review\Stats;
 use WP_Error;
 use WP_REST_Controller;
@@ -27,9 +28,10 @@ final class StatsController extends WP_REST_Controller {
 	 * Builds the controller.
 	 *
 	 * @param Stats        $stats Report.
-	 * @param RealtimeGate $gate  Whether a key is configured.
+	 * @param RealtimeGate $gate   Whether a key is configured.
+	 * @param Shadow       $shadow The shadow model's spending (lot 20.2).
 	 */
-	public function __construct( private Stats $stats, private RealtimeGate $gate ) {
+	public function __construct( private Stats $stats, private RealtimeGate $gate, private Shadow $shadow ) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'stats';
 	}
@@ -90,6 +92,15 @@ final class StatsController extends WP_REST_Controller {
 	 */
 	public function get_item( $request ) {
 		$report = array( 'has_key' => $this->gate->is_configured() ) + $this->stats->report( (int) $request['days'], time() );
+		// What the shadow model spent this month, apart from the decisions'
+		// cost (lot 20.2): the Cost tile keeps the real cost alone.
+		$shadow           = $this->shadow->describe();
+		$report['shadow'] = array(
+			'enabled'     => $shadow['enabled'],
+			'model_label' => $shadow['model_label'],
+			'spent_nanos' => $shadow['spent_nanos'],
+			'cap_nanos'   => $shadow['cap_nanos'],
+		);
 		return new WP_REST_Response( $report, 200 );
 	}
 
@@ -273,6 +284,16 @@ final class StatsController extends WP_REST_Controller {
 							'code'  => array( 'type' => 'string' ),
 							'count' => $integer,
 						),
+					),
+				),
+				'shadow'      => array(
+					'description' => __( 'What the shadow model spent this calendar month, in billionths of a US dollar, and its cap.', 'sortcapy' ),
+					'type'        => 'object',
+					'properties'  => array(
+						'enabled'     => array( 'type' => 'boolean' ),
+						'model_label' => array( 'type' => array( 'string', 'null' ) ),
+						'spent_nanos' => $integer,
+						'cap_nanos'   => $integer,
 					),
 				),
 				'queue'       => array(

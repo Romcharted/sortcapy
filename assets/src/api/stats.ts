@@ -84,6 +84,13 @@ export interface StatsReport {
 	};
 	errors: Array< { code: string; count: number } >;
 	queue: { size: number; oldest: string | null };
+	/** What the shadow model spent this calendar month (lot 20.2). */
+	shadow?: {
+		enabled: boolean;
+		model_label: string | null;
+		spent_nanos: number;
+		cap_nanos: number;
+	};
 }
 
 export function fetchStats( days: number ): Promise< StatsReport > {

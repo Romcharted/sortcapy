@@ -44,6 +44,7 @@ import { AccountField } from './settings/AccountField';
 import { ConnectorCard } from './settings/ConnectorCard';
 import { ApiKeyField } from './settings/ApiKeyField';
 import { DataSettings } from './settings/DataSettings';
+import { ShadowModelCard } from './settings/ShadowModelCard';
 import { ModelPicker } from './settings/ModelPicker';
 import {
 	PrivacyOptions,
@@ -227,6 +228,12 @@ export function SettingsScreen() {
 	return (
 		<>
 			<SettingsForm settings={ state.settings } onSaved={ replace } />
+			<div className="sc:max-w-4xl sc:pb-6">
+				<ShadowModelCard
+					settings={ state.settings }
+					onSaved={ replace }
+				/>
+			</div>
 			<DataSettings settings={ state.settings } onSaved={ replace } />
 		</>
 	);

@@ -123,6 +123,47 @@ export interface ProviderInfo {
 	account: AccountDescription;
 }
 
+/** State of the shadow model (src/Pipeline/Shadow.php). */
+export type ShadowState =
+	'off' | 'active' | 'same_model' | 'no_key' | 'cap_reached' | 'paused';
+
+/**
+ * The shadow model (lot 20.2): a second model that classifies a sample of
+ * the traffic again, in the background, and decides nothing.
+ */
+export interface ShadowInfo {
+	enabled: boolean;
+	provider: ProviderId | null;
+	model: string | null;
+	/** Share of the traffic, 1 to 100 %. */
+	sample_rate: number;
+	/** Most it may spend in a calendar month, USD. */
+	monthly_cap: number;
+	provider_label: string | null;
+	model_label: string | null;
+	/** USD per million input tokens. */
+	price: number | null;
+	output_price: number | null;
+	text_limit: number | null;
+	state: ShadowState;
+	has_key: boolean;
+	/** YYYYMM, in the site's time zone. */
+	month: string;
+	spent_nanos: number;
+	cap_nanos: number;
+	/** What the saved setting would spend in 30 days, from the last 30 days' traffic. */
+	estimate_nanos: number | null;
+	breaker: BreakerState;
+}
+
+export interface ShadowUpdate {
+	enabled?: boolean;
+	provider?: ProviderId;
+	model?: string;
+	sample_rate?: number;
+	monthly_cap?: number;
+}
+
 /** Response of GET /sortcapy/v1/settings (see src/Rest/SettingsController.php). */
 export interface Settings {
 	provider: SelectedProvider;
@@ -144,6 +185,8 @@ export interface Settings {
 	erase_on_uninstall: boolean;
 	/** Calls paused after failures or a refused key. */
 	breaker: BreakerState;
+	/** The shadow model (lot 20.2). */
+	shadow: ShadowInfo;
 	connector: ConnectorInfo;
 }
 
@@ -160,6 +203,9 @@ export interface SettingsUpdate {
 	price?: number;
 	/** Write-only: sent once, never returned. */
 	api_key?: string;
+	/** Provider the api_key belongs to, when not the active one (the shadow model's). */
+	key_provider?: ProviderId;
+	shadow?: ShadowUpdate;
 	/** Account ID of the provider ('' removes it). */
 	account_id?: string;
 	retention?: Partial< Retention >;
@@ -195,6 +241,17 @@ export function fetchSettings(): Promise< Settings > {
 
 export function saveSettings( update: SettingsUpdate ): Promise< Settings > {
 	return apiFetch< Settings >( { path: PATH, method: 'POST', data: update } );
+}
+
+/**
+ * "Switch to this model": the shadow model becomes the active one, and the
+ * active one the shadow model, with the same share and cap.
+ */
+export function switchModel(): Promise< Settings > {
+	return apiFetch< Settings >( {
+		path: `${ PATH }/switch-model`,
+		method: 'POST',
+	} );
 }
 
 export function deleteKey( provider: ProviderId ): Promise< Settings > {

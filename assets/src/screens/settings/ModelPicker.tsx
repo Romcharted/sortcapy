@@ -83,15 +83,30 @@ function familyNote( model: ModelInfo ): string {
  * @param root0.provider
  * @param root0.value
  * @param root0.onChange
+ * @param root0.idPrefix   Prefix of the element ids (two pickers on one screen).
+ * @param root0.label      Label of the group.
+ * @param root0.tableLabel Accessible name of the table.
+ * @param root0.disabled   Model that cannot be chosen (the active one, for the shadow model).
+ * @param root0.showNotes  Whether to show what SortCapy sends and the family note.
  */
 export function ModelPicker( {
 	provider,
 	value,
 	onChange,
+	idPrefix = 'sortcapy-model',
+	label,
+	tableLabel,
+	disabled,
+	showNotes = true,
 }: {
 	provider: ProviderInfo;
 	value: string;
 	onChange: ( model: string ) => void;
+	idPrefix?: string;
+	label?: string;
+	tableLabel?: string;
+	disabled?: string;
+	showNotes?: boolean;
 } ) {
 	const model =
 		provider.models.find( ( item ) => item.id === value ) ??
@@ -106,7 +121,7 @@ export function ModelPicker( {
 				header: __( 'Model', 'sortcapy' ),
 				cell: ( { row } ) => {
 					const item = row.original;
-					const id = `sortcapy-model-${ item.id.replace(
+					const id = `${ idPrefix }-${ item.id.replace(
 						/[^a-z0-9]+/gi,
 						'-'
 					) }`;
@@ -115,6 +130,7 @@ export function ModelPicker( {
 							<RadioGroupItem
 								id={ id }
 								value={ item.id }
+								disabled={ item.id === disabled }
 								className="sc:mt-0.5"
 							/>
 							<div className="sc:flex sc:flex-col sc:gap-1">
@@ -132,6 +148,14 @@ export function ModelPicker( {
 								<code className="sc:text-xs sc:text-muted-foreground">
 									{ item.id }
 								</code>
+								{ item.id === disabled && (
+									<span className="sc:text-xs sc:text-muted-foreground">
+										{ __(
+											'The active model.',
+											'sortcapy'
+										) }
+									</span>
+								) }
 								{ routing && ! item.zero_data_retention && (
 									<span className="sc:text-xs sc:text-muted-foreground">
 										{ __(
@@ -210,37 +234,40 @@ export function ModelPicker( {
 				),
 			},
 		],
-		[ provider.default_model, routing ]
+		[ provider.default_model, routing, idPrefix, disabled ]
 	);
 
 	return (
 		<div className="sc:flex sc:flex-col sc:gap-2">
 			<span
-				id="sortcapy-model-label"
+				id={ `${ idPrefix }-label` }
 				className="sc:text-sm sc:leading-none sc:font-medium"
 			>
-				{ __( 'Model', 'sortcapy' ) }
+				{ label ?? __( 'Model', 'sortcapy' ) }
 			</span>
 			<RadioGroup
 				value={ model?.id }
 				onValueChange={ onChange }
-				aria-labelledby="sortcapy-model-label"
-				data-testid="sortcapy-model"
+				aria-labelledby={ `${ idPrefix }-label` }
+				data-testid={ idPrefix }
 				className="sc:block"
 			>
 				<DataTable
 					columns={ columns }
 					data={ provider.models }
-					label={ sprintf(
-						/* translators: %s: provider name. */
-						__( 'Models available on %s', 'sortcapy' ),
-						provider.label
-					) }
+					label={
+						tableLabel ??
+						sprintf(
+							/* translators: %s: provider name. */
+							__( 'Models available on %s', 'sortcapy' ),
+							provider.label
+						)
+					}
 					getRowId={ ( item ) => item.id }
 					showPagination={ false }
 				/>
 			</RadioGroup>
-			{ model && (
+			{ model && showNotes && (
 				<p
 					className="sc:text-sm sc:text-muted-foreground"
 					data-testid="sortcapy-model-facts"
@@ -256,7 +283,7 @@ export function ModelPicker( {
 					) }
 				</p>
 			) }
-			{ model && (
+			{ model && showNotes && (
 				<p className="sc:text-sm sc:text-muted-foreground">
 					{ familyNote( model ) }
 				</p>

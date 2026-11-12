@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectorInfo, ProviderInfo, Settings } from '@/api/settings';
 import { costOrBilledBy } from '@/lib/billing';
 import { ConnectorCard } from '@/screens/settings/ConnectorCard';
+import { shadowInfo } from '@/test/shadow';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
@@ -68,6 +69,7 @@ function settings(
 			provider: null,
 			key_refused: false,
 		},
+		shadow: shadowInfo(),
 		connector: {
 			supported: true,
 			available: true,
