@@ -179,7 +179,7 @@ function provider(
 			default_model: 'gemini-decision-1',
 			model: 'gemini-decision-1',
 			key_url: 'https://aistudio.google.com/apikey',
-			privacy_url: 'https://ai.google.dev/gemini-api/terms',
+			privacy_url: 'https://aistudio.google.com/docs/terms',
 			key: key( { constant_name: 'SORTCAPY_GOOGLE_API_KEY' } ),
 			account: noAccount,
 		},
@@ -457,7 +457,7 @@ describe( 'SettingsScreen', () => {
 		);
 		expect(
 			screen.getByRole( 'link', { name: 'Gemini API terms' } )
-		).toHaveAttribute( 'href', 'https://ai.google.dev/gemini-api/terms' );
+		).toHaveAttribute( 'href', 'https://aistudio.google.com/docs/terms' );
 	} );
 
 	it( 'says when the provider refused the key and calls are paused', async () => {

@@ -238,7 +238,7 @@ final class ProviderProfiles {
 				),
 				'SORTCAPY_GOOGLE_API_KEY',
 				'https://aistudio.google.com/apikey',
-				'https://ai.google.dev/gemini-api/terms',
+				'https://aistudio.google.com/docs/terms',
 				'/decisions',
 				null,
 				'x-goog-api-key'

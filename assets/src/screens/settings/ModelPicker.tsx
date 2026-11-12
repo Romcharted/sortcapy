@@ -63,7 +63,7 @@ function familyNote( model: ModelInfo ): string {
 			);
 		case 'gemini_decision':
 			return __(
-				'Google calibrated Gemini Decision 1 on its own data; SortCapy’s default thresholds were tuned on Jev, so check the review queue after switching. Its yes/no probabilities stay between 1% and 99%. The model that answered is recorded with every decision.',
+				'Google calibrated Gemini Decision 1 on its own data; SortCapy’s default thresholds were tuned on Jev, so check the review queue after switching. Its yes/no probabilities stay between 0.01 and 0.99. The model that answered is recorded with every decision.',
 				'sortcapy'
 			);
 		default:
