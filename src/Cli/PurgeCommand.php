@@ -74,6 +74,10 @@ final class PurgeCommand {
 					$counts['feedback']
 				)
 			);
+			if ( $counts['shadow'] > 0 ) {
+				/* translators: %d: number of rows. */
+				\WP_CLI::log( sprintf( _n( 'It would also delete %d answer of the shadow model.', 'It would also delete %d answers of the shadow model.', $counts['shadow'], 'sortcapy' ), $counts['shadow'] ) );
+			}
 			return;
 		}
 
@@ -82,6 +86,7 @@ final class PurgeCommand {
 			'decisions' => 0,
 			'jobs'      => 0,
 			'feedback'  => 0,
+			'shadow'    => 0,
 		);
 		do {
 			$counts = $this->purge->purge_once( Purge::BATCH );
@@ -100,5 +105,9 @@ final class PurgeCommand {
 				$totals['feedback']
 			)
 		);
+		if ( $totals['shadow'] > 0 ) {
+			/* translators: %d: number of rows. */
+			\WP_CLI::log( sprintf( _n( 'Also deleted %d answer of the shadow model.', 'Also deleted %d answers of the shadow model.', $totals['shadow'], 'sortcapy' ), $totals['shadow'] ) );
+		}
 	}
 }

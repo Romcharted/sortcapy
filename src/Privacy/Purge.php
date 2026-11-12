@@ -11,8 +11,10 @@ namespace SortCapy\Privacy;
 
 use SortCapy\Db\ItemRepository;
 use SortCapy\Db\PrivacyRepository;
+use SortCapy\Db\ShadowRepository;
 use SortCapy\Jev\Clock;
 use SortCapy\Pipeline\Scheduler;
+use SortCapy\Pipeline\ShadowBudget;
 use SortCapy\Plugin;
 use SortCapy\Settings\Settings;
 use SortCapy\Stats\DailyRollup;
@@ -50,9 +52,11 @@ final class Purge {
 	 * @param Settings          $settings Settings (retention).
 	 * @param Clock             $clock    Clock.
 	 * @param DailyRollup       $rollup   Daily statistics (filled before decisions go).
+	 * @param ShadowRepository  $shadow   Answers of the shadow model (lot 20.2).
+	 * @param ShadowBudget      $budget   Its monthly spending counters.
 	 * @param ItemRepository    $items    Items of the custom Sources (lot 18 bis).
 	 */
-	public function __construct( private PrivacyRepository $repo, private Settings $settings, private Clock $clock, private DailyRollup $rollup, private ItemRepository $items = new ItemRepository() ) {
+	public function __construct( private PrivacyRepository $repo, private Settings $settings, private Clock $clock, private DailyRollup $rollup, private ShadowRepository $shadow, private ShadowBudget $budget, private ItemRepository $items = new ItemRepository() ) {
 	}
 
 	/**
@@ -82,7 +86,7 @@ final class Purge {
 	/**
 	 * One run: purges each table and queues a follow-up if any batch was full.
 	 *
-	 * @return array{answers: int, decisions: int, jobs: int, feedback: int, more: bool}
+	 * @return array{answers: int, decisions: int, jobs: int, feedback: int, shadow: int, more: bool}
 	 */
 	public function run(): array {
 		$counts = $this->purge_once( self::BATCH );
@@ -100,22 +104,27 @@ final class Purge {
 	 * Purges every table once, with batches of $limit rows.
 	 *
 	 * @param int $limit Rows per table.
-	 * @return array{answers: int, decisions: int, jobs: int, feedback: int, items: int, more: bool}
+	 * @return array{answers: int, decisions: int, jobs: int, feedback: int, items: int, shadow: int, more: bool}
 	 */
 	public function purge_once( int $limit ): array {
 		$retention = $this->settings->retention();
 		$now       = (int) $this->clock->now();
 		// Texts of custom Source items go with the raw answers, the items
 		// themselves with the decisions.
-		$texts          = $this->items->purge_texts( Retention::cutoff( $retention->raw_days, $now ), $limit );
-		$counts         = array(
+		$texts  = $this->items->purge_texts( Retention::cutoff( $retention->raw_days, $now ), $limit );
+		$counts = array(
 			'answers'   => $this->repo->purge_answers( Retention::cutoff( $retention->raw_days, $now ), $limit ),
 			'decisions' => $this->repo->purge_decisions( $this->decisions_cutoff(), $limit ),
 			'jobs'      => $this->repo->purge_jobs( Retention::cutoff( $retention->decision_days, $now ), $limit ),
 			'feedback'  => $retention->feedback_days > 0 ? $this->repo->purge_feedback( Retention::cutoff( $retention->feedback_days, $now ), $limit ) : 0,
 			'items'     => $texts + $this->items->purge_items( Retention::cutoff( $retention->decision_days, $now ), $limit ),
 		);
-		$counts['more'] = max( $counts['answers'], $counts['decisions'], $counts['jobs'], $counts['feedback'], $texts, $counts['items'] - $texts ) >= $limit;
+		// The shadow model's answers: their raw answers with the decisions'
+		// raw answers, the rows with the decisions (lot 20.2).
+		$shadow_answers   = $this->shadow->purge_answers( Retention::cutoff( $retention->raw_days, $now ), $limit );
+		$counts['shadow'] = $this->shadow->purge( Retention::cutoff( $retention->decision_days, $now ), $limit );
+		$this->budget->forget_old_months();
+		$counts['more'] = max( $counts['answers'], $counts['decisions'], $counts['jobs'], $counts['feedback'], $texts, $counts['items'] - $texts, $shadow_answers, $counts['shadow'] ) >= $limit;
 		return $counts;
 	}
 
@@ -123,7 +132,7 @@ final class Purge {
 	 * What a purge would remove now, without removing anything
 	 * (`wp sortcapy purge --dry-run`).
 	 *
-	 * @return array{answers: int, decisions: int, jobs: int, feedback: int}
+	 * @return array{answers: int, decisions: int, jobs: int, feedback: int, shadow: int}
 	 */
 	public function dry_run(): array {
 		$retention = $this->settings->retention();
@@ -133,6 +142,7 @@ final class Purge {
 			'decisions' => $this->repo->count_decisions( Retention::cutoff( $retention->decision_days, $now ) ),
 			'jobs'      => $this->repo->count_jobs( Retention::cutoff( $retention->decision_days, $now ) ),
 			'feedback'  => $retention->feedback_days > 0 ? $this->repo->count_feedback( Retention::cutoff( $retention->feedback_days, $now ) ) : 0,
+			'shadow'    => $this->shadow->count_before( Retention::cutoff( $retention->decision_days, $now ) ),
 		);
 	}
 

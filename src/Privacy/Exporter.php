@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Privacy;
 
 use SortCapy\Db\PrivacyRepository;
+use SortCapy\Db\ShadowRepository;
 
 /**
  * Adds what SortCapy stored about a person to the export of Tools > Export
@@ -27,8 +28,9 @@ final class Exporter {
 	 *
 	 * @param PersonalObjects   $objects Decisions by e-mail address.
 	 * @param PrivacyRepository $repo    Tables.
+	 * @param ShadowRepository  $shadow  Answers of the shadow model (lot 20.2).
 	 */
-	public function __construct( private PersonalObjects $objects, private PrivacyRepository $repo ) {
+	public function __construct( private PersonalObjects $objects, private PrivacyRepository $repo, private ShadowRepository $shadow ) {
 	}
 
 	/**
@@ -66,8 +68,13 @@ final class Exporter {
 		$data   = array();
 		$result = $this->objects->page( $email, $page );
 		foreach ( $result['groups'] as $group ) {
+			$ids = array();
 			foreach ( $group['decisions'] as $row ) {
 				$data[] = $this->decision_item( $group['source']->label(), $row );
+				$ids[]  = is_numeric( $row['id'] ?? null ) ? (int) $row['id'] : 0;
+			}
+			foreach ( $this->shadow->for_decisions( $ids ) as $row ) {
+				$data[] = $this->shadow_item( $group['source']->label(), $row );
 			}
 		}
 
@@ -117,6 +124,37 @@ final class Exporter {
 					__( 'Model', 'sortcapy' )          => self::text( $row['model'] ?? '' ),
 					__( 'Date (UTC)', 'sortcapy' )     => self::text( $row['created_at'] ?? '' ),
 					__( 'Reviewed (UTC)', 'sortcapy' ) => self::text( $row['reviewed_at'] ?? '' ),
+				)
+			),
+		);
+	}
+
+	/**
+	 * Export item of a shadow model's answer: the same item, read again by a
+	 * second model that decided nothing (lot 20.2).
+	 *
+	 * @param string               $source Source name.
+	 * @param array<string, mixed> $row    Shadow row.
+	 * @return array{group_id: string, group_label: string, group_description: string, item_id: string, data: list<array{name: string, value: string}>}
+	 */
+	private function shadow_item( string $source, array $row ): array {
+		$confidence = is_numeric( $row['confidence'] ?? null ) ? sprintf( '%d%%', (int) round( (float) $row['confidence'] * 100 ) ) : '';
+		return array(
+			'group_id'          => 'sortcapy-shadow',
+			'group_label'       => __( 'SortCapy shadow model', 'sortcapy' ),
+			'group_description' => __( 'A second model the site compared with the first one. It read the same item in the background and decided nothing. SortCapy keeps no text.', 'sortcapy' ),
+			'item_id'           => 'sortcapy-shadow-' . self::text( $row['id'] ?? '' ),
+			'data'              => self::pairs(
+				array(
+					__( 'Source', 'sortcapy' )     => $source,
+					__( 'Item', 'sortcapy' )       => self::text( $row['object_type'] ?? '' ) . ' #' . self::text( $row['object_id'] ?? '' ),
+					__( 'Decision', 'sortcapy' )   => '#' . self::text( $row['decision_id'] ?? '' ),
+					__( 'Category', 'sortcapy' )   => self::text( $row['label'] ?? '' ),
+					__( 'Confidence', 'sortcapy' ) => $confidence,
+					__( 'Error', 'sortcapy' )      => self::text( $row['error_code'] ?? '' ),
+					__( 'Provider', 'sortcapy' )   => self::text( $row['provider'] ?? '' ),
+					__( 'Model', 'sortcapy' )      => self::text( $row['model'] ?? '' ),
+					__( 'Date (UTC)', 'sortcapy' ) => self::text( $row['created_at'] ?? '' ),
 				)
 			),
 		);

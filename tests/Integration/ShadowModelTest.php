@@ -280,6 +280,92 @@ final class ShadowModelTest extends SourceTestCase {
 		$this->assertSame( 'typesafe/jev-1.14', $settings->model( $settings->provider() ), 'Going back is one more switch.' );
 	}
 
+	/**
+	 * A comment with a shadow answer; returns [comment, decision, e-mail].
+	 *
+	 * @return array{int, int, string}
+	 */
+	private function shadowed_comment(): array {
+		list( $comment, $decision ) = $this->spam_comment();
+		$this->http->respond( 200, FakeHttp::choice_body( 'ham', 0.8, array(), self::SHADOW_SNAPSHOT ) );
+		do_action( Shadow::HOOK, $decision );
+		$this->assertCount( 1, $this->shadow_rows( $decision ) );
+		return array( $comment, $decision, (string) get_comment( $comment )->comment_author_email );
+	}
+
+	public function test_the_personal_data_export_shows_the_shadow_answer(): void {
+		list( , $decision, $email ) = $this->shadowed_comment();
+
+		$export = $this->container_get( \SortCapy\Privacy\Exporter::class )->export( $email );
+
+		$groups = array_column( $export['data'], 'group_id' );
+		$this->assertContains( 'sortcapy-decisions', $groups );
+		$this->assertContains( 'sortcapy-shadow', $groups );
+		$item   = $export['data'][ array_search( 'sortcapy-shadow', $groups, true ) ];
+		$values = array_column( $item['data'], 'value', 'name' );
+		$this->assertSame( '#' . $decision, $values['Decision'] );
+		$this->assertSame( 'ham', $values['Category'] );
+		$this->assertSame( self::SHADOW_SNAPSHOT, $values['Model'] );
+	}
+
+	public function test_the_eraser_removes_the_shadow_answers_with_the_decisions(): void {
+		list( , $decision, $email ) = $this->shadowed_comment();
+		list( , $other )            = $this->shadowed_comment();
+
+		$result = $this->container_get( \SortCapy\Privacy\Eraser::class )->erase( $email );
+
+		$this->assertTrue( $result['items_removed'] );
+		$this->assertSame( array(), $this->shadow_rows( $decision ) );
+		$this->assertCount( 1, $this->shadow_rows( $other ), 'Another person keeps theirs.' );
+	}
+
+	public function test_the_purge_follows_the_retention(): void {
+		list( , $decision ) = $this->shadowed_comment();
+		global $wpdb;
+		$table = $wpdb->prefix . 'sortcapy_shadow';
+		$purge = $this->container_get( \SortCapy\Privacy\Purge::class );
+
+		// Older than the raw answers (15 days): the answers go, the row stays.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET created_at = %s WHERE decision_id = %d", gmdate( 'Y-m-d H:i:s', (int) $this->clock->now() - 20 * DAY_IN_SECONDS ), $decision ) ); // phpcs:ignore WordPress.DB
+		$purge->purge_once( 100 );
+		$rows = $this->shadow_rows( $decision );
+		$this->assertCount( 1, $rows );
+		$this->assertNull( $rows[0]['answers'] );
+		$this->assertSame( 'ham', $rows[0]['label'] );
+
+		// Older than the decisions (90 days): the row goes.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET created_at = %s WHERE decision_id = %d", gmdate( 'Y-m-d H:i:s', (int) $this->clock->now() - 100 * DAY_IN_SECONDS ), $decision ) ); // phpcs:ignore WordPress.DB
+		$this->assertSame( 1, $purge->dry_run()['shadow'] );
+		$counts = $purge->purge_once( 100 );
+		$this->assertSame( 1, $counts['shadow'] );
+		$this->assertSame( array(), $this->shadow_rows( $decision ) );
+	}
+
+	public function test_old_spending_counters_are_forgotten_after_thirteen_months(): void {
+		update_option( ShadowBudget::OPTION_PREFIX . '202001', '5', false );
+		$budget = $this->container_get( ShadowBudget::class );
+		$budget->add( 10 );
+
+		$this->assertSame( 1, $budget->forget_old_months() );
+		$this->assertFalse( get_option( ShadowBudget::OPTION_PREFIX . '202001' ) );
+		$this->assertSame( 10, $budget->spent() );
+	}
+
+	public function test_the_privacy_policy_names_a_shadow_provider_that_is_not_the_active_one(): void {
+		$policy = $this->container_get( \SortCapy\Privacy\PolicyText::class );
+		$this->assertStringNotContainsString( 'compare two models', $policy->content(), 'Same provider: nothing new to name.' );
+
+		$this->container_get( Settings::class )->update_shadow(
+			array(
+				'provider' => 'google',
+				'model'    => 'gemini-decision-1',
+			)
+		);
+		$text = $policy->content();
+		$this->assertStringContainsString( 'compare two models', $text );
+		$this->assertStringContainsString( 'Google AI Studio', $text );
+	}
+
 	public function test_the_estimate_follows_the_traffic_share_and_price(): void {
 		$this->spam_comment();
 		$this->spam_comment();

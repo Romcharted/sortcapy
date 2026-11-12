@@ -11,6 +11,7 @@ namespace SortCapy\Privacy;
 
 use SortCapy\Db\MetaMirror;
 use SortCapy\Db\PrivacyRepository;
+use SortCapy\Db\ShadowRepository;
 use SortCapy\Stats\ModelHistory;
 
 /**
@@ -34,8 +35,9 @@ final class Eraser {
 	 * @param PrivacyRepository $repo    Tables.
 	 * @param MetaMirror        $meta    Meta mirror.
 	 * @param ModelHistory      $history Who changed the model (lot 15).
+	 * @param ShadowRepository  $shadow  Answers of the shadow model (lot 20.2).
 	 */
-	public function __construct( private PersonalObjects $objects, private PrivacyRepository $repo, private MetaMirror $meta, private ModelHistory $history ) {
+	public function __construct( private PersonalObjects $objects, private PrivacyRepository $repo, private MetaMirror $meta, private ModelHistory $history, private ShadowRepository $shadow ) {
 	}
 
 	/**
@@ -77,6 +79,8 @@ final class Eraser {
 		$result = $this->objects->page( $email, $page );
 		foreach ( $result['groups'] as $group ) {
 			$ids      = array_map( static fn ( array $row ): int => is_numeric( $row['id'] ?? null ) ? (int) $row['id'] : 0, $group['decisions'] );
+			$removed += $this->shadow->delete_for_decisions( $ids );
+			$removed += $this->shadow->delete_for_objects( $group['source']->object_type(), $group['object_ids'] );
 			$removed += $this->repo->delete_decisions( $ids );
 			foreach ( $group['object_ids'] as $object_id ) {
 				$removed += $this->meta->forget( $group['source']->object_type(), $object_id );

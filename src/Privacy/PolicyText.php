@@ -69,6 +69,26 @@ final class PolicyText {
 			esc_html__( 'You can ask for an export or the erasure of these decisions with the personal data tools of this site.', 'sortcapy' ),
 		);
 
+		// A shadow model at another provider reads part of the texts too
+		// (lot 20.2): name it, next to the first one.
+		$shadow = $this->settings->shadow();
+		if ( $shadow->enabled && null !== $shadow->provider && $shadow->provider !== $profile->id ) {
+			$second = $this->profiles->get( $shadow->provider );
+			array_splice(
+				$paragraphs,
+				2,
+				0,
+				array(
+					sprintf(
+						/* translators: 1: provider name, 2: link to the provider's privacy policy. */
+						esc_html__( 'To compare two models before changing, the site also sends part of these texts to %1$s, in the background. That second model decides nothing, and the same rules apply: no e-mail address, IP address or browser details. See the privacy policy of %1$s: %2$s.', 'sortcapy' ),
+						esc_html( $second->label ),
+						'<a href="' . esc_url( $second->privacy_url ) . '">' . esc_html( $second->privacy_url ) . '</a>'
+					),
+				)
+			);
+		}
+
 		return '<p>' . implode( '</p><p>', $paragraphs ) . '</p>';
 	}
 }
