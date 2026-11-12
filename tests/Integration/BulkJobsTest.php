@@ -280,6 +280,26 @@ final class BulkJobsTest extends SourceTestCase {
 		$this->assertNull( $job->last_error );
 	}
 
+	public function test_content_the_provider_declines_goes_to_review_and_the_job_moves_on(): void {
+		$ids = $this->pending_comments( 2 );
+		$this->http->respond( 403, '{"error":{"code":403,"message":"Input flagged","metadata":{"reasons":["harassment"],"flagged_input":"…"}}}' );
+		$this->http->respond_with( fn () => self::answer( 'ham', 0.95 ) );
+		$job = $this->start( 'comments' );
+
+		$job = $this->run_to_end( $job->id );
+
+		$this->assertSame( Job::DONE, $job->status );
+		$this->assertSame( 2, $job->processed );
+		$this->assertSame( 0, $job->failed );
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Test assertion on the plugin's own table.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT object_id, status, error_code FROM {$wpdb->prefix}sortcapy_decisions WHERE job_id = %d ORDER BY object_id", $job->id ), ARRAY_A );
+		$this->assertSame( 'pending_review', $rows[0]['status'] );
+		$this->assertSame( 'blocked', $rows[0]['error_code'] );
+		$this->assertSame( (string) $ids[0], (string) $rows[0]['object_id'] );
+		$this->assertNull( $rows[1]['error_code'] );
+	}
+
 	public function test_five_temporary_errors_in_a_row_stop_the_job_without_losing_anything(): void {
 		$this->pending_comments( 2 );
 		$job = $this->start( 'comments' );

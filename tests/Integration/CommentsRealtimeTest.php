@@ -204,11 +204,32 @@ final class CommentsRealtimeTest extends SourceTestCase {
 		$this->assertSame( '0', $this->status_of( $id ) );
 		$this->assertSame( 'authentication', $this->decisions( $id )[0]['error_code'] );
 
+		// Until the key is fixed, the next visitors do not wait for a refused request.
+		$second = $this->post_comment( self::HAM );
+		$this->assertSame( '0', $this->status_of( $second ) );
+		$this->assertSame( 'circuit_open', $this->decisions( $second )[0]['error_code'] );
+		$this->assertCount( 1, $this->http->requests );
+
 		$this->container_get( ApiKeyStore::class )->save( ProviderId::OpenRouter, 'sk-or-v1-the-fixed-key-000000000000000' );
 		$this->http->respond( 200, FakeHttp::choice_body( 'spam', 0.98 ) );
 		$this->run_queue( 'comments', $id );
 
 		$this->assertSame( 'spam', $this->status_of( $id ) );
+	}
+
+	public function test_content_the_provider_declines_waits_for_a_person_without_new_attempts(): void {
+		$this->http->respond( 403, '{"error":{"code":403,"message":"Input flagged","metadata":{"reasons":["harassment"],"flagged_input":"…","provider_name":"Google"}}}' );
+
+		$id = $this->post_comment( self::SPAM );
+
+		$this->assertSame( '0', $this->status_of( $id ), 'Held for moderation.' );
+		$this->assertCount( 1, $this->http->requests, 'No retry: the same request would be refused again.' );
+		$row = $this->decisions( $id )[0];
+		$this->assertSame( Decision::PENDING_REVIEW, $row['status'] );
+		$this->assertSame( 'blocked', $row['error_code'] );
+		$this->assertSame( 0, $this->mirror( $id )['pending'] );
+		$this->assertFalse( $this->is_queued( 'comments', $id ), 'Never sent again in the background.' );
+		$this->assertFalse( get_option( CircuitBreaker::OPTION, false ), 'The other comments are still checked.' );
 	}
 
 	public function test_a_moderator_decision_is_never_overwritten_by_a_recheck(): void {

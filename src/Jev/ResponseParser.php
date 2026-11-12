@@ -68,6 +68,10 @@ final class ResponseParser {
 	 */
 	private function answer( array $raw, Question $question, string $id, string $provider ): Answer {
 		$type = $raw['type'] ?? null;
+		if ( 'refusal' === $type ) {
+			// OpenRouter's Decisions API: the provider declined this question.
+			throw new JevException( ErrorKind::Blocked, $provider, 200, sprintf( 'The provider declined to answer question "%s".', $id ) );
+		}
 		if ( $type !== $question->type() ) {
 			throw $this->invalid( $provider, sprintf( 'Answer "%s" has type %s, expected %s.', $id, is_string( $type ) ? $type : 'none', $question->type() ) );
 		}
@@ -117,8 +121,9 @@ final class ResponseParser {
 	 */
 	private function usage( array $data ): Usage {
 		$usage = isset( $data['usage'] ) && is_array( $data['usage'] ) ? $data['usage'] : array();
-		$input = $usage['input_tokens'] ?? 0;
-		$out   = $usage['output_tokens'] ?? 0;
+		// Google's Decisions API: total_input_tokens, total_output_tokens.
+		$input = $usage['input_tokens'] ?? $usage['total_input_tokens'] ?? 0;
+		$out   = $usage['output_tokens'] ?? $usage['total_output_tokens'] ?? 0;
 
 		// OpenRouter: usage.cost (number). Vercel: provider_metadata.gateway.cost (string).
 		$cost = $usage['cost'] ?? $data['provider_metadata']['gateway']['cost'] ?? null;

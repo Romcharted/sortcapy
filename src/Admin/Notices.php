@@ -10,29 +10,61 @@ declare(strict_types=1);
 namespace SortCapy\Admin;
 
 use SortCapy\Capabilities;
+use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Settings\ApiKeyStore;
 use SortCapy\Settings\Settings;
 
 /**
  * Tells the site owner when the stored key can no longer be decrypted (the
- * WordPress salts changed), instead of failing silently.
+ * WordPress salts changed) or when the provider refused it, instead of
+ * failing silently.
  */
 final class Notices {
 
 	/**
 	 * Builds the notices.
 	 *
-	 * @param Settings    $settings   Settings.
-	 * @param ApiKeyStore $keys       Keys.
-	 * @param Menu        $menu       Menu (to skip the settings screen, which shows its own alert).
-	 * @param Onboarding  $onboarding Setup assistant state.
+	 * @param Settings       $settings   Settings.
+	 * @param ApiKeyStore    $keys       Keys.
+	 * @param Menu           $menu       Menu (to skip the settings screen, which shows its own alert).
+	 * @param Onboarding     $onboarding Setup assistant state.
+	 * @param CircuitBreaker $breaker    Breaker, open after a refused key.
 	 */
 	public function __construct(
 		private Settings $settings,
 		private ApiKeyStore $keys,
 		private Menu $menu,
 		private Onboarding $onboarding,
+		private CircuitBreaker $breaker,
 	) {
+	}
+
+	/**
+	 * "The provider refused the key" while the breaker it opened is open, for
+	 * managers, on every screen but the settings one.
+	 */
+	public function key_refused(): void {
+		if ( ! current_user_can( Capabilities::MANAGE ) || ! $this->breaker->is_key_refused() ) {
+			return;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( null !== $screen && $this->menu->is_settings_screen( $screen->id ) ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-error" data-sortcapy-notice="key-refused"><p>%s <a href="%s">%s</a></p></div>',
+			esc_html(
+				sprintf(
+					/* translators: 1: provider name, 2: time of day. */
+					__( '%1$s refused the SortCapy API key or account. Spam checks and sorting are paused until %2$s, then SortCapy tries again; new items wait for moderation meanwhile.', 'sortcapy' ),
+					$this->breaker->provider() ?? __( 'The provider', 'sortcapy' ),
+					(string) wp_date( (string) get_option( 'time_format', 'H:i' ), (int) $this->breaker->until() )
+				)
+			),
+			esc_url( admin_url( 'admin.php?page=' . Menu::SETTINGS_SLUG ) ),
+			esc_html__( 'Fix the key in SortCapy settings', 'sortcapy' )
+		);
 	}
 
 	/**

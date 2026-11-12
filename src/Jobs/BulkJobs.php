@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Jobs;
 
 use SortCapy\Db\JobRepository;
+use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Jev\ErrorKind;
 use SortCapy\Jev\JevException;
 use SortCapy\Settings\Settings;
@@ -30,7 +31,8 @@ final class BulkJobs {
 	 * @param Registry      $registry  Sources.
 	 * @param BulkScheduler $scheduler Action Scheduler side.
 	 * @param BulkRunner    $runner    Runner.
-	 * @param Settings      $settings  Provider settings.
+	 * @param Settings       $settings  Provider settings.
+	 * @param CircuitBreaker $breaker   Breaker, open after a refused key.
 	 */
 	public function __construct(
 		private JobRepository $jobs,
@@ -38,6 +40,7 @@ final class BulkJobs {
 		private BulkScheduler $scheduler,
 		private BulkRunner $runner,
 		private Settings $settings,
+		private CircuitBreaker $breaker,
 	) {
 	}
 
@@ -132,6 +135,9 @@ final class BulkJobs {
 			return new WP_Error( 'sortcapy_job_state', __( 'Only a paused or stopped job can be resumed.', 'sortcapy' ), array( 'status' => 409 ) );
 		}
 		$job = $this->jobs->get( $id ) ?? $job;
+		// Resuming is the owner asking for a new try: a pause caused by a
+		// refused key must not stop the job again before any request.
+		$this->breaker->reset_key_refusal();
 		$this->scheduler->follow( $job );
 		return $job;
 	}

@@ -33,6 +33,52 @@ enum ErrorKind: string {
 	case KeyUnreadable   = 'key_unreadable';
 
 	/**
+	 * The provider declined to judge this content: Google's safety filters
+	 * (400 safety, prohibited_content…), OpenRouter's moderation (403 with
+	 * the flagged input) or a `refusal` answer. The item goes to a human; the
+	 * same request would be refused again.
+	 */
+	case Blocked = 'blocked';
+
+	/**
+	 * Codes of Google's `error.code` when its input safety filters block a
+	 * request (https://aistudio.google.com/docs/decisions-api#request).
+	 */
+	public const GOOGLE_BLOCKED_CODES = array( 'safety', 'prohibited_content', 'blocklist', 'image_safety', 'content_blocked' );
+
+	/**
+	 * Category of an error response, reading the body where the status alone
+	 * is ambiguous: a 400 from Google's safety filters and a 403 from
+	 * OpenRouter's moderation are about the content, not the request or the
+	 * key.
+	 *
+	 * @param int          $status HTTP status.
+	 * @param array<mixed> $body   Decoded error body (empty when not JSON).
+	 */
+	public static function from_response( int $status, array $body ): self {
+		$error = isset( $body['error'] ) && is_array( $body['error'] ) ? $body['error'] : array();
+		if ( 400 === $status && isset( $error['code'] ) && in_array( $error['code'], self::GOOGLE_BLOCKED_CODES, true ) ) {
+			return self::Blocked;
+		}
+		$metadata = isset( $error['metadata'] ) && is_array( $error['metadata'] ) ? $error['metadata'] : array();
+		if ( 403 === $status && ( isset( $metadata['reasons'] ) || isset( $metadata['flagged_input'] ) ) ) {
+			return self::Blocked;
+		}
+		return self::from_status( $status );
+	}
+
+	/**
+	 * Whether the provider refused the key or the account: every request
+	 * would fail the same way until the owner changes something. (Static
+	 * because PHPCompatibility does not yet understand $this in enums.)
+	 *
+	 * @param ErrorKind $kind Category.
+	 */
+	public static function is_key_refused( ErrorKind $kind ): bool {
+		return in_array( $kind, array( self::Authentication, self::PaymentRequired, self::Forbidden ), true );
+	}
+
+	/**
 	 * Category of an HTTP status code (2xx excluded).
 	 *
 	 * @param int $status HTTP status.

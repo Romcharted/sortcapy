@@ -74,7 +74,9 @@ final class Client {
 		$provider = $connection->profile->label;
 
 		if ( $options->respect_breaker && $this->breaker->is_open() ) {
-			throw new JevException( ErrorKind::CircuitOpen, $provider, 0, '', $this->breaker->remaining() );
+			// The detail names why the breaker opened, so the message can say
+			// "key refused" rather than "provider failing".
+			throw new JevException( ErrorKind::CircuitOpen, $this->breaker->provider() ?? $provider, 0, $this->breaker->reason()->value ?? '', $this->breaker->remaining() );
 		}
 
 		$connector = ProviderId::WpAiClient === $connection->profile->id;
@@ -103,7 +105,7 @@ final class Client {
 
 				if ( $retry >= $options->max_retries || $left < self::MIN_ATTEMPT || ! $this->policy->is_retryable( $error ) ) {
 					if ( $options->respect_breaker && $this->policy->trips_breaker( $error ) ) {
-						$this->breaker->trip( $this->policy->cool_down( $error ) );
+						$this->breaker->trip( $this->policy->cool_down( $error ), $error->kind, $provider );
 					}
 					throw $error;
 				}
@@ -180,8 +182,9 @@ final class Client {
 			$this->clock->now()
 		);
 
+		$decoded = json_decode( $text, true );
 		throw new JevException(
-			ErrorKind::from_status( $status ),
+			ErrorKind::from_response( $status, is_array( $decoded ) ? $decoded : array() ),
 			$provider,
 			$status,
 			$connection->redact( $this->error_detail( $text ) ),

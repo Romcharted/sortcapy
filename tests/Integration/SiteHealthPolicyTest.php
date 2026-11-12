@@ -64,6 +64,16 @@ final class SiteHealthPolicyTest extends TestCase {
 		$this->assertSame( 'recommended', $this->health()->provider_test()['status'] );
 	}
 
+	public function test_the_provider_test_says_when_the_key_was_refused(): void {
+		Plugin::instance()->container()->get( CircuitBreaker::class )->trip( 300.0, \SortCapy\Jev\ErrorKind::PaymentRequired, 'OpenRouter' );
+
+		$result = $this->health()->provider_test();
+
+		$this->assertSame( 'critical', $result['status'] );
+		$this->assertStringContainsString( 'OpenRouter refused the SortCapy API key', $result['label'] );
+		$this->assertStringContainsString( 'sortcapy-settings', $result['actions'] );
+	}
+
 	public function test_the_info_section_never_shows_the_key(): void {
 		Plugin::instance()->container()->get( ApiKeyStore::class )->save( ProviderId::OpenRouter, self::KEY );
 		$info = apply_filters( 'debug_information', array() );

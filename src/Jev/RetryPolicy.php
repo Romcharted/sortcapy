@@ -70,21 +70,27 @@ final class RetryPolicy {
 
 	/**
 	 * Whether a final failure should open the circuit breaker: the provider
-	 * is shedding load or unreachable, so further calls would fail too.
+	 * is shedding load or unreachable, or it refused the key or the account
+	 * (401, 402, 403), so further calls would fail too. Content the provider
+	 * declined (ErrorKind::Blocked) concerns one item and never trips it.
 	 *
 	 * @param JevException $error Final failure.
 	 */
 	public function trips_breaker( JevException $error ): bool {
-		return ErrorKind::is_transient( $error->kind );
+		return ErrorKind::is_transient( $error->kind ) || ErrorKind::is_key_refused( $error->kind );
 	}
 
 	/**
-	 * How long the breaker stays open after this failure.
+	 * How long the breaker stays open after this failure: what the provider
+	 * asked for, else 5 minutes for a refused key and 60 s otherwise.
 	 *
 	 * @param JevException $error Final failure.
 	 */
 	public function cool_down( JevException $error ): float {
-		return $error->retry_after ?? self::DEFAULT_COOL_DOWN;
+		if ( null !== $error->retry_after ) {
+			return $error->retry_after;
+		}
+		return ErrorKind::is_key_refused( $error->kind ) ? CircuitBreaker::KEY_REFUSED_COOL_DOWN : self::DEFAULT_COOL_DOWN;
 	}
 
 	/**

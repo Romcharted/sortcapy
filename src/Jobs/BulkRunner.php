@@ -41,7 +41,10 @@ use SortCapy\Sources\SourceSettingsStore;
  *   the cursor update does not pay twice);
  * - a rate limit (429, 529, or the circuit breaker opened by one) sets
  *   next_allowed_at from Retry-After (60 s by default) and halves the batch;
- * - a refused key (401, 402, 403) or a missing one stops the job cleanly;
+ * - a refused key (401, 402, 403), a missing one, or the circuit breaker
+ *   opened by a refused key stops the job cleanly;
+ * - content the provider declines to judge (safety filter, moderation) is
+ *   recorded for review and the job moves on;
  * - a temporary error (5xx, timeout, network) waits 60 s and the object is
  *   tried again; an error the object itself causes (400, 422, unreadable
  *   answer) counts it as failed and moves on;
@@ -209,12 +212,26 @@ final class BulkRunner {
 			$this->jobs->advance( $job->id, $id, JobRepository::PROCESSED, $result->usage->input_tokens, DecisionRepository::nanos( $result->usage->cost, $result->usage->input_tokens, $price ) );
 		};
 
+		// Content the provider declined to judge: a person decides, from the
+		// review queue, and the job moves on.
+		$blocked = function ( int $id, Item $item, int $latency ) use ( $job, $source, $version, $provider, $type, $connection ): void {
+			$decision    = Decision::blocked( $version, $provider, $connection->model, $latency, Decision::CONTEXT_BULK );
+			$action      = $this->guard->run( static fn (): ?string => $source->apply_bulk( $decision, $item ) );
+			$decision_id = $this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, $action, $job->id );
+			$this->meta->write( $type, $id, $decision_id, $decision, $action );
+			$this->jobs->advance( $job->id, $id, JobRepository::PROCESSED );
+		};
+
 		// Classifies one object on its own. False when the batch must stop.
-		$single = function ( int $id, Item $item ) use ( $job, $connection, $questions, $store, &$clean ): bool {
+		$single = function ( int $id, Item $item ) use ( $job, $connection, $questions, $store, $blocked, &$clean ): bool {
 			$sent = $this->clock->now();
 			try {
 				$result = $this->client->system_one( $connection, $item->state, $questions, self::options() );
 			} catch ( JevException $error ) {
+				if ( ErrorKind::Blocked === $error->kind ) {
+					$blocked( $id, $item, $this->elapsed( $sent ) );
+					return true;
+				}
 				$clean = false;
 				return $this->failed( $job, $id, $error->kind, $error->retry_after );
 			} catch ( InvalidArgumentException ) {
@@ -346,6 +363,11 @@ final class BulkRunner {
 	 */
 	private function failed( Job $job, int $object_id, ErrorKind $kind, ?float $retry_after ): bool {
 		$now = (int) $this->clock->now();
+
+		if ( ErrorKind::CircuitOpen === $kind && $this->breaker->is_key_refused() ) {
+			// Paused because the key was refused: waiting would not help.
+			$kind = $this->breaker->reason() ?? $kind;
+		}
 
 		if ( in_array( $kind, self::STOPPING, true ) ) {
 			$this->jobs->set_status( $job->id, Job::FAILED, $kind->value );

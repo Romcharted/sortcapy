@@ -14,6 +14,7 @@ use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Jev\Client;
 use SortCapy\Jev\Clock;
 use SortCapy\Jev\Connection;
+use SortCapy\Jev\ConnectionTester;
 use SortCapy\Jev\ErrorKind;
 use SortCapy\Jev\JevException;
 use SortCapy\Jev\NoulQuestion;
@@ -24,6 +25,7 @@ use SortCapy\Jev\QuestionSet;
 use SortCapy\Jev\RequestOptions;
 use SortCapy\Jev\ScoreQuestion;
 use SortCapy\Plugin;
+use SortCapy\Settings\ApiKeyStore;
 use SortCapy\Tests\Integration\Support\FakeHttp;
 use SortCapy\Tests\Integration\Support\IntegrationClock;
 use Yoast\WPTestUtils\WPIntegration\TestCase;
@@ -283,15 +285,100 @@ final class ClientHttpTest extends TestCase {
 		}
 	}
 
-	public function test_401_is_an_authentication_error_without_retry(): void {
+	public function test_401_is_an_authentication_error_without_retry_that_pauses_the_calls(): void {
 		$this->http->respond( 401, '{"error":{"code":401,"message":"User not found."}}' );
 
 		$error = $this->expect_failure( ErrorKind::Authentication );
 
 		$this->assertSame( 401, $error->http_status );
 		$this->assertCount( 1, $this->http->requests );
-		$this->assertFalse( $this->breaker()->is_open() );
 		$this->assertStringContainsString( 'OpenRouter rejected this API key', $error->user_message() );
+
+		// Every visitor would pay the same failing round trip: 5 minutes off.
+		$this->assertTrue( $this->breaker()->is_key_refused() );
+		$this->assertEqualsWithDelta( 300.0, $this->breaker()->remaining(), 2.0 );
+		$this->assertSame( 'OpenRouter', $this->breaker()->provider() );
+
+		$paused = $this->expect_failure( ErrorKind::CircuitOpen );
+		$this->assertCount( 1, $this->http->requests, 'No request while the key is known to be refused.' );
+		$this->assertStringContainsString( 'refused the API key', $paused->user_message() );
+
+		// Saving the settings or a key resumes the calls at once.
+		update_option( ApiKeyStore::OPTION, array( 'changed' => true ) );
+		$this->assertFalse( $this->breaker()->is_open() );
+	}
+
+	/**
+	 * @dataProvider refused_accounts
+	 */
+	public function test_402_and_403_pause_the_calls_too( int $status, ErrorKind $kind ): void {
+		$this->http->respond( $status, '{"error":{"code":' . $status . ',"message":"Refused."}}' );
+
+		$this->expect_failure( $kind );
+
+		$this->assertTrue( $this->breaker()->is_key_refused() );
+	}
+
+	/**
+	 * @return array<string, array{int, ErrorKind}>
+	 */
+	public static function refused_accounts(): array {
+		return array(
+			'402 no credit'         => array( 402, ErrorKind::PaymentRequired ),
+			'403 permission denied' => array( 403, ErrorKind::Forbidden ),
+		);
+	}
+
+	public function test_content_flagged_by_moderation_never_pauses_the_site(): void {
+		$this->http->respond( 403, '{"error":{"code":403,"message":"Input flagged","metadata":{"reasons":["harassment"],"flagged_input":"…","provider_name":"Google"}}}' );
+
+		$error = $this->expect_failure( ErrorKind::Blocked );
+
+		$this->assertCount( 1, $this->http->requests );
+		$this->assertFalse( $this->breaker()->is_open(), 'One comment must not stop the checks of every other one.' );
+		$this->assertStringContainsString( 'Review', $error->user_message() );
+	}
+
+	public function test_the_key_test_never_pauses_the_calls(): void {
+		$this->http->respond( 401, '{"error":{"code":401,"message":"User not found."}}' );
+		$connection = new Connection( ( new ProviderProfiles() )->get( ProviderId::OpenRouter ), 'typesafe/jev-1.14', new Privacy(), self::KEY );
+
+		$result = Plugin::instance()->container()->get( ConnectionTester::class )->test( $connection );
+
+		$this->assertFalse( $result['ok'] );
+		$this->assertFalse( $this->breaker()->is_open() );
+	}
+
+	public function test_google_decisions_request_and_answer(): void {
+		$this->http->respond( 200, '{"answers":{"is_test":{"type":"noul","noul":0.97,"confidence":0.97}},"usage":{"total_input_tokens":120,"input_tokens_by_modality":[{"modality":"text","tokens":120}],"total_output_tokens":0,"total_tokens":120}}' );
+
+		$result  = $this->client()->system_one( $this->connection( ProviderId::Google ), array( 'comment' => 'Hello' ), $this->questions() );
+		$request = $this->http->requests[0];
+		$body    = json_decode( $request['args']['body'], true );
+
+		$this->assertSame( 'https://generativelanguage.googleapis.com/v1beta/decisions', $request['url'] );
+		$this->assertSame( self::KEY, $request['args']['headers']['x-goog-api-key'] );
+		$this->assertArrayNotHasKey( 'Authorization', $request['args']['headers'] );
+		$this->assertSame( 'gemini-decision-1', $body['model'] );
+		$this->assertSame( '{"comment":"Hello"}', $body['input'] );
+		$this->assertArrayNotHasKey( 'state', $body );
+		$this->assertSame( 'gemini-decision-1', $result->model );
+		$this->assertSame( 120, $result->usage->input_tokens );
+		$this->assertSame( 0.97, $result->answer( 'is_test' )->probability );
+	}
+
+	public function test_google_safety_filter_blocks_one_item_without_retry_or_pause(): void {
+		$this->http->respond( 400, '{"error":{"code":"safety","message":"Request blocked due to safety violations (harmful content). Please modify your input and retry."}}' );
+
+		try {
+			$this->client()->system_one( $this->connection( ProviderId::Google ), 'Hello', $this->questions() );
+			$this->fail( 'A blocked request is an error.' );
+		} catch ( JevException $error ) {
+			$this->assertSame( ErrorKind::Blocked, $error->kind );
+			$this->assertSame( 'Google AI Studio', $error->provider );
+		}
+		$this->assertCount( 1, $this->http->requests );
+		$this->assertFalse( $this->breaker()->is_open() );
 	}
 
 	public function test_an_echoed_key_is_redacted_from_errors(): void {

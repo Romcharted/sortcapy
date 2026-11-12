@@ -163,6 +163,23 @@ final class SiteHealth {
 	 * @return array<string, mixed>
 	 */
 	public function provider_test(): array {
+		if ( $this->breaker->is_key_refused() ) {
+			return $this->result(
+				'sortcapy_provider',
+				'critical',
+				sprintf(
+					/* translators: %s: provider name. */
+					__( '%s refused the SortCapy API key', 'sortcapy' ),
+					$this->breaker->provider() ?? __( 'The provider', 'sortcapy' )
+				),
+				sprintf(
+					/* translators: %s: time of day. */
+					__( 'The provider refused the key or the account (no credit left, revoked key, missing permission), so SortCapy stopped calling it until %s instead of making every visitor wait for a failing request. Meanwhile new items wait for moderation. Fix the key in the SortCapy settings: saving it resumes the calls at once.', 'sortcapy' ),
+					(string) wp_date( (string) get_option( 'time_format', 'H:i' ), (int) $this->breaker->until() )
+				),
+				true
+			);
+		}
 		if ( $this->breaker->is_open() ) {
 			return $this->result(
 				'sortcapy_provider',

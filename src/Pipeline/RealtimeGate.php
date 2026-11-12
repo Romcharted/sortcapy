@@ -111,7 +111,9 @@ final class RealtimeGate {
 			$result   = $this->client->system_one( $connection, $item->state, $questions, $options ?? self::options( $context ) );
 			$decision = $this->policy->decide( $result, $settings, $version, $provider->value, $this->elapsed( $start ), $context, $source );
 		} catch ( JevException $error ) {
-			$decision = Decision::deferred( $error->kind->value, $version, $provider->value, $model, $this->elapsed( $start ), $context );
+			$decision = ErrorKind::Blocked === $error->kind
+				? Decision::blocked( $version, $provider->value, $model, $this->elapsed( $start ), $context )
+				: Decision::deferred( $error->kind->value, $version, $provider->value, $model, $this->elapsed( $start ), $context );
 		} catch ( InvalidArgumentException ) {
 			$decision = Decision::deferred( 'invalid_request', $version, $provider->value, $model, $this->elapsed( $start ), $context );
 		}

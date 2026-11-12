@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Rest;
 
 use SortCapy\Capabilities;
+use SortCapy\Jev\CircuitBreaker;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -29,8 +30,10 @@ final class HealthController extends WP_REST_Controller {
 
 	/**
 	 * Sets the route namespace and base.
+	 *
+	 * @param CircuitBreaker $breaker Provider circuit breaker.
 	 */
-	public function __construct() {
+	public function __construct( private CircuitBreaker $breaker ) {
 		$this->namespace = self::REST_NAMESPACE;
 		$this->rest_base = 'health';
 	}
@@ -92,6 +95,7 @@ final class HealthController extends WP_REST_Controller {
 				'php'       => self::MIN_PHP,
 			),
 			'action_scheduler'  => $this->action_scheduler_status(),
+			'breaker'           => $this->breaker->describe(),
 		);
 
 		return new WP_REST_Response( $data, 200 );
@@ -197,9 +201,34 @@ final class HealthController extends WP_REST_Controller {
 						'copies'  => array( 'type' => 'integer' ),
 					),
 				),
+				'breaker'           => self::breaker_schema(),
 			),
 		);
 
 		return $this->add_additional_fields_schema( $this->schema );
+	}
+
+	/**
+	 * Schema of the circuit breaker state (also in /settings).
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function breaker_schema(): array {
+		return array(
+			'description' => __( 'Calls to the provider paused after failures or a refused key.', 'sortcapy' ),
+			'type'        => 'object',
+			'context'     => array( 'view', 'edit' ),
+			'readonly'    => true,
+			'properties'  => array(
+				'open'        => array( 'type' => 'boolean' ),
+				'until'       => array(
+					'description' => __( 'Unix time at which calls resume.', 'sortcapy' ),
+					'type'        => array( 'integer', 'null' ),
+				),
+				'reason'      => array( 'type' => array( 'string', 'null' ) ),
+				'provider'    => array( 'type' => array( 'string', 'null' ) ),
+				'key_refused' => array( 'type' => 'boolean' ),
+			),
+		);
 	}
 }

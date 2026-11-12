@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace SortCapy\Pipeline;
 
+use SortCapy\Jev\ErrorKind;
 use SortCapy\Jev\Result;
 
 /**
@@ -76,6 +77,20 @@ final class Decision {
 	 */
 	public static function deferred( string $error_code, string $prompt_version, string $provider, string $model, int $latency_ms = 0, string $context = self::CONTEXT_REALTIME ): self {
 		return new self( self::ERROR, null, null, null, null, $error_code, $latency_ms, $prompt_version, $provider, $model, $context );
+	}
+
+	/**
+	 * Content the provider declined to judge (ErrorKind::Blocked): a person
+	 * decides, and nothing asks the provider again.
+	 *
+	 * @param string $prompt_version Hash of the questions.
+	 * @param string $provider       Provider identifier.
+	 * @param string $model          Model requested.
+	 * @param int    $latency_ms     Time spent.
+	 * @param string $context        realtime, recheck or bulk.
+	 */
+	public static function blocked( string $prompt_version, string $provider, string $model, int $latency_ms = 0, string $context = self::CONTEXT_REALTIME ): self {
+		return new self( self::PENDING_REVIEW, null, null, null, null, ErrorKind::Blocked->value, $latency_ms, $prompt_version, $provider, $model, $context );
 	}
 
 	/**

@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace SortCapy\Rest;
 
 use SortCapy\Capabilities;
+use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Jev\ConnectionTester;
+use SortCapy\Jev\InputType;
 use SortCapy\Jev\JevException;
 use SortCapy\Jev\Privacy;
 use SortCapy\Jev\ProviderId;
@@ -46,6 +48,7 @@ final class SettingsController extends WP_REST_Controller {
 	 * @param ProviderProfiles   $profiles Providers.
 	 * @param ConnectionTester   $tester   Key test.
 	 * @param WpAiClientProvider $connector The WordPress AI connector.
+	 * @param CircuitBreaker     $breaker   Provider circuit breaker.
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -53,6 +56,7 @@ final class SettingsController extends WP_REST_Controller {
 		private ProviderProfiles $profiles,
 		private ConnectionTester $tester,
 		private WpAiClientProvider $connector,
+		private CircuitBreaker $breaker,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'settings';
@@ -333,6 +337,7 @@ final class SettingsController extends WP_REST_Controller {
 			'demo'               => $this->settings->demo(),
 			'demo_available'     => ! $this->keys->any(),
 			'erase_on_uninstall' => $this->settings->erase_on_uninstall(),
+			'breaker'            => $this->breaker->describe(),
 			'connector'          => array(
 				'supported'    => WpAiClientProvider::exists(),
 				'available'    => $this->connector->available( true ),
@@ -564,9 +569,28 @@ final class SettingsController extends WP_REST_Controller {
 										'label'          => array( 'type' => 'string' ),
 										'family'         => array( 'type' => 'string' ),
 										'context_tokens' => array( 'type' => 'integer' ),
-										'list_price'     => array( 'type' => 'number' ),
+										'list_price'     => array(
+											'description' => __( 'List price, USD per million input tokens.', 'sortcapy' ),
+											'type'        => 'number',
+										),
+										'output_price'   => array(
+											'description' => __( 'List price, USD per million output tokens (decision models answer without output tokens).', 'sortcapy' ),
+											'type'        => 'number',
+										),
 										'price'          => array( 'type' => 'number' ),
 										'text_limit'     => array( 'type' => 'integer' ),
+										'inputs'         => array(
+											'description' => __( 'Kinds of input the model reads at this provider.', 'sortcapy' ),
+											'type'        => 'array',
+											'items'       => array(
+												'type' => 'string',
+												'enum' => array_map( static fn ( InputType $type ): string => $type->value, InputType::cases() ),
+											),
+										),
+										'zero_data_retention' => array(
+											'description' => __( 'Whether the gateway serves the model under its zero data retention routing.', 'sortcapy' ),
+											'type'        => 'boolean',
+										),
 									),
 								),
 							),
@@ -619,6 +643,7 @@ final class SettingsController extends WP_REST_Controller {
 					'type'        => 'boolean',
 					'context'     => array( 'view', 'edit' ),
 				),
+				'breaker'            => HealthController::breaker_schema(),
 				'connector'          => array(
 					'description' => __( 'The WordPress AI connector (WordPress 7.0+), used instead of a SortCapy key once turned on.', 'sortcapy' ),
 					'type'        => 'object',

@@ -193,6 +193,42 @@ final class ResponseParserTest extends TestCase {
 		$this->assertSame( 'spam', $wrapped->answers['category']->choice );
 	}
 
+	public function test_google_answers_without_model_with_total_input_tokens(): void {
+		$data = json_decode( $this->body(), true );
+		unset( $data['model'] );
+		$data['usage']                            = array(
+			'total_input_tokens'       => 324,
+			'input_tokens_by_modality' => array(
+				array(
+					'modality' => 'text',
+					'tokens'   => 324,
+				),
+			),
+			'total_output_tokens'      => 0,
+			'total_tokens'             => 324,
+		);
+		$data['answers']['is_spam']['confidence'] = 0.94;
+
+		$result = ( new ResponseParser() )->parse( (string) json_encode( $data ), $this->questions, 'gemini-decision-1', 'Google AI Studio' );
+
+		$this->assertSame( 'gemini-decision-1', $result->model, 'Google names no model: the requested one is recorded.' );
+		$this->assertSame( 324, $result->usage->input_tokens );
+		$this->assertSame( 0, $result->usage->output_tokens );
+		$this->assertNull( $result->usage->cost, 'Google returns no cost: SortCapy prices the tokens.' );
+	}
+
+	public function test_a_refusal_answer_is_blocked_content(): void {
+		$data                       = json_decode( $this->body(), true );
+		$data['answers']['is_spam'] = array( 'type' => 'refusal' );
+
+		try {
+			$this->parse( (string) json_encode( $data ) );
+			$this->fail( 'A refusal was read as an answer.' );
+		} catch ( JevException $error ) {
+			$this->assertSame( \SortCapy\Jev\ErrorKind::Blocked, $error->kind );
+		}
+	}
+
 	public function test_served_model_falls_back_to_the_requested_one(): void {
 		$data = json_decode( $this->body(), true );
 		unset( $data['model'] );

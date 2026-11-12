@@ -27,6 +27,7 @@ use SortCapy\Cli\WebhookCommand;
 use SortCapy\Db\ItemRepository;
 use SortCapy\Db\Schema;
 use SortCapy\Export\LabelledExport;
+use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Multisite\Network;
 use SortCapy\Pipeline\Pipeline;
@@ -57,6 +58,7 @@ use SortCapy\Review\ReviewGuard;
 use SortCapy\Review\ReviewLinks;
 use SortCapy\Review\SignupsListTable;
 use SortCapy\Review\UsersListTable;
+use SortCapy\Settings\ApiKeyStore;
 use SortCapy\Settings\Settings;
 use SortCapy\Sources\Comments\CommentFeedback;
 use SortCapy\Sources\Comments\CommentNotifications;
@@ -286,6 +288,19 @@ final class Plugin {
 			2
 		);
 
+		// A refused key paused the calls (lot 20.1): any change of provider,
+		// model, privacy option or key deserves a try at once.
+		foreach ( array( Settings::OPTION, ApiKeyStore::OPTION ) as $option ) {
+			foreach ( array( 'add_option_', 'update_option_', 'delete_option_' ) as $hook ) {
+				add_action(
+					$hook . $option,
+					function (): void {
+						$this->container->get( CircuitBreaker::class )->reset_key_refusal();
+					}
+				);
+			}
+		}
+
 		// Privacy: personal data tools, policy text, Site Health.
 		add_filter(
 			'wp_privacy_personal_data_exporters',
@@ -448,6 +463,7 @@ final class Plugin {
 				'admin_notices',
 				function (): void {
 					$this->container->get( Notices::class )->undecryptable_key();
+					$this->container->get( Notices::class )->key_refused();
 					$this->container->get( Notices::class )->setup();
 					$this->container->get( ReviewLinks::class )->notice();
 				}

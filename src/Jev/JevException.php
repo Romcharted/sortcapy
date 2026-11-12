@@ -100,13 +100,31 @@ final class JevException extends RuntimeException {
 			ErrorKind::Network         => sprintf( __( 'Your site could not reach %s. Check that the server can make outgoing HTTPS requests.', 'sortcapy' ), $provider ),
 			/* translators: %s: provider name. */
 			ErrorKind::InvalidResponse => sprintf( __( '%s sent an answer SortCapy could not read.', 'sortcapy' ), $provider ),
-			ErrorKind::CircuitOpen     => __( 'SortCapy paused its requests after repeated errors from the provider. It will try again automatically in a moment.', 'sortcapy' ),
+			ErrorKind::CircuitOpen     => $this->breaker_message(),
+			/* translators: %s: provider name. */
+			ErrorKind::Blocked         => sprintf( __( '%s declined to judge this content (its safety filter or moderation blocked it). The item waits for a person in SortCapy > Review.', 'sortcapy' ), $provider ),
 			ErrorKind::NotConfigured   => self::ACCOUNT_MISSING === $this->detail
 				/* translators: %s: provider name, e.g. Cloudflare. */
 				? sprintf( __( 'No %s account ID is set.', 'sortcapy' ), $provider )
 				: __( 'No API key is set for this provider.', 'sortcapy' ),
 			ErrorKind::KeyUnreadable   => __( 'The saved API key can no longer be decrypted, because the site\'s security keys changed. Enter the key again.', 'sortcapy' ),
 		};//end match
+	}
+
+	/**
+	 * Why the requests are paused: the detail of a CircuitOpen error is the
+	 * ErrorKind that opened the breaker.
+	 */
+	private function breaker_message(): string {
+		$reason = ErrorKind::tryFrom( $this->detail );
+		if ( null !== $reason && ErrorKind::is_key_refused( $reason ) ) {
+			return sprintf(
+				/* translators: %s: provider name. */
+				__( '%s refused the API key or the account, so SortCapy paused its requests for a few minutes instead of failing on every visitor. Fix the key or the account in SortCapy > Settings: saving it resumes the requests at once.', 'sortcapy' ),
+				$this->provider
+			);
+		}
+		return __( 'SortCapy paused its requests after repeated errors from the provider. It will try again automatically in a moment.', 'sortcapy' );
 	}
 
 	/**
