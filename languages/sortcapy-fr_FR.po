@@ -3305,10 +3305,6 @@ msgstr "Jev via Cloudflare est payé sur votre crédit Cloudflare : ajoutez-en d
 msgid "Read Cloudflare’s billing guide"
 msgstr "Lire le guide de facturation de Cloudflare"
 
-#: build/index.js:94
-msgid "The same Jev model is available from four providers, at the same price. Cloudflare also offers its own Clef models. OpenRouter is the quickest to start with: no waiting list, one key."
-msgstr "Le même modèle Jev est proposé par quatre fournisseurs, au même prix. Cloudflare propose aussi ses propres modèles Clef. OpenRouter est le plus rapide pour commencer : pas de liste d’attente, une seule clé."
-
 #. translators: %s: category chosen by the model.
 #: build/index.js:99
 #, js-format
@@ -5941,3 +5937,7 @@ msgstr "Heure de reprise des appels, dans le fuseau horaire et le format d’heu
 #: build/index.js:42
 msgid "Provider calls paused"
 msgstr "Appels au fournisseur suspendus"
+
+#: build/index.js:94
+msgid "Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision 1 is available on OpenRouter, Vercel and Google AI Studio. OpenRouter is the quickest to start with: no waiting list, one key."
+msgstr "Jev est disponible chez quatre fournisseurs au même prix ; Cloudflare propose aussi ses propres modèles Clef, et Gemini Decision 1 de Google est disponible chez OpenRouter, Vercel et Google AI Studio. OpenRouter est le plus rapide pour commencer : pas de liste d’attente, une seule clé."

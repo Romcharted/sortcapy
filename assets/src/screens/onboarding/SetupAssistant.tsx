@@ -377,7 +377,7 @@ function ProviderStep( {
 		<>
 			<p className="sc:text-muted-foreground">
 				{ __(
-					'The same Jev model is available from four providers, at the same price. Cloudflare also offers its own Clef models. OpenRouter is the quickest to start with: no waiting list, one key.',
+					'Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision 1 is available on OpenRouter, Vercel and Google AI Studio. OpenRouter is the quickest to start with: no waiting list, one key.',
 					'sortcapy'
 				) }
 			</p>
