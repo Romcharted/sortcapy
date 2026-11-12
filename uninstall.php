@@ -69,7 +69,9 @@ $sortcapy_uninstall_site = static function (): bool {
 		delete_option( (string) $option );
 	}
 
-	// Decisions, feedback, bulk jobs, daily statistics and custom Source items.
+	// Decisions, feedback, bulk jobs, daily statistics, custom Source items
+	// and the shadow model's answers.
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_shadow" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_decisions" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_feedback" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sortcapy_jobs" );

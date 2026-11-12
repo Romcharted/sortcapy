@@ -52,10 +52,15 @@ final class Schema {
 	public const ITEM_TYPE = 'sortcapy_item';
 
 	/**
+	 * Answers of the shadow model, without the prefix (lot 20.2).
+	 */
+	public const SHADOW = 'sortcapy_shadow';
+
+	/**
 	 * Every table of the plugin, without the prefix (uninstall.php keeps its
 	 * own copy of this list).
 	 */
-	public const TABLES = array( self::DECISIONS, self::FEEDBACK, self::JOBS, self::STATS_DAILY, self::ITEMS, self::ITEM_META );
+	public const TABLES = array( self::DECISIONS, self::FEEDBACK, self::JOBS, self::STATS_DAILY, self::ITEMS, self::ITEM_META, self::SHADOW );
 
 	/**
 	 * Full name of the decisions table.
@@ -241,7 +246,7 @@ final class Schema {
 	 */
 	public function current(): array {
 		$latest = array();
-		foreach ( array( $this->version_1(), $this->version_2(), $this->version_3(), $this->version_4(), $this->version_5(), $this->version_6(), $this->version_7() ) as $statements ) {
+		foreach ( array( $this->version_1(), $this->version_2(), $this->version_3(), $this->version_4(), $this->version_5(), $this->version_6(), $this->version_7(), $this->version_8() ) as $statements ) {
 			foreach ( $statements as $statement ) {
 				if ( 1 === preg_match( '/^CREATE TABLE (\S+)/', $statement, $match ) ) {
 					$latest[ $match[1] ] = $statement;
@@ -342,6 +347,61 @@ final class Schema {
 				$this->version_6()[0]
 			),
 		);
+	}
+
+	/**
+	 * Version 8 (lot 20.2): sortcapy_shadow, one row per item the shadow
+	 * model classified again in the background, tied to the decision it is
+	 * compared with. `requested_model` is the model of the setting, `model`
+	 * the version that answered (an OpenRouter snapshot, for instance).
+	 * No text and no person: the category, the confidence,
+	 * the status the shadow model would have had (`would_status`), the
+	 * answers (emptied with the raw answers), tokens, cost, latency, and the
+	 * error or the reason the item was skipped (`error_code`).
+	 *
+	 * @return list<string>
+	 */
+	public function version_8(): array {
+		global $wpdb;
+		$collate = $wpdb->get_charset_collate();
+		$table   = self::shadow_table();
+
+		return array(
+			"CREATE TABLE {$table} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  decision_id bigint(20) unsigned NOT NULL,
+  source varchar(32) NOT NULL,
+  object_type varchar(20) NOT NULL,
+  object_id bigint(20) unsigned NOT NULL,
+  provider varchar(20) NOT NULL,
+  requested_model varchar(64) NOT NULL,
+  model varchar(64) NOT NULL,
+  prompt_version varchar(40) NOT NULL,
+  label varchar(64) NULL,
+  confidence decimal(5,4) NULL,
+  would_status varchar(16) NULL,
+  answers longtext NULL,
+  input_tokens int(10) unsigned NOT NULL DEFAULT 0,
+  output_tokens int(10) unsigned NOT NULL DEFAULT 0,
+  cost_nanos bigint(20) unsigned NOT NULL DEFAULT 0,
+  latency_ms int(10) unsigned NULL,
+  error_code varchar(40) NULL,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY decision_id (decision_id),
+  KEY object (object_type,object_id),
+  KEY created_at (created_at),
+  KEY model_created (model,created_at)
+) {$collate};",
+		);
+	}
+
+	/**
+	 * Name of the shadow table.
+	 */
+	public static function shadow_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . self::SHADOW;
 	}
 
 	/**

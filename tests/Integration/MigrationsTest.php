@@ -155,6 +155,23 @@ final class MigrationsTest extends TestCase {
 		$wpdb->query( 'DELETE FROM ' . Schema::items_table() ); // phpcs:ignore WordPress.DB
 	}
 
+	public function test_version_8_creates_the_shadow_table_next_to_the_decisions(): void {
+		global $wpdb;
+		// A site at schema version 7 (lot 20): no shadow table yet.
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . Schema::shadow_table() ); // phpcs:ignore WordPress.DB
+		update_option( Migrator::OPTION, 7 );
+		$this->assertFalse( $this->migrator->table_exists( Schema::shadow_table() ) );
+
+		$this->assertTrue( $this->migrator->maybe_migrate() );
+
+		$this->assertSame( Migrator::VERSION, $this->migrator->installed_version() );
+		$columns = $this->columns( Schema::shadow_table() );
+		foreach ( array( 'decision_id', 'requested_model', 'would_status', 'answers', 'cost_nanos', 'error_code' ) as $column ) {
+			$this->assertContains( $column, $columns );
+		}
+		$this->assertNotContains( 'text', $columns, 'The shadow table keeps no text.' );
+	}
+
 	/**
 	 * @return list<string>
 	 */
