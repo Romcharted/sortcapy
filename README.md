@@ -44,8 +44,9 @@ For each category, choose what happens:
 
 ### 5. Uses the provider you choose
 
-- **Jev,** by TypeSafe AI, directly or through OpenRouter, Vercel AI Gateway or Cloudflare. Or **Clef,** by Cloudflare.
-- Bring your own API key: nothing is bundled, nothing goes through us.
+- **Jev,** by TypeSafe AI, directly or through OpenRouter, Vercel AI Gateway or Cloudflare. **Clef,** by Cloudflare. Or **Gemini Decision 1,** by Google, through OpenRouter, Vercel AI Gateway or Google AI Studio.
+- **Choose knowing the price:** Settings compare each provider's models side by side, with input and output price, context and the inputs each accepts.
+- Bring your own API key: nothing is bundled, nothing goes through us. If the provider refuses it, SortCapy pauses its calls for five minutes and tells you, instead of making every visitor wait for a refused request.
 - A **demo mode** shows every screen with sample data before you have a key.
 
 ### 6. Sorts any other text you send it
@@ -185,7 +186,7 @@ sortcapy/
 
 - **Thin main file, everything in `src/`.** `Plugin::instance()->boot()` registers hooks; services are built lazily by a small autowiring container (modelled on WooCommerce's `RuntimeContainer`).
 - **Action Scheduler is required, never prefixed.** It is loaded from `vendor/` before `plugins_loaded`, so it negotiates versions with the copy bundled by WooCommerce (the newest one wins).
-- **One request, four providers, two model families.** Jev (TypeSafe, OpenRouter, Vercel AI Gateway, Cloudflare) and Clef (Cloudflare) take the same `{state, questions}` and return the same answers; a provider profile only says where to send it, how to wrap it and which privacy fields or headers to add. Each model carries its context window, text limit and price. Several questions share one billed state. Typed errors, SDK-style retries and a global circuit breaker.
+- **One request, five providers, three model families.** Jev (TypeSafe, OpenRouter, Vercel AI Gateway, Cloudflare), Clef (Cloudflare) and Gemini Decision 1 (OpenRouter, Vercel AI Gateway, Google AI Studio) take the same `{state, questions}` and return the same answers; a provider profile only says where to send it, how to shape the body (wrapped for Cloudflare, Google's `input` for Google AI Studio), which header carries the key and which privacy fields or headers to add. Each model carries its context window, text limit, input and output prices, accepted inputs and zero data retention routing. Several questions share one billed state. Typed errors, SDK-style retries and a global circuit breaker, which a refused key opens for five minutes.
 - **Sources declare, the core acts.** A Source (comments, product reviews, posts, WooCommerce products and orders, registrations, Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms and Formidable Forms messages…) declares its hooks, questions and categories; the core calls the model in real time (2.5 s), applies per-Source confidence thresholds, holds the item on any failure and classifies it again through Action Scheduler. The contract fits in one file: [docs/sources.md](docs/sources.md).
 - **Every correction is a measurement.** Confirming or correcting a decision (Comments screen, Review page, REST) applies the category's action and writes a `feedback` row; moderating a classified comment does too. The dashboard computes accuracy per Source, model and prompt version from the tables themselves; SortCapy > Quality turns the feedback into suggested thresholds per Source and category (95 % precision on at least 30 checked answers), shows what they change before applying them, and exports the labelled data without any text.
 - **The API key is never shown back.** A `wp-config.php` constant wins; otherwise the key is encrypted with libsodium before it is saved, and the UI and REST only ever show a fingerprint.
@@ -218,6 +219,7 @@ Details: [docs/architecture.md](docs/architecture.md). Measures of real-time and
 | 18 bis | **Custom Source: created in the admin, fed by PHP, REST or an ability** (done) | V1 |
 | 19 | **Catalogue of Sources in the admin (infrastructure)** (done) | V1 |
 | 20 | Stabilisation: manual tests, security review, version matrix, performance | V1 |
+| 20.1 | **Gemini Decision 1, model choice with prices, pause on a refused key** (done) | V1 |
 | 21 | 1.0.0 release (GitHub and wordpress.org) | V1 |
 
 ## License

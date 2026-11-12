@@ -44,8 +44,9 @@ Pour chaque catégorie, vous choisissez ce qui se passe :
 
 ### 5. Il utilise le fournisseur que vous choisissez
 
-- **Jev,** de TypeSafe AI, en direct ou via OpenRouter, Vercel AI Gateway ou Cloudflare. Ou **Clef,** de Cloudflare.
-- Vous apportez votre propre clé d'API : rien n'est inclus, rien ne passe par nous.
+- **Jev,** de TypeSafe AI, en direct ou via OpenRouter, Vercel AI Gateway ou Cloudflare. **Clef,** de Cloudflare. Ou **Gemini Decision 1,** de Google, via OpenRouter, Vercel AI Gateway ou Google AI Studio.
+- **Choisir en connaissant le prix :** les Réglages comparent côte à côte les modèles de chaque fournisseur, avec le prix d'entrée et de sortie, le contexte et les entrées acceptées.
+- Vous apportez votre propre clé d'API : rien n'est inclus, rien ne passe par nous. Si le fournisseur la refuse, SortCapy suspend ses appels cinq minutes et vous prévient, au lieu de faire attendre chaque visiteur derrière une requête refusée.
 - Un **mode démo** montre tous les écrans avec des données d'exemple, avant même d'avoir une clé.
 
 ### 6. Il trie tout autre texte que vous lui envoyez

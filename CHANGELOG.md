@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added (lot 20.1)
+
+- Gemini Decision 1, by Google, a third model family next to Jev and Clef: `google/gemini-decision-1` on OpenRouter and Vercel AI Gateway (their TypeSafe-compatible endpoint), and `gemini-decision-1` on a new direct provider, Google AI Studio (`v1beta/decisions`, key in `x-goog-api-key`, constant `SORTCAPY_GOOGLE_API_KEY`). $0.10 per million input tokens, output free, 262,144 tokens of context; SortCapy sends at most 200,000 characters.
+- Every model describes its output price, the inputs its provider documents (text, image, audio, video, PDF) and whether it is served under the gateway's zero data retention routing: in `GET /settings` (`output_price`, `inputs`, `zero_data_retention`) and in `wp sortcapy provider list`.
+- The model choice in Settings and in the setup assistant is a table: input and output price per million tokens, context, accepted inputs, recommended model and a note per family.
+- Content the provider declines to judge (Google's safety filters, OpenRouter's moderation, a `refusal` answer) is recorded as `pending_review` with the `blocked` code: it waits for a person and is not sent again.
+- Google AI Studio's free-tier warning (content used to improve Google's products, not allowed for sites used in the EEA, Switzerland or the UK) in Settings, the setup guide and `readme.txt`.
+
+### Changed (lot 20.1)
+
+- A refused key or account (401, 402, 403) pauses the calls for five minutes instead of failing for every visitor. The pause is shown in Site Health (critical), an admin notice, the settings screen and the home status table (`breaker` in `GET /health` and `GET /settings`); saving the settings or a key, resuming a bulk job or any successful call ends it. The breaker option keeps its reason and provider (the former timestamp is still read).
+- A gateway's zero data retention option cannot be saved with a model it serves outside that routing (Gemini Decision 1 on OpenRouter and Vercel): Settings turn it off with an explanation, and a key test of such a model is sent as it would be saved.
+
 ### Security
 
 - Custom sources (lot 20): a user who may only send items (`classify_sortcapy`, the SortCapy integration role) reads the results of the items it sent, and gets a 404 for the others, as for a missing item; reviewers and managers read every item. Schema 7 adds `sortcapy_items.submitted_by` (0 for the items sent before, which only reviewers and managers read).

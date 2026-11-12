@@ -101,12 +101,12 @@ Sources: [TypeSafe OpenAPI](https://api.typesafe.ai/openapi.json), [Models](http
 
 - `JevException` carries an `ErrorKind` (`authentication`, `payment_required`, `rate_limited`, `overloaded`, `timeout`…), the HTTP status, a redacted provider detail and `Retry-After`. `getMessage()` is for logs, `user_message()` is the translated sentence shown in wp-admin.
 - `RetryPolicy` follows the official SDK: at most 2 retries on 408, 429, 5xx (529 included) and connection errors, 0.5 s doubled up to 5 s with ±25 % jitter, `Retry-After` and `retry-after-ms` honoured, all within a time budget per call (`RequestOptions`).
-- A 429 **without** `Retry-After` is load shedding (the September 2026 Vercel incident): it is not retried and opens the global `CircuitBreaker` (option `sortcapy_api_down_until`) for 60 s. Exhausted retries on transient errors open it too, for `Retry-After` or 60 s, capped at 10 minutes. While it is open, calls fail at once with `circuit_open`; a success closes it. The connection test ignores it.
+- A 429 **without** `Retry-After` is load shedding (the September 2026 Vercel incident): it is not retried and opens the global `CircuitBreaker` (option `sortcapy_api_down_until`) for 60 s. Exhausted retries on transient errors open it too, for `Retry-After` or 60 s, capped at 10 minutes. While it is open, calls fail at once with `circuit_open`; a success closes it. The connection test ignores it. Since lot 20.1, a refused key (401, 402, 403) opens it for 5 minutes too: see "Lot 20.1 building blocks".
 - Transport: `wp_safe_remote_post()`, TLS verified, redirects disabled (a redirect would carry the `Authorization` header elsewhere), response size capped, and a `SortCapy/<version>` user agent instead of WordPress' default, which contains the site URL.
 
 ### API key storage
 
-1. **wp-config.php constant first** (recommended): `SORTCAPY_OPENROUTER_API_KEY`, `SORTCAPY_TYPESAFE_API_KEY`, `SORTCAPY_VERCEL_API_KEY`, `SORTCAPY_CLOUDFLARE_API_TOKEN` (lot 8). The key never touches the database and the settings field is read-only.
+1. **wp-config.php constant first** (recommended): `SORTCAPY_OPENROUTER_API_KEY`, `SORTCAPY_TYPESAFE_API_KEY`, `SORTCAPY_VERCEL_API_KEY`, `SORTCAPY_CLOUDFLARE_API_TOKEN` (lot 8), `SORTCAPY_GOOGLE_API_KEY` (lot 20.1). The key never touches the database and the settings field is read-only.
 2. **Otherwise, encrypted in the database**: libsodium `crypto_secretbox` (XSalsa20-Poly1305, authenticated, so any alteration is detected), a fresh random nonce per value, stored as `sc1:` + base64(nonce ‖ ciphertext) in the non-autoloaded option `sortcapy_api_keys`, which no REST route exposes.
 3. **Key derivation**: secret = `SORTCAPY_ENCRYPTION_KEY` if defined, else `wp_salt( 'logged_in' )`; master = BLAKE2b-256(secret); key = `crypto_kdf_derive_from_key( 32, 1, 'sortcapy', master )`. Nothing is stored.
 4. **Fingerprint**: the first 8 hex digits of the key's SHA-256, stored next to the ciphertext. It identifies a key without revealing any of its characters.
@@ -758,6 +758,43 @@ SortCapy > Catalog lists Source plugins by other developers and installs them th
 - **Installed Source plugins.** `Catalog\SourcePlugins` lists the plugins that declare `Requires Plugins: sortcapy` or registered a Source. A Source is tied to its plugin by the file of its class (`ReflectionClass::getFileName()`, then its folder under `WP_PLUGIN_DIR`). `Registry::rejected_class()` keeps the class of a refused Source, so a refusal is shown under its plugin too.
 - **The example.** `examples/example-source-for-sortcapy` (a guestbook, Source API 1.1) has its own PHPCS ruleset (`composer lint` runs both), is analysed by PHPStan, tested against the real pipeline (`tests/Integration/ExampleSourceTest.php`), mounted inactive in wp-env and left out of the zip (`.distignore`).
 - **Tests.** Unit (`tests/Unit/Catalog`), integration (`CatalogRouteTest`, `Multisite/CatalogTest`: a site administrator gets `can_install: false` and a 403 from core), Vitest (`CatalogScreen.test.tsx`) and E2E (`lot19-catalog.spec.ts`, with the `sortcapy_e2e_catalog` cookie of `tests/e2e/fixtures/sortcapy-e2e-catalog.php`; the install request is intercepted, so no test downloads anything).
+
+## Lot 20.1 building blocks: Gemini Decision 1, model choice, refused keys
+
+SortCapy becomes multi-model: Jev, Clef and Gemini Decision 1 (Google, released 2026-11-11). The owner chooses, with each price in view (owner decision of 2026-11-12).
+
+### Gemini Decision 1 on three providers
+
+`ModelFamily::GeminiDecision`. Values checked in the official documentation on 2026-11-12:
+
+| Provider | Endpoint | Model id | Body | Key header | Inputs (documented for that endpoint) |
+| --- | --- | --- | --- | --- | --- |
+| OpenRouter | `https://openrouter.ai/api/v1/systemone` | `google/gemini-decision-1` | System One (`state`) | `Authorization: Bearer` | text, image, audio, video, PDF |
+| Vercel AI Gateway | `https://ai-gateway.vercel.sh/typesafe/v1/systemone` | `google/gemini-decision-1` | System One (`state`) | `Authorization: Bearer` | text, image (audio, video and PDF need AI SDK 7) |
+| Google AI Studio (`ProviderId::Google`) | `https://generativelanguage.googleapis.com/v1beta/decisions` | `gemini-decision-1` | `RequestShape::GoogleDecisions` | `x-goog-api-key` | text, image, audio, video, PDF |
+
+- **Price and limits.** $0.10 per million input tokens everywhere (Google's paid tier), output free (zero output tokens), 262,144 tokens of context for the input and every question together, 1 to 1,000 questions per request. SortCapy sends at most 200,000 characters (`GEMINI_DECISION_TEXT_LIMIT`), which leaves room for the questions even at one token per character.
+- **Google's body.** `{model, input, questions}`: `input` is text, so a JSON state (a packed bulk request) is serialised, as Google's guide asks; a yes/no question's criteria are `true_description` and `false_description`; question keys must match `[A-Za-z0-9_-]{1,64}` (an `InvalidArgumentException` before any request otherwise). Google's response has no `model` and no cost: the requested id is recorded and the tokens (`usage.total_input_tokens`) are priced at the model's price.
+- **Answers.** Same three types. Yes/no probabilities stay between 0.01 and 0.99, so a threshold above 0.99 never matches; choice options are sorted alphabetically by Google before evaluation. SortCapy keeps its own yes/no confidence (`|2p − 1|`), so the thresholds mean the same for every family.
+- **No dated version.** Google publishes `gemini-decision-1` only (OpenRouter serves the snapshot `gemini-decision-1-20261111`). Accepted as for Clef: the model that answered is recorded with every decision, and the Quality screen compares it like any other.
+- **Zero data retention.** OpenRouter's only endpoint for the model is Google AI Studio, absent from its ZDR list (`/api/v1/endpoints/zdr`), and its "Google" ZDR group removes AI Studio endpoints; Vercel lists it with `zdr: none`. With `zdr: true` (OpenRouter's default in SortCapy) every request would fail, so `Settings::update()` refuses a gateway ZDR option together with a model outside it (`Model::$zero_data_retention`), and the settings screen turns the option off with an explanation when the owner picks such a model. A key test of a model not saved yet is sent as it would be saved (`Settings::connection()`). Data collection stays denied.
+- **Google's free tier.** Free of charge, but Google uses the content to improve its products and people may read it; the Gemini API terms allow only paid services for API clients made available to users in the EEA, Switzerland or the UK. SortCapy cannot tell a free key from a paid one: the warning is in Settings (Privacy card), in the setup guide and in `readme.txt` (External services).
+
+Sources: [Google Decisions API](https://aistudio.google.com/docs/decisions-api.md), [model page](https://aistudio.google.com/docs/models/gemini-decision-1.md), [pricing](https://aistudio.google.com/docs/pricing.md), [rate limits](https://aistudio.google.com/docs/rate-limits.md), [terms](https://aistudio.google.com/docs/terms.md), [API errors](https://aistudio.google.com/docs/api-errors.md), [OpenRouter model](https://openrouter.ai/google/gemini-decision-1), [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-decision-1/endpoints), [Multimodal Decisions](https://openrouter.ai/docs/guides/community/multimodal-decisions.md), [OpenRouter ZDR](https://openrouter.ai/docs/guides/features/zdr.md), [OpenRouter errors](https://openrouter.ai/docs/api/reference/errors-and-debugging.md), [Vercel changelog](https://vercel.com/changelog/gemini-decision-1-now-available-on-ai-gateway), [Vercel models](https://ai-gateway.vercel.sh/v1/models).
+
+### Model facts and the model choice
+
+Each `Model` now carries its output price, the inputs the provider documents for it (`InputType`: text, image, audio, video, pdf; SortCapy still sends text only, lot 20.3 will read this list) and `zero_data_retention`. `GET /sortcapy/v1/settings` returns them per model (`output_price`, `inputs`, `zero_data_retention`), and `wp sortcapy provider list` shows them. In Settings and in the setup assistant, the model choice is a table (`DataTable` with a radio per row): model and recommended badge, input and output price per million tokens, context, accepted inputs, and a note per family. Prices were already per model since lot 8 (`Settings::price()`, `nanos_per_token()`): estimates, bulk costs and the cost of a request without a provider cost all use the selected model's price, and the Cost tile adds up the cost stored with each decision.
+
+### Refused keys pause the calls (open point of lot 20)
+
+- A final 401, 402 or 403 now opens the `CircuitBreaker` for `KEY_REFUSED_COOL_DOWN` (5 minutes; a 402 with `Retry-After`, OpenRouter's in-flight budget, waits that long). Before, every visitor paid a refused round trip. The option `sortcapy_api_down_until` now stores `{until, reason, provider}` (a bare timestamp is still read).
+- It closes at once when the settings or a key are saved (`add/update/delete_option` hooks on `sortcapy_settings` and `sortcapy_api_keys` call `reset_key_refusal()`), when a bulk job is resumed, and on any successful call; a breaker opened by an overloaded provider is left alone. The connection test still ignores it.
+- It is reported by Site Health (`sortcapy_provider`, critical, with a link to the settings), an admin notice on every screen but the settings one, an alert on the settings screen, the "Provider calls" row of the home status table, and `GET /health` and `GET /settings` (`breaker`). A bulk job stopped by it ends with the key error instead of waiting.
+
+### Content the provider declines
+
+`ErrorKind::Blocked` covers Google's safety filters (400 with `error.code` `safety`, `prohibited_content`, `blocklist`, `image_safety` or `content_blocked`), OpenRouter's moderation (403 with `error.metadata.reasons` or `flagged_input`) and a `refusal` answer from OpenRouter's Decisions API. It concerns one item: no retry, no breaker, and `Decision::blocked()` records a `pending_review` decision with the `blocked` code, so the item waits for a person instead of being sent again in the background. In a bulk job the item is recorded the same way and the job moves on.
 
 ## Admin UI
 
