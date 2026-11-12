@@ -114,6 +114,37 @@ export function keyGuide( provider: ProviderInfo ): GuideStep[] {
 			},
 		];
 	}
+	if ( provider.id === 'google' ) {
+		return [
+			{
+				text: __(
+					'Sign in to Google AI Studio with a Google account.',
+					'sortcapy'
+				),
+				link: {
+					url: 'https://aistudio.google.com',
+					label: __( 'Open Google AI Studio', 'sortcapy' ),
+				},
+			},
+			{
+				text: __(
+					'Turn on billing for the project (paid tier). On the free tier Google may use the texts to improve its products, and people may read them; the free tier is not allowed for sites used in the EEA, Switzerland or the United Kingdom.',
+					'sortcapy'
+				),
+				link: {
+					url: 'https://aistudio.google.com/docs/billing',
+					label: __( 'Read Google’s billing guide', 'sortcapy' ),
+				},
+			},
+			{
+				text: __( 'Create an API key and copy it.', 'sortcapy' ),
+				link: {
+					url: provider.key_url,
+					label: __( 'Open the API Keys page', 'sortcapy' ),
+				},
+			},
+		];
+	}
 	return [
 		{
 			text: __( 'Create a Vercel account, or sign in.', 'sortcapy' ),

@@ -3,7 +3,8 @@
  */
 import apiFetch from '@wordpress/api-fetch';
 
-export type ProviderId = 'openrouter' | 'typesafe' | 'vercel' | 'cloudflare';
+export type ProviderId =
+	'openrouter' | 'typesafe' | 'vercel' | 'cloudflare' | 'google';
 
 /** The site's WordPress AI connector (WordPress 7.0+): no SortCapy key. */
 export const CONNECTOR = 'wp_ai_client';
@@ -60,18 +61,43 @@ export interface Privacy {
 	cloudflare_skip_payload_logs: boolean;
 }
 
+/** Kinds of input a model reads (src/Jev/InputType.php). */
+export type InputType = 'text' | 'image' | 'audio' | 'video' | 'pdf';
+
+/** Decision model families (src/Jev/ModelFamily.php). */
+export type ModelFamily = 'jev' | 'clef' | 'gemini_decision' | 'connector';
+
 /** A pinned model of a provider. */
 export interface ModelInfo {
 	id: string;
 	label: string;
-	family: 'jev' | 'clef';
+	family: ModelFamily;
 	context_tokens: number;
 	/** List price, USD per million input tokens. */
 	list_price: number;
+	/** List price, USD per million output tokens (0: answers are probabilities). */
+	output_price: number;
 	/** Price used by SortCapy (the list price unless changed). */
 	price: number;
 	/** Most characters of text the model reads in every language. */
 	text_limit: number;
+	/** Kinds of input the provider documents for this model. */
+	inputs: InputType[];
+	/** Served under the gateway's zero data retention routing. */
+	zero_data_retention: boolean;
+}
+
+/** Calls paused after failures or a refused key (src/Jev/CircuitBreaker.php). */
+export interface BreakerState {
+	open: boolean;
+	/** Unix time at which calls resume. */
+	until: number | null;
+	/** ErrorKind that opened it. */
+	reason: string | null;
+	/** Label of the provider that failed. */
+	provider: string | null;
+	/** Opened by a 401, 402 or 403. */
+	key_refused: boolean;
 }
 
 /** Account ID of a provider that puts one in its URL (not a secret). */
@@ -114,6 +140,8 @@ export interface Settings {
 	demo_available: boolean;
 	/** Whether deleting the plugin erases everything it stored. */
 	erase_on_uninstall: boolean;
+	/** Calls paused after failures or a refused key. */
+	breaker: BreakerState;
 	connector: ConnectorInfo;
 }
 

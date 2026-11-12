@@ -42,8 +42,11 @@ function model(
 		family,
 		context_tokens: 32000,
 		list_price: price,
+		output_price: 0,
 		price,
 		text_limit: 30000,
+		inputs: [ 'text' ],
+		zero_data_retention: true,
 	};
 }
 
@@ -59,12 +62,14 @@ function provider(
 		typesafe: 'TypeSafe',
 		vercel: 'Vercel AI Gateway',
 		cloudflare: 'Cloudflare',
+		google: 'Google AI Studio',
 	};
 	const urls = {
 		openrouter: 'https://openrouter.ai/settings/keys',
 		typesafe: 'https://console.typesafe.ai/keys',
 		vercel: 'https://vercel.com/docs/ai-gateway/authentication-and-byok',
 		cloudflare: 'https://dash.cloudflare.com/profile/api-tokens',
+		google: 'https://aistudio.google.com/apikey',
 	};
 	const cloudflare = id === 'cloudflare';
 	const first = cloudflare ? 'typesafe/jev-1.14.0' : 'typesafe/jev-1.14';
@@ -122,6 +127,13 @@ function settings(
 		demo: false,
 		demo_available: ! has,
 		erase_on_uninstall: true,
+		breaker: {
+			open: false,
+			until: null,
+			reason: null,
+			provider: null,
+			key_refused: false,
+		},
 		connector: {
 			supported: false,
 			available: false,

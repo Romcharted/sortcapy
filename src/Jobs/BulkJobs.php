@@ -27,10 +27,10 @@ final class BulkJobs {
 	/**
 	 * Builds the service.
 	 *
-	 * @param JobRepository $jobs      Jobs.
-	 * @param Registry      $registry  Sources.
-	 * @param BulkScheduler $scheduler Action Scheduler side.
-	 * @param BulkRunner    $runner    Runner.
+	 * @param JobRepository  $jobs      Jobs.
+	 * @param Registry       $registry  Sources.
+	 * @param BulkScheduler  $scheduler Action Scheduler side.
+	 * @param BulkRunner     $runner    Runner.
 	 * @param Settings       $settings  Provider settings.
 	 * @param CircuitBreaker $breaker   Breaker, open after a refused key.
 	 */

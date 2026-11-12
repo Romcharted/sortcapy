@@ -37,6 +37,7 @@ import { page } from '@/lib/page';
 import { AccountField } from '../settings/AccountField';
 import { ApiKeyField } from '../settings/ApiKeyField';
 import { ModelPicker } from '../settings/ModelPicker';
+import { zeroDataRetentionOption } from '../settings/PrivacyOptions';
 import { ProviderPicker } from '../settings/ProviderPicker';
 import { TestResult } from '../settings/TestResult';
 import { CostStep } from './CostStep';
@@ -489,6 +490,10 @@ function KeyStep( {
 	const accountMissing = editableAccount && ! isAccountId( typedAccount );
 	const accountSaved =
 		! provider.account.required || provider.account.account_id !== null;
+	const zdrOption = zeroDataRetentionOption( provider.id );
+	const outsideZdr =
+		provider.models.find( ( item ) => item.id === model )
+			?.zero_data_retention === false;
 
 	// Test first with what was typed, then save it only if the provider
 	// accepted it: a wrong key or account ID is never stored.
@@ -509,6 +514,11 @@ function KeyStep( {
 				...( typed !== '' ? { api_key: typed } : {} ),
 				...( accountChanged ? { account_id: typedAccount } : {} ),
 				...( model !== settings.model ? { model } : {} ),
+				// A model outside the gateway's zero data retention routing
+				// is saved with that option off (the server refuses both).
+				...( zdrOption && outsideZdr
+					? { privacy: { [ zdrOption ]: false } }
+					: {} ),
 			};
 			if ( tested.ok && Object.keys( update ).length > 0 ) {
 				onSaved( await saveSettings( update ) );
@@ -545,7 +555,7 @@ function KeyStep( {
 					void deleteKey( provider.id ).then( onSaved );
 				} }
 			/>
-			{ /* Only where the choice matters: Jev or Clef (Cloudflare). */ }
+			{ /* Only where the choice matters: two families (Jev, Clef, Gemini Decision). */ }
 			{ provider.models.some(
 				( item ) => item.family !== provider.models[ 0 ]?.family
 			) && (
@@ -554,6 +564,21 @@ function KeyStep( {
 					value={ model }
 					onChange={ setModel }
 				/>
+			) }
+			{ zdrOption && outsideZdr && settings.privacy[ zdrOption ] && (
+				<p
+					className="sc:text-sm sc:text-muted-foreground"
+					data-testid="sortcapy-setup-zdr-off"
+				>
+					{ sprintf(
+						/* translators: %s: provider name. */
+						__(
+							'%s serves this model outside its zero data retention routing: SortCapy turns that privacy option off when it saves the model. You can change both later in Settings.',
+							'sortcapy'
+						),
+						provider.label
+					) }
+				</p>
 			) }
 			<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
 				<Button

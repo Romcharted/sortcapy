@@ -418,6 +418,19 @@ final class SettingsRouteTest extends TestCase {
 		$this->assertTrue( rest_validate_value_from_schema( $data, $schema ) );
 	}
 
+	public function test_testing_gemini_before_saving_it_sends_what_would_be_saved(): void {
+		$this->request( 'POST', '/settings', array( 'api_key' => self::KEY ) );
+		$this->http->respond( 200, FakeHttp::noul_body( 'is_test', 0.97, 'google/gemini-decision-1-20261111' ) );
+
+		$data = $this->request( 'POST', '/settings/test-key', array( 'model' => 'google/gemini-decision-1' ) )->get_data();
+
+		$this->assertTrue( $data['ok'] );
+		$body = $this->http->sent_body();
+		$this->assertSame( 'google/gemini-decision-1', $body['model'] );
+		$this->assertSame( array( 'data_collection' => 'deny' ), $body['provider'], 'No zdr: the model is only saved with it off; data collection stays denied.' );
+		$this->assertTrue( $this->request( 'GET', '/settings' )->get_data()['privacy']['openrouter_zdr'], 'A test saves nothing.' );
+	}
+
 	public function test_key_test_with_a_wrong_key_gives_a_clear_message(): void {
 		$this->http->respond( 401, '{"error":{"code":401,"message":"User not found."}}' );
 

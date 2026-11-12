@@ -54,6 +54,24 @@ export function formatCost( nanos: number ): string {
 }
 
 /**
+ * A list price per million tokens, in dollars with up to three decimals
+ * ($0.042, $0.10), or "Free" at zero.
+ *
+ * @param dollars Price, USD per million tokens.
+ */
+export function formatPricePerMillion( dollars: number ): string {
+	if ( dollars === 0 ) {
+		return __( 'Free', 'sortcapy' );
+	}
+	return new Intl.NumberFormat( locale(), {
+		style: 'currency',
+		currency: 'USD',
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 3,
+	} ).format( dollars );
+}
+
+/**
  * A whole number with the locale's grouping.
  *
  * @param value Number.

@@ -45,11 +45,15 @@ import { ConnectorCard } from './settings/ConnectorCard';
 import { ApiKeyField } from './settings/ApiKeyField';
 import { DataSettings } from './settings/DataSettings';
 import { ModelPicker } from './settings/ModelPicker';
-import { PrivacyOptions } from './settings/PrivacyOptions';
+import {
+	PrivacyOptions,
+	zeroDataRetentionOption,
+} from './settings/PrivacyOptions';
+import { BreakerAlert } from './settings/BreakerAlert';
 import { ProviderPicker } from './settings/ProviderPicker';
 import { TestResult } from './settings/TestResult';
 
-type Form = {
+export type Form = {
 	provider: ProviderId;
 	models: Record< ProviderId, string >;
 	privacy: Privacy;
@@ -117,6 +121,38 @@ function accountChanged( form: Form, provider: ProviderInfo ): boolean {
 		form.accounts[ provider.id ].trim().toLowerCase() !==
 			( provider.account.account_id ?? '' )
 	);
+}
+
+/**
+ * The form after choosing a model: a model the gateway serves outside its
+ * zero data retention routing turns that option off, as every request would
+ * fail with it (the server refuses the pair too). The owner sees why under
+ * Privacy before saving.
+ *
+ * @param form     Form.
+ * @param provider Provider whose model changes.
+ * @param model    New model.
+ */
+export function withModel(
+	form: Form,
+	provider: ProviderInfo,
+	model: string
+): Form {
+	const next = {
+		...form,
+		models: { ...form.models, [ provider.id ]: model },
+	};
+	const option = zeroDataRetentionOption( provider.id );
+	const info = provider.models.find( ( item ) => item.id === model );
+	if (
+		option &&
+		info &&
+		! info.zero_data_retention &&
+		form.privacy[ option ]
+	) {
+		next.privacy = { ...form.privacy, [ option ]: false };
+	}
+	return next;
 }
 
 /**
@@ -229,6 +265,14 @@ function SettingsForm( {
 	}
 
 	const model = form.models[ form.provider ];
+	const modelInfo = provider.models.find( ( item ) => item.id === model );
+	const zdrOption = zeroDataRetentionOption( provider.id );
+	const zdrTurnedOff =
+		zdrOption !== null &&
+		modelInfo !== undefined &&
+		! modelInfo.zero_data_retention &&
+		settings.privacy[ zdrOption ] &&
+		! form.privacy[ zdrOption ];
 	const price = form.prices[ priceKey( form.provider, model ) ] ?? '';
 	const account = form.accounts[ form.provider ].trim();
 	const accountInvalid =
@@ -355,6 +399,8 @@ function SettingsForm( {
 				</p>
 			</header>
 
+			<BreakerAlert breaker={ settings.breaker } />
+
 			<ConnectorCard settings={ settings } onSaved={ onSaved } />
 
 			<Card>
@@ -362,7 +408,7 @@ function SettingsForm( {
 					<CardTitle>{ __( 'Provider', 'sortcapy' ) }</CardTitle>
 					<CardDescription>
 						{ __(
-							'The same Jev model is available from four providers, at the same price. Cloudflare also offers its own Clef models.',
+							'Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision 1 is available on OpenRouter, Vercel and Google AI Studio. Compare the models and their prices below.',
 							'sortcapy'
 						) }
 					</CardDescription>
@@ -419,15 +465,27 @@ function SettingsForm( {
 						provider={ provider }
 						value={ model }
 						onChange={ ( value ) =>
-							setForm( ( current ) => ( {
-								...current,
-								models: {
-									...current.models,
-									[ current.provider ]: value,
-								},
-							} ) )
+							setForm( ( current ) =>
+								withModel( current, provider, value )
+							)
 						}
 					/>
+					{ zdrTurnedOff && modelInfo && (
+						<Alert data-testid="sortcapy-zdr-turned-off">
+							<CircleAlert aria-hidden="true" />
+							<AlertDescription>
+								{ sprintf(
+									/* translators: 1: model name, 2: provider name. */
+									__(
+										'%2$s serves %1$s outside its zero data retention routing, so that option is now off under Privacy. Save to confirm, or choose another model to keep it on.',
+										'sortcapy'
+									),
+									modelInfo.label,
+									provider.label
+								) }
+							</AlertDescription>
+						</Alert>
+					) }
 				</CardContent>
 			</Card>
 
@@ -444,6 +502,7 @@ function SettingsForm( {
 				<CardContent>
 					<PrivacyOptions
 						provider={ provider }
+						model={ modelInfo }
 						value={ form.privacy }
 						onChange={ ( name, enabled ) =>
 							setForm( ( current ) => ( {
@@ -463,7 +522,7 @@ function SettingsForm( {
 					<CardTitle>{ __( 'Cost', 'sortcapy' ) }</CardTitle>
 					<CardDescription>
 						{ __(
-							'Price of the selected model, used to estimate bulk jobs and for the cost of a request when the provider does not return one (TypeSafe and Cloudflare do not). Output tokens are free.',
+							'Price of the selected model, used to estimate bulk jobs and for the cost of a request when the provider does not return one (TypeSafe, Cloudflare and Google do not). Output tokens are free.',
 							'sortcapy'
 						) }
 					</CardDescription>

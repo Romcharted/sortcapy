@@ -385,7 +385,36 @@ final class Settings {
 			throw new JevException( ErrorKind::NotConfigured, $profile->label, 0, JevException::ACCOUNT_MISSING );
 		}
 
-		return new Connection( $profile, $model ?? $this->model( $provider ), $this->privacy(), $api_key, $account ?? '' );
+		$privacy = $this->privacy();
+		if ( null !== $model ) {
+			// A key test of a model not saved yet: test it as it would be
+			// saved, since a model outside the gateway's zero data retention
+			// routing is only ever saved with that option off.
+			$privacy = $this->privacy_for( $privacy, $profile, $profile->model( $model ) );
+		}
+
+		return new Connection( $profile, $model ?? $this->model( $provider ), $privacy, $api_key, $account ?? '' );
+	}
+
+	/**
+	 * Privacy options with the gateway's zero data retention routing off when
+	 * the model is outside it (see assert_privacy_fits()).
+	 *
+	 * @param Privacy         $privacy Privacy options.
+	 * @param ProviderProfile $profile Provider.
+	 * @param Model           $model   Model.
+	 */
+	private function privacy_for( Privacy $privacy, ProviderProfile $profile, Model $model ): Privacy {
+		if ( $model->zero_data_retention ) {
+			return $privacy;
+		}
+		$options = $privacy->to_array();
+		if ( ProviderId::OpenRouter === $profile->id ) {
+			$options['openrouter_zdr'] = false;
+		} elseif ( ProviderId::Vercel === $profile->id ) {
+			$options['vercel_zero_data_retention'] = false;
+		}
+		return Privacy::from_array( $options );
 	}
 
 	/**

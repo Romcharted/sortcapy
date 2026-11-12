@@ -39,8 +39,26 @@ function jev( id: string, price = 0.042 ): ModelInfo {
 		family: 'jev',
 		context_tokens: 32000,
 		list_price: 0.042,
+		output_price: 0,
 		price,
 		text_limit: 30000,
+		inputs: [ 'text', 'image' ],
+		zero_data_retention: true,
+	};
+}
+
+function gemini( id: string, inputs: ModelInfo[ 'inputs' ] ): ModelInfo {
+	return {
+		id,
+		label: 'Gemini Decision 1',
+		family: 'gemini_decision',
+		context_tokens: 262144,
+		list_price: 0.1,
+		output_price: 0,
+		price: 0.1,
+		text_limit: 200000,
+		inputs,
+		zero_data_retention: false,
 	};
 }
 
@@ -57,8 +75,11 @@ function clef(
 		family: 'clef',
 		context_tokens: context,
 		list_price: price,
+		output_price: 0,
 		price,
 		text_limit: limit,
+		inputs: [ 'text', 'image' ],
+		zero_data_retention: true,
 	};
 }
 
@@ -78,7 +99,17 @@ function provider(
 		openrouter: {
 			id: 'openrouter',
 			label: 'OpenRouter',
-			models: [ jev( 'typesafe/jev-1.14' ), jev( 'typesafe/jev-1.13' ) ],
+			models: [
+				jev( 'typesafe/jev-1.14' ),
+				jev( 'typesafe/jev-1.13' ),
+				gemini( 'google/gemini-decision-1', [
+					'text',
+					'image',
+					'audio',
+					'video',
+					'pdf',
+				] ),
+			],
 			default_model: 'typesafe/jev-1.14',
 			model: 'typesafe/jev-1.14',
 			key_url: 'https://openrouter.ai/settings/keys',
@@ -133,12 +164,37 @@ function provider(
 				constant_defined: false,
 			},
 		},
+		google: {
+			id: 'google',
+			label: 'Google AI Studio',
+			models: [
+				gemini( 'gemini-decision-1', [
+					'text',
+					'image',
+					'audio',
+					'video',
+					'pdf',
+				] ),
+			],
+			default_model: 'gemini-decision-1',
+			model: 'gemini-decision-1',
+			key_url: 'https://aistudio.google.com/apikey',
+			privacy_url: 'https://ai.google.dev/gemini-api/terms',
+			key: key( { constant_name: 'SORTCAPY_GOOGLE_API_KEY' } ),
+			account: noAccount,
+		},
 	};
 	return { ...base[ id ], ...overrides };
 }
 
 function settings( providers: ProviderInfo[] = [] ): Settings {
-	const list = [ 'openrouter', 'typesafe', 'vercel', 'cloudflare' ].map(
+	const list = [
+		'openrouter',
+		'typesafe',
+		'vercel',
+		'cloudflare',
+		'google',
+	].map(
 		( id ) =>
 			providers.find( ( item ) => item.id === id ) ??
 			provider( id as ProviderInfo[ 'id' ] )
@@ -161,6 +217,13 @@ function settings( providers: ProviderInfo[] = [] ): Settings {
 		demo: false,
 		demo_available: true,
 		erase_on_uninstall: true,
+		breaker: {
+			open: false,
+			until: null,
+			reason: null,
+			provider: null,
+			key_refused: false,
+		},
 		connector: {
 			supported: false,
 			available: false,
@@ -181,6 +244,20 @@ const savedKey = key( {
 } );
 
 type Call = { path: string; method?: string; data?: Record< string, unknown > };
+
+/**
+ * The row of a model in the comparison table, found by its identifier.
+ *
+ * @param table Models table.
+ * @param id    Model identifier.
+ */
+function modelRow( table: HTMLElement, id: string ): HTMLElement {
+	const row = within( table ).getByText( id ).closest( 'tr' );
+	if ( ! row ) {
+		throw new Error( `No row for ${ id }` );
+	}
+	return row;
+}
 
 function routeApi( handlers: Record< string, ( call: Call ) => unknown > ) {
 	mockedApiFetch.mockImplementation( ( options ) => {
@@ -275,6 +352,136 @@ describe( 'SettingsScreen', () => {
 		expect( data?.privacy ).toMatchObject( { openrouter_zdr: false } );
 	} );
 
+	it( 'compares the models with their prices, context and inputs', async () => {
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => settings(),
+		} );
+		render( <App screen="settings" /> );
+
+		const table = await screen.findByRole( 'table', {
+			name: 'Models available on OpenRouter',
+		} );
+		expect( within( table ).getAllByRole( 'radio' ) ).toHaveLength( 3 );
+		expect(
+			within( table ).getByRole( 'radio', { name: /Jev 1\.14/ } )
+		).toBeChecked();
+
+		const row = modelRow( table, 'google/gemini-decision-1' );
+		expect( within( row ).getByText( '$0.10' ) ).toBeInTheDocument();
+		expect( within( row ).getByText( 'Free' ) ).toBeInTheDocument();
+		expect(
+			within( row ).getByText( '262,144 tokens' )
+		).toBeInTheDocument();
+		for ( const input of [ 'Text', 'Images', 'Audio', 'Video', 'PDF' ] ) {
+			expect( within( row ).getByText( input ) ).toBeInTheDocument();
+		}
+		expect(
+			within( row ).getByText( 'Not served with zero data retention.' )
+		).toBeInTheDocument();
+
+		const jevRow = modelRow( table, 'typesafe/jev-1.14' );
+		expect(
+			within( jevRow ).getByText( 'Recommended' )
+		).toBeInTheDocument();
+		expect( within( jevRow ).getByText( '$0.042' ) ).toBeInTheDocument();
+		expect( within( jevRow ).queryByText( 'Audio' ) ).toBeNull();
+	} );
+
+	it( 'turns zero data retention off for Gemini Decision and says why before saving', async () => {
+		const user = userEvent.setup();
+		routeApi( {
+			'GET /sortcapy/v1/settings': () =>
+				settings( [ provider( 'openrouter', { key: savedKey } ) ] ),
+			'POST /sortcapy/v1/settings': () =>
+				settings( [ provider( 'openrouter', { key: savedKey } ) ] ),
+		} );
+		render( <App screen="settings" /> );
+
+		const zdr = await screen.findByRole( 'switch', {
+			name: 'Zero data retention only',
+		} );
+		expect( zdr ).toBeChecked();
+
+		await user.click(
+			within(
+				screen.getByRole( 'table', {
+					name: 'Models available on OpenRouter',
+				} )
+			).getByRole( 'radio', { name: /Gemini Decision 1/ } )
+		);
+
+		expect( zdr ).not.toBeChecked();
+		expect( zdr ).toBeDisabled();
+		expect(
+			screen.getByTestId( 'sortcapy-zdr-turned-off' )
+		).toHaveTextContent( 'that option is now off under Privacy' );
+		expect(
+			screen.getByTestId( 'sortcapy-privacy-openrouter_zdr-locked' )
+		).toHaveTextContent( 'Off for Gemini Decision 1' );
+		expect(
+			screen.getByText( /Google calibrated Gemini Decision 1/ )
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'switch', { name: 'Deny data collection' } )
+		).toBeChecked();
+
+		await user.click(
+			screen.getByRole( 'button', { name: 'Save settings' } )
+		);
+		await screen.findByText( 'Settings saved.' );
+		expect(
+			calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data
+		).toMatchObject( {
+			model: 'google/gemini-decision-1',
+			privacy: {
+				openrouter_zdr: false,
+				openrouter_deny_data_collection: true,
+			},
+		} );
+	} );
+
+	it( 'warns about Google’s free tier', async () => {
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => ( {
+				...settings(),
+				provider: 'google',
+				model: 'gemini-decision-1',
+			} ),
+		} );
+		render( <App screen="settings" /> );
+
+		expect(
+			await screen.findByTestId( 'sortcapy-google-data-use' )
+		).toHaveTextContent(
+			'never for a site used in the EEA, Switzerland or the United Kingdom'
+		);
+		expect(
+			screen.getByRole( 'link', { name: 'Gemini API terms' } )
+		).toHaveAttribute( 'href', 'https://ai.google.dev/gemini-api/terms' );
+	} );
+
+	it( 'says when the provider refused the key and calls are paused', async () => {
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => ( {
+				...settings(),
+				breaker: {
+					open: true,
+					until: 1_800_000_300,
+					reason: 'authentication',
+					provider: 'OpenRouter',
+					key_refused: true,
+				},
+			} ),
+		} );
+		render( <App screen="settings" /> );
+
+		const alert = await screen.findByTestId( 'sortcapy-breaker-alert' );
+		expect( alert ).toHaveTextContent(
+			'OpenRouter refused the API key or the account'
+		);
+		expect( alert ).toHaveTextContent( 'saving resumes the requests' );
+	} );
+
 	it( 'saves the unit price and refuses an invalid one', async () => {
 		const user = userEvent.setup();
 		routeApi( {
@@ -356,9 +563,17 @@ describe( 'SettingsScreen', () => {
 		const account = await screen.findByLabelText( 'Account ID' );
 		expect(
 			screen.getByTestId( 'sortcapy-model-facts' )
-		).toHaveTextContent(
-			'Reads 65,536 tokens; SortCapy sends at most 58,000 characters'
-		);
+		).toHaveTextContent( 'SortCapy sends Clef at most 58,000 characters' );
+		expect(
+			within(
+				modelRow(
+					screen.getByRole( 'table', {
+						name: 'Models available on Cloudflare',
+					} ),
+					'@cf/cloudflare/clef'
+				)
+			).getByText( '65,536 tokens' )
+		).toBeInTheDocument();
 		expect(
 			screen.getByText( /Cloudflare publishes Clef without a version/ )
 		).toBeInTheDocument();

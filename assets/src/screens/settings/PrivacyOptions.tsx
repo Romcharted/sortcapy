@@ -1,12 +1,17 @@
 /**
  * WordPress dependencies
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
  */
-import type { Privacy, ProviderInfo } from '@/api/settings';
+import type {
+	ModelInfo,
+	Privacy,
+	ProviderId,
+	ProviderInfo,
+} from '@/api/settings';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 
@@ -15,6 +20,33 @@ type Option = {
 	label: string;
 	help: string;
 };
+
+/**
+ * The gateway options that route requests to zero data retention endpoints
+ * only: a model the gateway serves outside that routing cannot use them.
+ */
+export const ZERO_DATA_RETENTION_OPTIONS: ReadonlyArray< keyof Privacy > = [
+	'openrouter_zdr',
+	'vercel_zero_data_retention',
+];
+
+/**
+ * The option that keeps a gateway's requests on zero data retention
+ * endpoints, for the providers that have one.
+ *
+ * @param provider Provider.
+ */
+export function zeroDataRetentionOption(
+	provider: ProviderId
+): keyof Privacy | null {
+	if ( provider === 'openrouter' ) {
+		return 'openrouter_zdr';
+	}
+	if ( provider === 'vercel' ) {
+		return 'vercel_zero_data_retention';
+	}
+	return null;
+}
 
 function optionsFor( provider: ProviderInfo ): Option[] {
 	if ( provider.id === 'openrouter' ) {
@@ -74,14 +106,39 @@ function optionsFor( provider: ProviderInfo ): Option[] {
 
 export function PrivacyOptions( {
 	provider,
+	model,
 	value,
 	onChange,
 }: {
 	provider: ProviderInfo;
+	/** Selected model: one outside the ZDR routing locks that option off. */
+	model?: ModelInfo;
 	value: Privacy;
 	onChange: ( name: keyof Privacy, enabled: boolean ) => void;
 } ) {
 	const options = optionsFor( provider );
+	const outsideZdr = model !== undefined && ! model.zero_data_retention;
+
+	if ( provider.id === 'google' ) {
+		return (
+			<div className="sc:flex sc:flex-col sc:gap-2 sc:text-sm sc:text-muted-foreground">
+				<p data-testid="sortcapy-google-data-use">
+					{ __(
+						'Google has no per-request privacy option. With billing turned on (paid tier), Google does not use the texts to improve its products and keeps them for a limited time to detect abuse. On the free tier, Google uses the texts to improve its products and people may read them: do not use it for a site with personal data, and never for a site used in the EEA, Switzerland or the United Kingdom, where Google allows only the paid tier.',
+						'sortcapy'
+					) }
+				</p>
+				<a
+					href={ provider.privacy_url }
+					target="_blank"
+					rel="noopener noreferrer"
+					className="sc:w-fit sc:text-primary sc:underline sc:underline-offset-4"
+				>
+					{ __( 'Gemini API terms', 'sortcapy' ) }
+				</a>
+			</div>
+		);
+	}
 
 	if ( options.length === 0 ) {
 		return (
@@ -106,6 +163,9 @@ export function PrivacyOptions( {
 		<div className="sc:flex sc:flex-col sc:gap-4">
 			{ options.map( ( option ) => {
 				const id = `sortcapy-privacy-${ option.name }`;
+				const locked =
+					outsideZdr &&
+					ZERO_DATA_RETENTION_OPTIONS.includes( option.name );
 				return (
 					<div
 						key={ option.name }
@@ -113,7 +173,8 @@ export function PrivacyOptions( {
 					>
 						<Switch
 							id={ id }
-							checked={ value[ option.name ] }
+							checked={ locked ? false : value[ option.name ] }
+							disabled={ locked }
 							onCheckedChange={ ( checked ) =>
 								onChange( option.name, checked )
 							}
@@ -128,6 +189,22 @@ export function PrivacyOptions( {
 							>
 								{ option.help }
 							</p>
+							{ locked && model && (
+								<p
+									className="sc:text-sm sc:text-muted-foreground"
+									data-testid={ `${ id }-locked` }
+								>
+									{ sprintf(
+										/* translators: 1: model name, 2: provider name. */
+										__(
+											'Off for %1$s: %2$s serves it from Google AI Studio, outside its zero data retention routing, so every request would fail. Google does not train on these requests and keeps them for a limited time to detect abuse. Choose a Jev model to turn it back on.',
+											'sortcapy'
+										),
+										model.label,
+										provider.label
+									) }
+								</p>
+							) }
 						</div>
 					</div>
 				);

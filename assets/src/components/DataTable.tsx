@@ -71,6 +71,8 @@ export interface DataTableProps< TData > {
 	pageSizeOptions?: number[];
 	initialPageSize?: number;
 	emptyMessage?: string;
+	/** Shows the pager under the table (off for a few fixed rows). */
+	showPagination?: boolean;
 	className?: string;
 }
 
@@ -103,6 +105,7 @@ function resolve< T >( updater: Updater< T >, previous: T ): T {
  * @param root0.rowCount
  * @param root0.initialPageSize
  * @param root0.emptyMessage
+ * @param root0.showPagination
  * @param root0.className
  */
 export function DataTable< TData >( {
@@ -123,6 +126,7 @@ export function DataTable< TData >( {
 	rowCount,
 	initialPageSize = 10,
 	emptyMessage,
+	showPagination = true,
 	className,
 }: DataTableProps< TData > ) {
 	const [ localSorting, setLocalSorting ] = useState< SortingState >( [] );
@@ -297,43 +301,48 @@ export function DataTable< TData >( {
 				</Table>
 			</div>
 
-			<div className="sc:flex sc:items-center sc:justify-between sc:gap-2 sc:text-muted-foreground">
-				<div className="sc:text-sm">
-					{ enableRowSelection &&
-						sprintf(
-							/* translators: 1: number of selected rows, 2: number of rows. */
-							__( '%1$d of %2$d row(s) selected.', 'sortcapy' ),
-							selectedCount,
-							totalCount
-						) }
+			{ showPagination && (
+				<div className="sc:flex sc:items-center sc:justify-between sc:gap-2 sc:text-muted-foreground">
+					<div className="sc:text-sm">
+						{ enableRowSelection &&
+							sprintf(
+								/* translators: 1: number of selected rows, 2: number of rows. */
+								__(
+									'%1$d of %2$d row(s) selected.',
+									'sortcapy'
+								),
+								selectedCount,
+								totalCount
+							) }
+					</div>
+					<div className="sc:flex sc:items-center sc:gap-2">
+						<span className="sc:text-sm" aria-live="polite">
+							{ sprintf(
+								/* translators: 1: current page, 2: number of pages. */
+								__( 'Page %1$d of %2$d', 'sortcapy' ),
+								pagination.pageIndex + 1,
+								pageCount
+							) }
+						</span>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={ () => table.previousPage() }
+							disabled={ ! table.getCanPreviousPage() }
+						>
+							{ __( 'Previous', 'sortcapy' ) }
+						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={ () => table.nextPage() }
+							disabled={ ! table.getCanNextPage() }
+						>
+							{ __( 'Next', 'sortcapy' ) }
+						</Button>
+					</div>
 				</div>
-				<div className="sc:flex sc:items-center sc:gap-2">
-					<span className="sc:text-sm" aria-live="polite">
-						{ sprintf(
-							/* translators: 1: current page, 2: number of pages. */
-							__( 'Page %1$d of %2$d', 'sortcapy' ),
-							pagination.pageIndex + 1,
-							pageCount
-						) }
-					</span>
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={ () => table.previousPage() }
-						disabled={ ! table.getCanPreviousPage() }
-					>
-						{ __( 'Previous', 'sortcapy' ) }
-					</Button>
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={ () => table.nextPage() }
-						disabled={ ! table.getCanNextPage() }
-					>
-						{ __( 'Next', 'sortcapy' ) }
-					</Button>
-				</div>
-			</div>
+			) }
 		</div>
 	);
 }
