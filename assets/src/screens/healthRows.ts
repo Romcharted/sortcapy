@@ -80,7 +80,54 @@ export function healthRows( health: Health ): HealthRow[] {
 				: __( 'Unknown', 'sortcapy' ),
 			status: 'info',
 		},
+		providerRow( health ),
 	];
+}
+
+/**
+ * Calls to the provider: running, paused after failures, or stopped for a
+ * few minutes because the key was refused.
+ *
+ * @param health Health report.
+ */
+function providerRow( health: Health ): HealthRow {
+	const breaker = health.breaker;
+	const name = __( 'Provider calls', 'sortcapy' );
+	if ( ! breaker?.open ) {
+		return {
+			id: 'provider',
+			name,
+			value: __( 'Running', 'sortcapy' ),
+			status: 'ok',
+		};
+	}
+	const until =
+		breaker.until === null
+			? ''
+			: new Intl.DateTimeFormat(
+					document.documentElement.lang || undefined,
+					{ hour: '2-digit', minute: '2-digit' }
+				).format( new Date( breaker.until * 1000 ) );
+	return {
+		id: 'provider',
+		name,
+		value: breaker.key_refused
+			? sprintf(
+					/* translators: 1: provider name, 2: time of day. */
+					__(
+						'Paused until %2$s: %1$s refused the API key. Fix it in Settings.',
+						'sortcapy'
+					),
+					breaker.provider ?? __( 'the provider', 'sortcapy' ),
+					until
+				)
+			: sprintf(
+					/* translators: %s: time of day. */
+					__( 'Paused until %s after provider errors', 'sortcapy' ),
+					until
+				),
+		status: breaker.key_refused ? 'error' : 'warning',
+	};
 }
 
 export function statusLabel( status: CheckStatus ): string {

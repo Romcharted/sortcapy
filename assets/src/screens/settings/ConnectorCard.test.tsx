@@ -61,6 +61,13 @@ function settings(
 		demo: false,
 		demo_available: ! hasKey,
 		erase_on_uninstall: true,
+		breaker: {
+			open: false,
+			until: null,
+			reason: null,
+			provider: null,
+			key_refused: false,
+		},
 		connector: {
 			supported: true,
 			available: true,

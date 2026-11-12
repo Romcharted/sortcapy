@@ -3,6 +3,11 @@
  */
 import apiFetch from '@wordpress/api-fetch';
 
+/**
+ * Internal dependencies
+ */
+import type { BreakerState } from './settings';
+
 /** Response of GET /sortcapy/v1/health (see src/Rest/HealthController.php). */
 export interface Health {
 	plugin_version: string;
@@ -19,6 +24,8 @@ export interface Health {
 		source: string | null;
 		copies: number;
 	};
+	/** Calls to the provider paused after failures or a refused key. */
+	breaker: BreakerState;
 }
 
 export function fetchHealth(): Promise< Health > {

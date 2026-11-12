@@ -24,6 +24,13 @@ const health: Health = {
 		source: 'SortCapy',
 		copies: 2,
 	},
+	breaker: {
+		open: false,
+		until: null,
+		reason: null,
+		provider: null,
+		key_refused: false,
+	},
 };
 
 function report( overrides: Partial< StatsReport > = {} ): StatsReport {
