@@ -375,7 +375,10 @@ final class ShadowModelTest extends SourceTestCase {
 		$repo = $this->container_get( \SortCapy\Db\DecisionRepository::class );
 		$this->container_get( \SortCapy\Db\FeedbackRepository::class )->record( (array) $repo->find( $first ), 'ham', \SortCapy\Db\FeedbackRepository::CORRECTED, 1 );
 
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$admin = self::factory()->user->create_and_get( array( 'role' => 'administrator' ) );
+		// Other tests remove SortCapy's capabilities from every role.
+		$admin->add_cap( \SortCapy\Capabilities::REVIEW );
+		wp_set_current_user( $admin->ID );
 		global $wp_rest_server;
 		$wp_rest_server = new \WP_REST_Server();
 		$server         = $wp_rest_server;

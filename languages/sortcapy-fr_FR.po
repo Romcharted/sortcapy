@@ -6357,12 +6357,6 @@ msgstr "Comparer avec un modèle ombre"
 msgid "Provider of the shadow model"
 msgstr "Fournisseur du modèle ombre"
 
-#. translators: %s: provider name.
-#: build/index.js:133
-#, js-format
-msgid "Models available on %s for the shadow model"
-msgstr "Modèles disponibles chez %s pour le modèle ombre"
-
 #. translators: 1: active model, 2: its input price, 3: shadow model, 4: its input price.
 #: build/index.js:134
 #, js-format
@@ -6424,3 +6418,9 @@ msgstr "Le modèle ombre n’a pas pu être enregistré."
 #: build/index.js:138
 msgid "Save the shadow model"
 msgstr "Enregistrer le modèle ombre"
+
+#. translators: %s: provider name.
+#: build/index.js:133
+#, js-format
+msgid "Possible shadow models at %s"
+msgstr "Modèles ombre possibles chez %s"

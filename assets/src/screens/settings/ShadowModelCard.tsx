@@ -411,10 +411,7 @@ export function ShadowModelCard( {
 						label={ __( 'Shadow model', 'sortcapy' ) }
 						tableLabel={ sprintf(
 							/* translators: %s: provider name. */
-							__(
-								'Models available on %s for the shadow model',
-								'sortcapy'
-							),
+							__( 'Possible shadow models at %s', 'sortcapy' ),
 							provider.label
 						) }
 						disabled={

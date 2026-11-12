@@ -176,7 +176,7 @@ describe( 'ShadowModelCard', () => {
 			/Active model: Jev 1\.14, \$0\.042 per million input tokens\. Shadow model: Jev 1\.13, \$0\.042/
 		);
 		const table = screen.getByRole( 'table', {
-			name: 'Models available on OpenRouter for the shadow model',
+			name: 'Possible shadow models at OpenRouter',
 		} );
 		expect(
 			within( table ).getByRole( 'radio', { name: /Jev 1\.14/ } )

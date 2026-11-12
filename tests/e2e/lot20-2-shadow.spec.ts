@@ -153,7 +153,7 @@ test.describe( 'Lot 20.2: the shadow model', () => {
 			.getByRole( 'switch', { name: 'Compare with a shadow model' } )
 			.click();
 		const models = card.getByRole( 'table', {
-			name: 'Models available on OpenRouter for the shadow model',
+			name: 'Possible shadow models at OpenRouter',
 		} );
 		await expect(
 			models
