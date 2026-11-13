@@ -18,6 +18,8 @@ use SortCapy\Jev\QuestionSet;
 use SortCapy\Jev\Result;
 use SortCapy\Pipeline\Decision;
 use SortCapy\Pipeline\DecisionPolicy;
+use SortCapy\Sources\Images\ImageRef;
+use SortCapy\Sources\Images\SourceImages;
 
 /**
  * A Source plugs one kind of content (comments, reviews, form entries…) into
@@ -293,6 +295,67 @@ abstract class Source {
 	 */
 	public function settings_fields(): array {
 		return array();
+	}
+
+	/**
+	 * Every field the core stores for this Source: settings_fields(), plus
+	 * the "Send images" group of a Source that has images (API 1.10).
+	 *
+	 * @return list<Field>
+	 */
+	final public function all_settings_fields(): array {
+		return $this->supports_images() ? array_merge( $this->settings_fields(), SourceImages::fields() ) : $this->settings_fields();
+	}
+
+	/**
+	 * Source API 1.10: whether this Source's items can have images (the
+	 * photos of a review, a featured image, files sent with a form). The core
+	 * then offers a "Send images" option, off by default, and sends the
+	 * images to models that read them. Default: no.
+	 */
+	public function supports_images(): bool {
+		return false;
+	}
+
+	/**
+	 * Source API 1.10: the item's images, as local files (never URLs: see
+	 * ImageRef). Called only while the "Send images" option is on, in the
+	 * background (after the item was decided on its text) unless
+	 * images_in_realtime() says otherwise. The filter `sortcapy_item_images`
+	 * adds attachments.
+	 *
+	 * @param Item $item Item from extract() or load().
+	 * @return list<ImageRef>
+	 */
+	public function images( Item $item ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Default: no image.
+		return array();
+	}
+
+	/**
+	 * Source API 1.10: whether images go with the real-time call, while the
+	 * visitor waits. Only for files that are gone once the request ends
+	 * (Contact Form 7 deletes its uploads after the mail). Default: no, the
+	 * images are read in the background, within no visitor's time.
+	 */
+	public function images_in_realtime(): bool {
+		return false;
+	}
+
+	/**
+	 * Source API 1.10: acts on a stored object after it was classified again
+	 * with its images (SortCapy > the background "images" pass). The object
+	 * may already carry the text decision's action: a confident decision
+	 * applies its action as a review would (apply_review()), anything less
+	 * leaves the object as it is and the decision waits in the review queue.
+	 *
+	 * @param Decision $decision Decision with images.
+	 * @param Item     $item     Item from load().
+	 */
+	public function apply_images( Decision $decision, Item $item ): ?string {
+		if ( Decision::AUTO !== $decision->status || null === $decision->action ) {
+			return null;
+		}
+		return $this->apply_review( $decision->action, $item->object_id );
 	}
 
 	/**

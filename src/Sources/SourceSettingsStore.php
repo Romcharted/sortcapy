@@ -32,7 +32,7 @@ final class SourceSettingsStore {
 	 */
 	public function get( Source $source ): SourceSettings {
 		$defaults = $source->default_settings();
-		$fields   = $source->settings_fields();
+		$fields   = $source->all_settings_fields();
 		$stored   = $this->stored()[ $source->id() ] ?? null;
 		$stored   = is_array( $stored ) ? $stored : array();
 
@@ -65,7 +65,7 @@ final class SourceSettingsStore {
 		if ( null !== $source->derived_categories( $current ) ) {
 			unset( $data['categories'] );
 		}
-		$settings = SourceSettings::from_array( $data, $current, $source->outcomes(), $source->settings_fields(), $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
+		$settings = SourceSettings::from_array( $data, $current, $source->outcomes(), $source->all_settings_fields(), $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
 		$this->save( $source, $settings );
 		return $this->derive( $source, $settings );
 	}
@@ -77,7 +77,7 @@ final class SourceSettingsStore {
 	 */
 	public function reset( Source $source ): SourceSettings {
 		$defaults = $source->default_settings()->with_enabled( $this->get( $source )->enabled );
-		$settings = SourceSettings::from_array( array(), $defaults, $source->outcomes(), $source->settings_fields(), $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
+		$settings = SourceSettings::from_array( array(), $defaults, $source->outcomes(), $source->all_settings_fields(), $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
 		$this->save( $source, $settings );
 		return $this->derive( $source, $settings );
 	}

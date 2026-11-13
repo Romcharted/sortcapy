@@ -153,7 +153,7 @@ final class Calibration {
 		$since     = self::since( $days, $now );
 		$current   = $this->settings->get( $source );
 		$changes   = array_intersect_key( $input, array_flip( array( 'auto_threshold', 'review_floor', 'category_thresholds' ) ) );
-		$candidate = SourceSettings::from_array( $changes, $current, $source->outcomes(), $source->settings_fields(), $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
+		$candidate = SourceSettings::from_array( $changes, $current, $source->outcomes(), $source->all_settings_fields(), $source->category_fields(), $source->flag_actions(), $source->flag_fields() );
 
 		$decisions = $this->repo->decision_bins( $source->id(), $since );
 		$feedback  = $this->repo->feedback_bins( $source->id(), $since );
