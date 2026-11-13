@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E Jev mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid", "vck-e2e-valid" or "cf-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), "sk-e2e-nocredit" gets a 402 (no credit left), anything else gets a 401; Google AI Studio (lot 20.1) takes keys starting with "AIza-e2e-valid" in x-goog-api-key and answers in its own shape; Gemini Decision answers "ham" at 0.8 to a text holding "sortcapy-e2e-shadow-differs" (lot 20.2). Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. Cloudflare (api.cloudflare.com) gets its own shapes: Jev's body wrapped in "input", answers in the REST envelope {result, success, errors} without cost, errors as {errors: [{code, message}]}. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would; the sortcapy_e2e_locale=fr_FR cookie switches the locale to French.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid", "vck-e2e-valid" or "cf-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), "sk-e2e-nocredit" gets a 402 (no credit left), anything else gets a 401; Google AI Studio (lot 20.1) takes keys starting with "AIza-e2e-valid" in x-goog-api-key and answers in its own shape; Gemini Decision answers "ham" at 0.8 to a text holding "sortcapy-e2e-shadow-differs" (lot 20.2); images (lot 20.3) are read in each provider's shape, a URL instead of base64 data gets a 400, and a request with an image whose text holds "sortcapy-e2e-photo" is "spam". Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. Cloudflare (api.cloudflare.com) gets its own shapes: Jev's body wrapped in "input", answers in the REST envelope {result, success, errors} without cost, errors as {errors: [{code, message}]}. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would; the sortcapy_e2e_locale=fr_FR cookie switches the locale to French.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy
@@ -91,6 +91,60 @@ add_filter(
 		// Jev on Cloudflare's universal endpoint: {model, input: {state, questions}}.
 		if ( $cloudflare && is_array( $body ) && isset( $body['input'] ) && is_array( $body['input'] ) ) {
 			$body = array( 'model' => $body['model'] ?? 'unknown' ) + $body['input'];
+		}
+
+		// Lot 20.3: images, in each provider's shape. Google's blocks and
+		// OpenRouter's state array become the text state again; only base64
+		// data URLs are read (a URL gets a 400, as the providers answer).
+		$images = array();
+		if ( is_array( $body ) && isset( $body['input'] ) && is_array( $body['input'] ) && array_is_list( $body['input'] ) ) {
+			foreach ( $body['input'] as $block ) {
+				if ( 'text' === ( $block['type'] ?? '' ) ) {
+					$decoded       = json_decode( (string) $block['text'], true );
+					$body['state'] = is_array( $decoded ) ? $decoded : $block['text'];
+				} elseif ( 'image' === ( $block['type'] ?? '' ) ) {
+					$images[] = 'data:' . (string) ( $block['mime_type'] ?? '' ) . ';base64,' . (string) ( $block['data'] ?? '' );
+				}
+			}
+		}
+		if ( is_array( $body ) && isset( $body['state'] ) && is_array( $body['state'] ) && array_is_list( $body['state'] ) && is_string( $body['state'][0] ?? null ) ) {
+			$parts         = $body['state'];
+			$decoded       = json_decode( (string) array_shift( $parts ), true );
+			$body['state'] = is_array( $decoded ) ? $decoded : array();
+			foreach ( $parts as $part ) {
+				$images[] = (string) ( $part['image_url']['url'] ?? '' );
+			}
+		}
+		if ( is_array( $body ) && isset( $body['images'] ) && is_array( $body['images'] ) ) {
+			$images = array_merge( $images, array_map( 'strval', $body['images'] ) );
+		}
+		if ( array() !== $images ) {
+			foreach ( $images as $image ) {
+				if ( ! str_starts_with( $image, 'data:image/' ) ) {
+					return array(
+						'headers'  => array(),
+						'body'     => (string) wp_json_encode( array( 'error' => array( 'message' => 'Images must be base64 data URLs.' ) ) ),
+						'response' => array(
+							'code'    => 400,
+							'message' => 'Bad Request',
+						),
+						'cookies'  => array(),
+						'filename' => null,
+					);
+				}
+			}
+			// What the last request with images carried, for the E2E checks.
+			update_option(
+				'sortcapy_e2e_last_images',
+				array(
+					'host'   => $host,
+					'model'  => is_array( $body ) ? (string) ( $body['model'] ?? '' ) : '',
+					'count'  => count( $images ),
+					'bytes'  => array_sum( array_map( 'strlen', $images ) ),
+					'is_url' => false,
+				),
+				false
+			);
 		}
 		$model     = is_array( $body ) && isset( $body['model'] ) ? (string) $body['model'] : 'unknown';
 		$questions = is_array( $body ) && isset( $body['questions'] ) && is_array( $body['questions'] ) ? $body['questions'] : array();
@@ -261,6 +315,12 @@ add_filter(
 				if ( str_contains( $model, 'gemini' ) && str_contains( $text, 'sortcapy-e2e-shadow-differs' ) ) {
 					$choice = 'ham';
 					$score  = 0.8;
+				}
+				// Lot 20.3: the photo of a marked review is spam, which only a
+				// model that received the image can see.
+				if ( array() !== $images && str_contains( $text, 'sortcapy-e2e-photo' ) ) {
+					$choice = 'spam';
+					$score  = 0.97;
 				}
 				if ( ! in_array( $choice, $labels, true ) ) {
 					$choice = (string) ( $labels[0] ?? 'ham' );

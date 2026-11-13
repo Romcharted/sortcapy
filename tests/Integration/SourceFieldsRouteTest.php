@@ -52,7 +52,10 @@ final class SourceFieldsRouteTest extends SourceTestCase {
 		$posts = $this->source( 'posts' );
 
 		$this->assertFalse( $posts['categories_editable'] );
-		$this->assertSame( array( 'post_type', 'taxonomies', 'term_choice', 'meta_fields', 'mode', 'hold', 'text_max' ), array_column( $posts['fields'], 'id' ) );
+		// The "Send images" group follows the Source's own fields (lot 20.3).
+		$this->assertSame( array( 'post_type', 'taxonomies', 'term_choice', 'meta_fields', 'mode', 'hold', 'text_max', 'images', 'images_max', 'images_side' ), array_column( $posts['fields'], 'id' ) );
+		$this->assertFalse( $posts['fields'][7]['default'], 'Images are off by default.' );
+		$this->assertSame( array( 1, '768' ), array( $posts['fields'][8]['default'], $posts['fields'][9]['default'] ) );
 		$this->assertSame( array( 'number', 200, 58000 ), array( $posts['fields'][6]['type'], $posts['fields'][6]['min'], $posts['fields'][6]['max'] ) );
 		$this->assertSame( 'post_type', $posts['fields'][1]['depends_on'] );
 		$this->assertSame( array( 'flat', 'hierarchical' ), array_column( $posts['fields'][2]['choices'], 'value' ) );
@@ -69,6 +72,9 @@ final class SourceFieldsRouteTest extends SourceTestCase {
 				'mode'        => 'suggest',
 				'hold'        => false,
 				'text_max'    => 2000,
+				'images'      => false,
+				'images_max'  => 1,
+				'images_side' => '768',
 			),
 			$posts['settings']['options']
 		);
