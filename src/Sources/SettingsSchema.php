@@ -55,7 +55,9 @@ final class SettingsSchema {
 			'options'             => array(
 				'description'          => __( 'Values of the source\'s own settings, checked against its fields.', 'sortcapy' ),
 				'type'                 => 'object',
-				'additionalProperties' => array( 'type' => array( 'boolean', 'integer', 'string', 'array' ) ),
+				// Integer first: WordPress takes the first type a value fits,
+				// and 1 fits "boolean" (it became true, refused by a number field).
+				'additionalProperties' => array( 'type' => array( 'integer', 'boolean', 'string', 'array' ) ),
 			),
 			'flags'               => array(
 				'description' => __( 'Labels the owner defined (Source API 1.8), in display order.', 'sortcapy' ),
