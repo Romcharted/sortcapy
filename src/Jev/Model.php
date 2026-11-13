@@ -23,6 +23,13 @@ final class Model {
 	public readonly array $inputs;
 
 	/**
+	 * What SortCapy sends in images.
+	 *
+	 * @var ImageSupport
+	 */
+	public readonly ImageSupport $images;
+
+	/**
 	 * Builds a model.
 	 *
 	 * @param string       $id                  Identifier stored in the settings and shown (pinned, never an alias).
@@ -37,6 +44,7 @@ final class Model {
 	 * @param InputType[]  $inputs              Kinds of input the provider documents for this model on the endpoint SortCapy calls.
 	 * @param bool         $zero_data_retention Whether the gateway serves this model under its zero data retention routing (OpenRouter `zdr`, Vercel `zeroDataRetention`).
 	 * @param float        $output_price        List price, USD per million output tokens: decision models answer with probabilities, not tokens.
+	 * @param ImageSupport $images              What SortCapy sends this model in images (lot 20.3); none unless declared.
 	 * @phpstan-param positive-int $context_tokens
 	 * @phpstan-param positive-int $text_limit
 	 * @phpstan-param list<InputType> $inputs
@@ -54,7 +62,9 @@ final class Model {
 		array $inputs = array( InputType::Text ),
 		public readonly bool $zero_data_retention = false,
 		public readonly float $output_price = 0.0,
+		?ImageSupport $images = null,
 	) {
+		$this->images = $images ?? ImageSupport::none();
 		// Text always comes first; the other kinds follow in the enum's order.
 		$this->inputs = array_values(
 			array_filter(
@@ -83,7 +93,7 @@ final class Model {
 	/**
 	 * Plain array (REST).
 	 *
-	 * @return array{id: string, label: string, family: string, context_tokens: int, list_price: float, output_price: float, text_limit: int, inputs: list<string>, zero_data_retention: bool}
+	 * @return array{id: string, label: string, family: string, context_tokens: int, list_price: float, output_price: float, text_limit: int, inputs: list<string>, zero_data_retention: bool, images: array{sent: bool, reason: string|null, beta: bool, max_count: int, max_side: int, tokens_per_image: int|null}}
 	 */
 	public function to_array(): array {
 		return array(
@@ -96,6 +106,7 @@ final class Model {
 			'text_limit'          => $this->text_limit,
 			'inputs'              => array_map( static fn ( InputType $type ): string => $type->value, $this->inputs ),
 			'zero_data_retention' => $this->zero_data_retention,
+			'images'              => $this->images->to_array(),
 		);
 	}
 }

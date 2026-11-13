@@ -39,7 +39,9 @@ final class ProviderCommand {
 
 	/**
 	 * Lists every provider and model, with context window, input and output
-	 * prices (USD per million tokens) and the inputs each model accepts.
+	 * prices (USD per million tokens), the inputs each model accepts and
+	 * whether SortCapy sends it images (`images`: yes, or why not: text_only,
+	 * beta, undocumented).
 	 *
 	 * ## OPTIONS
 	 *
@@ -77,12 +79,13 @@ final class ProviderCommand {
 					'price'      => $this->settings->price( $profile->id, $model->id ),
 					'output'     => $model->output_price,
 					'inputs'     => implode( ',', $model->to_array()['inputs'] ),
+					'images'     => $model->images->sends() ? 'yes' : (string) $model->images->reason,
 					'key'        => $this->keys->describe( $profile->id )['has_key'] ? 'yes' : 'no',
 					'selected'   => $profile->id === $selected && $model->id === $chosen ? 'yes' : '',
 				);
 			}
 		}
-		Utils\format_items( $assoc_args['format'] ?? 'table', $rows, array( 'provider', 'model', 'family', 'context', 'text_limit', 'price', 'output', 'inputs', 'key', 'selected' ) );
+		Utils\format_items( $assoc_args['format'] ?? 'table', $rows, array( 'provider', 'model', 'family', 'context', 'text_limit', 'price', 'output', 'inputs', 'images', 'key', 'selected' ) );
 	}
 
 	/**

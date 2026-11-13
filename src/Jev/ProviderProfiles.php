@@ -51,6 +51,18 @@ final class ProviderProfiles {
 	public const CLEF_FLASH_TEXT_LIMIT = 22000;
 
 	/**
+	 * Most bytes of one image sent to Clef and Clef Omni: about 300 KB
+	 * (https://openrouter.ai/docs/guides/community/multimodal-decisions#limits).
+	 */
+	public const CLEF_IMAGE_BYTES = 300 * 1024;
+
+	/**
+	 * Most bytes of one image sent to Clef Flash: its 24,576 tokens at about
+	 * 4 base64 characters per token leave about 70 KB of image.
+	 */
+	public const CLEF_FLASH_IMAGE_BYTES = 70 * 1024;
+
+	/**
 	 * Gemini Decision 1's list price, USD per million input tokens, at Google
 	 * (paid tier), OpenRouter and Vercel alike (output is free).
 	 */
@@ -118,15 +130,63 @@ final class ProviderProfiles {
 	}
 
 	/**
-	 * A Jev model as every provider but Cloudflare serves it: text and images
-	 * (OpenRouter and Vercel catalogues, TypeSafe's image guide), on every
-	 * zero data retention list.
+	 * Image types every model that gets images reads (Jev: PNG and JPEG only).
+	 */
+	private const IMAGE_TYPES = array( 'image/jpeg', 'image/png', 'image/webp' );
+
+	/**
+	 * Most images SortCapy sends in one request: Clef's limit, and the most a
+	 * Source may be set to.
+	 */
+	public const MAX_IMAGES = 4;
+
+	/**
+	 * Jev's images (https://docs.typesafe.ai/images): PNG or JPEG, 280 to
+	 * 1,568 pixels per side, in TypeSafe's `assets` shape. TypeSafe calls the
+	 * feature "Dreamer-ready", not ready for production, and OpenRouter runs
+	 * every Jev request with an image in TypeSafe's slower, less accurate
+	 * long-context mode: declared here, never sent (owner decision of
+	 * 2026-11-13, lot 20.3).
+	 */
+	private static function jev_images(): ImageSupport {
+		return new ImageSupport( ImageEncoding::TypeSafeAssets, false, ImageSupport::REASON_BETA, self::MAX_IMAGES, 280, 1568, 4 * 1048576, array( 'image/jpeg', 'image/png' ) );
+	}
+
+	/**
+	 * Gemini Decision 1's images on OpenRouter (`image_url` parts in the
+	 * state array) or at Google (`image` blocks), at Google's `low`
+	 * resolution: about 280 tokens each.
+	 *
+	 * @param ImageEncoding $encoding Request shape.
+	 */
+	private static function gemini_images( ImageEncoding $encoding ): ImageSupport {
+		return new ImageSupport( $encoding, true, null, self::MAX_IMAGES, 1, 1568, 4 * 1048576, self::IMAGE_TYPES, 280, 'low' );
+	}
+
+	/**
+	 * Clef's images on Cloudflare: at most 4 (4 MiB each, 8 MiB together),
+	 * scaled to at most about one megapixel and 1,024 tokens. Workers AI
+	 * estimates a request's tokens from the base64 length (about 4
+	 * characters per token) before reading it, so each image is kept small:
+	 * about 300 KB for Clef and Clef Omni (OpenRouter's guidance), less for
+	 * Clef Flash and its 24,576-token context.
+	 *
+	 * @param int $max_bytes Most bytes of one image.
+	 */
+	private static function clef_images( int $max_bytes ): ImageSupport {
+		return new ImageSupport( ImageEncoding::CloudflareImages, true, null, self::MAX_IMAGES, 1, 1024, $max_bytes, self::IMAGE_TYPES, 1027 );
+	}
+
+	/**
+	 * A Jev model as TypeSafe and OpenRouter serve it: text and images
+	 * (TypeSafe's image guide, OpenRouter's catalogue), on every zero data
+	 * retention list. Images are never sent (jev_images()).
 	 *
 	 * @param string $id    Identifier at this provider.
 	 * @param string $label Display name.
 	 */
 	private static function jev( string $id, string $label ): Model {
-		return new Model( $id, $label, ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, inputs: array( InputType::Image ), zero_data_retention: true );
+		return new Model( $id, $label, ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, inputs: array( InputType::Image ), zero_data_retention: true, images: self::jev_images() );
 	}
 
 	/**
@@ -138,12 +198,13 @@ final class ProviderProfiles {
 	 * @param float       $price          USD per million input tokens.
 	 * @param int         $text_limit     Characters of text.
 	 * @param InputType[] $inputs         Kinds of input besides text.
+	 * @param int         $image_bytes    Most bytes of one image sent.
 	 * @phpstan-param positive-int $context_tokens
 	 * @phpstan-param positive-int $text_limit
 	 * @phpstan-param list<InputType> $inputs
 	 */
-	private static function clef( string $name, string $label, int $context_tokens, float $price, int $text_limit, array $inputs ): Model {
-		return new Model( '@cf/cloudflare/' . $name, $label, ModelFamily::Clef, $context_tokens, $price, $text_limit, $name, '/ai/run/@cf/cloudflare/' . $name, inputs: $inputs, zero_data_retention: true );
+	private static function clef( string $name, string $label, int $context_tokens, float $price, int $text_limit, array $inputs, int $image_bytes ): Model {
+		return new Model( '@cf/cloudflare/' . $name, $label, ModelFamily::Clef, $context_tokens, $price, $text_limit, $name, '/ai/run/@cf/cloudflare/' . $name, inputs: $inputs, zero_data_retention: true, images: self::clef_images( $image_bytes ) );
 	}
 
 	/**
@@ -151,12 +212,13 @@ final class ProviderProfiles {
 	 * Vercel): same body as Jev, served by Google AI Studio, so outside the
 	 * gateways' zero data retention routing.
 	 *
-	 * @param string      $id     Identifier at this provider.
-	 * @param InputType[] $inputs Kinds of input the gateway forwards besides text.
+	 * @param string       $id     Identifier at this provider.
+	 * @param InputType[]  $inputs Kinds of input the gateway forwards besides text.
+	 * @param ImageSupport $images What SortCapy sends in images.
 	 * @phpstan-param list<InputType> $inputs
 	 */
-	private static function gemini_decision( string $id, array $inputs ): Model {
-		return new Model( $id, 'Gemini Decision 1', ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, inputs: $inputs );
+	private static function gemini_decision( string $id, array $inputs, ImageSupport $images ): Model {
+		return new Model( $id, 'Gemini Decision 1', ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, inputs: $inputs, images: $images );
 	}
 
 	/**
@@ -175,7 +237,7 @@ final class ProviderProfiles {
 					self::jev( 'typesafe/jev-1.14', 'Jev 1.14' ),
 					self::jev( 'typesafe/jev-1.13', 'Jev 1.13' ),
 					// https://openrouter.ai/google/gemini-decision-1: text, images, audio, video, files.
-					self::gemini_decision( 'google/gemini-decision-1', array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ) ),
+					self::gemini_decision( 'google/gemini-decision-1', array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ), self::gemini_images( ImageEncoding::StateParts ) ),
 				),
 				'SORTCAPY_OPENROUTER_API_KEY',
 				'https://openrouter.ai/settings/keys',
@@ -196,10 +258,15 @@ final class ProviderProfiles {
 				'Vercel AI Gateway',
 				'https://ai-gateway.vercel.sh/typesafe',
 				array(
-					self::jev( 'typesafe-ai/jev-1.14.0', 'Jev 1.14' ),
-					// The TypeSafe-compatible API forwards text and images only
-					// (https://vercel.com/changelog/gemini-decision-1-now-available-on-ai-gateway).
-					self::gemini_decision( 'google/gemini-decision-1', array( InputType::Image ) ),
+					// Vercel's Decision guide: "Models that only accept text,
+					// such as typesafe-ai/jev, return a 400 error for requests
+					// with images", although its catalogue lists images for
+					// the pinned versions. Text only.
+					new Model( 'typesafe-ai/jev-1.14.0', 'Jev 1.14', ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, zero_data_retention: true, images: ImageSupport::none( ImageSupport::REASON_UNDOCUMENTED ) ),
+					// The TypeSafe-compatible API forwards text and images
+					// (https://vercel.com/changelog/gemini-decision-1-now-available-on-ai-gateway),
+					// but no page shows how an image is written there: text only.
+					self::gemini_decision( 'google/gemini-decision-1', array( InputType::Image ), ImageSupport::none( ImageSupport::REASON_UNDOCUMENTED ) ),
 				),
 				'SORTCAPY_VERCEL_API_KEY',
 				'https://vercel.com/docs/ai-gateway/authentication-and-byok',
@@ -211,11 +278,13 @@ final class ProviderProfiles {
 				self::CLOUDFLARE_BASE,
 				array(
 					// Third-party model on the universal endpoint: body wrapped in
-					// `input`. Cloudflare documents text only for it.
-					new Model( 'typesafe/jev-1.14.0', 'Jev 1.14', ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, null, null, RequestShape::Wrapped, zero_data_retention: true ),
-					self::clef( 'clef-flash', 'Clef Flash', 24576, 0.038, self::CLEF_FLASH_TEXT_LIMIT, array( InputType::Image ) ),
-					self::clef( 'clef', 'Clef', 65536, 0.24, self::CLEF_TEXT_LIMIT, array( InputType::Image ) ),
-					self::clef( 'clef-omni', 'Clef Omni', 64000, 0.15, self::CLEF_TEXT_LIMIT, array( InputType::Image, InputType::Audio, InputType::Video ) ),
+					// `input`. Cloudflare documents images in `input.assets` as a
+					// beta "not recommended for production"
+					// (https://developers.cloudflare.com/ai/models/typesafe/jev-1.14.0/).
+					new Model( 'typesafe/jev-1.14.0', 'Jev 1.14', ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, null, null, RequestShape::Wrapped, array( InputType::Image ), zero_data_retention: true, images: self::jev_images() ),
+					self::clef( 'clef-flash', 'Clef Flash', 24576, 0.038, self::CLEF_FLASH_TEXT_LIMIT, array( InputType::Image ), self::CLEF_FLASH_IMAGE_BYTES ),
+					self::clef( 'clef', 'Clef', 65536, 0.24, self::CLEF_TEXT_LIMIT, array( InputType::Image ), self::CLEF_IMAGE_BYTES ),
+					self::clef( 'clef-omni', 'Clef Omni', 64000, 0.15, self::CLEF_TEXT_LIMIT, array( InputType::Image, InputType::Audio, InputType::Video ), self::CLEF_IMAGE_BYTES ),
 				),
 				'SORTCAPY_CLOUDFLARE_API_TOKEN',
 				// phpcs:disable PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Links shown in Settings (where to create a token, privacy policy), never loaded: the sniff matches any cloudflare.com URL but api.cloudflare.com.
@@ -234,7 +303,7 @@ final class ProviderProfiles {
 					// https://aistudio.google.com/docs/models/gemini-decision-1:
 					// Google publishes no dated version; the model that answered
 					// is recorded with every decision, as for Clef.
-					new Model( 'gemini-decision-1', 'Gemini Decision 1', ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, null, null, RequestShape::GoogleDecisions, array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ) ),
+					new Model( 'gemini-decision-1', 'Gemini Decision 1', ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, null, null, RequestShape::GoogleDecisions, array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ), images: self::gemini_images( ImageEncoding::GoogleBlocks ) ),
 				),
 				'SORTCAPY_GOOGLE_API_KEY',
 				'https://aistudio.google.com/apikey',
