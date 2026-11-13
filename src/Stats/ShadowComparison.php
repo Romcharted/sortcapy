@@ -192,6 +192,9 @@ final class ShadowComparison {
 			'answered'        => 0,
 			'pairs'           => 0,
 			'agree'           => 0,
+			'mixed_inputs'    => 0,
+			'same_inputs'     => 0,
+			'agree_same'      => 0,
 			'disagreements'   => array(),
 			'checked'         => 0,
 			'correct'         => array(
@@ -261,8 +264,19 @@ final class ShadowComparison {
 		if ( Decision::AUTO === $pair['would_status'] ) {
 			++$group['auto']['shadow'];
 		}
+		// One model read the images and the other did not (lot 20.3): their
+		// agreement is also given on the pairs that read the same thing.
+		$same = ( $pair['images_sent'] ?? 0 ) === ( $pair['active_images_sent'] ?? 0 );
+		if ( $same ) {
+			++$group['same_inputs'];
+		} else {
+			++$group['mixed_inputs'];
+		}
 		if ( $pair['active_label'] === $pair['label'] ) {
 			++$group['agree'];
+			if ( $same ) {
+				++$group['agree_same'];
+			}
 		} else {
 			$key                            = $pair['active_label'] . "\n" . $pair['label'];
 			$group['disagreements'][ $key ] = ( $group['disagreements'][ $key ] ?? 0 ) + 1;
@@ -344,6 +358,8 @@ final class ShadowComparison {
 			'answered'        => $answered,
 			'pairs'           => $pairs,
 			'agreement'       => $share( (int) $group['agree'], $pairs ),
+			'mixed_inputs'    => (int) $group['mixed_inputs'],
+			'agreement_same'  => $share( (int) $group['agree_same'], (int) $group['same_inputs'] ),
 			'disagreements'   => $disagreements,
 			'checked'         => $checked,
 			'enough_checked'  => $checked >= self::MIN_CHECKED,

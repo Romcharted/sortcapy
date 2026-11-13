@@ -21,6 +21,7 @@ use SortCapy\Jev\ProviderProfiles;
 use SortCapy\Jev\RequestOptions;
 use SortCapy\Plugin;
 use SortCapy\Settings\Settings;
+use SortCapy\Sources\Images\SourceImages;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\SourceSettingsStore;
 
@@ -93,6 +94,7 @@ final class Shadow {
 	 * @param DecisionPolicy      $policy    Category and confidence of an answer.
 	 * @param ShadowBudget        $budget    Monthly spending.
 	 * @param Clock               $clock     Time source.
+	 * @param SourceImages        $images    Images of an item (lot 20.3).
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -105,6 +107,7 @@ final class Shadow {
 		private DecisionPolicy $policy,
 		private ShadowBudget $budget,
 		private Clock $clock,
+		private SourceImages $images,
 	) {
 		$this->breaker = new CircuitBreaker( $clock, self::BREAKER_OPTION );
 	}
@@ -179,6 +182,7 @@ final class Shadow {
 			'cost_nanos'      => 0,
 			'latency_ms'      => null,
 			'error_code'      => null,
+			'images_sent'     => 0,
 		);
 		$skip = function ( string $code ) use ( $base ): void {
 			$this->rows->insert( array( 'error_code' => $code ) + $base );
@@ -227,9 +231,17 @@ final class Shadow {
 			return;
 		}
 
+		// The same rule as the active model: images only to a model that reads
+		// them, else the text alone (lot 20.3).
+		$item    = $this->images->attach( $source, $item );
+		$images  = $this->images->prepare( $source, $item, $model );
+		$sent    = $images->count();
+		$options = new RequestOptions( timeout: 10.0, budget: 30.0, max_retries: 2, breaker: $this->breaker );
+
 		$start = $this->clock->now();
 		try {
-			$result = $this->client->system_one( $connection, $item->state, $questions, new RequestOptions( timeout: 10.0, budget: 30.0, max_retries: 2, breaker: $this->breaker ) );
+			list( $result, $kept ) = $this->client->system_one_with_images( $connection, $item->state, $questions, $options, $images->images );
+			$sent                  = $kept ? $sent : 0;
 		} catch ( JevException $error ) {
 			$this->rows->insert(
 				array(
@@ -241,7 +253,7 @@ final class Shadow {
 		} catch ( InvalidArgumentException ) {
 			$skip( self::SKIP_INVALID );
 			return;
-		}
+		}//end try
 
 		$latency  = $this->elapsed( $start );
 		$decision = $this->policy->decide( $result, $settings, $version, $shadow->provider->value, $latency, Decision::CONTEXT_SHADOW, $source );
@@ -263,6 +275,7 @@ final class Shadow {
 				'output_tokens' => $result->usage->output_tokens,
 				'cost_nanos'    => $cost,
 				'latency_ms'    => $latency,
+				'images_sent'   => $sent,
 			) + $base
 		);
 		$this->budget->add( $cost );
