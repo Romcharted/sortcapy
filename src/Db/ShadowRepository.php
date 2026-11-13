@@ -18,8 +18,8 @@ namespace SortCapy\Db;
  * rows are only read by the Quality screen, the privacy tools and the purge.
  * Every write is bounded (LIMIT).
  *
- * @phpstan-type ShadowRow array{decision_id: int, source: string, object_type: string, object_id: int, provider: string, requested_model: string, model: string, prompt_version: string, label: ?string, confidence: ?float, would_status: ?string, answers: ?string, input_tokens: int, output_tokens: int, cost_nanos: int, latency_ms: ?int, error_code: ?string}
- * @phpstan-type Pair array{id: int, source: string, provider: string, requested_model: string, model: string, label: ?string, confidence: ?float, would_status: ?string, latency_ms: ?int, cost_nanos: int, error_code: ?string, created_at: string, active_provider: string, active_model: string, active_label: ?string, active_confidence: ?float, active_status: string, active_latency_ms: ?int, active_cost_nanos: int, human: ?string}
+ * @phpstan-type ShadowRow array{decision_id: int, source: string, object_type: string, object_id: int, provider: string, requested_model: string, model: string, prompt_version: string, label: ?string, confidence: ?float, would_status: ?string, answers: ?string, input_tokens: int, output_tokens: int, cost_nanos: int, latency_ms: ?int, error_code: ?string, images_sent?: int}
+ * @phpstan-type Pair array{id: int, source: string, provider: string, requested_model: string, model: string, label: ?string, confidence: ?float, would_status: ?string, latency_ms: ?int, cost_nanos: int, error_code: ?string, created_at: string, images_sent: int, active_images_sent: int, active_provider: string, active_model: string, active_label: ?string, active_confidence: ?float, active_status: string, active_latency_ms: ?int, active_cost_nanos: int, human: ?string}
  */
 final class ShadowRepository {
 
@@ -52,9 +52,10 @@ final class ShadowRepository {
 				'cost_nanos'      => $row['cost_nanos'],
 				'latency_ms'      => $row['latency_ms'],
 				'error_code'      => $row['error_code'],
+				'images_sent'     => $row['images_sent'] ?? 0,
 				'created_at'      => current_time( 'mysql', true ),
 			),
-			array( '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%f', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s' )
+			array( '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%f', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%d', '%s' )
 		);
 		return false === $ok ? 0 : (int) $wpdb->insert_id;
 	}
@@ -165,8 +166,8 @@ final class ShadowRepository {
 		$rows  = $wpdb->get_results(
 			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is prepared above.
 			$wpdb->prepare(
-				"SELECT s.id, s.source, s.provider, s.requested_model, s.model, s.label, s.confidence, s.would_status, s.latency_ms, s.cost_nanos, s.error_code, s.created_at,
-					d.provider AS active_provider, d.model AS active_model, d.label AS active_label, d.confidence AS active_confidence, d.status AS active_status, d.latency_ms AS active_latency_ms, d.cost_nanos AS active_cost_nanos,
+				"SELECT s.id, s.source, s.provider, s.requested_model, s.model, s.label, s.confidence, s.would_status, s.latency_ms, s.cost_nanos, s.error_code, s.created_at, s.images_sent,
+					d.provider AS active_provider, d.model AS active_model, d.label AS active_label, d.confidence AS active_confidence, d.status AS active_status, d.latency_ms AS active_latency_ms, d.cost_nanos AS active_cost_nanos, d.images_sent AS active_images_sent,
 					f.label AS human
 				FROM {$wpdb->prefix}sortcapy_shadow s
 				INNER JOIN {$wpdb->prefix}sortcapy_decisions d ON d.id = s.decision_id
@@ -186,26 +187,28 @@ final class ShadowRepository {
 		$pairs = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
 			$pairs[] = array(
-				'id'                => (int) $row['id'],
-				'source'            => (string) $row['source'],
-				'provider'          => (string) $row['provider'],
-				'requested_model'   => (string) $row['requested_model'],
-				'model'             => (string) $row['model'],
-				'label'             => self::text( $row['label'] ),
-				'confidence'        => self::number( $row['confidence'] ),
-				'would_status'      => self::text( $row['would_status'] ),
-				'latency_ms'        => is_numeric( $row['latency_ms'] ) ? (int) $row['latency_ms'] : null,
-				'cost_nanos'        => (int) $row['cost_nanos'],
-				'error_code'        => self::text( $row['error_code'] ),
-				'created_at'        => (string) $row['created_at'],
-				'active_provider'   => (string) $row['active_provider'],
-				'active_model'      => (string) $row['active_model'],
-				'active_label'      => self::text( $row['active_label'] ),
-				'active_confidence' => self::number( $row['active_confidence'] ),
-				'active_status'     => (string) $row['active_status'],
-				'active_latency_ms' => is_numeric( $row['active_latency_ms'] ) ? (int) $row['active_latency_ms'] : null,
-				'active_cost_nanos' => (int) $row['active_cost_nanos'],
-				'human'             => self::text( $row['human'] ),
+				'id'                 => (int) $row['id'],
+				'source'             => (string) $row['source'],
+				'provider'           => (string) $row['provider'],
+				'requested_model'    => (string) $row['requested_model'],
+				'model'              => (string) $row['model'],
+				'label'              => self::text( $row['label'] ),
+				'confidence'         => self::number( $row['confidence'] ),
+				'would_status'       => self::text( $row['would_status'] ),
+				'latency_ms'         => is_numeric( $row['latency_ms'] ) ? (int) $row['latency_ms'] : null,
+				'cost_nanos'         => (int) $row['cost_nanos'],
+				'error_code'         => self::text( $row['error_code'] ),
+				'created_at'         => (string) $row['created_at'],
+				'images_sent'        => (int) $row['images_sent'],
+				'active_images_sent' => (int) $row['active_images_sent'],
+				'active_provider'    => (string) $row['active_provider'],
+				'active_model'       => (string) $row['active_model'],
+				'active_label'       => self::text( $row['active_label'] ),
+				'active_confidence'  => self::number( $row['active_confidence'] ),
+				'active_status'      => (string) $row['active_status'],
+				'active_latency_ms'  => is_numeric( $row['active_latency_ms'] ) ? (int) $row['active_latency_ms'] : null,
+				'active_cost_nanos'  => (int) $row['active_cost_nanos'],
+				'human'              => self::text( $row['human'] ),
 			);
 		}//end foreach
 		return $pairs;

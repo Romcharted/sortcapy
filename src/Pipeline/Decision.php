@@ -41,6 +41,12 @@ final class Decision {
 	public const CONTEXT_SHADOW = 'shadow';
 
 	/**
+	 * The background pass that classifies an item again with its images
+	 * (lot 20.3), after a decision on its text.
+	 */
+	public const CONTEXT_IMAGES = 'images';
+
+	/**
 	 * Builds a decision.
 	 *
 	 * @param string      $status         One of the constants above.
@@ -54,6 +60,8 @@ final class Decision {
 	 * @param string      $provider       Provider identifier.
 	 * @param string      $model          Model that answered (or was requested).
 	 * @param string      $context        realtime or recheck.
+	 * @param int         $images_sent    Images sent with the text (lot 20.3).
+	 * @param string|null $image_note     Why an image of the item was not sent (ImagePreparer::SKIP_ code).
 	 */
 	public function __construct(
 		public readonly string $status,
@@ -67,7 +75,19 @@ final class Decision {
 		public readonly string $provider,
 		public readonly string $model,
 		public readonly string $context = self::CONTEXT_REALTIME,
+		public readonly int $images_sent = 0,
+		public readonly ?string $image_note = null,
 	) {
+	}
+
+	/**
+	 * Copy that says which images went with the text.
+	 *
+	 * @param int         $sent Images sent.
+	 * @param string|null $note Why an image was not sent.
+	 */
+	public function with_images( int $sent, ?string $note ): self {
+		return new self( $this->status, $this->label, $this->confidence, $this->action, $this->result, $this->error_code, $this->latency_ms, $this->prompt_version, $this->provider, $this->model, $this->context, $sent, $note );
 	}
 
 	/**

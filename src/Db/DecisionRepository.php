@@ -65,9 +65,11 @@ final class DecisionRepository {
 			'status'         => $decision->status,
 			'error_code'     => $decision->error_code,
 			'applied_action' => $applied_action,
+			'images_sent'    => $decision->images_sent,
+			'image_note'     => $decision->image_note,
 			'created_at'     => current_time( 'mysql', true ),
 		);
-		$formats = array( '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%f', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s' );
+		$formats = array( '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%f', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%d', '%s', '%s' );
 		if ( null !== $job_id ) {
 			$row['job_id'] = $job_id;
 			$formats[]     = '%d';
@@ -104,6 +106,40 @@ final class DecisionRepository {
 		global $wpdb;
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}sortcapy_decisions WHERE object_type = %s AND object_id = %d ORDER BY id ASC", $object_type, $object_id ), ARRAY_A );
 		return is_array( $rows ) ? array_values( $rows ) : array();
+	}
+
+	/**
+	 * Input tokens one image added, measured on a Source's decisions of the
+	 * last 30 days with a model: the mean of the decisions with images minus
+	 * the mean of those without, per image. Null below 5 decisions with
+	 * images or without a text-only mean to compare with.
+	 *
+	 * @param string $source Source identifier.
+	 * @param string $model  Model identifier (as requested; versions start with it).
+	 */
+	public function image_tokens( string $source, string $model ): ?float {
+		global $wpdb;
+		$since = gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS );
+		$row   = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT
+					SUM( images_sent > 0 ) AS with_images,
+					AVG( CASE WHEN images_sent > 0 THEN input_tokens END ) AS tokens_with,
+					AVG( CASE WHEN images_sent > 0 THEN images_sent END ) AS images,
+					AVG( CASE WHEN images_sent = 0 THEN input_tokens END ) AS tokens_without
+				FROM {$wpdb->prefix}sortcapy_decisions
+				WHERE source = %s AND model LIKE %s AND created_at >= %s AND input_tokens > 0",
+				$source,
+				$wpdb->esc_like( $model ) . '%',
+				$since
+			),
+			ARRAY_A
+		);
+		if ( ! is_array( $row ) || (int) $row['with_images'] < 5 || ! is_numeric( $row['tokens_without'] ) || ! is_numeric( $row['images'] ) || (float) $row['images'] <= 0 ) {
+			return null;
+		}
+		$per_image = ( (float) $row['tokens_with'] - (float) $row['tokens_without'] ) / (float) $row['images'];
+		return $per_image > 0 ? $per_image : null;
 	}
 
 	/**

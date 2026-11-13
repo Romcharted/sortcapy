@@ -246,7 +246,7 @@ final class Schema {
 	 */
 	public function current(): array {
 		$latest = array();
-		foreach ( array( $this->version_1(), $this->version_2(), $this->version_3(), $this->version_4(), $this->version_5(), $this->version_6(), $this->version_7(), $this->version_8() ) as $statements ) {
+		foreach ( array( $this->version_1(), $this->version_2(), $this->version_3(), $this->version_4(), $this->version_5(), $this->version_6(), $this->version_7(), $this->version_8(), $this->version_9() ) as $statements ) {
 			foreach ( $statements as $statement ) {
 				if ( 1 === preg_match( '/^CREATE TABLE (\S+)/', $statement, $match ) ) {
 					$latest[ $match[1] ] = $statement;
@@ -393,6 +393,28 @@ final class Schema {
   KEY created_at (created_at),
   KEY model_created (model,created_at)
 ) {$collate};",
+		);
+	}
+
+	/**
+	 * Version 9 (lot 20.3): how many images each decision and each shadow
+	 * answer read (`images_sent`), and why an image of the item was not sent
+	 * (`image_note`). No image, URL or file name is stored.
+	 *
+	 * @return list<string>
+	 */
+	public function version_9(): array {
+		return array(
+			str_replace(
+				"  applied_action varchar(40) NULL,\n",
+				"  applied_action varchar(40) NULL,\n  images_sent tinyint(3) unsigned NOT NULL DEFAULT 0,\n  image_note varchar(32) NULL,\n",
+				$this->version_3()[0]
+			),
+			str_replace(
+				"  error_code varchar(40) NULL,\n",
+				"  error_code varchar(40) NULL,\n  images_sent tinyint(3) unsigned NOT NULL DEFAULT 0,\n",
+				$this->version_8()[0]
+			),
 		);
 	}
 
