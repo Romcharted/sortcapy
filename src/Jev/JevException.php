@@ -103,6 +103,8 @@ final class JevException extends RuntimeException {
 			ErrorKind::CircuitOpen     => $this->breaker_message(),
 			/* translators: %s: provider name. */
 			ErrorKind::Blocked         => sprintf( __( '%s declined to judge this content (its safety filter or moderation blocked it). The item waits for a person in SortCapy > Review.', 'sortcapy' ), $provider ),
+			/* translators: %s: provider name. */
+			ErrorKind::ImageRejected   => sprintf( __( '%s refused the images of this item (too large, or a size or type it does not take). SortCapy sent the text alone.', 'sortcapy' ), $provider ),
 			ErrorKind::NotConfigured   => self::ACCOUNT_MISSING === $this->detail
 				/* translators: %s: provider name, e.g. Cloudflare. */
 				? sprintf( __( 'No %s account ID is set.', 'sortcapy' ), $provider )

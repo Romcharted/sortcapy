@@ -156,22 +156,77 @@ final class ProviderProfile {
 	 * @param string|array<int|string, mixed> $state     State.
 	 * @param stdClass                        $questions Questions, as sent on the wire (QuestionSet::to_wire()).
 	 * @param Privacy                         $privacy   Privacy options.
+	 * @param PreparedImage[]                 $images    Images of the item (lot 20.3), in the model's own shape.
+	 * @phpstan-param list<PreparedImage> $images
 	 * @return array<string, mixed>
-	 * @throws InvalidArgumentException When Google's Decisions API cannot take a question key or the state.
+	 * @throws InvalidArgumentException When Google's Decisions API cannot take a question key or the state, or when images go to a model SortCapy sends none.
 	 */
-	public function payload( Model $model, string|array $state, stdClass $questions, Privacy $privacy ): array {
+	public function payload( Model $model, string|array $state, stdClass $questions, Privacy $privacy, array $images = array() ): array {
+		if ( array() !== $images && ( ! $model->images->sends() || count( $images ) > $model->images->max_count ) ) {
+			// The last guard: an image never reaches a model that does not
+			// read it, whatever the caller prepared.
+			throw new InvalidArgumentException( 'This model gets no images, or fewer.' );
+		}
+		$encoding = array() === $images ? null : $model->images->encoding;
+
 		if ( RequestShape::GoogleDecisions === $model->shape ) {
+			$input = self::google_input( $state );
+			if ( ImageEncoding::GoogleBlocks === $encoding ) {
+				$input = array(
+					array(
+						'type' => 'text',
+						'text' => $input,
+					),
+				);
+				foreach ( $images as $image ) {
+					$input[] = array(
+						'type'      => 'image',
+						'data'      => $image->base64(),
+						'mime_type' => $image->mime,
+					) + ( null === $model->images->resolution ? array() : array( 'resolution' => $model->images->resolution ) );
+				}
+			}
 			return array(
 				'model'     => $model->wire(),
-				'input'     => self::google_input( $state ),
+				'input'     => $input,
 				'questions' => self::google_questions( $questions ),
 			) + $this->privacy_fields( $privacy );
-		}
+		}//end if
+
+		$extra = array();
+		if ( ImageEncoding::TypeSafeAssets === $encoding ) {
+			$assets = array();
+			foreach ( $images as $index => $image ) {
+				$assets[ self::reference( $image, $index ) ] = array(
+					'type'        => 'image',
+					'format'      => $image->format(),
+					'data_base64' => $image->base64(),
+				);
+			}
+			$state = self::with_references( $state, array_keys( $assets ) );
+			$extra = array( 'assets' => $assets );
+		} elseif ( ImageEncoding::StateParts === $encoding ) {
+			$state = array( self::google_input( $state ) );
+			foreach ( $images as $image ) {
+				$part = array( 'url' => $image->data_url() );
+				if ( null !== $model->images->resolution ) {
+					$part['detail'] = $model->images->resolution;
+				}
+				$state[] = array(
+					'type'      => 'image_url',
+					'image_url' => $part,
+				);
+			}
+		} elseif ( ImageEncoding::CloudflareImages === $encoding ) {
+			$extra = array( 'images' => array_map( static fn ( PreparedImage $image ): string => $image->data_url(), $images ) );
+		} elseif ( null !== $encoding ) {
+			throw new InvalidArgumentException( 'This request shape takes no images.' );
+		}//end if
 
 		$request = array(
 			'state'     => $state,
 			'questions' => $questions,
-		);
+		) + $extra;
 
 		$body = RequestShape::Wrapped === $model->shape
 			? array(
@@ -181,6 +236,52 @@ final class ProviderProfile {
 			: array( 'model' => $model->wire() ) + $request;
 
 		return $body + $this->privacy_fields( $privacy );
+	}
+
+	/**
+	 * Headers an image request needs: TypeSafe turns images on per request
+	 * with `TypeSafe-Danger-Zone-Images: true` (a 400 without it).
+	 *
+	 * @param int $images Images in the request.
+	 * @return array<string, string>
+	 */
+	public function image_headers( int $images ): array {
+		return $images > 0 && ProviderId::TypeSafe === $this->id ? array( 'TypeSafe-Danger-Zone-Images' => 'true' ) : array();
+	}
+
+	/**
+	 * A reference for TypeSafe's `assets`: unlikely to occur in any text,
+	 * the same for the same image (requests stay reproducible in tests).
+	 *
+	 * @param PreparedImage $image Image.
+	 * @param int           $index Position in the request.
+	 */
+	private static function reference( PreparedImage $image, int $index ): string {
+		return 'sortcapy-image-' . ( $index + 1 ) . '-' . substr( hash( 'sha256', $image->base64() ), 0, 16 );
+	}
+
+	/**
+	 * The state with its image references under `images`, where questions
+	 * about "the item" read them with the rest of it.
+	 *
+	 * @param string|array<int|string, mixed> $state      State.
+	 * @param string[]                        $references References.
+	 * @phpstan-param list<string> $references
+	 * @return array<int|string, mixed>
+	 * @throws InvalidArgumentException For a packed list of items (images go with one item at a time).
+	 */
+	private static function with_references( string|array $state, array $references ): array {
+		if ( is_string( $state ) ) {
+			return array(
+				'text'   => $state,
+				'images' => $references,
+			);
+		}
+		if ( array_is_list( $state ) ) {
+			throw new InvalidArgumentException( 'Images go with one item at a time.' );
+		}
+		$state[ array_key_exists( 'images', $state ) ? 'sortcapy_images' : 'images' ] = $references;
+		return $state;
 	}
 
 	/**

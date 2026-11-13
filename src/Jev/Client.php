@@ -59,6 +59,38 @@ final class Client {
 	) {
 	}
 
+	// phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber -- InvalidArgumentException comes from system_one(), called here.
+	/**
+	 * Calls system_one() with the item's images, then once more with the
+	 * text alone if the provider refused them (ErrorKind::ImageRejected): an
+	 * image the provider cannot take never costs the item its decision. Like
+	 * system_one(), it throws before any call when the request cannot be built.
+	 *
+	 * @param Connection                      $connection Provider, model and key.
+	 * @param string|array<int|string, mixed> $state      State.
+	 * @param QuestionSet                     $questions  Questions.
+	 * @param RequestOptions                  $options    Timeout and retries.
+	 * @param PreparedImage[]                 $images     Images.
+	 * @phpstan-param list<PreparedImage> $images
+	 * @return array{0: Result, 1: bool} The result, and whether the images went with it.
+	 * @throws JevException When the call fails.
+	 * @throws InvalidArgumentException Before any call, when the request cannot be built.
+	 */
+	public function system_one_with_images( Connection $connection, string|array $state, QuestionSet $questions, RequestOptions $options, array $images ): array {
+		if ( array() === $images ) {
+			return array( $this->system_one( $connection, $state, $questions, $options ), false );
+		}
+		try {
+			return array( $this->system_one( $connection, $state, $questions, $options, $images ), true );
+		} catch ( JevException $error ) {
+			if ( ErrorKind::ImageRejected !== $error->kind ) {
+				throw $error;
+			}
+		}
+		return array( $this->system_one( $connection, $state, $questions, $options ), false );
+	}
+	// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
+
 	/**
 	 * Asks every question about the same state in one request.
 	 *
@@ -66,10 +98,12 @@ final class Client {
 	 * @param string|array<int|string, mixed> $state      What to decide about (string, object or list).
 	 * @param QuestionSet                     $questions  Questions.
 	 * @param RequestOptions|null             $options    Timeout and retries.
+	 * @param PreparedImage[]                 $images     Images of the item, for a model SortCapy sends images (lot 20.3).
+	 * @phpstan-param list<PreparedImage> $images
 	 * @throws JevException When the call fails.
 	 * @throws InvalidArgumentException Before any call, when the request cannot be built.
 	 */
-	public function system_one( Connection $connection, string|array $state, QuestionSet $questions, ?RequestOptions $options = null ): Result {
+	public function system_one( Connection $connection, string|array $state, QuestionSet $questions, ?RequestOptions $options = null, array $images = array() ): Result {
 		$options  = $options ?? new RequestOptions();
 		$provider = $connection->profile->label;
 		// The active model's breaker, unless the call brings its own (the
@@ -86,7 +120,10 @@ final class Client {
 		if ( $connector && ( '' === $state || array() === $state ) ) {
 			throw new InvalidArgumentException( 'A Jev request needs a non-empty state.' );
 		}
-		$body    = $connector ? '' : $this->body( $connection, $state, $questions );
+		if ( $connector && array() !== $images ) {
+			throw new InvalidArgumentException( 'The WordPress AI connector gets no images.' );
+		}
+		$body    = $connector ? '' : $this->body( $connection, $state, $questions, $images );
 		$start   = $this->clock->now();
 		$retry   = 0;
 		$attempt = $options;
@@ -95,7 +132,7 @@ final class Client {
 			try {
 				$result = $connector
 					? $this->connector->classify( $state, $questions, $attempt )
-					: $this->send( $connection, $body, $questions, $attempt );
+					: $this->send( $connection, $body, $questions, $attempt, count( $images ) );
 				$breaker->reset();
 				return $result;
 			} catch ( JevException $error ) {
@@ -126,14 +163,16 @@ final class Client {
 	 * @param Connection                      $connection Provider and model.
 	 * @param string|array<int|string, mixed> $state      State.
 	 * @param QuestionSet                     $questions  Questions.
+	 * @param PreparedImage[]                 $images     Images.
+	 * @phpstan-param list<PreparedImage> $images
 	 * @throws InvalidArgumentException When the body cannot be encoded.
 	 */
-	private function body( Connection $connection, string|array $state, QuestionSet $questions ): string {
+	private function body( Connection $connection, string|array $state, QuestionSet $questions, array $images ): string {
 		if ( '' === $state || array() === $state ) {
 			throw new InvalidArgumentException( 'A Jev request needs a non-empty state.' );
 		}
 
-		$payload = $connection->profile->payload( $connection->model_profile, $state, $questions->to_wire(), $connection->privacy );
+		$payload = $connection->profile->payload( $connection->model_profile, $state, $questions->to_wire(), $connection->privacy, $images );
 
 		$body = wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION );
 		if ( false === $body ) {
@@ -149,9 +188,10 @@ final class Client {
 	 * @param string         $body       JSON body.
 	 * @param QuestionSet    $questions  Questions.
 	 * @param RequestOptions $options    Timeout.
+	 * @param int            $images     Images in the body.
 	 * @throws JevException When the attempt fails.
 	 */
-	private function send( Connection $connection, string $body, QuestionSet $questions, RequestOptions $options ): Result {
+	private function send( Connection $connection, string $body, QuestionSet $questions, RequestOptions $options, int $images = 0 ): Result {
 		$provider = $connection->profile->label;
 		$response = wp_safe_remote_post(
 			$connection->endpoint(),
@@ -162,7 +202,7 @@ final class Client {
 				'httpversion'         => '1.1',
 				'user-agent'          => 'SortCapy/' . SORTCAPY_VERSION,
 				'limit_response_size' => self::MAX_RESPONSE_BYTES,
-				'headers'             => $connection->headers(),
+				'headers'             => $connection->headers() + $connection->profile->image_headers( $images ),
 				'body'                => $body,
 				'data_format'         => 'body',
 			)
@@ -186,8 +226,9 @@ final class Client {
 		);
 
 		$decoded = json_decode( $text, true );
+		$kind    = ErrorKind::from_response( $status, is_array( $decoded ) ? $decoded : array() );
 		throw new JevException(
-			ErrorKind::from_response( $status, is_array( $decoded ) ? $decoded : array() ),
+			$images > 0 ? ErrorKind::with_images( $status, $kind ) : $kind,
 			$provider,
 			$status,
 			$connection->redact( $this->error_detail( $text ) ),

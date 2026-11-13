@@ -41,6 +41,24 @@ enum ErrorKind: string {
 	case Blocked = 'blocked';
 
 	/**
+	 * The provider refused a request because of its images (a 413, or a 400
+	 * or 422 on a request that carried some): too large, a size or type it
+	 * does not take. Never retried as is; the caller sends the text alone.
+	 */
+	case ImageRejected = 'image_rejected';
+
+	/**
+	 * Category of a failed request that carried images: a size limit (413)
+	 * or a refused request (400, 422) is about the images.
+	 *
+	 * @param int       $status HTTP status.
+	 * @param ErrorKind $kind   Category without images in mind.
+	 */
+	public static function with_images( int $status, ErrorKind $kind ): self {
+		return 413 === $status || in_array( $kind, array( self::BadRequest, self::Validation ), true ) ? self::ImageRejected : $kind;
+	}
+
+	/**
 	 * Codes of Google's `error.code` when its input safety filters block a
 	 * request (https://aistudio.google.com/docs/decisions-api#request).
 	 */
