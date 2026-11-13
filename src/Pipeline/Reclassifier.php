@@ -12,6 +12,7 @@ namespace SortCapy\Pipeline;
 use SortCapy\Db\DecisionRepository;
 use SortCapy\Db\MetaMirror;
 use SortCapy\Jev\CircuitBreaker;
+use SortCapy\Sources\Images\SourceImages;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\SourceSettingsStore;
 
@@ -53,6 +54,7 @@ final class Reclassifier {
 	 * @param Scheduler           $scheduler Queue.
 	 * @param CircuitBreaker      $breaker   Global breaker.
 	 * @param Shadow              $shadow    Shadow model (lot 20.2).
+	 * @param SourceImages        $images    Images of an item (lot 20.3).
 	 */
 	public function __construct(
 		private Registry $registry,
@@ -63,6 +65,7 @@ final class Reclassifier {
 		private Scheduler $scheduler,
 		private CircuitBreaker $breaker,
 		private Shadow $shadow,
+		private SourceImages $images,
 	) {
 	}
 
@@ -101,6 +104,8 @@ final class Reclassifier {
 			$this->meta->clear_pending( $type, $id );
 			return;
 		}
+		// In the background, the images go with the text at once (lot 20.3).
+		$item = $this->images->attach( $source, $item );
 
 		$this->gate->reset();
 		$decision = $this->gate->decide( $source, $item, Decision::CONTEXT_RECHECK );

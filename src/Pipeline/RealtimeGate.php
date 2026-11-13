@@ -17,6 +17,8 @@ use SortCapy\Jev\JevException;
 use SortCapy\Jev\QuestionSet;
 use SortCapy\Jev\RequestOptions;
 use SortCapy\Settings\Settings;
+use SortCapy\Sources\Images\ImagePreparer;
+use SortCapy\Sources\Images\SourceImages;
 use SortCapy\Sources\Item;
 use SortCapy\Sources\Source;
 use SortCapy\Sources\SourceSettingsStore;
@@ -51,6 +53,7 @@ final class RealtimeGate {
 	 * @param SourceSettingsStore $sources  Source settings.
 	 * @param DecisionPolicy      $policy   Thresholds.
 	 * @param Clock               $clock    Time source.
+	 * @param SourceImages        $images   Images of an item (lot 20.3).
 	 */
 	public function __construct(
 		private Client $client,
@@ -58,6 +61,7 @@ final class RealtimeGate {
 		private SourceSettingsStore $sources,
 		private DecisionPolicy $policy,
 		private Clock $clock,
+		private SourceImages $images,
 	) {
 	}
 
@@ -106,9 +110,20 @@ final class RealtimeGate {
 			return $this->memo[ $key ];
 		}
 
+		// Images only when the item has some (the Source's option is on) and
+		// the model reads them; otherwise the text goes alone (lot 20.3).
+		$images = $this->images->prepare( $source, $item, $connection->model_profile );
+		$sent   = $images->count();
+		$note   = $images->note;
+
 		$start = $this->clock->now();
 		try {
-			$result   = $this->client->system_one( $connection, $item->state, $questions, $options ?? self::options( $context ) );
+			list( $result, $kept ) = $this->client->system_one_with_images( $connection, $item->state, $questions, $options ?? self::options( $context ), $images->images );
+			if ( ! $kept && $sent > 0 ) {
+				// The provider refused the images: the text went alone.
+				$sent = 0;
+				$note = ImagePreparer::SKIP_REJECTED;
+			}
 			$decision = $this->policy->decide( $result, $settings, $version, $provider->value, $this->elapsed( $start ), $context, $source );
 		} catch ( JevException $error ) {
 			$decision = ErrorKind::Blocked === $error->kind
@@ -118,6 +133,7 @@ final class RealtimeGate {
 			$decision = Decision::deferred( 'invalid_request', $version, $provider->value, $model, $this->elapsed( $start ), $context );
 		}
 
+		$decision           = $decision->with_images( $sent, $note );
 		$this->memo[ $key ] = $decision;
 		return $decision;
 	}

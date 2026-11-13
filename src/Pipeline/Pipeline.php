@@ -14,6 +14,7 @@ use SortCapy\Db\MetaMirror;
 use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Review\ReviewGuard;
 use SortCapy\Sources\Hook;
+use SortCapy\Sources\Images\SourceImages;
 use SortCapy\Sources\Item;
 use SortCapy\Sources\Source;
 use SortCapy\Sources\SourceSettingsStore;
@@ -56,6 +57,8 @@ final class Pipeline {
 	 * @param CircuitBreaker      $breaker   Global breaker.
 	 * @param ReviewGuard         $guard     Raised while the Source acts on the new object.
 	 * @param Shadow              $shadow    Shadow model (lot 20.2).
+	 * @param SourceImages        $images    Images of an item (lot 20.3).
+	 * @param ImagePass           $pass      The background images pass (lot 20.3).
 	 */
 	public function __construct(
 		private SourceSettingsStore $settings,
@@ -66,6 +69,8 @@ final class Pipeline {
 		private CircuitBreaker $breaker,
 		private ReviewGuard $guard,
 		private Shadow $shadow,
+		private SourceImages $images,
+		private ImagePass $pass,
 	) {
 	}
 
@@ -84,6 +89,10 @@ final class Pipeline {
 		$item = $source->extract( Hook::PRE, $args );
 		if ( null === $item || $item->trusted || array() === $item->state ) {
 			return $value;
+		}
+		if ( $source->images_in_realtime() ) {
+			// Files that are gone once the request ends (Contact Form 7).
+			$item = $this->images->attach( $source, $item );
 		}
 
 		$decision = $this->gate->decide( $source, $item, Decision::CONTEXT_REALTIME );
@@ -145,7 +154,11 @@ final class Pipeline {
 			$this->meta->write( $type, $target->object_id, $decision_id, $decision, $entry['action'] );
 		}
 		$this->guard->run( static fn () => $source->after_store( $decision, $target, $entry['action'] ) );
-		$this->shadow->offer( $decision_id, $decision, $target->object_id );
+		// With an images pass to come, the shadow model compares with its
+		// decision instead of the text one.
+		if ( ! $this->pass->offer( $source->id(), $decision_id, $decision, $target->object_id ) ) {
+			$this->shadow->offer( $decision_id, $decision, $target->object_id );
+		}
 
 		if ( $mirrored && $decision->is_deferred() ) {
 			$this->meta->mark_pending( $type, $target->object_id, time() );

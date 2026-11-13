@@ -31,6 +31,7 @@ use SortCapy\Export\LabelledExport;
 use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Multisite\Network;
+use SortCapy\Pipeline\ImagePass;
 use SortCapy\Pipeline\Pipeline;
 use SortCapy\Providers\WpAiClientProvider;
 use SortCapy\Pipeline\Reclassifier;
@@ -226,6 +227,12 @@ final class Plugin {
 			Shadow::HOOK,
 			function ( $decision_id = null ): void {
 				$this->container->get( Shadow::class )->run( $decision_id );
+			}
+		);
+		add_action(
+			ImagePass::HOOK,
+			function ( $decision_id = null ): void {
+				$this->container->get( ImagePass::class )->run( $decision_id );
 			}
 		);
 		add_action(

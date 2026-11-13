@@ -27,6 +27,8 @@ use SortCapy\Pipeline\RealtimeGate;
 use SortCapy\Review\ReviewGuard;
 use SortCapy\Settings\Settings;
 use SortCapy\Sources\BulkSelection;
+use SortCapy\Sources\Images\ImagePreparer;
+use SortCapy\Sources\Images\SourceImages;
 use SortCapy\Sources\Item;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\SourceSettingsStore;
@@ -115,6 +117,7 @@ final class BulkRunner {
 	 * @param ReviewGuard         $guard     Raised while a Source acts.
 	 * @param CircuitBreaker      $breaker   Circuit breaker.
 	 * @param Clock               $clock     Clock.
+	 * @param SourceImages        $images    Images of an item (lot 20.3).
 	 */
 	public function __construct(
 		private JobRepository $jobs,
@@ -128,6 +131,7 @@ final class BulkRunner {
 		private ReviewGuard $guard,
 		private CircuitBreaker $breaker,
 		private Clock $clock,
+		private SourceImages $images,
 	) {
 	}
 
@@ -199,13 +203,15 @@ final class BulkRunner {
 		}
 
 		// A generative connector reads one object per request (Pack is Jev's format).
-		$per_request = ProviderId::WpAiClient === $connection->profile->id ? 1 : max( 1, min( Pack::MAX_ITEMS, $job->per_request ) );
+		// Images go with one object at a time (lot 20.3).
+		$with_images = $this->images->wanted( $source ) && $connection->model_profile->images->sends();
+		$per_request = ProviderId::WpAiClient === $connection->profile->id || $with_images ? 1 : max( 1, min( Pack::MAX_ITEMS, $job->per_request ) );
 		$max_bytes   = Pack::max_bytes( $connection->model_profile );
 		$clean       = true;
 
 		// Stores the decision about one object and moves the cursor past it.
-		$store = function ( int $id, Item $item, Result $result, int $latency ) use ( $job, $source, $settings, $version, $provider, $price, $type ): void {
-			$decision    = $this->policy->decide( $result, $settings, $version, $provider, $latency, Decision::CONTEXT_BULK, $source );
+		$store = function ( int $id, Item $item, Result $result, int $latency, int $images = 0, ?string $note = null ) use ( $job, $source, $settings, $version, $provider, $price, $type ): void {
+			$decision    = $this->policy->decide( $result, $settings, $version, $provider, $latency, Decision::CONTEXT_BULK, $source )->with_images( $images, $note );
 			$action      = $this->guard->run( static fn (): ?string => $source->apply_bulk( $decision, $item ) );
 			$decision_id = $this->decisions->insert( $source->id(), $type, $id, $item->hash(), $decision, $action, $job->id );
 			$this->meta->write( $type, $id, $decision_id, $decision, $action );
@@ -223,10 +229,18 @@ final class BulkRunner {
 		};
 
 		// Classifies one object on its own. False when the batch must stop.
-		$single = function ( int $id, Item $item ) use ( $job, $connection, $questions, $store, $blocked, &$clean ): bool {
-			$sent = $this->clock->now();
+		$single = function ( int $id, Item $item ) use ( $job, $source, $connection, $questions, $store, $blocked, &$clean ): bool {
+			$images = $this->images->prepare( $source, $item, $connection->model_profile );
+			$count  = $images->count();
+			$note   = $images->note;
+			$sent   = $this->clock->now();
 			try {
-				$result = $this->client->system_one( $connection, $item->state, $questions, self::options() );
+				list( $result, $kept ) = $this->client->system_one_with_images( $connection, $item->state, $questions, self::options(), $images->images );
+				if ( ! $kept && $count > 0 ) {
+					// The provider refused the images: the text went alone.
+					$count = 0;
+					$note  = ImagePreparer::SKIP_REJECTED;
+				}
 			} catch ( JevException $error ) {
 				if ( ErrorKind::Blocked === $error->kind ) {
 					$blocked( $id, $item, $this->elapsed( $sent ) );
@@ -237,8 +251,8 @@ final class BulkRunner {
 			} catch ( InvalidArgumentException ) {
 				$clean = false;
 				return $this->failed( $job, $id, ErrorKind::Validation, null );
-			}
-			$store( $id, $item, $result, $this->elapsed( $sent ) );
+			}//end try
+			$store( $id, $item, $result, $this->elapsed( $sent ), $count, $note );
 			return true;
 		};
 
@@ -266,6 +280,7 @@ final class BulkRunner {
 			while ( $position < $count && $queued < $per_request ) {
 				$id   = $ids[ $position ];
 				$item = $this->decisions->exists_for_job( $job->id, $type, $id ) ? null : $source->load( $id );
+				$item = null !== $item && $with_images ? $this->images->attach( $source, $item ) : $item;
 				if ( null === $item || array() === $item->state ) {
 					$chunk[] = array( $id, null );
 					++$position;
