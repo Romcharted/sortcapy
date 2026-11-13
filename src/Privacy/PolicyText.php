@@ -11,6 +11,9 @@ namespace SortCapy\Privacy;
 
 use SortCapy\Jev\ProviderProfiles;
 use SortCapy\Settings\Settings;
+use SortCapy\Sources\Images\SourceImages;
+use SortCapy\Sources\Registry;
+use SortCapy\Sources\SourceSettingsStore;
 
 /**
  * Adds a section to Settings > Privacy > Policy Guide: what SortCapy sends,
@@ -22,10 +25,32 @@ final class PolicyText {
 	/**
 	 * Builds the text.
 	 *
-	 * @param Settings         $settings Settings (provider, retention).
-	 * @param ProviderProfiles $profiles Providers.
+	 * @param Settings            $settings Settings (provider, retention).
+	 * @param ProviderProfiles    $profiles Providers.
+	 * @param Registry            $registry Sources.
+	 * @param SourceSettingsStore $sources  Source settings (which send images).
 	 */
-	public function __construct( private Settings $settings, private ProviderProfiles $profiles ) {
+	public function __construct(
+		private Settings $settings,
+		private ProviderProfiles $profiles,
+		private Registry $registry,
+		private SourceSettingsStore $sources,
+	) {
+	}
+
+	/**
+	 * Names of the available Sources whose "Send images" option is on.
+	 *
+	 * @return list<string>
+	 */
+	private function image_sources(): array {
+		$labels = array();
+		foreach ( $this->registry->all() as $source ) {
+			if ( $this->registry->is_available( $source ) && SourceImages::enabled( $source, $this->sources->get( $source ) ) ) {
+				$labels[] = $source->label();
+			}
+		}
+		return $labels;
 	}
 
 	/**
@@ -68,6 +93,23 @@ final class PolicyText {
 			) . ' ' . esc_html( $feedback ),
 			esc_html__( 'You can ask for an export or the erasure of these decisions with the personal data tools of this site.', 'sortcapy' ),
 		);
+
+		// Images, once the owner turned them on for a Source (lot 20.3).
+		$images = $this->image_sources();
+		if ( array() !== $images ) {
+			array_splice(
+				$paragraphs,
+				2,
+				0,
+				array(
+					sprintf(
+						/* translators: %s: list of sources, e.g. "WooCommerce product reviews, Posts and custom post types". */
+						esc_html__( 'For %s, the images that come with an item (the photos of a product review, the featured image of a post, image files sent with a form) are sent too, to a model that reads images: resized, and without their metadata (camera details, location). The site does not keep them: it records only how many were sent.', 'sortcapy' ),
+						esc_html( wp_sprintf_l( '%l', $images ) )
+					),
+				)
+			);
+		}
 
 		// A shadow model at another provider reads part of the texts too
 		// (lot 20.2): name it, next to the first one.

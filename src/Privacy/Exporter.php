@@ -122,6 +122,9 @@ final class Exporter {
 					__( 'Action applied', 'sortcapy' ) => self::text( $row['applied_action'] ?? '' ),
 					__( 'Provider', 'sortcapy' )       => self::text( $row['provider'] ?? '' ),
 					__( 'Model', 'sortcapy' )          => self::text( $row['model'] ?? '' ),
+					// How many images went with the text (lot 20.3): the images
+					// themselves are never kept.
+					__( 'Images sent', 'sortcapy' )    => self::text( $row['images_sent'] ?? '0' ),
 					__( 'Date (UTC)', 'sortcapy' )     => self::text( $row['created_at'] ?? '' ),
 					__( 'Reviewed (UTC)', 'sortcapy' ) => self::text( $row['reviewed_at'] ?? '' ),
 				)
@@ -146,15 +149,16 @@ final class Exporter {
 			'item_id'           => 'sortcapy-shadow-' . self::text( $row['id'] ?? '' ),
 			'data'              => self::pairs(
 				array(
-					__( 'Source', 'sortcapy' )     => $source,
-					__( 'Item', 'sortcapy' )       => self::text( $row['object_type'] ?? '' ) . ' #' . self::text( $row['object_id'] ?? '' ),
-					__( 'Decision', 'sortcapy' )   => '#' . self::text( $row['decision_id'] ?? '' ),
-					__( 'Category', 'sortcapy' )   => self::text( $row['label'] ?? '' ),
-					__( 'Confidence', 'sortcapy' ) => $confidence,
-					__( 'Error', 'sortcapy' )      => self::text( $row['error_code'] ?? '' ),
-					__( 'Provider', 'sortcapy' )   => self::text( $row['provider'] ?? '' ),
-					__( 'Model', 'sortcapy' )      => self::text( $row['model'] ?? '' ),
-					__( 'Date (UTC)', 'sortcapy' ) => self::text( $row['created_at'] ?? '' ),
+					__( 'Source', 'sortcapy' )      => $source,
+					__( 'Item', 'sortcapy' )        => self::text( $row['object_type'] ?? '' ) . ' #' . self::text( $row['object_id'] ?? '' ),
+					__( 'Decision', 'sortcapy' )    => '#' . self::text( $row['decision_id'] ?? '' ),
+					__( 'Category', 'sortcapy' )    => self::text( $row['label'] ?? '' ),
+					__( 'Confidence', 'sortcapy' )  => $confidence,
+					__( 'Error', 'sortcapy' )       => self::text( $row['error_code'] ?? '' ),
+					__( 'Provider', 'sortcapy' )    => self::text( $row['provider'] ?? '' ),
+					__( 'Model', 'sortcapy' )       => self::text( $row['model'] ?? '' ),
+					__( 'Images sent', 'sortcapy' ) => self::text( $row['images_sent'] ?? '0' ),
+					__( 'Date (UTC)', 'sortcapy' )  => self::text( $row['created_at'] ?? '' ),
 				)
 			),
 		);
