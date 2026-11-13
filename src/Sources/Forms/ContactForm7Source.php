@@ -13,6 +13,7 @@ use Flamingo_Inbound_Message;
 use SortCapy\Pipeline\Decision;
 use SortCapy\Sources\Applied;
 use SortCapy\Sources\Hook;
+use SortCapy\Sources\Images\ImageRef;
 use SortCapy\Sources\Item;
 use SortCapy\Sources\Preview;
 use SortCapy\Sources\Requirement;
@@ -141,6 +142,46 @@ final class ContactForm7Source extends FormSource {
 			return null;
 		}
 		return new Item( $state, self::correlation( $form, $submission ), 0, false, array( 'form_id' => (string) $form->id() ) );
+	}
+
+	/**
+	 * Files sent with a form can be images (Source API 1.10).
+	 */
+	public function supports_images(): bool {
+		return true;
+	}
+
+	/**
+	 * Contact Form 7 deletes its uploads once the mail is sent: the images go
+	 * with the real-time call or not at all.
+	 */
+	public function images_in_realtime(): bool {
+		return true;
+	}
+
+	/**
+	 * The images of the submission's [file] fields, from Contact Form 7's
+	 * temporary folder (they are never kept). Other files are left out.
+	 *
+	 * @param Item $item Item from extract().
+	 * @return list<ImageRef>
+	 */
+	public function images( Item $item ): array {
+		$submission = WPCF7_Submission::get_instance();
+		if ( 0 !== $item->object_id || ! $submission instanceof WPCF7_Submission || ! function_exists( 'wpcf7_upload_tmp_dir' ) ) {
+			return array();
+		}
+		$root = (string) wpcf7_upload_tmp_dir();
+		$refs = array();
+		foreach ( (array) $submission->uploaded_files() as $paths ) {
+			foreach ( (array) $paths as $path ) {
+				$ref = is_string( $path ) && self::is_image_name( $path ) ? ImageRef::from_file( $path, $root ) : null;
+				if ( null !== $ref ) {
+					$refs[] = $ref;
+				}
+			}
+		}
+		return $refs;
 	}
 
 	/**

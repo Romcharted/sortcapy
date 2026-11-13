@@ -11,6 +11,8 @@ namespace SortCapy\Sources\Comments;
 
 use SortCapy\Sources\Category;
 use SortCapy\Sources\Hook;
+use SortCapy\Sources\Images\ImageRef;
+use SortCapy\Sources\Item;
 use SortCapy\Sources\Requirement;
 use WP_Comment;
 
@@ -64,6 +66,43 @@ final class ReviewsSource extends CommentsSource {
 	 */
 	public function instructions(): string {
 		return 'Classify this product review posted on an online shop.';
+	}
+
+	/**
+	 * Comment meta where Customer Reviews for WooCommerce keeps the
+	 * attachment ID of each photo uploaded with a review, one row per photo
+	 * (CR_Reviews::REVIEWS_META_LCL_IMG, version 5.128.0). Its other meta,
+	 * `ivole_review_image`, holds photos hosted elsewhere (URLs): never read.
+	 */
+	public const CUSREV_PHOTO_META = 'ivole_review_image2';
+
+	/**
+	 * Reviews can carry photos (Source API 1.10).
+	 */
+	public function supports_images(): bool {
+		return true;
+	}
+
+	/**
+	 * The review's photos: those Customer Reviews for WooCommerce stored in
+	 * the Media Library, in upload order. Other photo plugins add theirs with
+	 * the `sortcapy_item_images` filter.
+	 *
+	 * @param Item $item Item from load().
+	 * @return list<ImageRef>
+	 */
+	public function images( Item $item ): array {
+		if ( $item->object_id <= 0 ) {
+			return array();
+		}
+		$refs = array();
+		foreach ( (array) get_comment_meta( $item->object_id, self::CUSREV_PHOTO_META, false ) as $id ) {
+			$ref = is_numeric( $id ) ? ImageRef::from_attachment( (int) $id ) : null;
+			if ( null !== $ref ) {
+				$refs[] = $ref;
+			}
+		}
+		return $refs;
 	}
 
 	/**

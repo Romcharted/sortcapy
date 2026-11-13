@@ -9,7 +9,10 @@ declare(strict_types=1);
 
 namespace SortCapy\Sources\Posts;
 
+use SortCapy\Pipeline\Decision;
 use SortCapy\Sources\Field;
+use SortCapy\Sources\Images\ImageRef;
+use SortCapy\Sources\Item;
 use SortCapy\Sources\SourceSettings;
 
 /**
@@ -53,6 +56,37 @@ class PostsSource extends TermsSource {
 	 */
 	public function post_type( SourceSettings $settings ): string {
 		return $settings->option_string( 'post_type' );
+	}
+
+	/**
+	 * Posts can have a featured image (Source API 1.10).
+	 */
+	public function supports_images(): bool {
+		return true;
+	}
+
+	/**
+	 * The featured image only (owner decision of 2026-11-13): the images in
+	 * the content are not sent.
+	 *
+	 * @param Item $item Item from load().
+	 * @return list<ImageRef>
+	 */
+	public function images( Item $item ): array {
+		$id  = $item->object_id > 0 ? (int) get_post_thumbnail_id( $item->object_id ) : 0;
+		$ref = $id > 0 ? ImageRef::from_attachment( $id ) : null;
+		return null === $ref ? array() : array( $ref );
+	}
+
+	/**
+	 * After the images pass: a term is added as after any background
+	 * decision (apply_later()); the term the text decision added stays.
+	 *
+	 * @param Decision $decision Decision with images.
+	 * @param Item     $item     Item from load().
+	 */
+	public function apply_images( Decision $decision, Item $item ): ?string {
+		return $this->apply_later( $decision, $item );
 	}
 
 	/**

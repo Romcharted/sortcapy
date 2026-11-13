@@ -47,6 +47,8 @@ namespace {
 		public function add_spam_log( $data = '' ) {}
 		/** @return array<string, mixed> */
 		public function get_result() {}
+		/** @return array<string, list<string>|string> */
+		public function uploaded_files() {}
 	}
 
 	class WPCF7_Mail {

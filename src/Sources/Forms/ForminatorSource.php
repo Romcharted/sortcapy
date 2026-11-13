@@ -13,6 +13,7 @@ use SortCapy\Pipeline\Decision;
 use SortCapy\Sources\Applied;
 use SortCapy\Sources\Field;
 use SortCapy\Sources\Hook;
+use SortCapy\Sources\Images\ImageRef;
 use SortCapy\Sources\Item;
 use SortCapy\Sources\Preview;
 use SortCapy\Sources\Requirement;
@@ -216,6 +217,43 @@ final class ForminatorSource extends FormSource {
 		}
 		$state = $this->state( self::form_title( $entry['form_id'] ), self::fields( $entry['form_id'], $entry['values'] ) );
 		return array() === $state ? null : new Item( $state, 'forminator:' . $entry['form_id'], $object_id );
+	}
+
+	/**
+	 * Files sent with a form can be images (Source API 1.10).
+	 */
+	public function supports_images(): bool {
+		return true;
+	}
+
+	/**
+	 * The images of a stored entry's upload fields. Forminator keeps each
+	 * file below the uploads folder and records its path with the entry
+	 * (`file.file_path`, a list for a multiple upload); the path is read, the
+	 * URL never is, so a form folder Forminator protects stays private.
+	 *
+	 * @param Item $item Item from load().
+	 * @return list<ImageRef>
+	 */
+	public function images( Item $item ): array {
+		$entry = $item->object_id > 0 ? self::entry( $item->object_id ) : null;
+		if ( null === $entry ) {
+			return array();
+		}
+		$root = ImageRef::uploads_root();
+		$refs = array();
+		foreach ( $entry['values'] as $name => $value ) {
+			if ( ! str_starts_with( (string) $name, 'upload-' ) || ! is_array( $value ) || ! is_array( $value['file'] ?? null ) ) {
+				continue;
+			}
+			foreach ( (array) ( $value['file']['file_path'] ?? array() ) as $path ) {
+				$ref = is_string( $path ) && self::is_image_name( $path ) ? ImageRef::from_file( $path, $root ) : null;
+				if ( null !== $ref ) {
+					$refs[] = $ref;
+				}
+			}
+		}
+		return $refs;
 	}
 
 	/**

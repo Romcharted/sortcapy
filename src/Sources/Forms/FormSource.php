@@ -12,6 +12,7 @@ namespace SortCapy\Sources\Forms;
 use SortCapy\Pipeline\Decision;
 use SortCapy\Sources\Category;
 use SortCapy\Sources\Field;
+use SortCapy\Sources\Images\ImagePreparer;
 use SortCapy\Sources\Item;
 use SortCapy\Sources\Preview;
 use SortCapy\Sources\Source;
@@ -510,6 +511,17 @@ abstract class FormSource extends Source {
 			$parts[] = $field->value;
 		}
 		return Preview::excerpt( trim( (string) preg_replace( '/\s+/u', ' ', implode( ' — ', $parts ) ) ) );
+	}
+
+	/**
+	 * Whether a file sent with a form is named as an image SortCapy may send
+	 * (lot 20.3): its bytes are checked again before it is read.
+	 *
+	 * @param string $path File path or name.
+	 */
+	protected static function is_image_name( string $path ): bool {
+		$type = wp_check_filetype( wp_basename( $path ) )['type'];
+		return is_string( $type ) && in_array( $type, ImagePreparer::SOURCE_TYPES, true );
 	}
 
 	/**
