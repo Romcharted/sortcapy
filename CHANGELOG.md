@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added (lot 20.3)
+
+- Images and attachments: a "Send images to the model" option per Source (off by default, 1 to 4 images per item, 512, 768 or 1,024 pixels), for the photos of WooCommerce reviews stored by Customer Reviews for WooCommerce, the featured image of posts and custom post types, and the image files sent with Contact Form 7 and Forminator. Other photo plugins add attachments with the `sortcapy_item_images` filter. Source API 1.10: `supports_images()`, `images()`, `images_in_realtime()`, `apply_images()`.
+- Images go only to a model that reads them: Clef, Clef Flash and Clef Omni on Cloudflare (`images` array), Gemini Decision 1 on OpenRouter (`image_url` parts in the state) and on Google AI Studio (`image` blocks at `low` resolution). With another model the option is greyed with the reason, and the text goes alone. `GET /settings` and `wp sortcapy provider list` say, per model, whether SortCapy sends it images.
+- Each image is read from a local file only (never a URL), checked before decoding (type from the bytes and the name, 10 MB, 40 megapixels), turned upright, resized and re-encoded without metadata, under the model's byte limit.
+- The background images pass (`sortcapy_images`): real time stays text only (Contact Form 7 aside, whose uploads disappear after the mail); stored items are classified again with their images and a confident answer acts on them. Recheck and bulk jobs send the images at once.
+- Schema 9: `images_sent` and `image_note` on decisions, `images_sent` on shadow answers. The review queue says how many images a decision read; the personal data export lists it; the suggested privacy text names the Sources that send images; the Quality comparison flags the items only one model read with images.
+
+### Changed (lot 20.3)
+
+- Model facts revised against the providers' documentation: Jev on Cloudflare declares images (a beta, not sent), Jev on Vercel AI Gateway no longer does (Vercel's Decision guide answers 400 to an image). Jev reads images only as a TypeSafe beta "not ready for production": SortCapy does not send them.
+- A request refused because of its images (413, or 400/422 with images) is sent again with the text alone (`image_rejected`), without a retry or the circuit breaker.
+
 ### Added (lot 20.2)
 
 - The shadow model: a second model classifies a sample of the real traffic again (real time, recheck and custom Sources; never bulk jobs nor forms that keep no entry), in the background through Action Scheduler, and decides nothing. Settings: provider and model with both prices side by side, share of the traffic (10 % by default), monthly cap ($1 by default), its own key for another provider, what it spent this month and a 30-day estimate. Off by default.

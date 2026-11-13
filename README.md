@@ -47,6 +47,7 @@ For each category, choose what happens:
 
 - **Jev,** by TypeSafe AI, directly or through OpenRouter, Vercel AI Gateway or Cloudflare. **Clef,** by Cloudflare. Or **Gemini Decision 1,** by Google, through OpenRouter, Vercel AI Gateway or Google AI Studio.
 - **Choose knowing the price:** Settings compare each provider's models side by side, with input and output price, context and the inputs each accepts.
+- **Images, when you want them:** turn on "Send images" for a Source and the photos of WooCommerce reviews (Customer Reviews for WooCommerce), featured images and images sent with Contact Form 7 or Forminator go to the models that read them (Clef, Gemini Decision 1), resized and without metadata. Off by default, greyed with the reason for the other models; the visitor never waits for them.
 - Bring your own API key: nothing is bundled, nothing goes through us. If the provider refuses it, SortCapy pauses its calls for five minutes and tells you, instead of making every visitor wait for a refused request.
 - A **demo mode** shows every screen with sample data before you have a key.
 

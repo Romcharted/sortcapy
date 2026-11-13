@@ -1,6 +1,6 @@
 # Writing a Source
 
-A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask the decision model (Jev, Clef or Gemini Decision, whichever the site owner selected) and which WordPress hooks to listen to; the core does everything else (calling the model, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.9** (`SORTCAPY_API_VERSION`).
+A **Source** plugs one kind of content into SortCapy's engine: comments, product reviews, form entries, registrations… It declares what to ask the decision model (Jev, Clef or Gemini Decision, whichever the site owner selected) and which WordPress hooks to listen to; the core does everything else (calling the model, thresholds, fallbacks, storage, retries, review). This page is the contract of Source API version **1.10** (`SORTCAPY_API_VERSION`).
 
 | Version | Added |
 | --- | --- |
@@ -191,6 +191,17 @@ A Source is an ordinary WordPress plugin:
 4. **Publish it on wordpress.org**, then ask for it to be listed in SortCapy > Catalog: [docs/catalog.md](catalog.md) gives the conditions, the submission form and the review checklist.
 
 Once installed, SortCapy > Catalog lists it under "Installed source plugins", listed or not, with its Sources, what they miss and any refusal.
+
+## Images (Source API 1.10)
+
+A Source whose items can carry images says so, and the core does the rest: the "Send images to the model" option (off by default, 1 to 4 images, 512 to 1,024 pixels), the choice of models that read images, the safe preparation, the cost shown next to the option, the background pass.
+
+- `supports_images(): bool` (default `false`).
+- `images( Item $item ): list<ImageRef>`: the item's images as local files. Build them with `ImageRef::from_attachment( $id )` for a Media Library image, or `ImageRef::from_file( $path, $folder )` for a file below a folder your plugin owns; never a URL, which SortCapy does not read. Called only while the option is on.
+- `images_in_realtime(): bool` (default `false`): images are read in the background, after a first decision on the text, unless the files are gone once the request ends (Contact Form 7).
+- `apply_images( Decision $decision, Item $item ): ?string`: what to do with the decision made with the images on an object that may already carry the text decision's action. Default: a confident decision applies its action through `apply_review()`.
+- Images never change `Item::hash()` nor the questions: the prompt version stays the same with and without images.
+- Without a Source of your own, the filter `sortcapy_item_images` adds attachment IDs to the items of a Source that supports images: `add_filter( 'sortcapy_item_images', fn ( $ids, $source, $object_id ) => … , 10, 3 );`.
 
 ## What the core stores
 

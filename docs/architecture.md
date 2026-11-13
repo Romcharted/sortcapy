@@ -784,7 +784,7 @@ Sources: [Google Decisions API](https://aistudio.google.com/docs/decisions-api.m
 
 ### Model facts and the model choice
 
-Each `Model` now carries its output price, the inputs the provider documents for it (`InputType`: text, image, audio, video, pdf; SortCapy still sends text only, lot 20.3 will read this list) and `zero_data_retention`. `GET /sortcapy/v1/settings` returns them per model (`output_price`, `inputs`, `zero_data_retention`), and `wp sortcapy provider list` shows them. In Settings and in the setup assistant, the model choice is a table (`DataTable` with a radio per row): model and recommended badge, input and output price per million tokens, context, accepted inputs, and a note per family. Prices were already per model since lot 8 (`Settings::price()`, `nanos_per_token()`): estimates, bulk costs and the cost of a request without a provider cost all use the selected model's price, and the Cost tile adds up the cost stored with each decision.
+Each `Model` now carries its output price, the inputs the provider documents for it (`InputType`: text, image, audio, video, pdf; lot 20.3 sends images where `Model::$images` says so) and `zero_data_retention`. `GET /sortcapy/v1/settings` returns them per model (`output_price`, `inputs`, `zero_data_retention`), and `wp sortcapy provider list` shows them. In Settings and in the setup assistant, the model choice is a table (`DataTable` with a radio per row): model and recommended badge, input and output price per million tokens, context, accepted inputs, and a note per family. Prices were already per model since lot 8 (`Settings::price()`, `nanos_per_token()`): estimates, bulk costs and the cost of a request without a provider cost all use the selected model's price, and the Cost tile adds up the cost stored with each decision.
 
 ### Refused keys pause the calls (open point of lot 20)
 
@@ -821,6 +821,59 @@ Compare two models on the site's real traffic before switching (owner decisions 
 ### Comparison
 
 `Stats\ShadowComparison` (`GET /sortcapy/v1/shadow-comparison?source&days`, `review_sortcapy`) reads the shadow rows joined to their decision and the latest human word on it (as the calibration), 2,000 rows per query, folded as they come, grouped by shadow provider and requested model: agreement and the five most frequent disagreements, accuracy on checked items (a hint below 30), calibration in five confidence bands, the share each model would act on automatically with today's thresholds, latency p50/p95 from the histogram buckets (the shadow model answers in the background with a longer timeout), cost per 1,000 items and what switching would cost in 30 days, skips by reason. SortCapy > Quality shows it between the calibration and the model versions, with "Switch to this model" behind a confirmation (both prices, the 30-day cost, the thresholds tuned on the current model). The home screen's Cost tile keeps the decisions' cost and adds a line with what the shadow model spent this month (`shadow` in `GET /stats`).
+
+## Lot 20.3 building blocks: images and attachments
+
+**Text by default; images only when the site owner turns them on for a Source, resized and without metadata** (owner decision of 2026-11-13, replacing "text only" in "02 — Architecture"). An image never reaches a model that does not read it.
+
+### What each model reads, and what SortCapy sends
+
+Checked in each provider's documentation on 2026-11-13. `Model::$inputs` is what the provider documents; `Model::$images` (`Jev\ImageSupport`) is what SortCapy sends, in which shape, within which limits, or why not.
+
+| Model | Provider (endpoint) | Documented | Sent | Shape (`ImageEncoding`) | Limits kept |
+| --- | --- | --- | --- | --- | --- |
+| Jev 1.14, 1.13 | TypeSafe `/v1/systemone` | text, PNG/JPEG images, "Dreamer-ready" | no: `beta` | `assets` map + references in `state`, header `TypeSafe-Danger-Zone-Images: true` (`TypeSafeAssets`) | 280–1,568 px a side, 16 MiB a file, 32 MiB a request; image tokens not published |
+| Jev 1.14, 1.13 | OpenRouter `/api/v1/systemone` | text, image (served by TypeSafe) | no: `beta` | same `assets` (the `DecisionsRequest` of `/v1/systemone` has it); every Jev request with an image runs in TypeSafe's slower, less accurate long-context mode | as TypeSafe (OpenRouter says 256 px: 280 kept) |
+| Jev 1.14 | Cloudflare `/ai/run` | text; images "beta and dreamer-ready, not recommended for production" | no: `beta` | `input.assets` (`TypeSafeAssets`, wrapped) | as TypeSafe |
+| Jev 1.14 | Vercel `/typesafe/v1/systemone` | catalogue: image; Decision guide: `typesafe-ai/jev` answers 400 to an image | no: `undocumented` | none documented | — |
+| Gemini Decision 1 | Vercel `/typesafe/v1/systemone` | changelog: text and image on the TypeSafe-compatible API | no: `undocumented` | none documented | — |
+| Gemini Decision 1 | OpenRouter `/api/v1/systemone` | text, image, audio, video, file | yes | `state` becomes `["<state as JSON text>", {type: image_url, image_url: {url: data:…, detail: low}}]`, top level only (`StateParts`) | JPEG, PNG, WebP; Google's own limits |
+| Gemini Decision 1 | Google AI Studio `/v1beta/decisions` | text, image, audio, video, PDF | yes | `input: [{type: text}, {type: image, data, mime_type, resolution: low}]` (`GoogleBlocks`) | 100 MB inline per request; about 280 tokens an image at `low` |
+| Clef Flash, Clef, Clef Omni | Cloudflare `/ai/run/@cf/cloudflare/<model>` | text, images (Omni: audio, video) | yes | top-level `images: [data URL]` (`CloudflareImages`) | 4 images, 4 MiB each, 8 MiB together; 64 to 1,024 (+3) tokens each; kept under about 300 KB (Clef, Omni) and 70 KB (Flash: Workers AI counts about 4 base64 characters a token before reading) |
+
+Sources: [OpenRouter Multimodal Decisions](https://openrouter.ai/docs/guides/community/multimodal-decisions.md), [OpenRouter Jev](https://openrouter.ai/docs/guides/community/jev.md), [OpenRouter DecisionsRequest](https://openrouter.ai/docs/client-sdks/typescript/models/decisionsrequest.md), [TypeSafe images](https://docs.typesafe.ai/images.md), [TypeSafe models](https://docs.typesafe.ai/models.md), [Vercel TypeSafe API](https://vercel.com/docs/ai-gateway/sdks-and-apis/typesafe.md), [Vercel Decision](https://vercel.com/docs/ai-gateway/modalities/decision.md), [Vercel OpenAI-compatible Decisions](https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-decisions.md), [Vercel catalogue](https://ai-gateway.vercel.sh/v1/models), [Cloudflare Clef](https://developers.cloudflare.com/workers-ai/models/clef/) and its [input schema](https://developers.cloudflare.com/workers-ai/models/clef/schema-input.json), [Cloudflare Jev](https://developers.cloudflare.com/ai/models/typesafe/jev-1.14.0/), [Google Decisions API](https://aistudio.google.com/docs/decisions-api.md), [Google media resolution](https://aistudio.google.com/docs/media-resolution.md).
+
+`ProviderProfile::payload()` refuses images for a model that gets none, or more than it takes (the last guard). `Client::system_one_with_images()` sends them and, when the provider refuses them (`ErrorKind::ImageRejected`: a 413, or a 400/422 on a request that carried images), sends the text alone once: the decision records `image_rejected`. Never a URL: always base64 bytes, even where Google would fetch a public link.
+
+### Preparing an image (`Sources\Images\ImagePreparer`)
+
+- **Only local files** (`ImageRef`): a Media Library image attachment, or a file below a form plugin's folder; the real path must stay below the uploads folder (or Contact Form 7's temporary folder), so a symbolic link out of it, a URL or a path with a NUL byte is refused. No HTTP request reads an image: no SSRF.
+- **Before decoding:** at most 10 MB and 40 megapixels (a PNG header that claims 100 megapixels is refused unread); the type is read from the bytes (`wp_get_image_mime()`), must be JPEG, PNG, WebP or GIF, and must agree with the file name (`wp_check_filetype_and_ext()`): a `.php` file with a GIF header is refused, an SVG too.
+- **Re-encoded** with WordPress' image editor, GD first (it writes no metadata; Imagick only when GD cannot read the type): turned upright from the EXIF orientation, scaled down to the Source's longest side and the model's, JPEG (PNG only for transparency the model reads), quality lowered from 82 to 46, then the size reduced by a quarter up to four times, until the model's byte limit fits. A site filter that turns uploads into WebP or AVIF is suspended meanwhile. The output is checked again: EXIF/XMP (APP1), IPTC (APP13) or PNG text chunks found → not sent (`metadata`).
+- Nothing is written but a temporary file, deleted at once; `Jev\PreparedImage` keeps the bytes in memory and out of `var_dump()`.
+
+### Sources and the option (Source API 1.10)
+
+- `Source::supports_images()`, `images( Item )` (a list of `ImageRef`), `images_in_realtime()` and `apply_images()` (defaults: none, none, false, a confident decision applies its action through `apply_review()`). `Item::$images` holds the references; `Item::hash()` stays the text's.
+- `Source::all_settings_fields()` adds three fields to a Source that has images: `images` (switch, off), `images_max` (1 to 4, default 1) and `images_side` (512, 768 or 1,024 px, default 768). `GET /sources` fills their `disabled_reason` when the active model gets no image (the switch is greyed with that sentence) and appends what an image costs to the switch's help: the mean measured on the Source's last 30 days (`DecisionRepository::image_tokens()`, from 5 decisions with images) or the provider's figure at the chosen size; "unknown until the first items" when the provider publishes none.
+- `SourceImages::attach()` adds the Source's images, then the image attachments of the `sortcapy_item_images` filter (`list<int>`, for photo plugins SortCapy does not read itself), at most 10 before preparation.
+- **WooCommerce reviews:** the photos Customer Reviews for WooCommerce 5.128.0 stores in the Media Library (`ivole_review_image2`, one comment meta row per attachment, added on `wp_insert_comment` after its own upload step). Its photos hosted elsewhere (`ivole_review_image`, URLs) are never read. Chosen over Photo Reviews for WooCommerce (Revopic): 80,000 active installs against 10,000, local attachments in both. WooCommerce has no review photos itself.
+- **Posts and custom post types:** the featured image only (`get_post_thumbnail_id()`); after the images pass a term is added as after any background decision (`apply_later()`).
+- **Contact Form 7:** the image files of `[file]` fields, from `wpcf7_upload_tmp_dir()` (CF7 deletes them after the mail): `images_in_realtime()`, so they go with the real-time call.
+- **Forminator:** the image files of `upload-*` fields, by the `file.file_path` stored with the entry (a list for multiple uploads), below the uploads folder; never the URL, so a folder Forminator protects stays private.
+- Fluent Forms, WPForms, Formidable and Ninja Forms offer file fields only in their paid versions: not read (the filter covers them).
+
+### When images are sent
+
+- **Real time stays text only** (except Contact Form 7): the visitor's 3-second budget is unchanged, and a review's photos only exist once the comment does. After a decision on a stored object, when its Source sends images and the active model reads them, `Pipeline\ImagePass::offer()` queues `sortcapy_images` (Action Scheduler, priority 6, the decision ID only). `ImagePass::run()` does nothing if a person reviewed the decision or a later decision replaced it, or if the item has no image after all; otherwise it reads the item again with its images (`RealtimeGate`, `CONTEXT_IMAGES`, 15 s per attempt) and stores the new decision, which `Source::apply_images()` applies: a review approved on its text whose photo is spam goes to spam. A failed call, or no image the model could take, leaves the text decision.
+- The recheck after an outage ("Reclassify" included) and bulk jobs send the images at once; a bulk job with images sends one object per request.
+- **Shadow model:** the same rule with its own model (images only if it reads them); with an images pass to come, the shadow model is offered the decision made with the images. `sortcapy_shadow.images_sent` records what it read; the comparison counts the pairs where only one model read the images (`mixed_inputs`) and gives the agreement on the pairs that read alike (`agreement_same`).
+
+### Storage and privacy
+
+- Schema 9: `sortcapy_decisions.images_sent` and `image_note` (why an image was not sent: `model_text_only`, `type`, `too_large`, `too_small`, `unreadable`, `metadata`, `limit`, `image_rejected`), `sortcapy_shadow.images_sent`. No image, thumbnail, URL or file name is stored.
+- The personal data export lists "Images sent" for each decision and shadow answer. The eraser is unchanged: the files belong to WordPress or to the form plugin, SortCapy deletes none. The suggested privacy text adds a paragraph naming the Sources that send images, only when one does. `readme.txt` (External services) says which images, to which models, how they are prepared, and that no new endpoint serves a file: the review queue shows how many images a decision read, never the images.
+- `wp sortcapy provider list` has an `images` column (`yes`, or the reason).
 
 ## Admin UI
 

@@ -47,6 +47,7 @@ Pour chaque catégorie, vous choisissez ce qui se passe :
 
 - **Jev,** de TypeSafe AI, en direct ou via OpenRouter, Vercel AI Gateway ou Cloudflare. **Clef,** de Cloudflare. Ou **Gemini Decision 1,** de Google, via OpenRouter, Vercel AI Gateway ou Google AI Studio.
 - **Choisir en connaissant le prix :** les Réglages comparent côte à côte les modèles de chaque fournisseur, avec le prix d'entrée et de sortie, le contexte et les entrées acceptées.
+- **Les images, si vous le voulez :** activez « Send images » sur une Source, et les photos des avis WooCommerce (Customer Reviews for WooCommerce), les images mises en avant et les images envoyées avec Contact Form 7 ou Forminator partent vers les modèles qui les lisent (Clef, Gemini Decision 1), réduites et sans métadonnées. Désactivé par défaut, grisé avec la raison pour les autres modèles ; le visiteur ne les attend jamais.
 - Vous apportez votre propre clé d'API : rien n'est inclus, rien ne passe par nous. Si le fournisseur la refuse, SortCapy suspend ses appels cinq minutes et vous prévient, au lieu de faire attendre chaque visiteur derrière une requête refusée.
 - Un **mode démo** montre tous les écrans avec des données d'exemple, avant même d'avoir une clé.
 
