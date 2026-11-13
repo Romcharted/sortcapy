@@ -200,6 +200,10 @@ export interface ShadowComparisonRow {
 	/** Items both models answered. */
 	pairs: number;
 	agreement: number | null;
+	/** Pairs where only one model read the item's images (lot 20.3). */
+	mixed_inputs?: number;
+	/** Agreement on the pairs where both read the same input. */
+	agreement_same?: number | null;
 	disagreements: Array< { active: string; shadow: string; count: number } >;
 	/** Items a person checked. */
 	checked: number;

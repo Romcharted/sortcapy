@@ -68,6 +68,7 @@ final class DecisionPresenter {
 			'prompt_version' => (string) $row['prompt_version'],
 			'latency_ms'     => isset( $row['latency_ms'] ) ? (int) $row['latency_ms'] : null,
 			'cost_nanos'     => (int) $row['cost_nanos'],
+			'images_sent'    => (int) ( $row['images_sent'] ?? 0 ),
 			'created_at'     => self::utc( (string) $row['created_at'] ),
 			'reviewed_at'    => empty( $row['reviewed_at'] ) ? null : self::utc( (string) $row['reviewed_at'] ),
 			'reviewed_by'    => empty( $row['reviewed_by'] ) ? null : (int) $row['reviewed_by'],

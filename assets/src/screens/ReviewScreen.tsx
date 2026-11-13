@@ -329,6 +329,23 @@ export function ReviewScreen() {
 						<ConfidencePill
 							confidence={ row.original.confidence }
 						/>
+						{ ( row.original.images_sent ?? 0 ) > 0 && (
+							<span
+								className="sc:text-xs sc:text-muted-foreground"
+								data-testid="sortcapy-images-sent"
+							>
+								{ sprintf(
+									/* translators: %s: number of images. */
+									_n(
+										'Read with %s image',
+										'Read with %s images',
+										row.original.images_sent ?? 0,
+										'sortcapy'
+									),
+									String( row.original.images_sent ?? 0 )
+								) }
+							</span>
+						) }
 					</div>
 				),
 			},

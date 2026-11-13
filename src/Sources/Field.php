@@ -176,6 +176,8 @@ final class Field {
 		$allowed = $this->allowed( $parent_value );
 
 		if ( self::SELECT === $this->type ) {
+			// The REST API turns a numeric choice ("768") into an integer.
+			$value = is_int( $value ) ? (string) $value : $value;
 			if ( ! is_string( $value ) || ! in_array( $value, $allowed, true ) ) {
 				/* translators: %s: setting name. */
 				throw new InvalidArgumentException( sprintf( __( 'Choose a valid value for "%s".', 'sortcapy' ), $this->label ) );
@@ -292,19 +294,22 @@ final class Field {
 	/**
 	 * Plain array (REST).
 	 *
-	 * @return array{id: string, type: string, label: string, description: string, default: mixed, choices: list<array{value: string, label: string, parents?: list<string>}>, depends_on: string|null, min: int|null, max: int|null}
+	 * @return array{id: string, type: string, label: string, description: string, default: mixed, choices: list<array{value: string, label: string, parents?: list<string>}>, depends_on: string|null, min: int|null, max: int|null, disabled_reason: string|null}
 	 */
 	public function to_array(): array {
 		return array(
-			'id'          => $this->id,
-			'type'        => $this->type,
-			'label'       => $this->label,
-			'description' => $this->description,
-			'default'     => $this->initial,
-			'choices'     => $this->choices,
-			'depends_on'  => $this->depends_on,
-			'min'         => $this->min,
-			'max'         => $this->max,
+			'id'              => $this->id,
+			'type'            => $this->type,
+			'label'           => $this->label,
+			'description'     => $this->description,
+			'default'         => $this->initial,
+			'choices'         => $this->choices,
+			'depends_on'      => $this->depends_on,
+			'min'             => $this->min,
+			'max'             => $this->max,
+			// Set by the REST API when the field does not apply now, with why
+			// (the "Send images" group with a model that reads no image).
+			'disabled_reason' => null,
 		);
 	}
 }

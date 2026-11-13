@@ -1,4 +1,9 @@
 /**
+ * External dependencies
+ */
+import { Info } from 'lucide-react';
+
+/**
  * WordPress dependencies
  */
 import { __ } from '@wordpress/i18n';
@@ -20,6 +25,30 @@ import {
 import { Switch } from '@/components/ui/switch';
 
 export type Options = Record< string, OptionValue >;
+
+/**
+ * The "Send images" group every Source with images gets (lot 20.3,
+ * src/Sources/Images/SourceImages.php): the switch, then how many and how
+ * large.
+ */
+export const IMAGES_FIELD = 'images';
+const IMAGE_DETAILS = [ 'images_max', 'images_side' ];
+
+/**
+ * Whether a field cannot be changed now: the model reads no image
+ * (`disabled_reason`), or images are off for the details of the group.
+ *
+ * @param field   Field.
+ * @param options Current values.
+ */
+export function isDisabled( field: SourceField, options: Options ) {
+	if ( field.disabled_reason ) {
+		return true;
+	}
+	return (
+		IMAGE_DETAILS.includes( field.id ) && options[ IMAGES_FIELD ] !== true
+	);
+}
 
 /**
  * Choices of a field that apply to the current value of its parent field.
@@ -124,6 +153,7 @@ export function SourceFields( {
 			{ fields.map( ( field ) => {
 				const id = `sortcapy-field-${ field.id }`;
 				const value = options[ field.id ] ?? field.default;
+				const disabled = isDisabled( field, options );
 				const help = (
 					<p
 						id={ `${ id }-help` }
@@ -134,23 +164,56 @@ export function SourceFields( {
 				);
 
 				if ( field.type === 'toggle' ) {
+					const reason =
+						field.id === IMAGES_FIELD && field.disabled_reason ? (
+							<p
+								id={ `${ id }-reason` }
+								role="note"
+								className="sc:flex sc:items-start sc:gap-1.5 sc:rounded-md sc:bg-muted sc:px-2 sc:py-1.5 sc:text-xs sc:text-foreground"
+							>
+								<Info
+									aria-hidden="true"
+									className="sc:mt-px sc:size-3.5 sc:shrink-0"
+								/>
+								{ field.disabled_reason }
+							</p>
+						) : null;
 					return (
 						<div
 							key={ field.id }
-							className="sc:flex sc:items-start sc:gap-3"
+							className={
+								field.id === IMAGES_FIELD
+									? 'sc:flex sc:flex-col sc:gap-3 sc:border-t sc:border-border sc:pt-4'
+									: undefined
+							}
 						>
-							<Switch
-								id={ id }
-								checked={ value === true }
-								onCheckedChange={ ( checked ) =>
-									set( field.id, checked )
-								}
-								aria-describedby={ `${ id }-help` }
-								className="sc:mt-0.5"
-							/>
-							<div className="sc:flex sc:flex-col sc:gap-1">
-								<Label htmlFor={ id }>{ field.label }</Label>
-								{ help }
+							{ field.id === IMAGES_FIELD && (
+								<h4 className="sc:m-0 sc:text-sm sc:font-semibold">
+									{ __( 'Images', 'sortcapy' ) }
+								</h4>
+							) }
+							<div className="sc:flex sc:items-start sc:gap-3">
+								<Switch
+									id={ id }
+									checked={ value === true && ! disabled }
+									disabled={ disabled }
+									onCheckedChange={ ( checked ) =>
+										set( field.id, checked )
+									}
+									aria-describedby={
+										reason
+											? `${ id }-help ${ id }-reason`
+											: `${ id }-help`
+									}
+									className="sc:mt-0.5"
+								/>
+								<div className="sc:flex sc:flex-col sc:gap-1">
+									<Label htmlFor={ id }>
+										{ field.label }
+									</Label>
+									{ help }
+									{ reason }
+								</div>
 							</div>
 						</div>
 					);
@@ -167,6 +230,7 @@ export function SourceFields( {
 								id={ id }
 								type="number"
 								inputMode="numeric"
+								disabled={ disabled }
 								step={ 1 }
 								min={ field.min ?? undefined }
 								max={ field.max ?? undefined }
@@ -305,6 +369,7 @@ export function SourceFields( {
 						<Select
 							value={ typeof value === 'string' ? value : '' }
 							onValueChange={ ( next ) => set( field.id, next ) }
+							disabled={ disabled }
 						>
 							<SelectTrigger
 								id={ id }

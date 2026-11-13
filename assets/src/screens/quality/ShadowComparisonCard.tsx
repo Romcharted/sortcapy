@@ -418,6 +418,32 @@ function Comparison( {
 						)
 					: __( 'No item answered by both models yet.', 'sortcapy' ) }
 			</p>
+			{ ( row.mixed_inputs ?? 0 ) > 0 && (
+				<p
+					className="sc:m-0 sc:text-sm sc:text-muted-foreground"
+					data-testid="sortcapy-mixed-inputs"
+				>
+					{ row.agreement_same === null ||
+					row.agreement_same === undefined
+						? sprintf(
+								/* translators: %s: number of items. */
+								__(
+									'Compared on different inputs: only one of the models read the images of %s items.',
+									'sortcapy'
+								),
+								formatNumber( row.mixed_inputs ?? 0 )
+							)
+						: sprintf(
+								/* translators: 1: number of items, 2: share of items. */
+								__(
+									'Compared on different inputs: only one of the models read the images of %1$s items. On the items both read alike, they agree on %2$s.',
+									'sortcapy'
+								),
+								formatNumber( row.mixed_inputs ?? 0 ),
+								formatPercent( row.agreement_same, 1 )
+							) }
+				</p>
+			) }
 			{ ! row.enough_checked && row.pairs > 0 && (
 				<p className="sc:m-0 sc:text-sm sc:text-muted-foreground">
 					{ sprintf(

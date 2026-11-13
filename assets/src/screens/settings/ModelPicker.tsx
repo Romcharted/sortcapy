@@ -121,10 +121,7 @@ export function ModelPicker( {
 				header: __( 'Model', 'sortcapy' ),
 				cell: ( { row } ) => {
 					const item = row.original;
-					const id = `${ idPrefix }-${ item.id.replace(
-						/[^a-z0-9]+/gi,
-						'-'
-					) }`;
+					const id = `${ idPrefix }-${ item.id.replace( /[^a-z0-9]+/gi, '-' ) }`;
 					return (
 						<div className="sc:flex sc:items-start sc:gap-3">
 							<RadioGroupItem
@@ -230,6 +227,20 @@ export function ModelPicker( {
 								</Badge>
 							</li>
 						) ) }
+						{ row.original.inputs.includes( 'image' ) &&
+							row.original.images && (
+								<li className="sc:m-0 sc:basis-full sc:text-xs sc:text-muted-foreground">
+									{ row.original.images.sent
+										? __(
+												'SortCapy sends it images',
+												'sortcapy'
+											)
+										: __(
+												'SortCapy sends it text only',
+												'sortcapy'
+											) }
+								</li>
+							) }
 					</ul>
 				),
 			},

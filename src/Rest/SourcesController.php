@@ -11,9 +11,13 @@ namespace SortCapy\Rest;
 
 use SortCapy\Abilities\SubmitItem;
 use SortCapy\Capabilities;
+use SortCapy\Db\DecisionRepository;
+use SortCapy\Jev\ProviderProfiles;
 use SortCapy\Pipeline\RealtimeGate;
+use SortCapy\Settings\Settings;
 use SortCapy\Sources\Custom\CustomSource;
 use SortCapy\Sources\Field;
+use SortCapy\Sources\Images\SourceImages;
 use SortCapy\Sources\Registry;
 use SortCapy\Sources\Requirement;
 use SortCapy\Sources\SettingsPresenter;
@@ -45,12 +49,18 @@ final class SourcesController extends WP_REST_Controller {
 	 * @param SourceSettingsStore $settings Source settings.
 	 * @param SettingsUpdate      $update   Partial updates.
 	 * @param RealtimeGate        $gate     Whether a key is configured.
+	 * @param Settings            $options   Provider and model.
+	 * @param ProviderProfiles    $profiles  Providers and models.
+	 * @param DecisionRepository  $decisions Decisions table (what an image costs, measured).
 	 */
 	public function __construct(
 		private Registry $registry,
 		private SourceSettingsStore $settings,
 		private SettingsUpdate $update,
 		private RealtimeGate $gate,
+		private Settings $options,
+		private ProviderProfiles $profiles,
+		private DecisionRepository $decisions,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'sources';
@@ -237,7 +247,7 @@ final class SourcesController extends WP_REST_Controller {
 			'settings'            => SettingsPresenter::values( $settings ),
 			'defaults'            => SettingsPresenter::values( $source->default_settings() ),
 			'outcomes'            => $outcomes,
-			'fields'              => array_map( static fn ( Field $field ): array => $field->to_array(), $source->settings_fields() ),
+			'fields'              => $this->fields( $source, $settings ),
 			'category_fields'     => array_map( static fn ( Field $field ): array => $field->to_array(), $source->category_fields() ),
 			'categories_editable' => null === $source->derived_categories( $settings ),
 			'flag_actions'        => $flag_actions,
@@ -250,6 +260,37 @@ final class SourcesController extends WP_REST_Controller {
 				'ability'      => SubmitItem::NAME,
 			) : null,
 		);
+	}
+
+	/**
+	 * The Source's fields; the "Send images" group says what an image costs
+	 * with the selected model, or is greyed with the reason the model gets
+	 * none (lot 20.3).
+	 *
+	 * @param Source         $source   Source.
+	 * @param SourceSettings $settings Its settings.
+	 * @return list<array<string, mixed>>
+	 */
+	private function fields( Source $source, SourceSettings $settings ): array {
+		$fields = array_map( static fn ( Field $field ): array => $field->to_array(), $source->all_settings_fields() );
+		if ( ! $source->supports_images() ) {
+			return $fields;
+		}
+
+		$provider = $this->options->provider();
+		$model    = $this->options->model_profile( $provider );
+		$reason   = $model->images->sends() ? null : $model->images->reason_text( $model->label, $this->profiles->get( $provider )->label );
+		$cost     = null === $reason ? SourceImages::cost_text( $model, $this->options->price( $provider ), SourceImages::side( $settings ), $this->decisions->image_tokens( $source->id(), $model->id ) ) : '';
+		foreach ( $fields as $index => $field ) {
+			if ( ! in_array( $field['id'], array( SourceImages::FIELD, SourceImages::FIELD_MAX, SourceImages::FIELD_SIDE ), true ) ) {
+				continue;
+			}
+			$fields[ $index ]['disabled_reason'] = $reason;
+			if ( SourceImages::FIELD === $field['id'] && '' !== $cost ) {
+				$fields[ $index ]['description'] .= ' ' . $cost;
+			}
+		}
+		return $fields;
 	}
 
 	/**

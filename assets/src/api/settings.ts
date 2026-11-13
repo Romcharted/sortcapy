@@ -85,6 +85,20 @@ export interface ModelInfo {
 	inputs: InputType[];
 	/** Served under the gateway's zero data retention routing. */
 	zero_data_retention: boolean;
+	/** What SortCapy sends this model in images (lot 20.3). */
+	images?: ModelImages;
+}
+
+/** Images SortCapy sends a model (src/Jev/ImageSupport.php). */
+export interface ModelImages {
+	/** Whether the Sources' images go to this model. */
+	sent: boolean;
+	/** Why not: text_only, beta (a maker's beta) or undocumented. */
+	reason: 'text_only' | 'beta' | 'undocumented' | null;
+	beta: boolean;
+	max_count: number;
+	max_side: number;
+	tokens_per_image: number | null;
 }
 
 /** Calls paused after failures or a refused key (src/Jev/CircuitBreaker.php). */

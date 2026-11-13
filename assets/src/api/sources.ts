@@ -57,6 +57,11 @@ export interface SourceField {
 	/** Smallest and largest value of a number field, else null. */
 	min: number | null;
 	max: number | null;
+	/**
+	 * Why the field does not apply now (the "Send images" group with a model
+	 * that reads no image, lot 20.3); null or absent when it does.
+	 */
+	disabled_reason?: string | null;
 }
 
 /**
