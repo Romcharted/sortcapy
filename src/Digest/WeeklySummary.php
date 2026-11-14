@@ -93,10 +93,20 @@ final class WeeklySummary {
 			'dashboard_url'   => admin_url( 'admin.php?page=' . Menu::SLUG ),
 			'settings_url'    => admin_url( 'admin.php?page=' . Menu::SETTINGS_SLUG ),
 			'unsubscribe_url' => $listed ? $this->unsubscribe->url( (int) $user->ID ) : null,
-			'logo_src'        => $embed ? 'cid:' . self::LOGO_CID : SORTCAPY_URL . self::LOGO_FILE,
+			'logo_src'        => $embed ? 'cid:' . self::LOGO_CID : self::logo_data_uri(),
 		);
 
 		return $this->renderer->render( $figures, $this->problems->detect( $figures ), $links, $test ) + array( 'figures' => $figures );
+	}
+
+	/**
+	 * The logo inline, for previews: the preview frame is sandboxed (an
+	 * opaque origin), where browsers may refuse an image of the site itself.
+	 */
+	private static function logo_data_uri(): string {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A file of the plugin.
+		$png = file_get_contents( SORTCAPY_PATH . self::LOGO_FILE );
+		return false === $png ? SORTCAPY_URL . self::LOGO_FILE : 'data:image/png;base64,' . base64_encode( $png ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- An image as a data URI.
 	}
 
 	/**
@@ -194,19 +204,25 @@ final class WeeklySummary {
 	/**
 	 * Status for the settings card and WP-CLI.
 	 *
-	 * @return array{next: string|null, last: array{week: string, sent_at: string, sent: int, failed: int, skipped: string}|null}
+	 * Dates come in UTC (ISO 8601) and as labels in the site's time zone,
+	 * the one the send follows (not the browser's).
+	 *
+	 * @return array{next: string|null, next_label: string|null, last: array{week: string, sent_at: string, sent_label: string, sent: int, failed: int, skipped: string}|null}
 	 */
 	public function status(): array {
-		$next = $this->scheduler->next();
-		$last = $this->store->last();
+		$next   = $this->scheduler->next();
+		$last   = $this->store->last();
+		$format = get_option( 'date_format', 'F j, Y' ) . ' ' . get_option( 'time_format', 'g:i a' );
 		return array(
-			'next' => null === $next ? null : gmdate( 'c', $next ),
-			'last' => null === $last ? null : array(
-				'week'    => $last['week'],
-				'sent_at' => gmdate( 'c', $last['sent_at'] ),
-				'sent'    => $last['sent'],
-				'failed'  => $last['failed'],
-				'skipped' => $last['skipped'],
+			'next'       => null === $next ? null : gmdate( 'c', $next ),
+			'next_label' => null === $next ? null : (string) wp_date( $format, $next ),
+			'last'       => null === $last ? null : array(
+				'week'       => $last['week'],
+				'sent_at'    => gmdate( 'c', $last['sent_at'] ),
+				'sent_label' => (string) wp_date( $format, $last['sent_at'] ),
+				'sent'       => $last['sent'],
+				'failed'     => $last['failed'],
+				'skipped'    => $last['skipped'],
 			),
 		);
 	}

@@ -45,6 +45,7 @@ import { ConnectorCard } from './settings/ConnectorCard';
 import { ApiKeyField } from './settings/ApiKeyField';
 import { DataSettings } from './settings/DataSettings';
 import { ShadowModelCard } from './settings/ShadowModelCard';
+import { WeeklySummaryCard } from './settings/WeeklySummaryCard';
 import { ModelPicker } from './settings/ModelPicker';
 import {
 	PrivacyOptions,
@@ -233,6 +234,9 @@ export function SettingsScreen() {
 					settings={ state.settings }
 					onSaved={ replace }
 				/>
+			</div>
+			<div className="sc:max-w-4xl sc:pb-6">
+				<WeeklySummaryCard />
 			</div>
 			<DataSettings settings={ state.settings } onSaved={ replace } />
 		</>
