@@ -125,6 +125,7 @@ msgid "Dismiss"
 msgstr "Ignorer"
 
 #: src/Admin/Notices.php:139
+#: build/editor.js:6
 msgid "Open SortCapy settings"
 msgstr "Ouvrir les réglages de SortCapy"
 
@@ -1436,11 +1437,11 @@ msgstr "WPForms"
 msgid "Sorts WPForms messages: spam is refused with a neutral message, the others reach the right inbox. WPForms Lite keeps no entries, so decisions are logged but not reviewed."
 msgstr "Trie les messages de WPForms : les indésirables sont refusés avec un message neutre, les autres arrivent dans la bonne boîte. WPForms Lite ne garde pas d’entrées : les décisions sont journalisées mais pas revues."
 
-#: src/Sources/Posts/PostsSource.php:42
+#: src/Sources/Posts/PostsSource.php:48
 msgid "Posts and custom post types"
 msgstr "Articles et types de contenu personnalisés"
 
-#: src/Sources/Posts/PostsSource.php:49
+#: src/Sources/Posts/PostsSource.php:55
 msgid "Files new content in your categories, tags or custom taxonomies when it is published: SortCapy suggests the best term, or adds it."
 msgstr "Range les nouveaux contenus dans vos catégories, étiquettes ou taxonomies personnalisées à leur publication : SortCapy suggère le meilleur terme, ou l’ajoute."
 
@@ -1458,15 +1459,15 @@ msgstr "Suggérer le terme"
 msgid "Leave the terms as they are"
 msgstr "Laisser les termes tels quels"
 
-#: src/Sources/Posts/PostsSource.php:145
+#: src/Sources/Posts/PostsSource.php:161
 msgid "Content type"
 msgstr "Type de contenu"
 
-#: src/Sources/Posts/PostsSource.php:145
+#: src/Sources/Posts/PostsSource.php:161
 msgid "Content of this type is classified when it is published for the first time."
 msgstr "Les contenus de ce type sont classés à leur première publication."
 
-#: src/Sources/Posts/PostsSource.php:146
+#: src/Sources/Posts/PostsSource.php:162
 #: src/Sources/WooCommerce/ProductsSource.php:150
 msgid "Taxonomies"
 msgstr "Taxonomies"
@@ -1479,12 +1480,12 @@ msgstr "Mode"
 msgid "Suggest: the term is shown in the list of posts, an editor confirms it. Add: the term is added automatically from the automatic threshold."
 msgstr "Suggérer : le terme s’affiche dans la liste des articles, un éditeur le confirme. Ajouter : le terme est ajouté automatiquement à partir du seuil automatique."
 
-#: src/Sources/Posts/PostsSource.php:159
+#: src/Sources/Posts/PostsSource.php:175
 #: src/Sources/WooCommerce/OrdersSource.php:215
 msgid "Hold for review"
 msgstr "Retenir pour une revue"
 
-#: src/Sources/Posts/PostsSource.php:159
+#: src/Sources/Posts/PostsSource.php:175
 msgid "When SortCapy is not sure, content published by authors and contributors is saved as \"Pending\" for an editor. Editors and administrators are never held."
 msgstr "Quand SortCapy n’est pas sûr, les contenus publiés par les auteurs et les contributeurs sont enregistrés « En attente » pour un éditeur. Les éditeurs et les administrateurs ne sont jamais retenus."
 
@@ -3253,7 +3254,7 @@ msgstr "Cet ID de compte est défini dans wp-config.php (%s). Modifiez-le là."
 msgid "Characters of each text sent to the model; the rest is cut. Fewer characters cost less, more read further into long texts. Between %1$s and %2$s; the selected model reads at most %3$s in every language, so longer texts are cut there."
 msgstr "Caractères de chaque texte envoyé au modèle ; le reste est coupé. Moins de caractères coûtent moins cher, davantage lisent plus loin dans les textes longs. Entre %1$s et %2$s ; le modèle choisi lit au plus %3$s dans toutes les langues, les textes plus longs sont donc coupés là."
 
-#: src/Sources/Posts/PostsSource.php:146
+#: src/Sources/Posts/PostsSource.php:162
 msgid "Their terms are the options the model chooses from (the 19 most used)."
 msgstr "Leurs termes sont les options parmi lesquelles le modèle choisit (les 19 plus utilisés)."
 
@@ -3392,12 +3393,12 @@ msgstr "Une seule liste de termes"
 msgid "Parent term, then its child"
 msgstr "Terme parent, puis son enfant"
 
-#: src/Sources/Posts/PostsSource.php:151
+#: src/Sources/Posts/PostsSource.php:167
 #: src/Sources/WooCommerce/ProductsSource.php:155
 msgid "Custom fields"
 msgstr "Champs personnalisés"
 
-#: src/Sources/Posts/PostsSource.php:152
+#: src/Sources/Posts/PostsSource.php:168
 msgid "Sent to the model with the title and the text, within the maximum text length. Nothing is sent unless you check it, and fields that look personal (e-mail, phone, name, address…) are not offered. With at least one field, new content is classified about 30 seconds after it is published, once its fields are saved."
 msgstr "Envoyés au modèle avec le titre et le texte, dans la longueur maximale du texte. Rien n’est envoyé si vous ne le cochez pas, et les champs qui semblent personnels (e-mail, téléphone, nom, adresse…) ne sont pas proposés. Avec au moins un champ, un nouveau contenu est classé environ 30 secondes après sa publication, une fois ses champs enregistrés."
 
@@ -4926,6 +4927,7 @@ msgid "The WordPress AI connector (WordPress 7.0+), used instead of a SortCapy k
 msgstr "Le connecteur IA de WordPress (WordPress 7.0 et plus), utilisé à la place d’une clé SortCapy une fois activé."
 
 #. translators: %s: connector name, such as OpenAI.
+#: build/editor.js:2
 #: build/index.js:10
 #, js-format
 msgid "Billed by %s"
@@ -6538,3 +6540,234 @@ msgid "Read with %s image"
 msgid_plural "Read with %s images"
 msgstr[0] "Lu avec %s image"
 msgstr[1] "Lu avec %s images"
+
+#: src/Editor/Suggester.php:243
+msgid "You cannot assign the terms SortCapy chooses from."
+msgstr "Vous ne pouvez pas attribuer les termes parmi lesquels SortCapy choisit."
+
+#: src/Editor/Suggester.php:246
+msgid "There is no term to choose from yet: add some in the taxonomies of the posts source."
+msgstr "Il n’y a pas encore de terme à proposer : ajoutez-en dans les taxonomies de la Source des articles."
+
+#: src/Editor/Suggester.php:251
+#: build/editor.js:6
+msgid "Write a title or a few sentences first."
+msgstr "Écrivez d’abord un titre ou quelques phrases."
+
+#. translators: %s: time to wait, such as "4 minutes".
+#: src/Editor/Suggester.php:283
+#, php-format
+msgid "You asked for many suggestions in a short time. Try again in %s."
+msgstr "Vous avez demandé beaucoup de suggestions en peu de temps. Réessayez dans %s."
+
+#: src/Editor/Suggester.php:301
+msgid "SortCapy could not build the request for this content."
+msgstr "SortCapy n’a pas pu préparer la requête pour ce contenu."
+
+#: src/Editor/Suggester.php:425
+msgid "SortCapy is in demo mode: add an API key in SortCapy > Settings to get suggestions."
+msgstr "SortCapy est en mode démo : ajoutez une clé d’API dans SortCapy > Réglages pour obtenir des suggestions."
+
+#: src/Editor/Suggester.php:426
+msgid "No API key is set: add one in SortCapy > Settings to get suggestions."
+msgstr "Aucune clé d’API n’est définie : ajoutez-en une dans SortCapy > Réglages pour obtenir des suggestions."
+
+#: src/Editor/Suggester.php:429
+msgid "The provider refused the API key: SortCapy paused its requests. Check the key in SortCapy > Settings."
+msgstr "Le fournisseur a refusé la clé d’API : SortCapy a suspendu ses requêtes. Vérifiez la clé dans SortCapy > Réglages."
+
+#: src/Editor/Suggester.php:437
+msgid "SortCapy paused its requests for a few minutes because the provider was failing."
+msgstr "SortCapy a suspendu ses requêtes pour quelques minutes, car le fournisseur était en panne."
+
+#: src/Editor/Suggester.php:443
+#: build/editor.js:2
+msgid "Suggestions in the editor are turned off in SortCapy > Sources."
+msgstr "Les suggestions dans l’éditeur sont désactivées dans SortCapy > Sources."
+
+#. translators: 1: requests per person, 2: minutes, 3: requests per day, 4: requests today, 5: their cost in US dollars.
+#: src/Editor/SuggestLimits.php:207
+#, php-format
+msgid "A SortCapy panel next to Categories and Tags in the block editor: the author asks for terms while writing and adds them in one click, before publishing. Each click is one request to the model, at most %1$s per person every %2$s minutes and %3$s a day on this site; these requests are not counted in the statistics. Requests today: %4$s ($%5$s)."
+msgstr "Un panneau SortCapy à côté des catégories et des étiquettes dans l’éditeur de blocs : l’auteur demande des termes pendant qu’il écrit et les ajoute en un clic, avant de publier. Chaque clic est une requête au modèle, au plus %1$s par personne toutes les %2$s minutes et %3$s par jour sur ce site ; ces requêtes ne sont pas comptées dans les statistiques. Requêtes aujourd’hui : %4$s (%5$s $)."
+
+#: src/Rest/EditorController.php:73
+msgid "The post being edited."
+msgstr "L’article en cours de modification."
+
+#: src/Rest/EditorController.php:77
+msgid "Title on screen."
+msgstr "Titre affiché à l’écran."
+
+#: src/Rest/EditorController.php:78
+msgid "Excerpt on screen."
+msgstr "Extrait affiché à l’écran."
+
+#: src/Rest/EditorController.php:79
+msgid "Content on screen (serialised blocks)."
+msgstr "Contenu affiché à l’écran (blocs sérialisés)."
+
+#: src/Rest/EditorController.php:82
+msgid "Terms checked on screen."
+msgstr "Termes cochés à l’écran."
+
+#: src/Rest/EditorController.php:92
+msgid "Featured image chosen on screen, 0 for none."
+msgstr "Image mise en avant choisie à l’écran, 0 pour aucune."
+
+#: src/Rest/EditorController.php:110
+#: src/Rest/EditorController.php:132
+msgid "This post does not exist."
+msgstr "Cet article n’existe pas."
+
+#: src/Rest/EditorController.php:113
+msgid "Sorry, you are not allowed to edit this post."
+msgstr "Désolé, vous n’avez pas l’autorisation de modifier cet article."
+
+#: src/Rest/EditorController.php:116
+msgid "SortCapy does not file content of this type."
+msgstr "SortCapy ne classe pas les contenus de ce type."
+
+#: src/Sources/Posts/PostsSource.php:176
+msgid "Suggest in the editor"
+msgstr "Suggérer dans l’éditeur"
+
+#: build/editor.js:2
+msgid "SortCapy is in demo mode: it needs an API key to suggest terms."
+msgstr "SortCapy est en mode démo : il lui faut une clé d’API pour suggérer des termes."
+
+#: build/editor.js:2
+msgid "SortCapy needs an API key to suggest terms."
+msgstr "SortCapy a besoin d’une clé d’API pour suggérer des termes."
+
+#: build/editor.js:2
+msgid "SortCapy needs an API key to suggest terms: ask an administrator to add one in SortCapy > Settings."
+msgstr "SortCapy a besoin d’une clé d’API pour suggérer des termes : demandez à un administrateur d’en ajouter une dans SortCapy > Réglages."
+
+#: build/editor.js:2
+msgid "The provider refused the API key, so SortCapy paused its requests. Check the key in SortCapy > Settings."
+msgstr "Le fournisseur a refusé la clé d’API, donc SortCapy a suspendu ses requêtes. Vérifiez la clé dans SortCapy > Réglages."
+
+#. translators: %s: time, such as 14:32.
+#: build/editor.js:3
+#, js-format
+msgid "The provider was failing, so SortCapy paused its requests until %s."
+msgstr "Le fournisseur était en panne, donc SortCapy a suspendu ses requêtes jusqu’à %s."
+
+#: build/editor.js:3
+msgid "The provider was failing, so SortCapy paused its requests for a few minutes."
+msgstr "Le fournisseur était en panne, donc SortCapy a suspendu ses requêtes pour quelques minutes."
+
+#. translators: %s: provider name, such as OpenAI.
+#: build/editor.js:4
+#, js-format
+msgid "Each suggestion is one request, billed by %s."
+msgstr "Chaque suggestion est une requête, facturée par %s."
+
+#: build/editor.js:4
+msgid "Each suggestion is one request to the model."
+msgstr "Chaque suggestion est une requête au modèle."
+
+#. translators: %s: cost in US dollars, such as $0.00002.
+#: build/editor.js:5
+#, js-format
+msgid "About %s per suggestion."
+msgstr "Environ %s par suggestion."
+
+#: build/editor.js:5
+msgid "Asking SortCapy…"
+msgstr "Question posée à SortCapy…"
+
+#: build/editor.js:5
+msgid "No term fits this content well yet."
+msgstr "Aucun terme ne correspond bien à ce contenu pour l’instant."
+
+#. translators: %d: number of terms.
+#: build/editor.js:6
+#, js-format
+msgid "%d term suggested."
+msgid_plural "%d terms suggested."
+msgstr[0] "%d terme suggéré."
+msgstr[1] "%d termes suggérés."
+
+#: build/editor.js:6
+msgid "SortCapy suggests terms for what you are writing. Nothing changes until you add a term and save."
+msgstr "SortCapy suggère des termes pour ce que vous écrivez. Rien ne change tant que vous n’ajoutez pas un terme et n’enregistrez pas."
+
+#: build/editor.js:6
+msgid "SortCapy could not suggest terms."
+msgstr "SortCapy n’a pas pu suggérer de termes."
+
+#: build/editor.js:6
+msgid "Suggesting…"
+msgstr "Suggestion en cours…"
+
+#: build/editor.js:6
+msgid "Suggest again"
+msgstr "Suggérer à nouveau"
+
+#: build/editor.js:6
+msgid "Suggest terms"
+msgstr "Suggérer des termes"
+
+#: build/editor.js:6
+msgid "The featured image goes with it."
+msgstr "L’image mise en avant est envoyée aussi."
+
+#: build/editor.js:6
+msgid "The text changed since these suggestions."
+msgstr "Le texte a changé depuis ces suggestions."
+
+#: build/editor.js:6
+msgid "The model found that none of the terms fits well."
+msgstr "Selon le modèle, aucun des termes ne correspond bien."
+
+#: build/editor.js:6
+msgid "Suggested terms"
+msgstr "Termes suggérés"
+
+#. translators: 1: term name, 2: taxonomy, such as Category.
+#: build/editor.js:7
+#, js-format
+msgid "Remove “%1$s” (%2$s)"
+msgstr "Retirer « %1$s » (%2$s)"
+
+#. translators: 1: term name, 2: taxonomy, such as Category.
+#: build/editor.js:8
+#, js-format
+msgid "Add “%1$s” (%2$s)"
+msgstr "Ajouter « %1$s » (%2$s)"
+
+#: build/editor.js:8
+msgid "Remove"
+msgstr "Retirer"
+
+#: build/editor.js:8
+msgid "Add"
+msgstr "Ajouter"
+
+#: build/editor.js:8
+msgid "Best match"
+msgstr "Meilleur choix"
+
+#: build/editor.js:8
+msgid "Added"
+msgstr "Ajouté"
+
+#: build/editor.js:8
+msgid "Same content as a moment ago: no new request."
+msgstr "Même contenu qu’il y a un instant : aucune nouvelle requête."
+
+#. translators: 1: cost, such as $0.00002, 2: model name.
+#: build/editor.js:9
+#, js-format
+msgid "Cost: %1$s, %2$s."
+msgstr "Coût : %1$s, %2$s."
+
+#: build/editor.js:9
+msgid "Read with the featured image."
+msgstr "Lu avec l’image mise en avant."
+
+#: build/editor.js:9
+msgid "SortCapy suggestions"
+msgstr "Suggestions de SortCapy"
