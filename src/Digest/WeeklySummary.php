@@ -127,21 +127,29 @@ final class WeeklySummary {
 			}
 		}
 
-		$headers = array(
+		$headers     = array(
 			'Content-Type: text/html; charset=UTF-8',
 			'Auto-Submitted: auto-generated',
 			'X-Auto-Response-Suppress: All',
 		);
-		if ( ! $test && in_array( (int) $user->ID, $this->store->get()->recipients, true ) ) {
-			$headers[] = 'List-Unsubscribe: <' . esc_url_raw( $this->unsubscribe->url( (int) $user->ID ) ) . '>';
-			$headers[] = 'List-Unsubscribe-Post: List-Unsubscribe=One-Click';
-		}
+		$unsubscribe = ! $test && in_array( (int) $user->ID, $this->store->get()->recipients, true )
+			? '<' . esc_url_raw( $this->unsubscribe->url( (int) $user->ID ) ) . '>'
+			: null;
 
-		// The plain-text part: wp_mail() has no parameter for it.
+		// The plain-text part (wp_mail() has no parameter for it) and the
+		// one-click unsubscribe. PHPMailer encodes a header longer than a line
+		// (RFC 2047), which happens with PHP's mail() and a long site address;
+		// mail clients do not read an encoded List-Unsubscribe, so it is left
+		// out then (the link stays in the message).
 		$text = $mail['text'];
-		$alt  = static function ( $mailer ) use ( $text ): void {
-			if ( $mailer instanceof \PHPMailer\PHPMailer\PHPMailer ) {
-				$mailer->AltBody = $text; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer's property.
+		$alt  = static function ( $mailer ) use ( $text, $unsubscribe ): void {
+			if ( ! $mailer instanceof \PHPMailer\PHPMailer\PHPMailer ) {
+				return;
+			}
+			$mailer->AltBody = $text; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer's property.
+			if ( null !== $unsubscribe && $mailer->encodeHeader( $unsubscribe ) === $unsubscribe ) {
+				$mailer->addCustomHeader( 'List-Unsubscribe', $unsubscribe );
+				$mailer->addCustomHeader( 'List-Unsubscribe-Post', 'List-Unsubscribe=One-Click' );
 			}
 		};
 		add_action( 'phpmailer_init', $alt );
