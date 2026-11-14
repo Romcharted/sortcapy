@@ -9,7 +9,17 @@ export const test = base.extend< { consoleErrors: string[] } >( {
 		async ( { page }, use ) => {
 			const errors: string[] = [];
 			page.on( 'console', ( message ) => {
-				if ( message.type() === 'error' ) {
+				// Sandboxed frames without scripts (the weekly summary preview
+				// and the dev mailbox, lot 20.5) refuse the script Playwright
+				// injects in every frame: that refusal is the point.
+				if (
+					message.type() === 'error' &&
+					! message
+						.text()
+						.startsWith(
+							"Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed"
+						)
+				) {
 					errors.push( message.text() );
 				}
 			} );
