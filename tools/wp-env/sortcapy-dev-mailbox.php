@@ -50,8 +50,8 @@ add_filter(
 			require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
 			require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
 			$mailer = new PHPMailer\PHPMailer\PHPMailer( true );
-			do_action_ref_array( 'phpmailer_init', array( &$mailer ) );
-			$alt = (string) $mailer->AltBody;
+			do_action_ref_array( 'phpmailer_init', array( &$mailer ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's hook, fired on a throwaway mailer.
+			$alt = (string) $mailer->AltBody; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer's property.
 		}
 		$html = 0 < count( preg_grep( '/^content-type:\s*text\/html/i', $headers ) );
 
@@ -119,7 +119,7 @@ add_action(
 						// Embedded images shown inline: cid: becomes a data URI.
 						foreach ( (array) ( $message['embeds'] ?? array() ) as $cid => $path ) {
 							if ( is_readable( (string) $path ) ) {
-								// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file of the plugin.
+								// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- A local image as a data URI.
 								$body = str_replace( 'cid:' . $cid, 'data:image/png;base64,' . base64_encode( (string) file_get_contents( (string) $path ) ), $body );
 							}
 						}
@@ -135,7 +135,7 @@ add_action(
 						$shown .= sprintf( '<details class="sortcapy-mail-headers"><summary>Headers</summary><pre style="white-space:pre-wrap">%s</pre></details>', esc_html( implode( "\n", (array) ( $message['headers'] ?? array() ) ) ) );
 					} else {
 						$shown = sprintf( '<pre style="white-space:pre-wrap">%s</pre>', esc_html( wp_strip_all_tags( $body ) ) );
-					}
+					}//end if
 					printf(
 						'<tr><td>%1$s</td><td class="sortcapy-mail-to">%2$s</td><td class="sortcapy-mail-subject">%3$s</td><td><details><summary>Show</summary>%4$s</details></td></tr>',
 						esc_html( wp_date( 'Y-m-d H:i:s', (int) ( $message['time'] ?? 0 ) ) ),
@@ -143,7 +143,7 @@ add_action(
 						esc_html( (string) ( $message['subject'] ?? '' ) ),
 						$shown // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
 					);
-				}
+				}//end foreach
 				echo '</tbody></table></div>';
 			}
 		);
