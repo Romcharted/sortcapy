@@ -12,6 +12,7 @@ namespace SortCapy;
 use SortCapy\Abilities\Registrar;
 use SortCapy\Abilities\UpdateRules;
 use SortCapy\Admin\Assets;
+use SortCapy\Admin\EditorAssets;
 use SortCapy\Admin\Menu;
 use SortCapy\Admin\Notices;
 use SortCapy\Admin\SiteHealth;
@@ -43,6 +44,7 @@ use SortCapy\Privacy\PolicyText;
 use SortCapy\Privacy\Purge;
 use SortCapy\Rest\CatalogController;
 use SortCapy\Rest\CustomSourcesController;
+use SortCapy\Rest\EditorController;
 use SortCapy\Rest\HealthController;
 use SortCapy\Rest\JobsController;
 use SortCapy\Rest\NetworkController;
@@ -404,6 +406,7 @@ final class Plugin {
 				$this->container->get( NetworkController::class )->register_routes();
 				$this->container->get( CustomSourcesController::class )->register_routes();
 				$this->container->get( CatalogController::class )->register_routes();
+				$this->container->get( EditorController::class )->register_routes();
 			}
 		);
 
@@ -473,6 +476,13 @@ final class Plugin {
 				'admin_enqueue_scripts',
 				function ( string $hook_suffix ): void {
 					$this->container->get( Assets::class )->enqueue( $hook_suffix );
+				}
+			);
+			// Lot 20.4: the panel of the block editor, for the posts Source's type only.
+			add_action(
+				'enqueue_block_editor_assets',
+				function (): void {
+					$this->container->get( EditorAssets::class )->enqueue();
 				}
 			);
 			add_action(

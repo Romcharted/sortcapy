@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace SortCapy\Sources\Posts;
 
+use SortCapy\Editor\SuggestLimits;
 use SortCapy\Pipeline\Decision;
 use SortCapy\Sources\Field;
 use SortCapy\Sources\Images\ImageRef;
@@ -27,6 +28,11 @@ use SortCapy\Sources\SourceSettings;
  * either: the Forums Source moderates topics and replies.
  */
 class PostsSource extends TermsSource {
+
+	/**
+	 * Setting of the block editor panel (lot 20.4).
+	 */
+	public const EDITOR = 'editor';
 
 	/**
 	 * Identifier.
@@ -105,8 +111,18 @@ class PostsSource extends TermsSource {
 				'meta_fields' => array(),
 				'mode'        => 'suggest',
 				'hold'        => false,
+				self::EDITOR  => true,
 			)
 		);
+	}
+
+	/**
+	 * Whether the SortCapy panel of the block editor suggests terms (lot 20.4).
+	 *
+	 * @param SourceSettings $settings Settings.
+	 */
+	public function suggests_in_editor( SourceSettings $settings ): bool {
+		return $settings->enabled && $settings->option_bool( self::EDITOR );
 	}
 
 	/**
@@ -157,6 +173,7 @@ class PostsSource extends TermsSource {
 			),
 			self::mode_field(),
 			new Field( 'hold', Field::TOGGLE, __( 'Hold for review', 'sortcapy' ), __( 'When SortCapy is not sure, content published by authors and contributors is saved as "Pending" for an editor. Editors and administrators are never held.', 'sortcapy' ), false ),
+			new Field( self::EDITOR, Field::TOGGLE, __( 'Suggest in the editor', 'sortcapy' ), SuggestLimits::describe(), true ),
 			Field::text_length( self::TEXT_MAX ),
 		);
 	}

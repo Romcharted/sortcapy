@@ -970,6 +970,24 @@ abstract class TermsSource extends Source {
 	}
 
 	/**
+	 * The state of content being written in the block editor (lot 20.4): the
+	 * same as at its first publication, from the text on screen and the terms
+	 * checked there, even when nothing is saved yet. Custom fields are read
+	 * as saved.
+	 *
+	 * @param int    $post_id  Post identifier.
+	 * @param string $title    Title.
+	 * @param string $excerpt  Excerpt.
+	 * @param string $content  Content (serialised blocks).
+	 * @param int[]  $term_ids Terms checked in the editor.
+	 * @return array<string, mixed>
+	 */
+	public function editor_state( int $post_id, string $title, string $excerpt, string $content, array $term_ids ): array {
+		$settings = $this->settings->get( $this );
+		return $this->state( $this->post_type( $settings ), $title, $excerpt, $content, $post_id, $settings, $term_ids );
+	}
+
+	/**
 	 * The state sent to Jev: the content and its context, nothing about the
 	 * author.
 	 *
@@ -979,16 +997,25 @@ abstract class TermsSource extends Source {
 	 * @param string         $content  Content.
 	 * @param int            $post_id  Post identifier (0 for a new post).
 	 * @param SourceSettings $settings Settings.
+	 * @param int[]|null     $term_ids Terms checked in the block editor (lot 20.4), instead of the saved ones.
 	 * @return array<string, mixed>
 	 */
-	protected function state( string $type, string $title, string $excerpt, string $content, int $post_id, SourceSettings $settings ): array {
-		$terms = array();
-		if ( $post_id > 0 ) {
-			$taxonomies = array_values( array_filter( $settings->option_list( 'taxonomies' ), 'taxonomy_exists' ) );
-			$names      = array() === $taxonomies ? array() : wp_get_object_terms( $post_id, $taxonomies, array( 'fields' => 'names' ) );
-			if ( is_array( $names ) ) {
-				$terms = array_slice( array_map( static fn ( $name ): string => self::text( (string) $name ), $names ), 0, 10 );
+	protected function state( string $type, string $title, string $excerpt, string $content, int $post_id, SourceSettings $settings, ?array $term_ids = null ): array {
+		$terms      = array();
+		$taxonomies = array_values( array_filter( $settings->option_list( 'taxonomies' ), 'taxonomy_exists' ) );
+		$names      = array();
+		if ( null !== $term_ids ) {
+			foreach ( $term_ids as $term_id ) {
+				$term = get_term( (int) $term_id );
+				if ( $term instanceof WP_Term && in_array( $term->taxonomy, $taxonomies, true ) ) {
+					$names[] = $term->name;
+				}
 			}
+		} elseif ( $post_id > 0 && array() !== $taxonomies ) {
+			$names = wp_get_object_terms( $post_id, $taxonomies, array( 'fields' => 'names' ) );
+		}
+		if ( is_array( $names ) ) {
+			$terms = array_slice( array_map( static fn ( $name ): string => self::text( (string) $name ), $names ), 0, 10 );
 		}
 		$object = get_post_type_object( $type );
 		$text   = self::text( '' !== trim( $excerpt ) ? $excerpt . ' ' . $content : $content );
@@ -1088,6 +1115,16 @@ abstract class TermsSource extends Source {
 		}
 		$term = get_term( (int) $match[1] );
 		return $term instanceof WP_Term ? $term : null;
+	}
+
+	/**
+	 * A term's path from the top level, "Parent › Child" (its name alone at
+	 * the top level).
+	 *
+	 * @param WP_Term $term Term.
+	 */
+	public function path_label( WP_Term $term ): string {
+		return implode( ' › ', array_map( static fn ( WP_Term $step ): string => self::text( $step->name ), $this->path_of( $term ) ) );
 	}
 
 	/**
