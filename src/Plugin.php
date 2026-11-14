@@ -19,6 +19,7 @@ use SortCapy\Admin\SiteHealth;
 use SortCapy\Cli\BulkCommand;
 use SortCapy\Cli\ClassifyCommand;
 use SortCapy\Cli\DecisionsCommand;
+use SortCapy\Cli\DigestCommand;
 use SortCapy\Cli\KeyCommand;
 use SortCapy\Cli\ProviderCommand;
 use SortCapy\Cli\ShadowCommand;
@@ -27,6 +28,10 @@ use SortCapy\Cli\PurgeCommand;
 use SortCapy\Cli\StatsCommand;
 use SortCapy\Cli\WebhookCommand;
 use SortCapy\Db\ItemRepository;
+use SortCapy\Digest\DigestScheduler;
+use SortCapy\Digest\DigestStore;
+use SortCapy\Digest\Unsubscribe;
+use SortCapy\Digest\WeeklySummary;
 use SortCapy\Db\Schema;
 use SortCapy\Export\LabelledExport;
 use SortCapy\Jev\CircuitBreaker;
@@ -44,6 +49,7 @@ use SortCapy\Privacy\PolicyText;
 use SortCapy\Privacy\Purge;
 use SortCapy\Rest\CatalogController;
 use SortCapy\Rest\CustomSourcesController;
+use SortCapy\Rest\DigestController;
 use SortCapy\Rest\EditorController;
 use SortCapy\Rest\HealthController;
 use SortCapy\Rest\JobsController;
@@ -250,6 +256,7 @@ final class Plugin {
 				$this->container->get( BulkScheduler::class )->ensure_watchdog();
 				$this->container->get( Purge::class )->ensure_scheduled();
 				$this->container->get( DailyRollup::class )->ensure_scheduled();
+				$this->container->get( DigestScheduler::class )->ensure_scheduled();
 			}
 		);
 		// Without Action Scheduler, the daily purge falls back to WP-Cron.
@@ -259,9 +266,11 @@ final class Plugin {
 				if ( ! function_exists( 'as_schedule_recurring_action' ) ) {
 					$this->container->get( Purge::class )->ensure_scheduled();
 					$this->container->get( DailyRollup::class )->ensure_scheduled();
+					$this->container->get( DigestScheduler::class )->ensure_scheduled();
 				}
 			}
 		);
+		$this->boot_digest();
 		foreach ( array( DailyRollup::HOOK, DailyRollup::CONTINUE_HOOK ) as $rollup_hook ) {
 			add_action(
 				$rollup_hook,
@@ -407,6 +416,7 @@ final class Plugin {
 				$this->container->get( CustomSourcesController::class )->register_routes();
 				$this->container->get( CatalogController::class )->register_routes();
 				$this->container->get( EditorController::class )->register_routes();
+				$this->container->get( DigestController::class )->register_routes();
 			}
 		);
 
@@ -457,6 +467,7 @@ final class Plugin {
 			\WP_CLI::add_command( 'sortcapy purge', $this->container->get( PurgeCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy stats', $this->container->get( StatsCommand::class ) );
 			\WP_CLI::add_command( 'sortcapy export', $this->container->get( ExportCommand::class ) );
+			\WP_CLI::add_command( 'sortcapy digest', $this->container->get( DigestCommand::class ) );
 		}
 
 		if ( is_admin() ) {
@@ -736,5 +747,51 @@ final class Plugin {
 		$this->container->get( BulkScheduler::class )->clear();
 		Purge::unschedule();
 		DailyRollup::unschedule();
+		DigestScheduler::unschedule();
+	}
+
+	/**
+	 * The weekly summary e-mail (lot 20.5): its background send, the dates
+	 * that follow the setting and the time zone, and the unsubscribe link.
+	 */
+	private function boot_digest(): void {
+		add_action(
+			DigestScheduler::HOOK,
+			function (): void {
+				$this->container->get( WeeklySummary::class )->run();
+			}
+		);
+		add_action(
+			'update_option_' . DigestStore::OPTION,
+			function ( $old_value = null, $value = null ): void {
+				$this->container->get( DigestScheduler::class )->on_change( $old_value, $value );
+			},
+			10,
+			2
+		);
+		add_action(
+			'add_option_' . DigestStore::OPTION,
+			function ( $option = '', $value = null ): void {
+				$this->container->get( DigestScheduler::class )->on_change( array(), $value );
+			},
+			10,
+			2
+		);
+		foreach ( array( 'timezone_string', 'gmt_offset' ) as $option ) {
+			add_action(
+				'update_option_' . $option,
+				function (): void {
+					$this->container->get( DigestScheduler::class )->reschedule();
+				}
+			);
+		}
+		foreach ( array( 'admin_post_', 'admin_post_nopriv_' ) as $hook ) {
+			add_action(
+				$hook . Unsubscribe::ACTION,
+				function (): void {
+					$this->container->get( Unsubscribe::class )->handle();
+				}
+			);
+		}
 	}
 }
