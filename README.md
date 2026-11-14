@@ -26,6 +26,7 @@ Spam filters answer one question: spam or not. SortCapy reads the message. Quote
 - Out of the box, form messages are sorted into quote request, support, complaint, job application, spam and other. Rename them, or add your own in one sentence each: partnership, press…
 - On top of its category, a message can get independent labels, such as **Urgent**: a quote request can be urgent too.
 - Each decision comes with a confidence score. Confident decisions are applied; the others wait for you in a review queue.
+- **While you write:** a SortCapy panel in the block editor suggests categories and tags for your draft, with their probability; one click adds a term, nothing happens on its own.
 - Every correction you make is kept and measured, so you can trust the thresholds.
 
 ### 3. Routes it

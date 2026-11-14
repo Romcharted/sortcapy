@@ -58,7 +58,7 @@ Détail : `composer lint` (PHPCS), `composer analyse` (PHPStan niveau 8), `compo
 3. `tools/postcss-scope.js` limite toutes les règles et variables à `#sortcapy-root` et retire les `@layer` (sinon le CSS de wp-admin, non « layeré », gagne toujours). Il a ses tests : ne pas le modifier sans les compléter.
 4. Les variables du thème shadcn sont dans `assets/src/styles/tokens.css`, écrites sur `:root` (déplacé vers `#sortcapy-root` au build). La direction artistique ne change que ce fichier et les images.
 5. **Portails** : tout composant affiché en portail (Dialog, Popover, DropdownMenu, Select, Tooltip, Sheet…) doit passer `container={usePortalContainer()}` à son `Portal` Radix et ne rien rendre tant que le conteneur vaut `null`. Les overlays utilisent un `z-index` ≥ 100000 (barre d'admin : 99999).
-6. CSS et JS ne sont chargés que sur les pages SortCapy (`Admin\Assets`).
+6. CSS et JS ne sont chargés que sur les pages SortCapy (`Admin\Assets`). Seule exception (lot 20.4) : le panneau de l'éditeur de blocs (`Admin\EditorAssets`), chargé uniquement dans l'éditeur du type de contenu de la Source Articles, avec la même isolation (`assets/src/editor/editor.css`).
 7. Le test E2E `tests/e2e/admin-isolation.spec.ts` doit rester vert : il compare les styles calculés du menu, de la barre d'admin et des notices avec et sans le plugin.
 
 ## Arborescence

@@ -26,6 +26,7 @@ Les filtres anti-spam répondent à une seule question : spam ou pas. SortCapy l
 - Par défaut, les messages des formulaires sont rangés en demande de devis, support, réclamation, candidature, spam et autre. Renommez ces catégories, ou ajoutez les vôtres en une phrase chacune : partenariat, presse…
 - En plus de sa catégorie, un message peut recevoir des étiquettes indépendantes, comme **Urgent** : une demande de devis peut aussi être urgente.
 - Chaque décision a un score de confiance. Les décisions sûres sont appliquées ; les autres vous attendent dans une file de revue.
+- **Pendant l'écriture :** un panneau SortCapy dans l'éditeur de blocs propose catégories et étiquettes pour votre brouillon, avec leur probabilité ; un clic ajoute un terme, rien ne se fait tout seul.
 - Chaque correction est gardée et mesurée : vous savez à quel point vous pouvez faire confiance aux seuils.
 
 ### 3. Il aiguille

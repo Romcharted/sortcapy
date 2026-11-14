@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added (lot 20.4)
+
+- A SortCapy panel in the block editor (Post tab, next to Categories and Tags) for the posts Source's type: "Suggest terms" sends the draft on screen, saved or not, and lists up to five terms with their probability, the model's choice marked "Best match"; "Add" checks a term in the editor, nothing is saved until the author saves. `POST /sortcapy/v1/editor/suggest` (`edit_post` on the post, cookie nonce), only terms the person can assign in taxonomies shown in the block editor.
+- Estimated cost before a click and real cost after; 10 requests per person every 10 minutes and 200 a day per site (`sortcapy_editor_suggest_limits`); the same content asked again within 10 minutes is answered without a request. No decision row, meta or shadow call: only the counter of the day, shown under the new "Suggest in the editor" setting of the posts Source (on by default).
+- Without a key, in demo mode, or while the circuit breaker is open, the panel says why and sends nothing. The featured image chosen in the editor goes along under the rules of lot 20.3.
+- The panel's styles follow the admin's isolation (scoped to `#sortcapy-root`); the theme shared with the admin app moved to `assets/src/styles/theme.css`. An E2E test compares the editor's computed styles with and without the panel.
+
 ### Added (lot 20.3)
 
 - Images and attachments: a "Send images to the model" option per Source (off by default, 1 to 4 images per item, 512, 768 or 1,024 pixels), for the photos of WooCommerce reviews stored by Customer Reviews for WooCommerce, the featured image of posts and custom post types, and the image files sent with Contact Form 7 and Forminator. Other photo plugins add attachments with the `sortcapy_item_images` filter. Source API 1.10: `supports_images()`, `images()`, `images_in_realtime()`, `apply_images()`.
