@@ -18,6 +18,7 @@ is a hand-written flat SVG (no gradient, no embedded image, no font).
 | Illustrations | `assets/brand/illustrations/*.svg` (240 x 240, transparent) | Empty, success and error states |
 | Character poses | `assets/brand/character/*.svg` | Reference for new illustrations |
 | Exports | `.wordpress-org/`, `assets/brand/export/` | wordpress.org, GitHub, avatar, README |
+| E-mail logo | `images/email-logo.png` (308 × 64, shipped with the plugin) | The weekly summary e-mail (lot 20.5), shown 32 px high |
 
 `color` and `black` are for light backgrounds, `dark` and `white` for dark
 ones. The explorations that led to these choices are kept in
@@ -81,6 +82,16 @@ Capy.
 | Wood | `#c49a6c`, dark `#a87c50` |
 | Cream (paper, cubbies) | `#f1e3c8` |
 | Amber (spark, beak, top bar) | `#e3a008` |
+
+### The weekly summary e-mail
+
+Mail clients read neither CSS variables nor SVG: the e-mail copies the Matcha
+values of the table above into `SortCapy\Digest\Palette` (page `--background`,
+card `--card` with a `--border` edge and the `--radius` corners, figures on
+`--muted`, the button in `--primary`, problems marked by a `--destructive`
+edge and words, never colour alone) and uses the PNG logo above.
+`tests/Unit/Digest/PaletteTest.php` fails when a token changes here and not
+there. Screenshots: `docs/screenshots/lot-20-5/`.
 
 ## Typography
 
