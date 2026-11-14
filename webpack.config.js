@@ -1,6 +1,7 @@
 /**
  * Extends the `@wordpress/scripts` webpack config:
- * - entry is the TypeScript admin app (assets/src/index.tsx);
+ * - entries are the TypeScript admin app (assets/src/index.tsx) and the
+ *   panel of the block editor (assets/src/editor/index.tsx, lot 20.4);
  * - `@/` resolves to assets/src (same alias as tsconfig.json and components.json).
  *
  * React, ReactDOM and the `@wordpress/*` packages stay externals provided by
@@ -13,6 +14,7 @@ module.exports = {
 	...defaultConfig,
 	entry: {
 		index: path.resolve( __dirname, 'assets/src/index.tsx' ),
+		editor: path.resolve( __dirname, 'assets/src/editor/index.tsx' ),
 	},
 	resolve: {
 		...defaultConfig.resolve,
