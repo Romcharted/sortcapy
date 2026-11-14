@@ -157,7 +157,7 @@ export function lastSendText( settings: DigestSettings ): string | null {
 }
 
 /**
- * SortCapy > Settings: the weekly summary e-mail (lot 20.5).
+ * SortCapy > Settings: the weekly summary e-mail.
  */
 export function WeeklySummaryCard() {
 	const [ settings, setSettings ] = useState< DigestSettings | null >( null );

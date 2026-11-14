@@ -751,7 +751,7 @@ final class Plugin {
 	}
 
 	/**
-	 * The weekly summary e-mail (lot 20.5): its background send, the dates
+	 * The weekly summary e-mail: its background send, the dates
 	 * that follow the setting and the time zone, and the unsubscribe link.
 	 */
 	private function boot_digest(): void {

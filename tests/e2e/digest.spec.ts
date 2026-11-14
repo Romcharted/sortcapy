@@ -1,11 +1,11 @@
 /**
- * Lot 20.5: the weekly summary e-mail. Turned on in SortCapy > Settings,
+ * The weekly summary e-mail. Turned on in SortCapy > Settings,
  * previewed, sent as a test to the dev mailbox (tools/wp-env/
  * sortcapy-dev-mailbox.php keeps every e-mail of the test site) and left with
  * the signed unsubscribe link.
  *
  * Only fake keys and decisions written by WP-CLI: no request leaves the test
- * site. Set SORTCAPY_SCREENSHOTS_DIR=docs/screenshots/lot-20-5 to save the
+ * site. Set SORTCAPY_SCREENSHOTS_DIR=docs/screenshots/digest to save the
  * screenshots.
  */
 import { execFileSync } from 'node:child_process';
@@ -129,7 +129,7 @@ async function openCard( page: Page ): Promise< Locator > {
 	return card;
 }
 
-test.describe( 'Weekly summary e-mail (lot 20.5)', () => {
+test.describe( 'Weekly summary e-mail', () => {
 	test.beforeEach( async ( { requestUtils } ) => {
 		await reset( requestUtils );
 	} );

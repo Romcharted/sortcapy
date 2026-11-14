@@ -22,7 +22,7 @@ use WP_REST_Server;
 use WP_User;
 
 /**
- * The weekly summary card of SortCapy > Settings (lot 20.5), for
+ * The weekly summary card of SortCapy > Settings, for
  * `manage_sortcapy`:
  *
  * - GET  /sortcapy/v1/digest          the setting, who may receive it, next and last send

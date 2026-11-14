@@ -15,7 +15,7 @@ use SortCapy\Settings\Settings;
 use WP_User;
 
 /**
- * Builds and sends the weekly summary (lot 20.5).
+ * Builds and sends the weekly summary.
  *
  * - One e-mail per recipient, in their language, with their own unsubscribe
  *   link; the figures are read again in that language (Source names).

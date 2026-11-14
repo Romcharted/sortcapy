@@ -1,6 +1,6 @@
 <?php
 /**
- * The weekly summary e-mail (lot 20.5).
+ * The weekly summary e-mail.
  *
  * @package SortCapy
  */

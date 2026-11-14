@@ -24,7 +24,7 @@ use SortCapy\Stats\PeriodGroups;
 
 /**
  * Counts of a local week and of the week before, read the way the Dashboard
- * reads them (lot 15: the daily table, and the raw decisions for the days it
+ * reads them (the daily table, and the raw decisions for the days it
  * does not hold yet). Counters only: no text, no object, no person.
  *
  * @phpstan-import-type Group from \SortCapy\Db\DailyStatsRepository

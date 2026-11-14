@@ -16,7 +16,7 @@ use WP_CLI\Utils;
 use WP_User;
 
 /**
- * The weekly summary e-mail (lot 20.5): its setting is on SortCapy >
+ * The weekly summary e-mail: its setting is on SortCapy >
  * Settings, or `wp option` for scripts.
  */
 final class DigestCommand {

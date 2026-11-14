@@ -10,7 +10,7 @@ export const test = base.extend< { consoleErrors: string[] } >( {
 			const errors: string[] = [];
 			page.on( 'console', ( message ) => {
 				// Sandboxed frames without scripts (the weekly summary preview
-				// and the dev mailbox, lot 20.5) refuse the script Playwright
+				// and the dev mailbox) refuse the script Playwright
 				// injects in every frame: that refusal is the point.
 				if (
 					message.type() === 'error' &&

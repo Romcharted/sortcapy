@@ -13,7 +13,7 @@ namespace SortCapy\Digest;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
 /**
- * Whether the weekly summary is sent, on which day and to whom (lot 20.5).
+ * Whether the weekly summary is sent, on which day and to whom.
  * Off by default: the site owner asks for it. Recipients are user IDs of the
  * site; who may still receive it is checked at every send.
  */

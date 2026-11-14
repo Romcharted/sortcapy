@@ -10,7 +10,7 @@
  *    - assets/brand/export/: github-social-1280x640.png, avatar-512x512.png,
  *      readme-logo-light.png and readme-logo-dark.png;
  *    - images/email-logo.png: the colour lockup at twice the 32 px height of
- *      the weekly summary e-mail (lot 20.5), shipped with the plugin.
+ *      the weekly summary e-mail, shipped with the plugin.
  *
  * Run `npm run brand:wordmark` and `npm run brand:illustrations` first if the
  * explorations changed.

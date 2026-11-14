@@ -231,7 +231,7 @@ final class Stats {
 	 * Spam stopped over the period (lot 17): the decisions of a spam category
 	 * (`spam`, or `bot` for the registration Sources) applied
 	 * automatically, and those held for a human (suggested or waiting for
-	 * review). The weekly summary (lot 20.5) counts the same way.
+	 * review). The weekly summary e-mail counts the same way.
 	 *
 	 * @param array[] $groups Daily groups.
 	 * @phpstan-param list<Group> $groups

@@ -10,7 +10,7 @@
  *
  * - The 50 latest messages are kept in the `sortcapy_dev_mailbox` option
  *   (`wp option get sortcapy_dev_mailbox --format=json`).
- * - An HTML e-mail (the weekly summary, lot 20.5) is shown as mail clients
+ * - An HTML e-mail (the weekly summary) is shown as mail clients
  *   show it, in a sandboxed frame with its embedded images, next to its
  *   plain-text part and headers.
  * - PHPUnit is left alone: the WordPress test suite captures mail itself.
