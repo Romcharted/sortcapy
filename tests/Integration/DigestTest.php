@@ -11,6 +11,7 @@ namespace SortCapy\Tests\Integration;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use SortCapy\Capabilities;
 use SortCapy\Db\Schema;
 use SortCapy\Digest\DigestScheduler;
 use SortCapy\Digest\DigestStore;
@@ -68,6 +69,8 @@ final class DigestTest extends SourceTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		global $wpdb, $wp_rest_server;
+		// Other tests take the capabilities away from the roles.
+		( new Capabilities() )->grant_to_administrators();
 		// A REST server with this test's controllers (and clock).
 		$wp_rest_server = new \WP_REST_Server();
 		do_action( 'rest_api_init', $wp_rest_server );
