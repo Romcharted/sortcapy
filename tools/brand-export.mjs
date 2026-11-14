@@ -8,7 +8,9 @@
  *    - .wordpress-org/: icon.svg, icon-128x128.png, icon-256x256.png,
  *      banner-772x250.png, banner-1544x500.png;
  *    - assets/brand/export/: github-social-1280x640.png, avatar-512x512.png,
- *      readme-logo-light.png and readme-logo-dark.png.
+ *      readme-logo-light.png and readme-logo-dark.png;
+ *    - images/email-logo.png: the colour lockup at twice the 32 px height of
+ *      the weekly summary e-mail (lot 20.5), shipped with the plugin.
  *
  * Run `npm run brand:wordmark` and `npm run brand:illustrations` first if the
  * explorations changed.
@@ -23,6 +25,7 @@ const explorations = join( root, 'assets/brand/explorations' );
 const brand = join( root, 'assets/brand' );
 const wporg = join( root, '.wordpress-org' );
 const exportDir = join( brand, 'export' );
+const images = join( root, 'images' );
 
 // Final name in assets/brand/ => chosen exploration.
 const CHOSEN = {
@@ -133,9 +136,18 @@ const EXPORTS = [
 		transparent: true,
 		html: `<img src="${ uri( `logo/sortcapy-horizontal-${ variant }.svg` ) }" style="height:160px;display:block">`,
 	} ) ),
+	{
+		// The e-mail shows it 32 px high: twice that for sharp screens.
+		file: join( images, 'email-logo.png' ),
+		width: widthAt( 'logo/sortcapy-horizontal-color.svg', 64 ),
+		height: 64,
+		transparent: true,
+		html: `<img src="${ uri( 'logo/sortcapy-horizontal-color.svg' ) }" style="height:64px;display:block">`,
+	},
 ];
 
 mkdirSync( exportDir, { recursive: true } );
+mkdirSync( images, { recursive: true } );
 const browser = await chromium.launch();
 for ( const item of EXPORTS ) {
 	const page = await browser.newPage( {
