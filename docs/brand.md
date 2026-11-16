@@ -91,7 +91,7 @@ card `--card` with a `--border` edge and the `--radius` corners, figures on
 `--muted`, the button in `--primary`, problems marked by a `--destructive`
 edge and words, never colour alone) and uses the PNG logo above.
 `tests/Unit/Digest/PaletteTest.php` fails when a token changes here and not
-there. Screenshots: `docs/screenshots/digest/`.
+there. Screenshot: `docs/screenshots/weekly-summary-email.png`.
 
 ## Typography
 

@@ -1,8 +1,9 @@
 /**
- * Screenshot tour: walks every SortCapy screen and saves one screenshot per
- * state. Only runs from `npm run screenshots` (tools/screenshots.mjs), which
- * builds the admin and sets SORTCAPY_SCREENSHOTS_DIR. Fake keys and the mocked Jev
- * responses of tests/e2e/fixtures/sortcapy-e2e-jev-mock.php only.
+ * Screenshot tour: walks the main SortCapy screens and saves one screenshot
+ * per screen, under the names of docs/screenshots/. Only runs from
+ * `npm run screenshots` (tools/screenshots.mjs), which builds the admin and
+ * sets SORTCAPY_SCREENSHOTS_DIR. Fake keys and the mocked Jev responses of
+ * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php only.
  */
 import {
 	test,
@@ -15,7 +16,6 @@ import {
 const expect = baseExpect.configure( { timeout: 30_000 } );
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
-const WRONG_KEY = 'sk-e2e-wrong-key-for-playwright-0002';
 
 test.use( screenshotOptions );
 test.describe.configure( { mode: 'serial', timeout: 180_000 } );
@@ -63,7 +63,13 @@ test.describe( 'Screenshot tour', () => {
 				.locator( '#sortcapy-root' )
 				.getByRole( 'table', { name: 'System status' } )
 		).not.toContainText( 'Loading' );
-		await screenshot( page, '01-dashboard' );
+		const root = page.locator( '#sortcapy-root' );
+		await expect(
+			root
+				.getByTestId( 'sortcapy-stat-decisions' )
+				.or( root.getByTestId( 'sortcapy-stats-empty' ) )
+		).toBeVisible();
+		await screenshot( page, 'dashboard' );
 	} );
 
 	test( 'sources, one greyed out', async ( {
@@ -78,7 +84,7 @@ test.describe( 'Screenshot tour', () => {
 				'sortcapy-source-woocommerce_reviews'
 			);
 			await expect( reviews ).toHaveAttribute( 'data-available', 'no' );
-			await screenshot( page, '02-sources' );
+			await screenshot( page, 'sources' );
 		} finally {
 			await requestUtils.activatePlugin( 'woocommerce' );
 		}
@@ -103,21 +109,8 @@ test.describe( 'Screenshot tour', () => {
 		// Let the open animations finish.
 		await page.waitForTimeout( 400 );
 		await page.screenshot( {
-			path: `${ process.env.SORTCAPY_SCREENSHOTS_DIR }/03-configure-select.png`,
+			path: `${ process.env.SORTCAPY_SCREENSHOTS_DIR }/source-settings.png`,
 		} );
-	} );
-
-	test( 'configure dialog of the posts source', async ( { admin, page } ) => {
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		await page
-			.getByTestId( 'sortcapy-source-posts' )
-			.getByRole( 'button', { name: 'Configure' } )
-			.click();
-		const dialog = page.getByRole( 'dialog' );
-		await expect(
-			dialog.getByTestId( 'sortcapy-derived-categories' )
-		).toBeVisible();
-		await screenshot( page, '03b-configure-posts' );
 	} );
 
 	test( 'settings, key saved and tested', async ( { admin, page } ) => {
@@ -130,42 +123,7 @@ test.describe( 'Screenshot tour', () => {
 		await expect(
 			root.getByTestId( 'sortcapy-test-result' )
 		).toContainText( 'Connected to the model' );
-		await screenshot( page, '04-settings-tested' );
-	} );
-
-	test( 'settings, wrong key', async ( { admin, page, requestUtils } ) => {
-		await requestUtils.rest( {
-			method: 'DELETE',
-			path: '/sortcapy/v1/settings/key',
-			params: { provider: 'openrouter' },
-		} );
-		try {
-			await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
-			const root = page.locator( '#sortcapy-root' );
-			await root
-				.getByLabel( 'API key', { exact: true } )
-				.fill( WRONG_KEY );
-			await root
-				.getByRole( 'button', { name: 'Test connection' } )
-				.click();
-			await expect(
-				root.getByTestId( 'sortcapy-test-result' )
-			).toContainText( 'Connection failed' );
-			await screenshot( page, '05-settings-wrong-key' );
-
-			// Without a key, the Sources screen warns about it.
-			await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-			await expect(
-				page.getByTestId( 'sortcapy-sources-no-key' )
-			).toBeVisible();
-			await screenshot( page, '06-sources-no-key' );
-		} finally {
-			await requestUtils.rest( {
-				method: 'POST',
-				path: '/sortcapy/v1/settings',
-				data: { provider: 'openrouter', api_key: VALID_KEY },
-			} );
-		}
+		await screenshot( page, 'settings' );
 	} );
 
 	test( 'review queue', async ( { admin, page } ) => {
@@ -177,17 +135,6 @@ test.describe( 'Screenshot tour', () => {
 				.getByRole( 'table', { name: 'Review queue' } )
 				.or( root.getByTestId( 'sortcapy-review-empty' ) )
 		).toBeVisible();
-		await screenshot( page, '07-review' );
-	} );
-
-	test( 'dashboard figures', async ( { admin, page } ) => {
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
-		const root = page.locator( '#sortcapy-root' );
-		await expect(
-			root
-				.getByTestId( 'sortcapy-stat-decisions' )
-				.or( root.getByTestId( 'sortcapy-stats-empty' ) )
-		).toBeVisible();
-		await screenshot( page, '08-dashboard-figures' );
+		await screenshot( page, 'review-queue' );
 	} );
 } );

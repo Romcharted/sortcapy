@@ -5,7 +5,7 @@
  * the signed unsubscribe link.
  *
  * Only fake keys and decisions written by WP-CLI: no request leaves the test
- * site. Set SORTCAPY_SCREENSHOTS_DIR=docs/screenshots/digest to save the
+ * site. Set SORTCAPY_SCREENSHOTS_DIR=artifacts/screenshots to save the
  * screenshots.
  */
 import { execFileSync } from 'node:child_process';
