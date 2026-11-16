@@ -1,6 +1,6 @@
 # Architecture
 
-This page mirrors the "02 — Architecture" decisions of the project. The full research report (sources, code samples) lives in the project's Notion workspace; this file keeps what a contributor needs in the repository. Only what exists in lot 1 is described in detail; the rest is the agreed target.
+This page records the architecture of SortCapy and the decisions behind it, feature by feature, in the order they were built. It keeps what a contributor needs in the repository.
 
 ## Principles
 
@@ -12,7 +12,7 @@ This page mirrors the "02 — Architecture" decisions of the project. The full r
 
 - WordPress 6.9+ (required by Action Scheduler 4.x), PHP 8.1+.
 - Admin in React + TypeScript built with `@wordpress/scripts`, **shadcn/ui + Tailwind CSS v4, isolated** from wp-admin, **TanStack Table** for every table, `apiFetch` and `@wordpress/i18n`. React is the copy shipped by WordPress. (This replaces `@wordpress/components` / DataViews from the research report: decision of 30 October 2026.)
-- REST API `sortcapy/v1`, `wp sortcapy …` commands, WordPress 6.9+ abilities (lot 16, V1: the owner's roadmap moved them from V2), reachable by AI agents through the MCP Adapter plugin.
+- REST API `sortcapy/v1`, `wp sortcapy …` commands, WordPress 6.9+ abilities (in V1: the roadmap moved them from V2), reachable by AI agents through the MCP Adapter plugin.
 - Local WordPress: Docker via `@wordpress/env` (dev :8888, tests :8889).
 - Quality: WPCS 3 + PHPCompatibilityWP, PHPStan + WordPress extension, PHPUnit (unit with Brain Monkey, integration on WordPress), Playwright, Plugin Check, GitHub Actions.
 
@@ -23,20 +23,20 @@ sortcapy/
 ├── sortcapy.php        # header, constants, Action Scheduler, autoload, boot
 ├── uninstall.php
 ├── src/
-│   ├── Plugin.php  Container.php            # lot 1
-│   ├── Rest/  Admin/                        # lot 1
-│   ├── Jev/          # client, providers, questions, answers, errors, CircuitBreaker (lot 3)
-│   ├── Settings/     # settings option, encrypted API keys (lot 3)
-│   ├── Sources/      # abstract Source, Registry, Item, settings, one folder per Source (lot 4)
-│   ├── Pipeline/     # RealtimeGate, Decision, thresholds, queue, reclassification (lot 4)
+│   ├── Plugin.php  Container.php
+│   ├── Rest/  Admin/
+│   ├── Jev/          # client, providers, questions, answers, errors, CircuitBreaker
+│   ├── Settings/     # settings option, encrypted API keys
+│   ├── Sources/      # abstract Source, Registry, Item, settings, one folder per Source
+│   ├── Pipeline/     # RealtimeGate, Decision, thresholds, queue, reclassification
 │   ├── Jobs/         # bulk processing, cost estimate
-│   ├── Db/           # schema, migrations, repositories, meta mirror (lot 4)
+│   ├── Db/           # schema, migrations, repositories, meta mirror
 │   ├── Review/       # list table columns, filters, bulk actions
 │   ├── Cli/  Privacy/  Abilities/  Stats/  Export/
-│   ├── Catalog/      # curated Source plugins, install state (lot 19)
-│   ├── functions.php # sortcapy_classify(), loaded by sortcapy.php (lot 18 bis)
-├── catalog/          # sources.json, the curated list shipped with the plugin (lot 19)
-├── examples/         # the example Source plugin, not in the zip (lot 19)
+│   ├── Catalog/      # curated Source plugins, install state
+│   ├── functions.php # sortcapy_classify(), loaded by sortcapy.php
+├── catalog/          # sources.json, the curated list shipped with the plugin
+├── examples/         # the example Source plugin, not in the zip
 ├── assets/src/       # React (TypeScript)
 ├── build/            # generated
 ├── languages/
@@ -46,21 +46,21 @@ sortcapy/
 └── .github/workflows/
 ```
 
-Folders are created by the lot that needs them. Lot 1 added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; lot 3 added `Jev/`, `Settings/` and `Cli/`; lot 4 added `Sources/`, `Pipeline/` and `Db/`; lot 5 added `Review/`; lot 11 added `Privacy/`; lot 15 added `Stats/` and `Export/`; lot 16 added `Abilities/`; lot 18 bis added `Sources/Custom/` and `src/functions.php`; lot 19 added `Catalog/`, `catalog/` and `examples/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and lot 3 has no pipeline), and the key and settings code has its own `Settings/` folder.
+Folders are created by the feature that needs them. The foundations added `Plugin`, `Container`, `Capabilities`, `Rest/` and `Admin/`; the Jev client added `Jev/`, `Settings/` and `Cli/`; the engine added `Sources/`, `Pipeline/` and `Db/`; the review queue added `Review/`; onboarding and privacy added `Privacy/`; calibration added `Stats/` and `Export/`; the abilities added `Abilities/`; custom sources added `Sources/Custom/` and `src/functions.php`; the Source catalog added `Catalog/`, `catalog/` and `examples/`. Two deviations from the research report: the circuit breaker lives in `Jev/` (the client uses it, and came before the pipeline), and the key and settings code has its own `Settings/` folder.
 
-## Lot 1 building blocks
+## Foundations
 
 ### Bootstrap
 
-`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (`'1.9'` since lot 14, the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
+`sortcapy.php` defines `SORTCAPY_VERSION`, `SORTCAPY_API_VERSION` (the Source contract version third-party Sources compare against), `SORTCAPY_FILE`, `SORTCAPY_PATH` and `SORTCAPY_URL`. If `vendor/autoload.php` is missing (a git checkout without `composer install`), it shows an admin notice and stops: no fatal error.
 
 ### Action Scheduler
 
 Installed with Composer (`woocommerce/action-scheduler` ^4.2) and loaded with a `require_once` of `vendor/woocommerce/action-scheduler/action-scheduler.php` at the top level of the main file, before `plugins_loaded`. It is **never prefixed or copied**: every plugin that bundles it registers its version on `plugins_loaded` (priority 0) and only the newest copy is initialised (priority 1). This works through shared global class names. With WooCommerce active, both copies register and the newest wins; `GET /sortcapy/v1/health` reports the active version, the plugin that provided it and the number of registered copies.
 
-### No Strauss in lot 1
+### No Strauss
 
-The research report planned Strauss to prefix runtime Composer dependencies. Lot 1 has none to prefix (Action Scheduler must stay unprefixed), so the standard Composer autoloader is enough. Strauss will be added with the first real runtime dependency.
+The research report planned Strauss to prefix runtime Composer dependencies. SortCapy has none to prefix (Action Scheduler must stay unprefixed), so the standard Composer autoloader is enough. Strauss will be added with the first real runtime dependency.
 
 ### Container
 
@@ -74,11 +74,11 @@ The research report planned Strauss to prefix runtime Composer dependencies. Lot
 
 `GET /sortcapy/v1/health` (`manage_sortcapy`) returns the plugin, Source API, WordPress and PHP versions, the minimum requirements and the Action Scheduler state, with a JSON schema (`OPTIONS` on the route).
 
-## Lot 3 building blocks: Jev client, providers and settings
+## Jev client, providers and settings
 
 ### One request shape, three providers
 
-Every provider accepts TypeSafe's native body on `POST <base URL>/v1/systemone` with `Authorization: Bearer <key>`, so a provider is only a base URL, pinned model identifiers, the wp-config.php constant of its key and its privacy fields (`Jev\ProviderProfiles`). Lot 8 adds Cloudflare, a second body shape and a description of each model: see "Lot 8 building blocks". Values checked in each provider's documentation on 2026-11-04:
+Every provider accepts TypeSafe's native body on `POST <base URL>/v1/systemone` with `Authorization: Bearer <key>`, so a provider is only a base URL, pinned model identifiers, the wp-config.php constant of its key and its privacy fields (`Jev\ProviderProfiles`). Cloudflare came later, with a second body shape and a description of each model: see "Providers and models". Values checked in each provider's documentation on 2026-11-04:
 
 | Provider | Base URL | Pinned models (recommended first) | Privacy fields sent by default | Key constant |
 | --- | --- | --- | --- | --- |
@@ -101,12 +101,12 @@ Sources: [TypeSafe OpenAPI](https://api.typesafe.ai/openapi.json), [Models](http
 
 - `JevException` carries an `ErrorKind` (`authentication`, `payment_required`, `rate_limited`, `overloaded`, `timeout`…), the HTTP status, a redacted provider detail and `Retry-After`. `getMessage()` is for logs, `user_message()` is the translated sentence shown in wp-admin.
 - `RetryPolicy` follows the official SDK: at most 2 retries on 408, 429, 5xx (529 included) and connection errors, 0.5 s doubled up to 5 s with ±25 % jitter, `Retry-After` and `retry-after-ms` honoured, all within a time budget per call (`RequestOptions`).
-- A 429 **without** `Retry-After` is load shedding (the September 2026 Vercel incident): it is not retried and opens the global `CircuitBreaker` (option `sortcapy_api_down_until`) for 60 s. Exhausted retries on transient errors open it too, for `Retry-After` or 60 s, capped at 10 minutes. While it is open, calls fail at once with `circuit_open`; a success closes it. The connection test ignores it. Since lot 20.1, a refused key (401, 402, 403) opens it for 5 minutes too: see "Lot 20.1 building blocks".
+- A 429 **without** `Retry-After` is load shedding (the September 2026 Vercel incident): it is not retried and opens the global `CircuitBreaker` (option `sortcapy_api_down_until`) for 60 s. Exhausted retries on transient errors open it too, for `Retry-After` or 60 s, capped at 10 minutes. While it is open, calls fail at once with `circuit_open`; a success closes it. The connection test ignores it. A refused key (401, 402, 403) opens it for 5 minutes too: see "Gemini Decision 1, model choice, refused keys".
 - Transport: `wp_safe_remote_post()`, TLS verified, redirects disabled (a redirect would carry the `Authorization` header elsewhere), response size capped, and a `SortCapy/<version>` user agent instead of WordPress' default, which contains the site URL.
 
 ### API key storage
 
-1. **wp-config.php constant first** (recommended): `SORTCAPY_OPENROUTER_API_KEY`, `SORTCAPY_TYPESAFE_API_KEY`, `SORTCAPY_VERCEL_API_KEY`, `SORTCAPY_CLOUDFLARE_API_TOKEN` (lot 8), `SORTCAPY_GOOGLE_API_KEY` (lot 20.1). The key never touches the database and the settings field is read-only.
+1. **wp-config.php constant first** (recommended): `SORTCAPY_OPENROUTER_API_KEY`, `SORTCAPY_TYPESAFE_API_KEY`, `SORTCAPY_VERCEL_API_KEY`, `SORTCAPY_CLOUDFLARE_API_TOKEN`, `SORTCAPY_GOOGLE_API_KEY`. The key never touches the database and the settings field is read-only.
 2. **Otherwise, encrypted in the database**: libsodium `crypto_secretbox` (XSalsa20-Poly1305, authenticated, so any alteration is detected), a fresh random nonce per value, stored as `sc1:` + base64(nonce ‖ ciphertext) in the non-autoloaded option `sortcapy_api_keys`, which no REST route exposes.
 3. **Key derivation**: secret = `SORTCAPY_ENCRYPTION_KEY` if defined, else `wp_salt( 'logged_in' )`; master = BLAKE2b-256(secret); key = `crypto_kdf_derive_from_key( 32, 1, 'sortcapy', master )`. Nothing is stored.
 4. **Fingerprint**: the first 8 hex digits of the key's SHA-256, stored next to the ciphertext. It identifies a key without revealing any of its characters.
@@ -133,7 +133,7 @@ A provider failure during the test is returned as `ok: false` with HTTP 200: a 4
 
 `admin.php?page=sortcapy-settings` (sub-page of the SortCapy menu): provider cards (RadioGroup), password field with the fingerprint of the saved key and a confirmation Dialog to remove it, a read-only field when a constant defines the key, the pinned model (Select, rendered in the portal container), the provider's privacy switches, Save and Test connection. A typed key is sent once, then cleared from the form; it is never displayed again.
 
-## Lot 4 building blocks: engine and Comments Source
+## Engine and Comments Source
 
 The Source contract, its lifecycle and a complete example are in [sources.md](sources.md). This section explains the engine around it.
 
@@ -161,7 +161,7 @@ The text is stripped of markup and cut at 4,000 characters by default ("Maximum 
 
 ### Tables and meta
 
-- `sortcapy_decisions` (one row per attempt) and `sortcapy_feedback` (one row per human signal, no text), from the research report's schema with three changes: `cost_nanos` instead of `cost_micros` (a call costs about 12 micro-dollars), a `context` column (`realtime` or `recheck`), and no `job_id` yet (lot 7). Lot 5's migration 2 added `reviewed_at` and `reviewed_by`.
+- `sortcapy_decisions` (one row per attempt) and `sortcapy_feedback` (one row per human signal, no text), from the research report's schema with three changes: `cost_nanos` instead of `cost_micros` (a call costs about 12 micro-dollars), a `context` column (`realtime` or `recheck`), and no `job_id` yet (bulk processing added it). Migration 2 added `reviewed_at` and `reviewed_by`.
 - `Migrator`: schema version in `sortcapy_db_version`, numbered steps run in order by `dbDelta()` on activation and on `plugins_loaded` (the activation hook does not run on updates), the version moves only after a step succeeds, and a lock option prevents concurrent runs.
 - Meta mirror on the object (`_sortcapy_label`, `_sortcapy_confidence`, `_sortcapy_status`, `_sortcapy_decision_id`, `_sortcapy_action`, `_sortcapy_pending`, `_sortcapy_attempts`): the table stays the source of truth.
 - **Implicit feedback**: when a moderator approves or spams a comment SortCapy classified, a `feedback` row records the prediction and the human's label (approve stands for the category whose action is approve, spam for the spam one). Changes made by SortCapy itself are ignored.
@@ -183,7 +183,7 @@ The Sources screen (`admin.php?page=sortcapy-sources`) lists every Source as a c
 
 The Source registry is filled once, on `plugins_loaded`. `Container::bind()` keeps that instance across `reset_all_resolved()` and `reset_replacements()` (used by tests), and the hooks of every Source resolve the `Pipeline` when they run, like every other service.
 
-## Lot 5 building blocks: review, feedback and statistics
+## Review, feedback and statistics
 
 ### One reviewer, every screen
 
@@ -193,7 +193,7 @@ The Source registry is filled once, on `plugins_loaded`. `Container::bind()` kee
 | --- | --- |
 | `confirm` | The label is right: `Source::apply_review()` applies the category's action (a held spam goes to spam), a `confirmed` feedback row is written, the decision gets `reviewed_at` / `reviewed_by`, the mirror says `confirmed`, and pending rechecks stop. |
 | `correct` | Another category is right: same, with the new category's action and a `corrected` row (`confirmed` if it is the same label). |
-| `reclassify` | The object is marked pending and queued (`sortcapy_classify`, the outage recheck path): `apply_later()` acts only if the object still waits for moderation. Only the selected objects; bulk processing is lot 7. |
+| `reclassify` | The object is marked pending and queued (`sortcapy_classify`, the outage recheck path): `apply_later()` acts only if the object still waits for moderation. Only the selected objects; bulk processing is SortCapy > Bulk. |
 
 - Only the **latest** decision of an object can be confirmed or corrected (`409` otherwise): an older one would apply an outdated label. Since a failed recheck now updates the mirror too, the mirror always points to the latest row.
 - Checks: `review_sortcapy`, the request nonce (REST nonce, the list table's `bulk-comments`, or one nonce per decision for the row links), then `Source::can_review()` per object (comments: `edit_comment`). A reviewer who cannot edit an item sees no text and cannot act on it.
@@ -206,7 +206,7 @@ The Source registry is filled once, on `plugins_loaded`. `Container::bind()` kee
 
 ### Comments screen
 
-`Review\ListTable` holds what every core list table shares; `Review\CommentsListTable` adds the Comments hooks; lot 6 adds posts and users the same way. Hooks checked in WordPress 7.1.4:
+`Review\ListTable` holds what every core list table shares; `Review\CommentsListTable` adds the Comments hooks; the posts and users list tables are added the same way. Hooks checked in WordPress 7.1.4:
 
 | Hook | Where (7.1.4) | Use |
 | --- | --- | --- |
@@ -225,13 +225,13 @@ The column's few styles are inline and only on that screen (`.sortcapy-*` classe
 `Db\StatsRepository` aggregates the two tables, `Review\Stats` assembles the report; nothing is counted elsewhere. Over the chosen period (7, 30 or 90 days, in the site's time zone):
 
 - volume per Source and per day (empty days included), and per status;
-- accuracy = `SUM(is_correct) / COUNT(*)` over the **latest feedback row of each decision** (a reviewer who changes their mind counts once), per Source and broken down by model and `prompt_version`; feedback about failed attempts has no prediction and is left out. The version the Source sends today is flagged, because editing a category description changes the questions (lot 4 open point);
+- accuracy = `SUM(is_correct) / COUNT(*)` over the **latest feedback row of each decision** (a reviewer who changes their mind counts once), per Source and broken down by model and `prompt_version`; feedback about failed attempts has no prediction and is left out. The version the Source sends today is flagged, because editing a category description changes the questions;
 - calibration: the same rows grouped by confidence band of 0.1 (1.0 falls in the 0.9 band), with the mean confidence, to compare with the accuracy;
 - cost (`cost_nanos`), latency p50 / p95 by nearest rank over answered calls, errors per code, and the size and oldest item of the queue.
 
 ### Moderation e-mails during an outage
 
-Settled (lot 4 open point), as Akismet does (`akismet_delay_moderation_email`): while a comment is marked pending because Jev could not be reached, the `notify_moderator` filter holds the e-mail back and records it (`_sortcapy_notify_held`). When the recheck classifies the comment, or gives up after 15 days, `sortcapy/pending_resolved` fires and the e-mail is sent if the comment still waits for moderation: a spam caught by the recheck sends nothing, and a manual reclassification never e-mails twice.
+Settled, as Akismet does (`akismet_delay_moderation_email`): while a comment is marked pending because Jev could not be reached, the `notify_moderator` filter holds the e-mail back and records it (`_sortcapy_notify_held`). When the recheck classifies the comment, or gives up after 15 days, `sortcapy/pending_resolved` fires and the e-mail is sent if the comment still waits for moderation: a spam caught by the recheck sends nothing, and a manual reclassification never e-mails twice.
 
 ### REST and WP-CLI
 
@@ -252,17 +252,17 @@ All routes require `review_sortcapy`; none returns the raw answers or the object
 
 SortCapy > Dashboard and SortCapy > Review need `review_sortcapy`; Sources and Settings still need `manage_sortcapy`. The page shell passes `data-can-manage`, so the dashboard only asks for the system status (`manage_sortcapy`) when the user may see it. The Review page uses `DataTable` in server mode (pagination, filters, selection reset on every page change) and a correction Dialog in the portal container. Charts are plain CSS bars in the theme's colours (no chart library), each with a hover tooltip and the same figures in a table for screen readers.
 
-## Lot 6 building blocks: posts, taxonomies and registrations
+## Posts, taxonomies and registrations
 
 Two Sources that are not comments, to prove the contract: one for content (`post`), one for people (`user`). The hooks and their lines are listed in [sources.md](sources.md).
 
 ### Source API 1.2
 
-The posts and registrations Sources needed four things the contract did not have; each is a method with a default, so Sources written for 1.1 keep working (`SORTCAPY_API_VERSION` was `1.2`; lot 7 adds the bulk methods of 1.3).
+The posts and registrations Sources needed four things the contract did not have; each is a method with a default, so Sources written for 1.1 keep working (`SORTCAPY_API_VERSION` was `1.2`; bulk processing added the methods of 1.3).
 
 | Method | Why |
 | --- | --- |
-| `settings_fields()` | The `settings_fields` of "02 — Architecture", deferred since lot 4: a post type, taxonomies, a mode, a toggle. `Sources\Field` (select, multiselect, toggle, choices that depend on another field) is validated by `SourceSettings::from_array()` and stored in `SourceSettings::$options`. A stored value that no longer applies (an unregistered taxonomy) falls back to its default alone; a value sent over REST must be valid (`400` otherwise). The Configure dialog renders the fields (`SourceFields.tsx`). |
+| `settings_fields()` | The planned `settings_fields`, deferred until the posts Source: a post type, taxonomies, a mode, a toggle. `Sources\Field` (select, multiselect, toggle, choices that depend on another field) is validated by `SourceSettings::from_array()` and stored in `SourceSettings::$options`. A stored value that no longer applies (an unregistered taxonomy) falls back to its default alone; a value sent over REST must be valid (`400` otherwise). The Configure dialog renders the fields (`SourceFields.tsx`). |
 | `derived_categories()` | The categories of the posts Source are the terms of the chosen taxonomies: computed on every read, never stored, shown read-only. |
 | `after_store()` | A pre-stage filter can only return a value (the post data, the registration errors). Adding a term to the new post or holding the new account happens once the object exists, right after the core writes the decision. |
 | `apply_category()` | `apply_review( $action, $id )` cannot say which term a reviewer chose: the posts Source needs the whole category. The default calls `apply_review()`. |
@@ -278,9 +278,9 @@ Each term of the chosen taxonomies becomes a category `t{term_id}` (term ids are
 - **When**: the first time content of the chosen type is published or scheduled, from the editor, REST or `wp_insert_post()`. Updates are never classified again. A future post published by WP-Cron (`wp_publish_post()`) does not go through `wp_insert_post_data`: it was classified when it was scheduled.
 - **Modes**: "Suggest" records the term (shown in the list of posts, confirmed by an editor); "Add" adds it at or above the automatic threshold. Terms are only ever added; a correction removes only the term SortCapy itself added.
 - **Hold for review**: when SortCapy is not at the automatic threshold (or could not answer), content published by someone who cannot `edit_others_posts` is saved as Pending (`_sortcapy_held`). A review, or a recheck that reaches the automatic threshold, publishes it (a future date schedules it, as core does). Editors and administrators are never held.
-- **Sent**: content type, post type, site language, title, the excerpt then the content (2,000 characters by default, "Maximum text length"), current term names, and the custom fields the owner checked (lot 12, below). Never the author.
+- **Sent**: content type, post type, site language, title, the excerpt then the content (2,000 characters by default, "Maximum text length"), current term names, and the custom fields the owner checked (see below). Never the author.
 
-### Lot 12: custom fields and parent then child terms
+### Custom fields and parent then child terms
 
 Source API **1.6** (`SORTCAPY_API_VERSION`), backward compatible: `Source::choice( $result, $settings )` returns the answer the decision is made from (default: the `category` answer, so every other Source is unchanged), and a `Field::MULTISELECT` declared with `min: 0` may stay empty. `DecisionPolicy::decide()` receives the Source from `RealtimeGate` and `BulkRunner` and reads the answer through it.
 
@@ -291,7 +291,7 @@ Source API **1.6** (`SORTCAPY_API_VERSION`), backward compatible: `Source::choic
 - State: `fields: { label: value }`, plain text (markup removed, lists joined with ", ", ACF choices as their labels, yes/no). The fields and the text share "Maximum text length" (already capped by the selected model): each field gets at most `limit / (fields + 1)` characters, the text the rest, so a state is never longer than without fields. `Jobs\Pack` keeps `fields` per item (not a scalar); a bigger state simply fits fewer items in a group.
 - **When**: at `wp_insert_post_data` the fields of new content are not saved yet: the REST controller writes meta after inserting the post, the classic editor and ACF on `save_post`, and the block editor sends ACF's meta boxes in a second request after publishing. With at least one field checked, the first publication is therefore classified `PostsSource::DEFER_DELAY` (30) seconds later through the recheck path: `defer_pre()` (`wp_insert_post_data`, priority 21) notes it and, with "Hold for review", saves an author's content as Pending; `defer_post()` (`wp_after_insert_post`, priority 20) stores the term IDs it has (`_sortcapy_deferred`), marks it pending and queues `sortcapy_classify`. The `Reclassifier` then calls `load()`, which reads the saved fields, and `apply_later()`. Guards: a term the author added in the meantime is kept and the decision becomes a suggestion; content unpublished, trashed or deleted before its turn is given up (`load()` returns null, the mark is removed). Nothing is deferred while no key is configured. The decision row has the `recheck` context.
 
-**Parent, then child** (setting `term_choice`: `flat`, the default and the behaviour of lot 6, byte for byte, or `hierarchical`).
+**Parent, then child** (setting `term_choice`: `flat`, the default and the original behaviour, byte for byte, or `hierarchical`).
 
 - Two questions about the same state, in one request: `category` offers the top-level terms of the chosen taxonomies (the 19 most used, plus `none`), `subcategory` the terms below them whose top-level term is offered (the 19 most used, labelled with their path "Parent › Child", plus `none`). `derived_categories()` returns both lists, so review, list tables and implicit feedback know the child terms. About 90 more input tokens per request; the estimate follows, as it asks `questions()`.
 - `PostsSource::refine()`: the child wins when its top-level term is the chosen parent and the lower of the two confidences stays in the parent's band (automatic, suggested or review); the decision is then the child with that confidence. Otherwise (no child fits, a child of another parent, a child less sure than the band) the parent alone, with its own confidence. A more precise term never lowers the status.
@@ -317,7 +317,7 @@ Source API **1.6** (`SORTCAPY_API_VERSION`), backward compatible: `Source::choic
 
 Each signal also marks the decision reviewed and stops background attempts. Changes made by SortCapy (guard, `sortcapy_classify`), saves that change nothing, and users without `edit_post` / `promote_user` are ignored; the same appended term twice counts once. `can_review()` is `edit_post` for content, `edit_user` and `promote_user` for accounts; previews show the e-mail domain, never the address.
 
-## Lot 7 building blocks: bulk processing and cost estimate
+## Bulk processing and cost estimate
 
 ### One action per batch
 
@@ -378,7 +378,7 @@ No provider publishes a tokenizer for Jev. `Jobs\Estimator` counts the selection
 
 `GET /sortcapy/v1/jobs` (latest jobs, Sources with their bulk statuses, unit price), `POST /jobs/estimate`, `POST /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/tick|pause|resume|cancel`, all with `manage_sortcapy` (a job spends the site's credit). `wp sortcapy bulk start <source> [--status] [--after] [--before] [--include-classified] [--per-request] [--estimate-only] [--yes]`, `status`, `pause`, `resume`, `cancel` and `run` (processes a job in the terminal). SortCapy > Bulk: selection, estimate, start, then a panel per job (progress, time left, cost against the estimate, waits, errors, pause, resume, cancel) and the latest jobs in a `DataTable`.
 
-## Lot 8 building blocks: providers and models
+## Providers and models
 
 The owner chose to move away from "Jev only" (02 — Architecture, decision of 2026-11-07): SortCapy now talks to decision models, Jev by TypeSafe and Clef by Cloudflare, which take the same request (a state and typed `noul`, `choice` and `score` questions, 1 to 64 per request) and return the same answers. Jev on OpenRouter stays the default.
 
@@ -419,7 +419,7 @@ Sources: [Clef](https://developers.cloudflare.com/workers-ai/models/clef/), [Cle
 
 ### Price and limits per model
 
-- **Price**: stored per provider and model (`prices` in `sortcapy_settings`), the list price by default. The single `price` of lot 7 still applies to Jev models that have no price of their own, so a site that changed it keeps its estimates. `Settings::price()` (estimates, bulk spend) and `Settings::nanos_per_token()` (decision `cost_nanos` when the answer carries no cost) use the selected model.
+- **Price**: stored per provider and model (`prices` in `sortcapy_settings`), the list price by default. The former single `price` still applies to Jev models that have no price of their own, so a site that changed it keeps its estimates. `Settings::price()` (estimates, bulk spend) and `Settings::nanos_per_token()` (decision `cost_nanos` when the answer carries no cost) use the selected model.
 - **Text**: `Field::TEXT_LENGTH_MAX` is 58,000 (the most any offered model reads); `SourceSettings::text_length()` returns the Source's setting capped at `Settings::text_limit()`, the selected model's limit. The field's help text gives that limit.
 - **Packing**: `Pack::max_bytes( $model )` replaces the single 30,000-byte limit (it is the model's `text_limit`); `BulkRunner` and `Estimator::groups()` use the connection's model.
 
@@ -451,14 +451,14 @@ Real run on 2026-11-07, through Cloudflare (thresholds of the Sources' defaults;
 | Clef Omni | posts | 1 | 40/40 | 0.852 | 29 (0) | 0 | 279 | $0.0419 | 177 ms |
 | Clef Omni | posts | 5 | 40/40 | 0.812 | 21 (0) | 1 | 254 | $0.0380 | 193 ms |
 
-- **Jev through Cloudflare** was refused: `402`, Cloudflare error `2021` "Insufficient balance; add money to your gateway or use BYOK" (the test account had no Unified Billing credit). SortCapy reports it as `payment_required` ("Cloudflare says the account has no credit left"), and bulk jobs stop on it. Jev was not measured on these two sets, neither through Cloudflare nor through OpenRouter: the lot 7 figures (Jev 1.14 on OpenRouter, 29/30 and 40/40 alone, 474 and 543 tokens per object) come from other sets.
+- **Jev through Cloudflare** was refused: `402`, Cloudflare error `2021` "Insufficient balance; add money to your gateway or use BYOK" (the test account had no Unified Billing credit). SortCapy reports it as `payment_required` ("Cloudflare says the account has no credit left"), and bulk jobs stop on it. Jev was not measured on these two sets, neither through Cloudflare nor through OpenRouter: the bulk processing figures (Jev 1.14 on OpenRouter, 29/30 and 40/40 alone, 474 and 543 tokens per object) come from other sets.
 - **No confident mistake**: no Clef answer at or above 0.85 was wrong. Clef Flash's only mistake is the veiled threat ("If I ever see you at the market…"), read as spam alone and as legitimate in a group, both times at a confidence near 0.1, so it would wait in the review queue; Clef read it as aggressive (0.80 alone, 0.90 in a group), Clef Omni too but with a low confidence (0.17 and 0.51).
 - **Clef's confidence is stricter than Jev's**: on the real answers it equals the squared gap between the two most probable options (ham 0.66 / spam 0.34 → 0.107; 0.77 / 0.23 → 0.297), which Cloudflare only describes as "derived from the probabilities". For the same probabilities Clef reports a lower confidence, so more items wait for a human (Clef Flash: 6 to 8 comments out of 30 under 0.60) while precision stays high. The 0.85 / 0.60 thresholds are kept: lowering them for Clef should follow the Dashboard's calibration on real traffic, per Source.
 - **Packing helps Clef less**: 5 per request saves 9 to 12 % of input tokens (Jev: 36 to 46 %), and Clef Flash's confidence on posts drops (0.88 → 0.75); accuracy is unchanged.
 - **Real responses**: Cloudflare answers in its REST envelope `{result: {model, answers, usage}, success, errors, messages}`; `usage` has `input_tokens` and `output_tokens` (0 for Clef); there is no cost, but a `cf-ai-neurons` header (Workers AI billing unit). The served `model` is `clef`, `clef-flash` or `clef-omni`.
-- **Recommendation**: Jev on OpenRouter stays the default: the thresholds were calibrated with it, it needs one key and no credit purchase. On Cloudflare, Clef is the most accurate and the most confident but costs about six times Jev's price per token ($0.06 per 1,000 comments); Clef Flash has a price per token close to Jev's and billed fewer tokens per comment here (269, against 474 for Jev on the lot 7 set: not the same texts), about $0.01 per 1,000 comments, but sends more items to the review queue; Clef Omni sits in between. The recommended model of the Cloudflare profile stays Jev 1.14 (same model as the default, so the same calibration), which needs Unified Billing credit or BYOK.
+- **Recommendation**: Jev on OpenRouter stays the default: the thresholds were calibrated with it, it needs one key and no credit purchase. On Cloudflare, Clef is the most accurate and the most confident but costs about six times Jev's price per token ($0.06 per 1,000 comments); Clef Flash has a price per token close to Jev's and billed fewer tokens per comment here (269, against 474 for Jev on the bulk processing set: not the same texts), about $0.01 per 1,000 comments, but sends more items to the review queue; Clef Omni sits in between. The recommended model of the Cloudflare profile stays Jev 1.14 (same model as the default, so the same calibration), which needs Unified Billing credit or BYOK.
 
-## Lot 9 building blocks: form messages
+## Form messages
 
 Three Sources (`src/Sources/Forms/`), one per form plugin, on a shared `FormSource`. The rule set by the project: losing a genuine message costs more than letting a spam through, so the fallback is "deliver and log", the opposite of comments (hold).
 
@@ -488,9 +488,9 @@ Signed (HMAC-SHA256 over the timestamp and the body, a secret encrypted at rest 
 
 `.wp-env.json` and `.wp-env.test.json` pin CF7 6.2.4.1, Flamingo 2.6.4, WPForms Lite 2.0.4 and Fluent Forms 6.2.17 (`after-start.php slug@version`), and the integration bootstrap loads them. `tools/wp-env/sortcapy-dev-mailbox.php` keeps every e-mail of both sites under Tools > Mailbox (dev); PHPUnit keeps its own MockPHPMailer.
 
-## Lot 10 building blocks: Forminator and Ninja Forms
+## Forminator and Ninja Forms
 
-Two more Sources on `FormSource`, with the lot 9 rules unchanged. What differs is where a confident spam can go:
+Two more Sources on `FormSource`, with the form message rules unchanged. What differs is where a confident spam can go:
 
 | Plugin | Spam storage | "Keep it" (default) | "Refuse it" |
 | --- | --- | --- | --- |
@@ -503,7 +503,7 @@ Two more Sources on `FormSource`, with the lot 9 rules unchanged. What differs i
 - **Two Forminator paths.** AJAX submissions end with `forminator_form_after_save_entry`, the others with `forminator_form_after_handle_submit`: the post stage listens to both.
 - **Development**: with WooCommerce and six form plugins, PHP's 128 MB limit is reached while WordPress loads, including in the WP-CLI commands wp-env runs: `tools/wp-env/sortcapy-dev-memory.php` raises it before the plugins load (WP_MEMORY_LIMIT in wp-config.php comes too late there).
 
-## Lot 11 building blocks: onboarding, demo mode, privacy, French
+## Onboarding, demo mode, privacy, French
 
 ### Setup assistant
 
@@ -521,13 +521,13 @@ Two more Sources on `FormSource`, with the lot 9 rules unchanged. What differs i
 | Policy text | `Privacy\PolicyText` | `wp_add_privacy_policy_content()`: what is sent, to the selected provider (its privacy page), and the retention periods. |
 | Site Health | `Admin\SiteHealth` | Direct tests `sortcapy_key`, `sortcapy_queue` (pending SortCapy actions late by more than an hour), `sortcapy_provider` (circuit breaker); a `debug_information` section without the key. |
 | Retention | `Privacy\Retention`, `Privacy\Purge`, `Db\PrivacyRepository` | Raw answers 15 days (`answers` set to NULL), decisions 90 days except those still waiting for a review, finished jobs 90 days, feedback without limit (0) or N days. A recurring Action Scheduler action (`sortcapy_purge`, daily, WP-Cron without Action Scheduler) works in batches of 1,000 per table and queues `sortcapy_purge_continue` when a batch was full; `wp sortcapy purge`. |
-| Uninstall | `uninstall.php` | Always removes the scheduled work. With `erase_on_uninstall` (default): capabilities, every `sortcapy_` option and transient, the six tables (lot 15 adds `sortcapy_stats_daily`, lot 18 bis `sortcapy_items` and `sortcapy_itemmeta`), every `_sortcapy_`/`sortcapy_` meta key, and the Action Scheduler rows of the `sortcapy` group. |
+| Uninstall | `uninstall.php` | Always removes the scheduled work. With `erase_on_uninstall` (default): capabilities, every `sortcapy_` option and transient, the six tables (the daily statistics add `sortcapy_stats_daily`, custom sources `sortcapy_items` and `sortcapy_itemmeta`), every `_sortcapy_`/`sortcapy_` meta key, and the Action Scheduler rows of the `sortcapy` group. |
 
 ### French
 
 `languages/sortcapy-fr_FR.po` with its `.mo`, `.l10n.php` (WordPress 6.5+) and `sortcapy-fr_FR-<md5("build/index.js")>.json`, the name `load_script_textdomain()` looks for. No `load_plugin_textdomain()`: since WordPress 6.7, `wp-settings.php` registers the `Domain Path` of every active plugin (`WP_Textdomain_Registry::set_custom_path()`) and just-in-time loading uses it (checked in WordPress 7.1.4), so Plugin Check has nothing to warn about. A pack from translate.wordpress.org in `wp-content/languages/plugins` still wins. Workflow and glossary: `docs/translation.md`.
 
-## Lot 13 building blocks: WooCommerce orders and products, Formidable Forms
+## WooCommerce orders and products, Formidable Forms
 
 The details of each Source (hooks with their line numbers, states, settings) are in [sources.md](sources.md); this section records the design choices.
 
@@ -561,13 +561,13 @@ The orders Source sends the customer's note only when at least one label exists 
 
 ### Products share the posts' code
 
-The posts logic moved to `Sources\Posts\TermsSource`, without any behavioural change (the lot 12 tests pass unmodified). `PostsSource` keeps its settings and the choice of post type; `ProductsSource` fixes the type to `product`, offers the product taxonomies (not the attribute ones), skips "Uncategorized", always defers the first classification by 30 seconds (WooCommerce saves the product data after the post) and adds the product type, price and attributes to `fields`. Both use the same list table class, now able to handle any post type a terms Source classifies.
+The posts logic moved to `Sources\Posts\TermsSource`, without any behavioural change (the custom fields tests pass unmodified). `PostsSource` keeps its settings and the choice of post type; `ProductsSource` fixes the type to `product`, offers the product taxonomies (not the attribute ones), skips "Uncategorized", always defers the first classification by 30 seconds (WooCommerce saves the product data after the post) and adds the product type, price and attributes to `fields`. Both use the same list table class, now able to handle any post type a terms Source classifies.
 
 ### Formidable Forms
 
 Formidable 7.0 has a spam folder with sources (captcha, denylist…), each saved or blocked according to Formidable's global settings. SortCapy flags its spam with its own source name and lets it be saved through `frm_save_spam_entry`, following the Source's "When a message is spam" setting: the form Sources keep one setting each, in SortCapy, and Formidable's global screen is left unchanged.
 
-### Communities: bbPress and BuddyPress (lot 14, Source API 1.9)
+### Communities: bbPress and BuddyPress (Source API 1.9)
 
 Three Sources in `Sources\Community`, each following the moderation model of the plugin it serves (hooks checked in bbPress 2.6.21 and BuddyPress 14.5.4, detailed in [sources.md](sources.md)):
 
@@ -577,7 +577,7 @@ Three Sources in `Sources\Community`, each following the moderation model of the
 
 **Source API 1.9.** The activities need the meta mirror (list filters, review state) and the retries after an outage, which `MetaMirror` gave only to comments, posts, users and orders. It now reads and writes any meta table WordPress' metadata API knows (`_get_meta_table()`), and finds the objects waiting for a decision with one generic query on it. BuddyPress' meta tables name their key column `id`, not `meta_id`: the metadata calls on such a table rename the column in their queries, outside quoted values, as BuddyPress itself does (`bp_filter_metaid_column_name()`). The change is backward compatible: no method was added, and the existing types keep their own code paths.
 
-## Lot 15 building blocks: calibration, daily statistics, export, model versions
+## Calibration, daily statistics, export, model versions
 
 ### Daily statistics (`sortcapy_stats_daily`, schema 5)
 
@@ -589,7 +589,7 @@ Decisions are purged after 90 days, while the Dashboard offers up to 365 days, a
 - **The purge stores before it deletes.** `Privacy\Purge::decisions_cutoff()` never deletes a decision of a day that is not stored, and lets the rollup catch up first (12 rounds at most per run), so a late background run never holds the retention back.
 - **Latency.** Percentiles cannot be added up, bucket counts can: 12 buckets (100 ms to 10 s and above), p50 / p95 interpolated inside the bucket (`Stats\LatencyHistogram`). When stored days are involved the Dashboard says "≈", with a tooltip; a period read only from raw decisions keeps the exact nearest-rank values.
 - **No explicit transaction.** Replacing a day is a `DELETE` then multi-row `INSERT`s: `START TRANSACTION … COMMIT` would commit a transaction the caller opened (the WordPress test suite runs each test in one).
-- **Reuse.** `Review\Stats::volumes( $days, $now, $source )` returns the decisions per Source and per category (with how many were acted on automatically, cautiously or held) over a period, without capability check, text or object: `wp sortcapy stats --by=category` and the `sortcapy/stats` ability (lot 16) use it.
+- **Reuse.** `Review\Stats::volumes( $days, $now, $source )` returns the decisions per Source and per category (with how many were acted on automatically, cautiously or held) over a period, without capability check, text or object: `wp sortcapy stats --by=category` and the `sortcapy/stats` ability use it.
 - WP-CLI: `wp sortcapy stats [--days] [--by=source|category|day|model] [--format]`, `wp sortcapy stats rebuild [--from] [--to]`, `wp sortcapy stats status`; `wp sortcapy purge --dry-run` counts what a purge would remove.
 
 ### Calibration and suggested thresholds
@@ -605,7 +605,7 @@ Decisions are purged after 90 days, while the Dashboard offers up to 365 days, a
 
 - `Stats\ModelHistory` notes every change of the selected provider or model (option `sortcapy_model_history`, 50 entries, autoload off) by watching the settings option, whatever made it (Settings screen, assistant, `wp sortcapy provider use`). The user ID is kept for the site's records but never returned by the REST API nor exported, and the eraser removes it.
 - `Stats\ModelComparison` compares, from the daily groups and the feedback, every version that answered (decisions, error rate, accuracy, mean confidence, share acted on automatically, cost per 1,000 decisions, latency) and the 14 days before and after each change (the day of the change mixes both and is left out). `GET /sortcapy/v1/model-versions`, `wp sortcapy stats --by=model`.
-- **Pinning.** The catalogue only offers pinned identifiers (lot 3); a provider may still change the version behind one (an OpenRouter snapshot `typesafe/jev-1.14-2026…`). When more than one served version appears since the last change of selection, the Quality screen and a Site Health test (`sortcapy_model_version`) say so: SortCapy can detect it, not prevent it.
+- **Pinning.** The catalogue only offers pinned identifiers; a provider may still change the version behind one (an OpenRouter snapshot `typesafe/jev-1.14-2026…`). When more than one served version appears since the last change of selection, the Quality screen and a Site Health test (`sortcapy_model_version`) say so: SortCapy can detect it, not prevent it.
 
 ### Labelled data export
 
@@ -615,11 +615,11 @@ Decisions are purged after 90 days, while the Dashboard offers up to 365 days, a
 
 SortCapy > Quality (`review_sortcapy`; applying and exporting need `manage_sortcapy`): the calibration of one Source (bands, thresholds table with "Now", "Suggested" and why, "Apply the suggestion…" with the preview dialog), the model versions, and the export. In demo mode the screen reads sample data in the browser and nothing can be applied or exported. The shadcn `tooltip` component was added for the "≈" explanations; the CLI's parasite `cn` package and import were reverted, and its portal targets `#sortcapy-root`.
 
-## Lot 16 building blocks: abilities and MCP
+## Abilities and MCP
 
 Details, schemas and client setup: [abilities.md](abilities.md).
 
-- **Abilities API (core since 6.9).** `Abilities\Registrar` registers the `sortcapy` category (`wp_abilities_api_categories_init`) and four abilities (`wp_abilities_api_init`), five since `sortcapy/submit` (lot 18 bis). Each one is a class implementing `Abilities\Ability` (`name()`, `args()`), built by the container:
+- **Abilities API (core since 6.9).** `Abilities\Registrar` registers the `sortcapy` category (`wp_abilities_api_categories_init`) and four abilities (`wp_abilities_api_init`), five since `sortcapy/submit`. Each one is a class implementing `Abilities\Ability` (`name()`, `args()`), built by the container:
   - `Classify` (`sortcapy/classify`);
   - `Stats` (`sortcapy/stats`);
   - `GetRules` (`sortcapy/get-rules`);
@@ -644,24 +644,24 @@ Details, schemas and client setup: [abilities.md](abilities.md).
   - It sends `{type, text, site_language}` (or `{text, site_language}` with ad hoc categories) and returns what the Source would do: status and action, never applied.
   - There is no decision row, meta or log. It reuses `DecisionPolicy::status()`, `Source::choice()` and `Source::flags()`.
   - In demo mode, or without a key, it answers an error, never a simulated result.
-  - It is the code written in lot 15 as `sortcapy/classify-text` (reverted there when the scope changed), renamed.
+  - It is the code first written as `sortcapy/classify-text` alongside calibration (reverted when the scope changed), renamed.
 - **MCP Adapter is never shipped.** The wp-env sites install `mcp-adapter@0.7.1` from wordpress.org (`tools/wp-env/after-start.php`), like the other test plugins. The plugin and its Composer and npm manifests do not reference it.
   - Its default server (`/wp-json/mcp/mcp-adapter-default-server`, or `wp mcp-adapter serve` over STDIO) reaches public abilities through three tools: discover, get info and execute.
   - The ability's own permission is checked on each call.
 
-## Lot 17: anti-spam positioning
+## Anti-spam positioning
 
-SortCapy is presented as smart anti-spam for contact forms and comments that also sorts each message by intent and routes it ("They filter, SortCapy understands"); AI comes second. The core does not change; the lot moves the order of things and adds two form features.
+SortCapy is presented as smart anti-spam for contact forms and comments that also sorts each message by intent and routes it ("They filter, SortCapy understands"); AI comes second. The core does not change; this work moves the order of things and adds two form features.
 
 - **Texts.** README.md (and a French README.fr.md), readme.txt (title "SortCapy – Smart Anti-Spam & Form Sorting", which is also the `Plugin Name`, five tags), the plugin description and the admin speak of spam checks, sorting and routing. Everyday words say "check" or "sort" (Clean up existing content, Check again, Not checked yet); posts and products keep "classify", and so do the REST descriptions and the abilities, which are developer and agent interfaces. requestUtils finds a plugin by its name in kebab case, and the REST API escapes the "&" of that name: the E2E tests turn SortCapy on and off by its file (`PUT /wp/v2/plugins/sortcapy/sortcapy`).
 - **Order.** `Plugin::register_sources()` registers the forms first, then comments and reviews, registrations and communities, then posts, products and orders: every list of Sources follows (Sources, Bulk, the review filters, the assistant's estimate). `Sources\SourceGroup` gives each Source its group, exposed as `group` by `GET /sources`; SortCapy > Sources shows one titled section per group, and `#forms`, `#comments`… scroll to it once the Sources are loaded. The setup assistant ends on two choices, Contact forms (with the form plugins found) and Comments, which open that page at their group; nothing is turned on from the assistant.
 - **Dashboard.** `Review\Stats::report()` adds `spam` (`stopped`: decisions of a `spam` or `bot` category applied automatically; `held`: the same categories suggested or waiting for review) and `by_category` (per Source and category, in registration order), both read from the daily groups already loaded. The Dashboard starts with a "Spam stopped" card and a "Messages by category" table, before the decisions, accuracy, cost and latency tiles. The demo mode builds figures that add up.
 - **Complaint.** A sixth default category of the form Sources. No migration: a Source never saved takes the defaults from the code, a saved Source keeps its categories. Its questions, and so its `prompt_version`, change for the Sources that take it, whose calibration then starts from a new version.
-- **Form labels (Source API 1.8, no new version).** `FormSource` accepts labels (Urgent in one click): the name before the category in the notification subject, the addresses added to its recipients once each, a signed `sortcapy.form_entry_labelled` webhook; never on spam, outages or bulk jobs. See [sources.md](sources.md#form-labels-lot-17-source-api-18).
+- **Form labels (Source API 1.8, no new version).** `FormSource` accepts labels (Urgent in one click): the name before the category in the notification subject, the addresses added to its recipients once each, a signed `sortcapy.form_entry_labelled` webhook; never on spam, outages or bulk jobs. See [sources.md](sources.md#form-labels-source-api-18).
 
-## Lot 18 building blocks: WordPress AI connector and multisite
+## WordPress AI connector and multisite
 
-The owner moved the WordPress AI Client fallback, multisite and the custom Source (lot 18 bis) from V3 to before the 1.0 release. Declarative JSON Sources were dropped: the custom Source replaces them.
+The owner moved the WordPress AI Client fallback, multisite and the custom Source from V3 to before the 1.0 release. Declarative JSON Sources were dropped: the custom Source replaces them.
 
 ### WordPress AI connector (`ProviderId::WpAiClient`)
 
@@ -672,7 +672,7 @@ WordPress 7.0 ships an AI Client (`wp_ai_client_prompt()`, `wp-includes/php-ai-c
 - **Same pipeline.** `Settings::connection()` returns a `Connection` without endpoint or key, and `Jev\Client::system_one()` hands it to `Providers\WpAiClientProvider`.
   - Real time, recheck, bulk, estimate, the `classify` ability and the connection test do not change.
   - Without a usable connector, `connection()` throws `NotConfigured` and the Sources stay inert, as without a key.
-  - Whether a connector can generate text (`is_supported_for_text_generation()`) is cached in the transient `sortcapy_connector_available`: AI Provider for OpenAI answers with `GET /v1/models` on every call, which nothing else caches (measured in lot 20). "Yes" is kept 10 minutes, "no" 1 minute; adding, changing or deleting a `connectors_…` option, or activating or deactivating a plugin, empties it, and the Settings screen checks afresh. `wp_supports_ai()` is read every time.
+  - Whether a connector can generate text (`is_supported_for_text_generation()`) is cached in the transient `sortcapy_connector_available`: AI Provider for OpenAI answers with `GET /v1/models` on every call, which nothing else caches (measured on 2026-11-10). "Yes" is kept 10 minutes, "no" 1 minute; adding, changing or deleting a `connectors_…` option, or activating or deactivating a plugin, empties it, and the Settings screen checks afresh. `wp_supports_ai()` is read every time.
 - **Request.** One request per item:
   - the Source's questions become a system instruction (the item is data, never instructions) and a JSON schema, one closed object per question (`{choice, confidence}`, `{yes_probability}` or `{level, confidence}`);
   - temperature 0, and 200 output tokens plus 60 per question;
@@ -704,7 +704,7 @@ Everything SortCapy stores already lives in each site's tables (`$wpdb->prefix`)
 - **Network.** `Multisite\Network` handles the network:
   - network activation installs the first 100 sites (`get_sites()`, `switch_to_blog()`), and the others install themselves on their first request;
   - `wp_initialize_site` installs a site created while SortCapy is network-active;
-  - `wpmu_drop_tables` drops a deleted site's tables (`Schema::TABLES`, six since lot 18 bis);
+  - `wpmu_drop_tables` drops a deleted site's tables (`Schema::TABLES`, six since custom sources);
   - network deactivation cancels the background work of the first 100 sites.
 - **Per site.**
   - Keys and settings. A `SORTCAPY_*_API_KEY` constant in wp-config.php serves the whole network.
@@ -724,23 +724,23 @@ Everything SortCapy stores already lives in each site's tables (`$wpdb->prefix`)
   - `phpunit-integration-multisite.xml.dist` runs `tests/Integration/Multisite` on a network (`WP_MULTISITE=1`, tables `wpmstests_`), in the same container and within `npm run test:integration`.
   - `npm run env:multisite:start` builds an optional three-site network on :8891, outside `npm run check`.
 
-### Constraints for the custom Source (lot 18 bis)
+### Constraints for the custom Source
 
-The custom Source is a Source created in the admin and fed by a PHP function, REST or an ability. It needs no extension point from lot 18, provided that:
+The custom Source is a Source created in the admin and fed by a PHP function, REST or an ability. It needs no new extension point, provided that:
 
 1. it stores its definitions in an option of the site, prefixed `sortcapy_`, so that uninstall removes it on every site with nothing to add;
 2. its decisions go through the usual pipeline into `sortcapy_decisions`, so that the network screen counts it like any Source, whatever declares it;
 3. its categories carry the usual automatic threshold, so that the WordPress AI connector's cap applies to it too.
 
-## Lot 18 bis building blocks: custom sources
+## Custom sources
 
-A custom Source is created in the admin and fed by a PHP function, REST or an ability. It meets the three constraints set in lot 18 and adds no Source API version.
+A custom Source is created in the admin and fed by a PHP function, REST or an ability. It meets the three constraints set above and adds no Source API version.
 
 1. **Definitions** (id `custom_…`, name, description, instructions) are the site option `sortcapy_custom_sources` (`Sources\Custom\DefinitionStore`, 20 at most), removed by uninstall with every `sortcapy_` option.
 2. **Decisions** go through the usual pipeline into `sortcapy_decisions`: `RealtimeGate`, `DecisionPolicy`, `DecisionRepository`, `MetaMirror`, `Scheduler` and `Reclassifier`. The network screen counts them like any Source's.
 3. **State and thresholds** are the usual Source settings in `sortcapy_sources`: enabled, thresholds per Source and per category (so `DecisionPolicy::cap()` applies to the WordPress AI connector), categories, `notify_to`, webhook, labels.
 
-- **Items.** Schema 6 adds `sortcapy_items` and `sortcapy_itemmeta`. The meta table follows WordPress' naming (`$wpdb->sortcapy_itemmeta`, set on load and on `switch_blog`), so the meta mirror, the retries after an outage, the 15-day hold and the review queue of Source API 1.9 work for items unchanged. Only masked text is stored (`PersonalData::scrub()` and the personal key rules); the purge empties it with the raw answers and deletes the item with the decisions. Schema 7 (lot 20) adds `submitted_by`: a user with `classify_sortcapy` only reads the items it sent (`Submission::can_read()`, 404 otherwise); reviewers and managers read every item.
+- **Items.** Schema 6 adds `sortcapy_items` and `sortcapy_itemmeta`. The meta table follows WordPress' naming (`$wpdb->sortcapy_itemmeta`, set on load and on `switch_blog`), so the meta mirror, the retries after an outage, the 15-day hold and the review queue of Source API 1.9 work for items unchanged. Only masked text is stored (`PersonalData::scrub()` and the personal key rules); the purge empties it with the raw answers and deletes the item with the decisions. Schema 7 adds `submitted_by`: a user with `classify_sortcapy` only reads the items it sent (`Submission::can_read()`, 404 otherwise); reviewers and managers read every item.
 - **One service.** `Sources\Custom\Submission` checks, masks, stores, classifies and answers for `sortcapy_classify()` (`src/functions.php`, loaded by `sortcapy.php`), `CustomSourcesController` (`POST|GET /sortcapy/v1/sources/{id}/items`, `POST|DELETE /sortcapy/v1/custom-sources[/{id}]`) and the `sortcapy/submit` ability. `sync` uses the real-time budget from PHP and 10 s / 20 s from REST (`RealtimeGate::decide()` takes optional `RequestOptions`); `async` and outages queue the item.
 - **Actions** are returned to the sender (`accept`, `reject`, `review`); `CustomSource::apply_later()` only writes e-mails, queues the signed webhook (`sortcapy.item_classified`, `sortcapy.item_reviewed`, `sortcapy.item_labelled`) and records what it did in the item's meta (`_sortcapy_done`), once per item for e-mails and once per label.
 - **Security.** `classify_sortcapy`, a new capability administrators get on install and on the schema update, lets an automation user send items without managing SortCapy. The **SortCapy integration** role (`sortcapy_integration`: `read`, `classify_sortcapy`) is created by `Installer` on every site (network activation, new sites, updates) and removed by uninstall; creating, editing and deleting need `manage_sortcapy`. Every route needs a signed-in user. Limits: the model's text limit, 20 context values, a 256 KB body and a per-Source cap of items per hour (`hourly_cap`, counted in the items table).
@@ -748,7 +748,7 @@ A custom Source is created in the admin and fed by a PHP function, REST or an ab
 - **Admin.** SortCapy > Sources has a "Custom sources" group: a creation dialog (name, identifier made from it, description, instructions) that opens the Configure dialog; Edit, Delete (with a confirmation) and "How to send items" (PHP, REST and ability snippets) on each card. Source-level URL and e-mail fields render as inputs.
 - **Later.** Export and import of a custom source as JSON (owner's decision, 9/11/2026).
 
-## Lot 19 building blocks: the Source catalog
+## The Source catalog
 
 SortCapy > Catalog lists Source plugins by other developers and installs them through WordPress itself. It adds no Source API version. Details, rules and the submission process: [docs/catalog.md](catalog.md).
 
@@ -759,7 +759,7 @@ SortCapy > Catalog lists Source plugins by other developers and installs them th
 - **The example.** `examples/example-source-for-sortcapy` (a guestbook, Source API 1.1) has its own PHPCS ruleset (`composer lint` runs both), is analysed by PHPStan, tested against the real pipeline (`tests/Integration/ExampleSourceTest.php`), mounted inactive in wp-env and left out of the zip (`.distignore`).
 - **Tests.** Unit (`tests/Unit/Catalog`), integration (`CatalogRouteTest`, `Multisite/CatalogTest`: a site administrator gets `can_install: false` and a 403 from core), Vitest (`CatalogScreen.test.tsx`) and E2E (`catalog.spec.ts`, with the `sortcapy_e2e_catalog` cookie of `tests/e2e/fixtures/sortcapy-e2e-catalog.php`; the install request is intercepted, so no test downloads anything).
 
-## Lot 20.1 building blocks: Gemini Decision 1, model choice, refused keys
+## Gemini Decision 1, model choice, refused keys
 
 SortCapy becomes multi-model: Jev, Clef and Gemini Decision 1 (Google, released 2026-11-11). The owner chooses, with each price in view (owner decision of 2026-11-12).
 
@@ -784,9 +784,9 @@ Sources: [Google Decisions API](https://aistudio.google.com/docs/decisions-api.m
 
 ### Model facts and the model choice
 
-Each `Model` now carries its output price, the inputs the provider documents for it (`InputType`: text, image, audio, video, pdf; lot 20.3 sends images where `Model::$images` says so) and `zero_data_retention`. `GET /sortcapy/v1/settings` returns them per model (`output_price`, `inputs`, `zero_data_retention`), and `wp sortcapy provider list` shows them. In Settings and in the setup assistant, the model choice is a table (`DataTable` with a radio per row): model and recommended badge, input and output price per million tokens, context, accepted inputs, and a note per family. Prices were already per model since lot 8 (`Settings::price()`, `nanos_per_token()`): estimates, bulk costs and the cost of a request without a provider cost all use the selected model's price, and the Cost tile adds up the cost stored with each decision.
+Each `Model` now carries its output price, the inputs the provider documents for it (`InputType`: text, image, audio, video, pdf; SortCapy sends images where `Model::$images` says so) and `zero_data_retention`. `GET /sortcapy/v1/settings` returns them per model (`output_price`, `inputs`, `zero_data_retention`), and `wp sortcapy provider list` shows them. In Settings and in the setup assistant, the model choice is a table (`DataTable` with a radio per row): model and recommended badge, input and output price per million tokens, context, accepted inputs, and a note per family. Prices were already per model (`Settings::price()`, `nanos_per_token()`): estimates, bulk costs and the cost of a request without a provider cost all use the selected model's price, and the Cost tile adds up the cost stored with each decision.
 
-### Refused keys pause the calls (open point of lot 20)
+### Refused keys pause the calls
 
 - A final 401, 402 or 403 now opens the `CircuitBreaker` for `KEY_REFUSED_COOL_DOWN` (5 minutes; a 402 with `Retry-After`, OpenRouter's in-flight budget, waits that long). Before, every visitor paid a refused round trip. The option `sortcapy_api_down_until` now stores `{until, reason, provider}` (a bare timestamp is still read).
 - It closes at once when the settings or a key are saved (`add/update/delete_option` hooks on `sortcapy_settings` and `sortcapy_api_keys` call `reset_key_refusal()`), when a bulk job is resumed, and on any successful call; a breaker opened by an overloaded provider is left alone. The connection test still ignores it.
@@ -796,13 +796,13 @@ Each `Model` now carries its output price, the inputs the provider documents for
 
 `ErrorKind::Blocked` covers Google's safety filters (400 with `error.code` `safety`, `prohibited_content`, `blocklist`, `image_safety` or `content_blocked`), OpenRouter's moderation (403 with `error.metadata.reasons` or `flagged_input`) and a `refusal` answer from OpenRouter's Decisions API. It concerns one item: no retry, no breaker, and `Decision::blocked()` records a `pending_review` decision with the `blocked` code, so the item waits for a person instead of being sent again in the background. In a bulk job the item is recorded the same way and the job moves on.
 
-## Lot 20.2 building blocks: the shadow model
+## The shadow model
 
-Compare two models on the site's real traffic before switching (owner decisions of 2026-11-12, Q1 to Q7 of the lot's plan). A second model, the shadow model, classifies a sample of the items again, in the background, and decides nothing; SortCapy > Quality compares both on the same items.
+Compare two models on the site's real traffic before switching (decisions of 2026-11-12). A second model, the shadow model, classifies a sample of the items again, in the background, and decides nothing; SortCapy > Quality compares both on the same items.
 
 ### Setting
 
-- `Settings\ShadowSettings` in `sortcapy_settings['shadow']`: `{enabled, provider, model, sample_rate, monthly_cap}`. Off by default, 10 % of the traffic, $1 a month (from $0.01 to $100). `Settings::update_shadow()` refuses the active model itself, the WordPress AI connector (no price, a capped confidence), a model the provider does not serve, and the zero data retention rule of lot 20.1: a model outside a gateway's ZDR routing (Gemini Decision 1 on OpenRouter or Vercel) is refused while the option is on, and **the option is never turned off for the owner**, since it also applies to the active model's calls. `Settings::update()` checks the saved shadow model the same way, so turning the option back on is refused too.
+- `Settings\ShadowSettings` in `sortcapy_settings['shadow']`: `{enabled, provider, model, sample_rate, monthly_cap}`. Off by default, 10 % of the traffic, $1 a month (from $0.01 to $100). `Settings::update_shadow()` refuses the active model itself, the WordPress AI connector (no price, a capped confidence), a model the provider does not serve, and the zero data retention rule: a model outside a gateway's ZDR routing (Gemini Decision 1 on OpenRouter or Vercel) is refused while the option is on, and **the option is never turned off for the owner**, since it also applies to the active model's calls. `Settings::update()` checks the saved shadow model the same way, so turning the option back on is refused too.
 - The shadow model uses its provider's key (`ApiKeyStore`, one per provider); `POST /settings` takes `key_provider` to save a key for another provider without selecting it. `Settings::shadow_connection()` uses the privacy options as saved (never relaxed like a key test).
 - `GET /settings` returns `shadow` with its prices, its `state` (`off`, `active`, `same_model`, `no_key`, `cap_reached`, `paused`), what it spent this month, the cap and a 30-day estimate (the last 30 days' traffic × share × mean input tokens × price). `POST /settings/switch-model` ("Switch to this model") makes the shadow model active and the active one the shadow model, with the same share and cap; `ModelHistory` records it like any change. `wp sortcapy shadow status|use|off`.
 
@@ -822,7 +822,7 @@ Compare two models on the site's real traffic before switching (owner decisions 
 
 `Stats\ShadowComparison` (`GET /sortcapy/v1/shadow-comparison?source&days`, `review_sortcapy`) reads the shadow rows joined to their decision and the latest human word on it (as the calibration), 2,000 rows per query, folded as they come, grouped by shadow provider and requested model: agreement and the five most frequent disagreements, accuracy on checked items (a hint below 30), calibration in five confidence bands, the share each model would act on automatically with today's thresholds, latency p50/p95 from the histogram buckets (the shadow model answers in the background with a longer timeout), cost per 1,000 items and what switching would cost in 30 days, skips by reason. SortCapy > Quality shows it between the calibration and the model versions, with "Switch to this model" behind a confirmation (both prices, the 30-day cost, the thresholds tuned on the current model). The home screen's Cost tile keeps the decisions' cost and adds a line with what the shadow model spent this month (`shadow` in `GET /stats`).
 
-## Lot 20.3 building blocks: images and attachments
+## Images and attachments
 
 **Text by default; images only when the site owner turns them on for a Source, resized and without metadata** (owner decision of 2026-11-13, replacing "text only" in "02 — Architecture"). An image never reaches a model that does not read it.
 
@@ -875,7 +875,7 @@ Sources: [OpenRouter Multimodal Decisions](https://openrouter.ai/docs/guides/com
 - The personal data export lists "Images sent" for each decision and shadow answer. The eraser is unchanged: the files belong to WordPress or to the form plugin, SortCapy deletes none. The suggested privacy text adds a paragraph naming the Sources that send images, only when one does. `readme.txt` (External services) says which images, to which models, how they are prepared, and that no new endpoint serves a file: the review queue shows how many images a decision read, never the images.
 - `wp sortcapy provider list` has an `images` column (`yes`, or the reason).
 
-## Lot 20.4 building blocks: the block editor panel
+## The block editor panel
 
 A panel in the block editor helps the author while they write, before the first publication classifies the post.
 
@@ -885,8 +885,8 @@ A panel in the block editor helps the author while they write, before the first 
 - **Who.** The route is POST (no text in a URL) behind the REST API's cookie nonce (`X-WP-Nonce`, set by `apiFetch`); `edit_post` on the post, of the type the posts Source files. Authors and contributors may ask for their own drafts.
 - **Setting.** `editor` on the posts Source ("Suggest in the editor", on by default: turning the Source on already agrees to send that content). The panel and the route answer only while the Source and the setting are on.
 - **Cost and limits** (`Editor\SuggestLimits`). The panel shows an estimate before a click (`Suggester::estimate()`: tokens of the questions and of the state's keys, plus the text on screen at about 4 characters per token, cut to the Source's text length, plus the featured image's tokens when it goes) and the real cost after. 10 requests per person every 10 minutes and 200 a day per site (`sortcapy_editor_suggest_limits`), 429 with `Retry-After` beyond. The same request by the same person within 10 minutes is answered from a transient (`cached`, no cost); its key is a hash and it holds no text. The counter of the day (requests, cost) is the only thing stored, shown under the setting.
-- **When it cannot.** No key, demo mode, the Source or the setting off: 409 and no request. The circuit breaker open or a refused key (lot 20.1): 503 with `until`; the panel greys its button with the reason (and a link to the settings for `manage_sortcapy`). A provider error is a 502 with the usual message and counts nothing.
-- **Images** (lot 20.3). The featured image chosen on screen, saved or not, goes with the request only when the Source sends images and the active model reads them, if it is an image of the Media Library the person can read; prepared by `SourceImages` and `ImagePreparer` (local, resized, no metadata). 15 s timeout with an image, 10 s without; a refused image falls back to the text.
+- **When it cannot.** No key, demo mode, the Source or the setting off: 409 and no request. The circuit breaker open or a refused key: 503 with `until`; the panel greys its button with the reason (and a link to the settings for `manage_sortcapy`). A provider error is a 502 with the usual message and counts nothing.
+- **Images**. The featured image chosen on screen, saved or not, goes with the request only when the Source sends images and the active model reads them, if it is an image of the Media Library the person can read; prepared by `SourceImages` and `ImagePreparer` (local, resized, no metadata). 15 s timeout with an image, 10 s without; a refused image falls back to the text.
 - **Assets** (`Admin\EditorAssets`, `enqueue_block_editor_assets`). `build/editor.js` and `build/editor.css` load only in the block editor of the Source's post type, Source and setting on, for a person who can edit the post and assign one of its taxonomies; `window.sortcapyEditor` carries the status, the estimate inputs and the taxonomies. The panel renders `<div id="sortcapy-root">` and `editor.css` follows the admin's isolation rules (no Preflight, `sc:` classes, scoped by `tools/postcss-scope.js`), generating only the utilities of the panel and of the three components it uses (18 KB). The theme shared with the admin app moved to `assets/src/styles/theme.css`. No portal in the panel.
 - **Accessibility.** The button reports `aria-busy`; a `role="status"` line announces how many terms came back; errors are alerts; probabilities are text (the bar is `aria-hidden`); each button is named "Add “Term” (Category)" or "Remove…" and keeps the focus when it flips.
 - **Tests.** `tests/Unit/Editor`, `tests/Integration/EditorSuggestTest.php` (permissions, state, nothing stored, limits, breaker, images, assets), `assets/src/editor/SuggestPanel.test.tsx`, `tests/e2e/editor-panel.spec.ts` (with the editor's computed styles compared with and without the panel, and no SortCapy style in the canvas iframe).
@@ -918,7 +918,7 @@ The admin is a React app mounted in `<div id="sortcapy-root">` on the SortCapy p
 1. **No Preflight.** `assets/src/styles/index.css` imports only Tailwind's `theme` and `utilities` layers, never the base reset that would restyle every element of the page.
 2. **Prefixed classes.** Every utility is written `sc:flex`, `sc:bg-primary`… The prefix is set in the CSS import (`prefix(sc)`) and in `components.json`, so the shadcn CLI writes prefixed classes too. Tailwind's own CSS variables are prefixed as well (`--sc-color-…`).
 3. **Everything is scoped to `#sortcapy-root`.** `tools/postcss-scope.js` runs after Tailwind and prefixes every top-level selector with `#sortcapy-root`. It turns `:root`, `:host`, `html` and `body` into `#sortcapy-root`, so the shadcn theme variables and Tailwind's theme live on the root element only. It leaves `@keyframes`, `@property`, nested rules and rules already scoped to the root untouched. It has its own unit tests.
-4. **Assets load on SortCapy pages only.** `Admin\Assets` enqueues the script and stylesheet only for the `toplevel_page_sortcapy` screen. One exception (lot 20.4): `Admin\EditorAssets` loads the editor panel in the block editor of the posts Source's type, under the same isolation.
+4. **Assets load on SortCapy pages only.** `Admin\Assets` enqueues the script and stylesheet only for the `toplevel_page_sortcapy` screen. One exception: `Admin\EditorAssets` loads the editor panel in the block editor of the posts Source's type, under the same isolation.
 
 ### wp-admin styles must not win over ours
 
@@ -937,7 +937,7 @@ shadcn/ui's current components target React 19, where `ref` is a regular prop. W
 
 ### Design tokens
 
-The shadcn theme variables (colours, radius, fonts) live in `assets/src/styles/tokens.css`: since lot 2, the Matcha palette (see `docs/brand.md`), checked against WCAG AA by `npm run contrast`. Besides the shadcn variables it defines `--density` (the spacing unit: Tailwind's `--spacing` points to it), `--elevation-xs` to `--elevation-lg` (the `shadow-*` utilities) and `--canvas` / `--canvas-padding` (the backdrop of the screens, transparent so wp-admin's grey page shows). `index.css` maps the tokens to Tailwind theme values.
+The shadcn theme variables (colours, radius, fonts) live in `assets/src/styles/tokens.css`: the Matcha palette (see `docs/brand.md`), checked against WCAG AA by `npm run contrast`. Besides the shadcn variables it defines `--density` (the spacing unit: Tailwind's `--spacing` points to it), `--elevation-xs` to `--elevation-lg` (the `shadow-*` utilities) and `--canvas` / `--canvas-padding` (the backdrop of the screens, transparent so wp-admin's grey page shows). `index.css` maps the tokens to Tailwind theme values.
 
 ### Brand components
 
@@ -953,7 +953,7 @@ Every table uses `DataTable` (`assets/src/components/DataTable.tsx`), built on T
 
 ## Internationalisation
 
-Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wordpress/i18n`, and the script is registered with `wp_set_script_translations()`. `npm run i18n:pot` builds the app then runs `wp i18n make-pot` in wp-env: WP-CLI cannot parse TypeScript, so JS strings are extracted from `build/index.js` and `build/editor.js` (lot 20.4), which are also the files whose paths WordPress uses to find the JS translations. The French translation ships in `languages/` (lot 11, see `docs/translation.md`).
+Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wordpress/i18n`, and the script is registered with `wp_set_script_translations()`. `npm run i18n:pot` builds the app then runs `wp i18n make-pot` in wp-env: WP-CLI cannot parse TypeScript, so JS strings are extracted from `build/index.js` and `build/editor.js`, which are also the files whose paths WordPress uses to find the JS translations. The French translation ships in `languages/` (see `docs/translation.md`).
 
 ## Packaging
 
@@ -963,6 +963,6 @@ Text domain `sortcapy`. PHP strings use `__()` and friends; JS strings use `@wor
 
 - Direct sign-ups at TypeSafe were paused at the end of September 2026: OpenRouter and Vercel are first-class paths (OpenRouter is the default).
 - Vercel's `providerOptions.gateway` privacy fields on the `/typesafe/v1/systemone` path are documented by Vercel for its gateway in general and shown on that path for decision fallbacks; they still have to be confirmed with a real Vercel key.
-- Form plugin hooks were checked against the installed versions in lots 9 and 10 (docs/sources.md); a new release is checked by changing its pin in the wp-env files and running the tests.
-- The GDPR exporter and eraser follow the keys of WordPress 7.1.4 (`data`/`done`; `items_removed`, `items_retained`, `messages`, `done`), checked in lot 11. (The list table hooks of comments, posts and users were checked in WordPress 7.1.4 in lots 5 and 6.)
+- Form plugin hooks were checked against the installed versions when the form Sources were added (docs/sources.md); a new release is checked by changing its pin in the wp-env files and running the tests.
+- The GDPR exporter and eraser follow the keys of WordPress 7.1.4 (`data`/`done`; `items_removed`, `items_retained`, `messages`, `done`), checked when the privacy tools were added. (The list table hooks of comments, posts and users were checked in WordPress 7.1.4.)
 - WooCommerce shows product reviews on its own screen (Products > Reviews), whose list table hooks differ: reviews are reviewed on SortCapy > Review for now.

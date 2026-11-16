@@ -1,6 +1,6 @@
 # Performance
 
-What SortCapy adds to a request that classifies something in real time, and how fast bulk jobs go through large volumes. Measured on 2026-11-10 (lot 20) with `tools/perf.php`, on the wp-env test site.
+What SortCapy adds to a request that classifies something in real time, and how fast bulk jobs go through large volumes. Measured on 2026-11-10 with `tools/perf.php`, on the wp-env test site.
 
 ## Setup
 
@@ -38,7 +38,7 @@ Each run posts 100 comments through `wp_new_comment()`, as a visitor, with the C
 - **A provider that never answers.** The real-time call has a 2.5 s timeout and a 3 s budget.
   - The first comment waits **2.56 s**: one attempt, no retry, since less than 0.5 s would be left.
   - The failure opens the circuit breaker, so the next 99 comments wait **17 to 20 ms** and stay pending. They are classified again in the background once the provider is back.
-  - Before lot 20, a retry got a full 2.5 s of its own, and the first comment waited **5.4 s**. The retry now gets only what is left of the budget.
+  - Before these measures, a retry got a full 2.5 s of its own, and the first comment waited **5.4 s**. The retry now gets only what is left of the budget.
 
 ### With a real provider
 
@@ -54,7 +54,7 @@ The decisions came back as 14 approved, 5 spam and 6 suggestions left for a huma
 
 With AI Provider for OpenAI, checking whether a connector can generate text (`is_supported_for_text_generation()`) calls `GET https://api.openai.com/v1/models`. Neither the AI Client nor the provider plugin caches the answer.
 
-Before lot 20, every request that classified through the connector made that call. The answer is now kept in a transient: 10 minutes when a connector is available, 1 minute when none is. The transient is emptied when a `connectors_…` option or a plugin changes.
+Before these measures, every request that classified through the connector made that call. The answer is now kept in a transient: 10 minutes when a connector is available, 1 minute when none is. The transient is emptied when a `connectors_…` option or a plugin changes.
 
 | | HTTP calls to check the connector |
 | --- | --- |

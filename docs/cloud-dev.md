@@ -58,8 +58,10 @@ To try the read-only "Defined in wp-config.php" field, use a **fake** key: `npx 
 
 ## Screenshots
 
-The WordPress sites of a cloud session are not reachable from the outside, so changes to the UI are shown with Playwright screenshots committed under `docs/screenshots/<lot>/`. The settings screenshots of lot 3 come from the E2E test, with fake keys and mocked answers:
+The WordPress sites of a cloud session are not reachable from the outside, so changes to the UI are shown with Playwright screenshots. Every E2E spec saves its screenshots in the folder named by `SORTCAPY_SCREENSHOTS_DIR`, with fake keys and mocked answers; `artifacts/` is ignored by Git:
 
 ```bash
-SORTCAPY_SCREENSHOTS_DIR=docs/screenshots/lot-3 npx playwright test tests/e2e/settings.spec.ts
+SORTCAPY_SCREENSHOTS_DIR=artifacts/screenshots npx playwright test tests/e2e/settings.spec.ts
 ```
+
+`docs/screenshots/` keeps one current screenshot per screen (`<screen>.png`), the ones the README shows. `npm run screenshots` retakes the main admin screens there; replace any other one by copying a fresh capture over it.

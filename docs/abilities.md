@@ -14,7 +14,7 @@ SortCapy does not ship MCP Adapter and does not depend on it: install it only if
 | `sortcapy/stats` | Volumes per Source and category over N days | `review_sortcapy` | readonly true, destructive false, idempotent true | `GET` |
 | `sortcapy/get-rules` | Reads the rules of the Sources | `manage_sortcapy` | readonly true, destructive false, idempotent true | `GET` |
 | `sortcapy/update-rules` | Changes the rules of one Source | `manage_sortcapy` | readonly false, destructive true, idempotent false | `POST` |
-| `sortcapy/submit` | Sends an item to a custom Source (lot 18 bis): stores it, classifies it and runs its e-mails, webhook and labels | `classify_sortcapy` | readonly false, destructive false, idempotent false | `POST` |
+| `sortcapy/submit` | Sends an item to a custom Source: stores it, classifies it and runs its e-mails, webhook and labels | `classify_sortcapy` | readonly false, destructive false, idempotent false | `POST` |
 
 All five are in the `sortcapy` ability category and set `meta.public`, `meta.show_in_rest` and `meta.mcp.public` (WordPress 7.1 reads `public`; 6.9 and 7.0 need the two others).
 
@@ -147,7 +147,7 @@ An invalid value is refused with HTTP 400 and nothing is saved.
 
 ## `sortcapy/submit`
 
-Sends an item to a custom Source, created in SortCapy > Sources (lot 18 bis). Unlike `classify`, the item is stored (masked), its decision recorded, and the Source's e-mails, webhook and labels run: it is what Zapier, Make or n8n call to feed a Source. Same checks and answer as `POST /sortcapy/v1/sources/{id}/items` and `sortcapy_classify()`; see [sources.md](sources.md#custom-sources-lot-18-bis).
+Sends an item to a custom Source, created in SortCapy > Sources. Unlike `classify`, the item is stored (masked), its decision recorded, and the Source's e-mails, webhook and labels run: it is what Zapier, Make or n8n call to feed a Source. Same checks and answer as `POST /sortcapy/v1/sources/{id}/items` and `sortcapy_classify()`; see [sources.md](sources.md#custom-sources-no-new-source-api-version).
 
 **Input**
 

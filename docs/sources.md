@@ -7,7 +7,7 @@ A **Source** plugs one kind of content into SortCapy's engine: comments, product
 | 1 | The contract below, without the review methods. |
 | 1.1 | `apply_review()`, `can_review()` and `preview()`, each with a default: a Source written for version 1 keeps working (its objects can be confirmed and corrected, which records feedback, but nothing is applied to them). Return `'1.1'` from `min_core_version()` if your Source needs the new methods to behave correctly. |
 | 1.2 | `settings_fields()`, `derived_categories()`, `after_store()` and `apply_category()`, each with a default. The Posts and Registrations Sources need them and return `'1.2'`. |
-| 1.3 | `bulk_statuses()`, `bulk_ids()`, `bulk_count()` and `apply_bulk()`, each with a default: a Source without bulk statuses simply does not appear on SortCapy > Bulk. `Field::NUMBER` and `Field::text_length()`, read with `text_length()` (lot 8: capped at what the selected model reads). |
+| 1.3 | `bulk_statuses()`, `bulk_ids()`, `bulk_count()` and `apply_bulk()`, each with a default: a Source without bulk statuses simply does not appear on SortCapy > Bulk. `Field::NUMBER` and `Field::text_length()`, read with `text_length()` (capped at what the selected model reads). |
 | 1.4 | `category_fields()` (`Field::EMAIL`, `Field::URL`, values in `Category::$options`), `boot()`, `Applied::$is_final`, post-stage items about object 0 and object types without a WordPress meta table, each with a default or backward compatible. The form Sources need them and return `'1.4'`. |
 | 1.5 | `personal_objects()` (WordPress personal data exporter and eraser) and `recent_count()` (monthly cost estimate of the setup assistant), each with a default: a Source without them simply has no personal data to export and is "not counted". |
 | 1.6 | `choice()` (the answer the decision is made from, for a Source that asks several questions about one state) and `Field::MULTISELECT` with `min: 0` (may stay empty), both backward compatible: the default `choice()` reads the `category` answer as before, and a multiselect without `min` still needs one value. The Posts Source needs them and returns `'1.6'`. |
@@ -15,7 +15,7 @@ A **Source** plugs one kind of content into SortCapy's engine: comments, product
 | 1.8 | Labels the owner defines: `flag_actions()`, `flag_fields()`, `flag_examples()`, `flag_questions()` and `flags()`, with `SourceSettings::$flags` (at most 10). All have defaults: a Source whose `flag_actions()` is empty (every Source but Orders) has no labels and asks nothing more. The Orders Source needs them and returns `'1.8'`. |
 | 1.9 | Object types with a meta table a plugin registers (`_get_meta_table()` finds it, as `activity` for BuddyPress, `$wpdb->activitymeta`) get the meta mirror and the automatic new attempts after an outage, like comments; `MetaMirror::pending_ids()` reads any such table, and tables whose key column is `id` instead of `meta_id` (BuddyPress') are supported. Nothing changes for other Sources. The Activity Source needs it and returns `'1.9'`. |
 
-The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/TermsSource.php` with `PostsSource.php` and `src/Sources/WooCommerce/ProductsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/WooCommerce/OrdersSource.php` (no real-time stage, objects stored in WooCommerce's order tables), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions), `src/Sources/Community/` (bbPress topics and replies, BuddyPress activities in their own meta table, BuddyPress sign-ups without one) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all). Site owners who write no code create [custom sources](#custom-sources-lot-18-bis) in the admin instead. A complete plugin to copy is [the example](#example-the-guestbook-plugin), and [Publishing a Source](#publishing-a-source) explains how one joins SortCapy > Catalog.
+The built-in Sources are the reference implementations: `src/Sources/Comments/CommentsSource.php` and `ReviewsSource.php` (comments and product reviews), `src/Sources/Posts/TermsSource.php` with `PostsSource.php` and `src/Sources/WooCommerce/ProductsSource.php` (taxonomy terms, settings fields, derived categories), `src/Sources/WooCommerce/OrdersSource.php` (no real-time stage, objects stored in WooCommerce's order tables), `src/Sources/Registrations/RegistrationsSource.php` (users, post-stage actions), `src/Sources/Community/` (bbPress topics and replies, BuddyPress activities in their own meta table, BuddyPress sign-ups without one) and `src/Sources/Forms/` (Contact Form 7, WPForms, Fluent Forms: category fields, routing, entries stored elsewhere or not at all). Site owners who write no code create [custom sources](#custom-sources-no-new-source-api-version) in the admin instead. A complete plugin to copy is [the example](#example-the-guestbook-plugin), and [Publishing a Source](#publishing-a-source) explains how one joins SortCapy > Catalog.
 
 ## Lifecycle
 
@@ -70,7 +70,7 @@ Nothing happens while a Source is disabled (the default) or while no API key is 
 | `flags( $result, $settings )` | `array<string, float>` | **1.8.** The labels the model set: label id => probability of yes, for those at or above their own threshold. A missing answer (an outage) sets nothing. The Source decides what to do with them, usually in `apply_later()` and `apply_bulk()`. |
 | `choice( $result, $settings )` | `?ChoiceAnswer` | **1.6.** The answer the decision is made from: its choice must be a category, and the thresholds apply to its confidence. Default: the answer to `category`. Override it when `questions()` asks more than one question (the Posts Source combines the parent and the child term, see below). Bulk jobs call it on each object's share of a packed answer. |
 | `extract( $stage, $args )` | `?Item` | Builds the item from the hook arguments, or `null` when the call is not for you. **1.4:** a post-stage item whose `object_id` is 0 means the object was not stored (CF7 without Flamingo, WPForms Lite): the decision is recorded as a log row, never waits for review and is never classified again. |
-| `load( $object_id )` | `?Item` | Rebuilds the item from a stored object, `null` if it no longer exists. Build the same state as in the `pre` stage: the shadow model (lot 20.2) compares only items whose rebuilt state has the same fingerprint as the one the active model read. |
+| `load( $object_id )` | `?Item` | Rebuilds the item from a stored object, `null` if it no longer exists. Build the same state as in the `pre` stage: the shadow model compares only items whose rebuilt state has the same fingerprint as the one the active model read. |
 | `apply( $decision, $item, $args )` | `Applied` | Pre stage: the filter's return value and the name of the action it stands for. **1.4:** `new Applied( $value, $action, true )` (`is_final`) when no post stage will follow (WPForms stops a refused submission at once): the core records the decision immediately, about object 0. |
 | `apply_later( $decision, $item )` | `?string` | Asynchronous stage: acts on the stored object and returns the action applied, or `null` if nothing was done. |
 | `apply_review( $action, $object_id )` | `?string` | **1.1.** A reviewer confirmed or corrected a decision: apply the chosen category's action (one of `outcomes()`) as is, and return it. Default: `null`, nothing applied. |
@@ -127,7 +127,7 @@ add_action(
 
 `Registry::add()` returns `false` and keeps the reason (shown on SortCapy > Sources) when the identifier is invalid or taken, or when `min_core_version()` is newer than the site's Source API.
 
-SortCapy > Sources lists the Sources in four groups (lot 17, `group` in `GET /sortcapy/v1/sources`): contact forms, comments and reviews, registrations and communities, then "More sources". The core decides (`Sources\SourceGroup`): a Source that extends `FormSource` joins the contact forms, any other Source of another plugin goes to "More sources", after the core ones, in the order it was registered.
+SortCapy > Sources lists the Sources in four groups (`group` in `GET /sortcapy/v1/sources`): contact forms, comments and reviews, registrations and communities, then "More sources". The core decides (`Sources\SourceGroup`): a Source that extends `FormSource` joins the contact forms, any other Source of another plugin goes to "More sources", after the core ones, in the order it was registered.
 
 ## Example: the guestbook plugin
 
@@ -208,7 +208,7 @@ A Source whose items can carry images says so, and the core does the rest: the "
 - `{prefix}sortcapy_decisions`: one row per attempt (`source`, `object_type`, `object_id`, `object_hash`, `context` realtime or recheck, `prompt_version`, raw `answers`, `label`, `confidence`, `provider`, `model` that answered, tokens, `cost_nanos`, `latency_ms`, `status`, `error_code`, `applied_action`, `created_at`).
   Since schema version 2, `reviewed_at` and `reviewed_by` record the reviewer.
 - `{prefix}sortcapy_feedback`: one row per human signal (`decision_id`, `predicted`, `label`, `is_correct`, `feedback_type`, `user_id`), no text. `feedback_type` is `confirmed` or `corrected` for a review, `implicit_status_change` when a moderator approves or spams a classified comment in WordPress itself.
-- Retention (lot 11, Settings > Data and privacy): raw `answers` are emptied after 15 days, decisions are deleted after 90 days unless they still wait for a review, feedback is kept without limit by default; a daily purge applies it.
+- Retention (Settings > Data and privacy): raw `answers` are emptied after 15 days, decisions are deleted after 90 days unless they still wait for a review, feedback is kept without limit by default; a daily purge applies it.
 - Object meta (a mirror of the latest row, so list tables can filter without a JOIN): `_sortcapy_label`, `_sortcapy_confidence`, `_sortcapy_status`, `_sortcapy_decision_id`, `_sortcapy_action`, and `_sortcapy_pending` / `_sortcapy_attempts` while an item waits for a decision.
 
 ## Hooks used by the Posts Source (checked in WordPress 7.1.4)
@@ -216,9 +216,9 @@ A Source whose items can carry images says so, and the core does the rest: the "
 - `wp_insert_post_data` (filter, `wp_insert_post()`, `wp-includes/post.php` l. 4978), priority 20: the data is slashed. Only the first publication of the chosen post type is classified (the stored status is not already published, scheduled or private, and no decision exists). The block editor saves through the REST controller, which calls `wp_insert_post()` too.
 - `wp_after_insert_post` (action, `wp_after_insert_post()`, post.php l. 6021): fires after the terms and meta are saved, including from the REST controller (`class-wp-rest-posts-controller.php` l. 874 and 1050). The correlation key is `post:{ID}` for an update and a hash of type, title and author for a post created directly as published.
 - `set_object_terms` (action, `wp_set_object_terms()`, `taxonomy.php` l. 3007): with `$append`, core passes the appended terms and no old ones (l. 2866-2877).
-- Custom fields (lot 12): `wp_insert_post_data` runs before any meta of a new post is saved. `wp_insert_post()` saves `meta_input` after the insert, the REST controller updates `meta` after `wp_insert_post()` returns and before `wp_after_insert_post` (`class-wp-rest-posts-controller.php` l. 874), the classic editor and ACF save on `save_post` (ACF: `acf/save_post`), and the block editor posts ACF's meta boxes in a second request (`post.php?meta-box-loader=1`) once the REST save has published the post. So with custom fields the Source adds `wp_insert_post_data` priority 21 and `wp_after_insert_post` priority 20 from `boot()` and classifies 30 seconds later, through the recheck queue.
+- Custom fields: `wp_insert_post_data` runs before any meta of a new post is saved. `wp_insert_post()` saves `meta_input` after the insert, the REST controller updates `meta` after `wp_insert_post()` returns and before `wp_after_insert_post` (`class-wp-rest-posts-controller.php` l. 874), the classic editor and ACF save on `save_post` (ACF: `acf/save_post`), and the block editor posts ACF's meta boxes in a second request (`post.php?meta-box-loader=1`) once the REST save has published the post. So with custom fields the Source adds `wp_insert_post_data` priority 21 and `wp_after_insert_post` priority 20 from `boot()` and classifies 30 seconds later, through the recheck queue.
 
-## The Posts Source: custom fields and term choice (lot 12, checked in Advanced Custom Fields 6.8.11)
+## The Posts Source: custom fields and term choice (checked in Advanced Custom Fields 6.8.11)
 
 **Custom fields** (setting "Custom fields", `meta_fields`, empty by default). For each post type, the Configure dialog lists the fields that may be sent with the title and the text: ACF fields of the groups shown on that type (text, choices, numbers, dates, yes/no; for taxonomy, post object and relationship fields, the names of the terms or the titles of the published posts they point to, at most 10), meta registered with `register_post_meta()` with a scalar type, and the keys found on the 100 latest posts of that type (refreshed every 10 minutes); at most 30. Keys starting with `_` are left out except ACF fields, and so are the block editor's `footnotes` (already in the text), media, files, links, e-mail, URL, password, user and map fields. A key whose name or label looks personal is not offered (the form Sources' rules: `PersonalData::PATTERNS` and the filters `sortcapy/forms/personal_types`, `sortcapy/forms/personal_patterns` and `sortcapy/forms/is_personal`, called with the Source ID `posts`); each value is checked again when it is sent and becomes `[provided]` if it now looks personal, and an e-mail address inside a text is replaced too. `sortcapy/posts/meta_fields` filters the candidates of a post type.
 
@@ -233,11 +233,11 @@ With at least one field checked, the first publication is classified about **30 
 
 `wp sortcapy classify posts <id> --state` prints exactly what would be sent, without sending it.
 
-**Term choice** (`term_choice`). "One list of terms" (`flat`, the default) is the behaviour of lot 6: one question, the 19 most used terms. "Parent term, then its child" (`hierarchical`) asks two questions about the same state, in one request: `category` (the 19 most used top-level terms, plus "None of these") and `subcategory` (the 19 most used terms below them, labelled "Parent › Child", plus "None of these"). `PostsSource::choice()` decides:
+**Term choice** (`term_choice`). "One list of terms" (`flat`, the default) is the original behaviour: one question, the 19 most used terms. "Parent term, then its child" (`hierarchical`) asks two questions about the same state, in one request: `category` (the 19 most used top-level terms, plus "None of these") and `subcategory` (the 19 most used terms below them, labelled "Parent › Child", plus "None of these"). `PostsSource::choice()` decides:
 
 1. The child is kept when its top-level term is the parent the model chose and the lower of the two confidences stays in the parent's band (automatic, suggested or review). The decision is the child, with that lower confidence.
 2. Otherwise the decision is the parent alone, with its own confidence: no child fits, the child belongs to another parent, or the child is less sure than the parent's band. A more precise term never lowers the decision's status.
-3. In **Add** mode, only the decided term is added: the child, **not its parent** (add the parent yourself if your theme needs both). A reviewer's correction removes exactly the term SortCapy added, as in lot 6.
+3. In **Add** mode, only the decided term is added: the child, **not its parent** (add the parent yourself if your theme needs both). A reviewer's correction removes exactly the term SortCapy added, as with one list of terms.
 
 The review screens and list tables offer the child terms too ("Parent › Child"). The second question costs about 90 input tokens more per request.
 
@@ -270,14 +270,14 @@ What they share (`src/Sources/Forms/FormSource.php`):
 | `error` (outage) | delivered unchanged, the error is logged | same |
 
 - Only the notification meant for the site is rerouted, never the copy sent to the visitor (CF7 "Mail (2)", a WPForms, Fluent Forms, Forminator or Ninja Forms notification whose recipient is a field: `{field_id="2"}`, `sendTo.type` field, `{email-1}`, `{field:email}`; `{admin_email}` or `{wp:admin_email}` are the site).
-- "When a message is spam" (Forminator and Ninja Forms, lot 10; Formidable Forms, lot 13): **Keep it, without notification** (default) or **Refuse it with a neutral message**. Kept spam stays where the plugin stores entries and is listed on SortCapy > Review under "Blocked as spam" (`GET /sortcapy/v1/review?status=blocked`, every Source: the latest unreviewed decision applied as spam at the automatic threshold, about a stored object); refused spam is stored nowhere and its decision is a log row.
+- "When a message is spam" (Forminator, Ninja Forms and Formidable Forms): **Keep it, without notification** (default) or **Refuse it with a neutral message**. Kept spam stays where the plugin stores entries and is listed on SortCapy > Review under "Blocked as spam" (`GET /sortcapy/v1/review?status=blocked`, every Source: the latest unreviewed decision applied as spam at the automatic threshold, about a stored object); refused spam is stored nowhere and its decision is a log row.
 - Subjects are kept on one line (`Routing::subject()`) and addresses are checked again with `is_email()` when the e-mail is built.
 - State: `type`, `form` (title), `site_name`, `site_language` and `fields` (label or name => value). Personal fields become `[provided]`: types (`email`, `tel`, `name`, `address`, `file`…), then names and labels matching `PersonalData::PATTERNS` (English and French words), then the filters `sortcapy/forms/personal_types`, `sortcapy/forms/personal_patterns` and `sortcapy/forms/is_personal`. Hidden fields, names starting with `_`, captchas, consent boxes and layout elements are left out.
 - Webhook (`Webhook`): queued with Action Scheduler (`sortcapy_form_webhook`) after delivery, with decisions only (Source, form, entry number, category, confidence, status, action), never a submitted value. Headers `X-SortCapy-Event`, `X-SortCapy-Timestamp` and `X-SortCapy-Signature: sha256=` + HMAC-SHA256 of `"{timestamp}.{body}"`; the receiver should refuse a timestamp older than a few minutes. `wp_safe_remote_post()` refuses private and loopback addresses (on a development site, `add_filter( 'http_request_host_is_external', '__return_true' )` allows a local receiver), redirects are not followed, 5 s timeout, at most 3 attempts (now, 1 min, 5 min) on transport errors, 408, 429 and 5xx, then `do_action( 'sortcapy/webhook_failed', $url, $payload, $error )`. The secret is generated on first use, encrypted like the API keys (option `sortcapy_webhook_secret`), never returned by REST: `wp sortcapy webhook secret [--rotate]`.
 - Latency: like every Source, a watched submission waits for one model call (2.5 s timeout, 3 s in all) before the plugin carries on; an outage never makes it wait longer. Nothing else is added: the webhook runs in another request, and Fluent Forms' e-mails are routed wherever they are sent (see below), so SortCapy never makes them synchronous.
-- Default categories (lot 17): quote request, support, complaint, job application, spam and other. The store reads the defaults from the code until a Source is saved: a Source never saved gets Complaint, a saved one keeps its categories until "Reset to defaults".
+- Default categories: quote request, support, complaint, job application, spam and other. The store reads the defaults from the code until a Source is saved: a Source never saved gets Complaint, a saved one keeps its categories until "Reset to defaults".
 
-### Form labels (lot 17, Source API 1.8)
+### Form labels (Source API 1.8)
 
 `FormSource` accepts labels like the orders Source: up to 10, none by default, "Urgent" in one click ("The sender says the matter is urgent or time-sensitive: a deadline, an outage, an emergency, or a reply needed today."). The contract does not change: `FormSource` only declares `flag_actions()`, `flag_fields()` and `flag_examples()`, and `Source::questions()` adds one `flag_{id}` yes/no question per label. A Source of another plugin that extends `FormSource` gets them too.
 
@@ -419,7 +419,7 @@ Besides the fraud risk, the owner can define up to 10 labels in the Configure di
 
 **E-mail.** Subject "[Gift] Order #1824 on My shop"; body: the label and its probability, every label of the order, the masked note and the link to the order in wp-admin.
 
-## The community Sources (lot 14, checked in bbPress 2.6.21 and BuddyPress 14.5.4)
+## The community Sources (checked in bbPress 2.6.21 and BuddyPress 14.5.4)
 
 wp-env installs these versions (`.wp-env.json`, `.wp-env.test.json`, with BuddyPress' Activity, Groups and Notifications components) and the integration tests load them.
 
@@ -456,7 +456,7 @@ wp-env installs these versions (`.wp-env.json`, `.wp-env.test.json`, with BuddyP
 - **State.** The Registrations Source's fields: `form` `buddypress`, site name and language, the username typed and its traits, the domain of the e-mail address. Never the e-mail address, the password or the profile fields.
 - **Screen.** A SortCapy column on `users.php?page=bp-signups` (`bp_members_signup_columns`, `bp_members_signup_custom_column`), read from the latest decision row, saying whether the activation e-mail was held. The screen has no filter or bulk hook.
 
-## Multisite and the WordPress AI connector (lot 18, no new Source API version)
+## Multisite and the WordPress AI connector (no new Source API version)
 
 Nothing changes for a Source, but two things are worth knowing when you write one.
 
@@ -466,7 +466,7 @@ Nothing changes for a Source, but two things are worth knowing when you write on
   - If your Source reads a confidence itself to take an action, pass it through `DecisionPolicy::cap( $result, $confidence, $threshold )` first.
   - Keep the instructions and category descriptions self-contained: a general model knows nothing of Jev's conventions.
 
-## Custom sources (lot 18 bis, no new Source API version)
+## Custom sources (no new Source API version)
 
 A custom source is a Source the site owner creates in SortCapy > Sources, without writing one: no hook watches a plugin, the site's own code, the REST API or an automation tool **sends** it items. Use it for text no built-in Source reaches (support tickets, chat messages, reviews imported from another site); write a PHP Source when a plugin's hooks should be watched automatically.
 
