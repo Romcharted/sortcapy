@@ -28,7 +28,7 @@ abstract class FormsTestCase extends SourceTestCase {
 	protected const BOSS = 'boss@example.org';
 
 	/**
-	 * Adds the label "Urgent" (lot 17): its addresses are the boss's and
+	 * Adds the label "Urgent": its addresses are the boss's and
 	 * the sales address again (to check that nobody gets the message twice),
 	 * and it calls its own webhook.
 	 *

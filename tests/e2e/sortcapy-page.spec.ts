@@ -87,7 +87,7 @@ test.describe( 'SortCapy dashboard', () => {
 		).toBeVisible();
 
 		const table = root.getByRole( 'table', { name: 'System status' } );
-		// Lot 20.1 adds "Provider calls".
+		// "Provider calls" shows whether a refused key paused the calls.
 		await expect( table.locator( 'tbody tr' ) ).toHaveCount( 7 );
 		await expect(
 			table.locator( 'tr', { hasText: 'Provider calls' } )

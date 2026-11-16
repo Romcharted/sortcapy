@@ -1,6 +1,6 @@
 <?php
 /**
- * The shadow model setting and its arithmetic (lot 20.2).
+ * The shadow model setting and its arithmetic.
  *
  * @package SortCapy
  */
@@ -76,7 +76,7 @@ final class ShadowSettingsTest extends TestCase {
 			array( 'sample_rate' => 12.5 ),
 			array( 'monthly_cap' => 0 ),
 			array( 'monthly_cap' => 101 ),
-			array( 'monthly_cap' => 'a lot' ),
+			array( 'monthly_cap' => 'plenty' ),
 			array( 'provider' => 'wp_ai_client' ),
 			array( 'provider' => 'elsewhere' ),
 		) as $input ) {

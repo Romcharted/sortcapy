@@ -427,7 +427,7 @@ final class FormsTest extends TestCase {
 		$this->assertSame( '', $this->source( false )->routing( Decision::PENDING_REVIEW, 'quote' )->subject_prefix );
 	}
 
-	// Labels (lot 17).
+	// Labels.
 
 	public function test_a_label_goes_before_the_category_and_adds_its_addresses(): void {
 		$routing = $this->source()->routing( Decision::AUTO, 'quote', array( 'urgent' => 0.93 ) );

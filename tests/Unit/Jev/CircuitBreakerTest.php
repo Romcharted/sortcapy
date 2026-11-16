@@ -90,7 +90,7 @@ final class CircuitBreakerTest extends TestCase {
 		$this->assertFalse( $breaker->is_open() );
 	}
 
-	public function test_the_format_before_lot_20_1_is_still_read(): void {
+	public function test_the_bare_timestamp_format_is_still_read(): void {
 		$this->options[ CircuitBreaker::OPTION ] = 1_800_000_045;
 		$breaker                                 = new CircuitBreaker( $this->clock );
 

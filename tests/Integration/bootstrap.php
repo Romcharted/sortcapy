@@ -29,7 +29,7 @@ require_once $sortcapy_tests_dir . 'includes/functions.php';
 // product reviews Source is tested against the real WC_Comments hooks.
 $sortcapy_woocommerce = getenv( 'SORTCAPY_TESTS_WITHOUT_WOOCOMMERCE' ) ? '' : dirname( $sortcapy_root ) . '/woocommerce/woocommerce.php';
 
-// The form plugins (Formidable Forms too, lot 13) and Advanced Custom Fields that wp-env installs at pinned
+// The form plugins (Formidable Forms too) and Advanced Custom Fields that wp-env installs at pinned
 // versions (.wp-env.test.json), so that the form Sources and the custom
 // fields of the Posts Source are tested against the real plugins.
 $sortcapy_form_plugins = array(
@@ -41,7 +41,7 @@ $sortcapy_form_plugins = array(
 	'ninja-forms/ninja-forms.php',
 	'advanced-custom-fields/acf.php',
 	'formidable/formidable.php',
-	// The community Sources (lot 14).
+	// The community Sources.
 	'bbpress/bbpress.php',
 	'buddypress/bp-loader.php',
 );

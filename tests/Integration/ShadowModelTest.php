@@ -1,7 +1,7 @@
 <?php
 /**
  * The shadow model: a sample of the real traffic classified again in the
- * background, without any action (lot 20.2).
+ * background, without any action.
  *
  * @package SortCapy
  */

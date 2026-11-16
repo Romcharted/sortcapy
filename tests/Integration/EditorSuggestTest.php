@@ -1,6 +1,6 @@
 <?php
 /**
- * The SortCapy panel of the block editor (lot 20.4): the suggest route and
+ * The SortCapy panel of the block editor: the suggest route and
  * the assets.
  *
  * @package SortCapy
@@ -336,7 +336,7 @@ final class EditorSuggestTest extends SourceTestCase {
 		$this->assertSame( 502, $response->get_status() );
 		$this->assertSame( 'sortcapy_authentication', $response->get_data()['code'] );
 		$this->assertSame( 0, SuggestLimits::usage()['calls'] );
-		// The refused key now pauses the requests, as everywhere else (lot 20.1).
+		// The refused key now pauses the requests, as everywhere else.
 		$this->assertSame( 'sortcapy_key_refused', $this->suggest()->get_data()['code'] );
 	}
 

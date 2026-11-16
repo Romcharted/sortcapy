@@ -52,7 +52,7 @@ final class MigrationsTest extends TestCase {
 
 	public function test_version_3_adds_the_jobs_table_and_the_job_column(): void {
 		global $wpdb;
-		// A site updated from lot 6: schema version 2 with one decision.
+		// A site at schema version 2 with one decision.
 		$this->drop_tables();
 		delete_option( Migrator::OPTION );
 		$steps = $this->migrator->steps();
@@ -130,7 +130,7 @@ final class MigrationsTest extends TestCase {
 
 	public function test_version_7_adds_submitted_by_and_keeps_the_items(): void {
 		global $wpdb;
-		// A site at schema version 6 (lot 18 bis) with one item.
+		// A site at schema version 6 with one item.
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . Schema::items_table() ); // phpcs:ignore WordPress.DB
 		update_option( Migrator::OPTION, 5 );
 		$this->assertTrue( $this->migrator->run( array( 6 => $this->migrator->steps()[6] ) ) );
@@ -157,7 +157,7 @@ final class MigrationsTest extends TestCase {
 
 	public function test_version_8_creates_the_shadow_table_next_to_the_decisions(): void {
 		global $wpdb;
-		// A site at schema version 7 (lot 20): no shadow table yet.
+		// A site at schema version 7: no shadow table yet.
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . Schema::shadow_table() ); // phpcs:ignore WordPress.DB
 		update_option( Migrator::OPTION, 7 );
 		$this->assertFalse( $this->migrator->table_exists( Schema::shadow_table() ) );
@@ -242,7 +242,7 @@ final class MigrationsTest extends TestCase {
 	}
 
 	public function test_update_from_a_version_without_tables(): void {
-		// A site updated from lot 3: no tables, no schema version.
+		// A site from before the tables: no tables, no schema version.
 		$this->drop_tables();
 		delete_option( Migrator::OPTION );
 
@@ -257,7 +257,7 @@ final class MigrationsTest extends TestCase {
 
 	public function test_version_2_adds_the_review_columns_and_keeps_the_rows(): void {
 		global $wpdb;
-		// A site updated from lot 4: schema version 1 with one decision.
+		// A site at schema version 1 with one decision.
 		$this->drop_tables();
 		delete_option( Migrator::OPTION );
 		$this->assertTrue( $this->migrator->run( array( 1 => $this->migrator->steps()[1] ) ) );

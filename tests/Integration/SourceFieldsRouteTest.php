@@ -52,9 +52,9 @@ final class SourceFieldsRouteTest extends SourceTestCase {
 		$posts = $this->source( 'posts' );
 
 		$this->assertFalse( $posts['categories_editable'] );
-		// The "Send images" group follows the Source's own fields (lot 20.3).
+		// The "Send images" group follows the Source's own fields.
 		$this->assertSame( array( 'post_type', 'taxonomies', 'term_choice', 'meta_fields', 'mode', 'hold', 'editor', 'text_max', 'images', 'images_max', 'images_side' ), array_column( $posts['fields'], 'id' ) );
-		// The block editor panel (lot 20.4) is on by default.
+		// The block editor panel is on by default.
 		$this->assertSame( array( 'toggle', true ), array( $posts['fields'][6]['type'], $posts['fields'][6]['default'] ) );
 		$this->assertFalse( $posts['fields'][8]['default'], 'Images are off by default.' );
 		$this->assertSame( array( 1, '768' ), array( $posts['fields'][9]['default'], $posts['fields'][10]['default'] ) );

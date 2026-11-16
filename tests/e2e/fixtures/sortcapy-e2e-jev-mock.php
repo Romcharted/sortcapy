@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E Jev mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid", "vck-e2e-valid" or "cf-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), "sk-e2e-nocredit" gets a 402 (no credit left), anything else gets a 401; Google AI Studio (lot 20.1) takes keys starting with "AIza-e2e-valid" in x-goog-api-key and answers in its own shape; Gemini Decision answers "ham" at 0.8 to a text holding "sortcapy-e2e-shadow-differs" (lot 20.2); images (lot 20.3) are read in each provider's shape, a URL instead of base64 data gets a 400, and a request with an image whose text holds "sortcapy-e2e-photo" is "spam". Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. Cloudflare (api.cloudflare.com) gets its own shapes: Jev's body wrapped in "input", answers in the REST envelope {result, success, errors} without cost, errors as {errors: [{code, message}]}. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would; the sortcapy_e2e_locale=fr_FR cookie switches the locale to French.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers every Jev request with a scripted response, so that no E2E test ever reaches a real provider or needs a real key. Keys starting with "sk-e2e-valid", "vck-e2e-valid" or "cf-e2e-valid" succeed, "sk-e2e-ratelimit" gets a 429, "sk-e2e-down" gets a 503 (provider outage), "sk-e2e-nocredit" gets a 402 (no credit left), anything else gets a 401; Google AI Studio takes keys starting with "AIza-e2e-valid" in x-goog-api-key and answers in its own shape; Gemini Decision answers "ham" at 0.8 to a text holding "sortcapy-e2e-shadow-differs"; images are read in each provider's shape, a URL instead of base64 data gets a 400, and a request with an image whose text holds "sortcapy-e2e-photo" is "spam". Choice questions are answered from keywords of the state's text (spam, aggressive, "sortcapy-e2e-unsure"); registrations are "bot" for disposable domains such as mailinator.com, "bot" at 0.7 for "sortcapy-e2e-suspicious", otherwise "legit"; posts get the first term whose name appears in the title or the text, otherwise "none". A question "i{n}_{k}" about a list of items (bulk jobs) is answered from items[n-1]. Noul questions get 0.97. Cloudflare (api.cloudflare.com) gets its own shapes: Jev's body wrapped in "input", answers in the REST envelope {result, success, errors} without cost, errors as {errors: [{code, message}]}. The sortcapy_e2e_constant cookie defines SORTCAPY_VERCEL_API_KEY, as wp-config.php would; the sortcapy_e2e_locale=fr_FR cookie switches the locale to French.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy
@@ -24,7 +24,7 @@ if ( isset( $_COOKIE['sortcapy_e2e_constant'] ) && ! defined( 'SORTCAPY_VERCEL_A
 }
 
 // The sortcapy_e2e_wp_register cookie keeps wp-login.php's registration form:
-// BuddyPress (lot 14) redirects it to its own registration page whenever
+// BuddyPress redirects it to its own registration page whenever
 // registrations are open (bp_core_wpsignup_redirect() on bp_init).
 // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- Read-only test switch.
 if ( isset( $_COOKIE['sortcapy_e2e_wp_register'] ) ) {
@@ -57,7 +57,7 @@ add_filter(
 		$authorization = (string) ( $args['headers']['Authorization'] ?? '' );
 		$body          = json_decode( (string) ( $args['body'] ?? '' ), true );
 		$cloudflare    = 'api.cloudflare.com' === $host;
-		// Google's Decisions API (lot 20.1): the key in x-goog-api-key, the
+		// Google's Decisions API: the key in x-goog-api-key, the
 		// state as text in `input` (a JSON state serialised), no model nor cost
 		// in the answer. Keys starting with "AIza-e2e-valid" succeed.
 		$google = 'generativelanguage.googleapis.com' === $host;
@@ -93,7 +93,7 @@ add_filter(
 			$body = array( 'model' => $body['model'] ?? 'unknown' ) + $body['input'];
 		}
 
-		// Lot 20.3: images, in each provider's shape. Google's blocks and
+		// Images, in each provider's shape. Google's blocks and
 		// OpenRouter's state array become the text state again; only base64
 		// data URLs are read (a URL gets a 400, as the providers answer).
 		$images = array();
@@ -175,7 +175,7 @@ add_filter(
 			);
 		}
 
-		// Lot 20.1: an account without credit, refused on every request.
+		// An account without credit, refused on every request.
 		if ( str_starts_with( $authorization, 'Bearer sk-e2e-nocredit' ) ) {
 			return $respond(
 				402,
@@ -259,7 +259,7 @@ add_filter(
 						$score = 0.4;
 					}
 				} elseif ( in_array( 'normal', $labels, true ) && in_array( 'suspicious', $labels, true ) ) {
-					// Orders (lot 13): a throwaway e-mail domain or countries that differ.
+					// Orders: a throwaway e-mail domain or countries that differ.
 					$choice = 'normal';
 					$score  = 0.95;
 					if ( 'disposable' === ( $state['email_domain'] ?? '' ) || false === ( $state['countries_match'] ?? null ) ) {
@@ -273,7 +273,7 @@ add_filter(
 					$content = strtolower( ( is_string( $state['title'] ?? null ) ? $state['title'] : '' ) . ' ' . $text );
 					foreach ( $criteria as $label => $description ) {
 						$name = (string) strstr( (string) $description, ':', true );
-						// A child term ("Parent › Child", lot 12): its own name.
+						// A child term ("Parent › Child"): its own name.
 						$path = explode( '›', $name );
 						$name = strtolower( trim( (string) end( $path ) ) );
 						if ( 'none' !== $label && '' !== $name && str_contains( $content, $name ) ) {
@@ -286,7 +286,7 @@ add_filter(
 						$score = 0.4;
 					}
 				} elseif ( in_array( 'quote', $labels, true ) ) {
-					// Form messages (lot 9): the fields, personal ones already "[provided]".
+					// Form messages: the fields, personal ones already "[provided]".
 					$choice = 'other';
 					$score  = 0.9;
 					if ( 1 === preg_match( '/backlink|bitcoin|casino|seo offer/', $all_text ) ) {
@@ -310,13 +310,13 @@ add_filter(
 				} elseif ( str_contains( $text, 'sortcapy-e2e-unsure' ) ) {
 					$score = 0.4;
 				}
-				// Lot 20.2: Gemini Decision disagrees about a marked text, so
+				// Shadow model: Gemini Decision disagrees about a marked text, so
 				// the shadow model comparison has a disagreement to show.
 				if ( str_contains( $model, 'gemini' ) && str_contains( $text, 'sortcapy-e2e-shadow-differs' ) ) {
 					$choice = 'ham';
 					$score  = 0.8;
 				}
-				// Lot 20.3: the photo of a marked review is spam, which only a
+				// Images: the photo of a marked review is spam, which only a
 				// model that received the image can see.
 				if ( array() !== $images && str_contains( $text, 'sortcapy-e2e-photo' ) ) {
 					$choice = 'spam';
@@ -337,7 +337,7 @@ add_filter(
 				);
 				continue;
 			}
-			// Labels (lots 13 and 17): yes when the customer's note of an
+			// Labels: yes when the customer's note of an
 			// order, or the fields of a form message, and the label's
 			// sentence share a theme.
 			if ( str_starts_with( (string) $id, 'flag_' ) && is_array( $question ) ) {

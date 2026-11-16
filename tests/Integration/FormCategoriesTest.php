@@ -1,6 +1,6 @@
 <?php
 /**
- * Default categories of the form Sources on new and existing sites (lot 17).
+ * Default categories of the form Sources on new and existing sites.
  *
  * @package SortCapy
  */
@@ -46,7 +46,7 @@ final class FormCategoriesTest extends SourceTestCase {
 			$saved[] = array(
 				'id'          => $id,
 				'label'       => ucfirst( $id ),
-				'description' => 'Saved before lot 17: ' . $id . '.',
+				'description' => 'Saved before the default categories: ' . $id . '.',
 				'action'      => 'spam' === $id ? 'spam' : 'deliver',
 			);
 		}

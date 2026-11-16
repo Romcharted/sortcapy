@@ -1,6 +1,6 @@
 <?php
 /**
- * Images per model and their request shapes (lot 20.3).
+ * Images per model and their request shapes.
  *
  * @package SortCapy
  */

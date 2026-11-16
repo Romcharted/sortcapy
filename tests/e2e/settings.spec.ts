@@ -4,7 +4,7 @@
  * Every provider response comes from the mu-plugin
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: no request leaves the test
  * site, and only fake keys are used. Set SORTCAPY_SCREENSHOTS_DIR to save the
- * screenshots of the lot report (docs/screenshots/lot-3).
+ * screenshots (for example artifacts/screenshots).
  */
 import { test, expect, screenshot, screenshotOptions } from './fixtures';
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Custom Sources (lot 18 bis).
+ * Custom Sources.
  *
  * @package SortCapy
  */

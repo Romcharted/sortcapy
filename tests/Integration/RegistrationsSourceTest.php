@@ -35,7 +35,7 @@ final class RegistrationsSourceTest extends SourceTestCase {
 		parent::set_up();
 		update_option( 'users_can_register', 1 );
 		update_option( 'woocommerce_registration_generate_username', 'yes' );
-		// bbPress (installed for lot 14) gives every new account its forum
+		// bbPress (installed for the community Sources) gives every new account its forum
 		// role as well; these tests check WordPress' roles.
 		remove_action( 'bbp_user_register', 'bbp_user_add_role_on_register', 10 );
 		$this->enable( 'registrations' );

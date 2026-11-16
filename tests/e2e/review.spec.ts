@@ -6,7 +6,7 @@
  * Jev answers come from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: a text
  * containing "sortcapy-e2e-unsure" is classified as legitimate with a
  * confidence of 0.4, so it is held for review. Set SORTCAPY_SCREENSHOTS_DIR
- * to save the screenshots of the lot report (docs/screenshots/lot-5).
+ * to save the screenshots (for example artifacts/screenshots).
  */
 import { execFileSync } from 'node:child_process';
 import type { Browser, Page } from '@playwright/test';
@@ -463,7 +463,7 @@ test.describe( 'Without review_sortcapy', () => {
 	async function editorPage( browser: Browser ): Promise< Page > {
 		const context = await browser.newContext( VISITOR );
 		const page = await context.newPage();
-		// bbPress (lot 14) sends a login without redirect_to to the home page.
+		// bbPress sends a login without redirect_to to the home page.
 		await page.goto( '/wp-login.php?redirect_to=%2Fwp-admin%2F' );
 		await page.locator( '#user_login' ).fill( username );
 		await page.locator( '#user_pass' ).fill( password );

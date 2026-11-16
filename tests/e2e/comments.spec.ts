@@ -3,8 +3,7 @@
  *
  * Every Jev answer comes from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php,
  * which picks the category from keywords of the text: no request leaves the
- * test site. Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot
- * report (docs/screenshots/lot-4).
+ * test site. Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots (for example artifacts/screenshots).
  */
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';

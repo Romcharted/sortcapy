@@ -108,7 +108,7 @@ final class NetworkTest extends TestCase {
 				$installer = Plugin::instance()->container()->get( Installer::class );
 				$migrator  = Plugin::instance()->container()->get( Migrator::class );
 				$installer->install();
-				// The site as lot 18 bis left it, with one item.
+				// The site at schema version 6, with one item.
 				$wpdb->query( 'ALTER TABLE ' . Schema::items_table() . ' DROP COLUMN submitted_by' );
 				update_option( Migrator::OPTION, 6 );
 				$wpdb->insert(

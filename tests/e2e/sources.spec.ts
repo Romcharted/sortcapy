@@ -1,7 +1,7 @@
 /**
  * Sources screen: list, switches, unavailable sources, thresholds and
  * categories dialog. Only fake keys are used. Set SORTCAPY_SCREENSHOTS_DIR to
- * save the screenshots of the lot report (docs/screenshots/lot-4).
+ * save the screenshots (for example artifacts/screenshots).
  */
 import { test, expect, screenshot, screenshotOptions } from './fixtures';
 

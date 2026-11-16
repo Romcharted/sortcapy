@@ -1,6 +1,6 @@
 <?php
 /**
- * Folding shadow rows into a comparison (lot 20.2).
+ * Folding shadow rows into a comparison.
  *
  * @package SortCapy
  */

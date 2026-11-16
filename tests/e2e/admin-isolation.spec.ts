@@ -10,7 +10,7 @@ import { test, expect } from './fixtures';
 /**
  * Turns SortCapy on or off by its file. requestUtils.activatePlugin() finds a
  * plugin by its name in kebab case, and the REST API escapes the "&" of
- * "SortCapy – Smart Anti-Spam & Form Sorting" (lot 17): the file is stable.
+ * "SortCapy – Smart Anti-Spam & Form Sorting": the file is stable.
  *
  * @param requestUtils Request utils.
  * @param status       "active" or "inactive".

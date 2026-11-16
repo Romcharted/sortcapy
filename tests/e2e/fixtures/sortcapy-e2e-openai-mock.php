@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: SortCapy E2E OpenAI mock
- * Description: Test environment only (mapped by .wp-env.test.json). Answers the requests of the "AI Provider for OpenAI" plugin (the WordPress AI connector, lot 18) without reaching api.openai.com. Keys starting with "sk-e2e-openai-valid" succeed, any other gets a 401. GET /v1/models lists one text model; POST /v1/responses answers the JSON schema SortCapy sends: the "spam" option when the item mentions spam or backlinks, otherwise the first option, with a declared confidence of 0.97.
+ * Description: Test environment only (mapped by .wp-env.test.json). Answers the requests of the "AI Provider for OpenAI" plugin (the WordPress AI connector) without reaching api.openai.com. Keys starting with "sk-e2e-openai-valid" succeed, any other gets a 401. GET /v1/models lists one text model; POST /v1/responses answers the JSON schema SortCapy sends: the "spam" option when the item mentions spam or backlinks, otherwise the first option, with a declared confidence of 0.97.
  * License: GPL-2.0-or-later
  *
  * @package SortCapy

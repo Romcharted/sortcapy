@@ -1,6 +1,6 @@
 <?php
 /**
- * Images and attachments (lot 20.3): preparation, the background images
+ * Images and attachments: preparation, the background images
  * pass, the text-only fallback and the shadow model.
  *
  * @package SortCapy

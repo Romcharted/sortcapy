@@ -57,7 +57,7 @@ export async function screenshot( page: Page, name: string ) {
 	await page.setViewportSize( viewport );
 }
 
-/** Retina screenshots when they are saved for a lot report. */
+/** Retina screenshots when they are saved. */
 export const screenshotOptions = process.env.SORTCAPY_SCREENSHOTS_DIR
 	? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }
 	: {};
