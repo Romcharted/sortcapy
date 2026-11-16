@@ -1,9 +1,9 @@
 /**
- * `npm run brand:board -- [prefix]`: puts the lot 2 logo explorations side by
+ * `npm run brand:board -- [prefix]`: puts the logo explorations side by
  * side at real sizes and renders the board to PNG with Playwright's Chromium.
  *
  * Reads assets/brand/explorations/<prefix>*.svg (default prefix "capy-head-")
- * and writes docs/screenshots/lot-2/logo/<prefix>board.html and .png. Each
+ * and writes docs/brand/logo/<prefix>board.html and .png. Each
  * SVG is shown at 256, 32 and 16 px on a light card and on wp-admin's dark
  * bar, plus the 32 and 16 px renders enlarged pixel by pixel, so what a
  * favicon or a menu icon really looks like is visible. The screenshot uses a
@@ -16,7 +16,7 @@ import { chromium } from '@playwright/test';
 
 const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const srcDir = join( root, 'assets/brand/explorations' );
-const outDir = join( root, 'docs/screenshots/lot-2/logo' );
+const outDir = join( root, 'docs/brand/logo' );
 const prefix = process.argv[ 2 ] ?? 'capy-head-';
 
 const escape = ( text ) =>
@@ -59,7 +59,7 @@ const zoom = ( uri, size, scale, bg ) =>
 
 const html = `<!doctype html>
 <meta charset="utf-8">
-<title>SortCapy lot 2: logo explorations</title>
+<title>SortCapy brand: logo explorations</title>
 <style>
 	body { margin: 0; padding: 32px; background: #f6f8f3; color: #1f2a22; font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
 	h1 { margin: 0 0 4px; font-size: 26px; }

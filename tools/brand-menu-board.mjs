@@ -7,7 +7,7 @@
  * current page. This board does the same rewrite, in a mock of the admin
  * menu at 1x and 2x, plus the 20 px render enlarged pixel by pixel.
  * Reads assets/brand/explorations/menu-icon-*.svg; writes
- * docs/screenshots/lot-2/logo/menu-icon-board.{html,png}.
+ * docs/brand/logo/menu-icon-board.{html,png}.
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,7 +16,7 @@ import { chromium } from '@playwright/test';
 
 const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const srcDir = join( root, 'assets/brand/explorations' );
-const outDir = join( root, 'docs/screenshots/lot-2/logo' );
+const outDir = join( root, 'docs/brand/logo' );
 
 const paint = ( svg, color ) =>
 	`data:image/svg+xml;base64,${ Buffer.from(
@@ -47,7 +47,7 @@ const menu = ( icon ) => `
 
 const html = `<!doctype html>
 <meta charset="utf-8">
-<title>SortCapy lot 2: admin menu icon</title>
+<title>SortCapy brand: admin menu icon</title>
 <style>
 	body { margin: 0; padding: 32px; background: #f6f8f3; color: #1f2a22; font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
 	h1 { margin: 0 0 4px; font-size: 26px; }

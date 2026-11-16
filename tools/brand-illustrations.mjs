@@ -1,13 +1,13 @@
 /**
  * `npm run brand:illustrations`: draws Capy's character sheet and the state
- * illustrations of lot 2 as flat SVG, then renders a board with
+ * illustrations as flat SVG, then renders a board with
  * Playwright's Chromium.
  *
  * Capy is built from one set of parts (head, ear, eye, body, legs) shared
  * by every pose, so it stays the same from one picture to the next. The
  * head is the one of the logo symbol. Writes 240 x 240 SVGs with a
  * transparent background to assets/brand/explorations/illustrations/ and the
- * board to docs/screenshots/lot-2/illustrations/board.{html,png}.
+ * board to docs/brand/illustrations/board.{html,png}.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,7 +16,7 @@ import { chromium } from '@playwright/test';
 
 const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const outSvg = join( root, 'assets/brand/explorations/illustrations' );
-const outBoard = join( root, 'docs/screenshots/lot-2/illustrations' );
+const outBoard = join( root, 'docs/brand/illustrations' );
 
 // Palette: Matcha tokens plus Capy's fur.
 const C = {
@@ -315,7 +315,7 @@ const swatches = [
 
 const html = `<!doctype html>
 <meta charset="utf-8">
-<title>SortCapy lot 2: Capy</title>
+<title>SortCapy brand: Capy</title>
 <style>
 	body { margin: 0; padding: 32px; width: 1400px; background: #f6f8f3; color: #1f2a22; font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
 	h1 { margin: 0 0 4px; font-size: 26px; } h2 { margin: 32px 0 12px; font-size: 19px; }

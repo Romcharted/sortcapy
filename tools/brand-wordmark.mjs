@@ -1,12 +1,12 @@
 /**
  * `npm run brand:wordmark`: draws the « SortCapy » lettering and the logo
- * lockups of lot 2, then renders a board with Playwright's Chromium.
+ * lockups, then renders a board with Playwright's Chromium.
  *
  * The letters are drawn here as geometric monoline strokes (circles, arcs
  * and straight stems with round caps): the logo uses no font at all, so
  * nothing has to be embedded or licensed. Writes to assets/brand/explorations/:
  * wordmark-<weight>-{horizontal,stacked}-{color,dark,black,white}.svg, and the
- * board to docs/screenshots/lot-2/logo/wordmark-board.{html,png}.
+ * board to docs/brand/logo/wordmark-board.{html,png}.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,7 +15,7 @@ import { chromium } from '@playwright/test';
 
 const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const srcDir = join( root, 'assets/brand/explorations' );
-const outDir = join( root, 'docs/screenshots/lot-2/logo' );
+const outDir = join( root, 'docs/brand/logo' );
 
 // Metrics in user units: cap height 40, x-height 28, descender 14.
 const CAP = 10;
@@ -256,7 +256,7 @@ const rows = made
 	.join( '\n' );
 const html = `<!doctype html>
 <meta charset="utf-8">
-<title>SortCapy lot 2: wordmark</title>
+<title>SortCapy brand: wordmark</title>
 <style>
 	body { margin: 0; padding: 32px; background: #f6f8f3; color: #1f2a22; font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; width: 1500px; }
 	h1 { margin: 0 0 4px; font-size: 26px; }

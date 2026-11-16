@@ -1,5 +1,5 @@
 /**
- * `npm run brand:export`: publishes the brand kit chosen in lot 2 and renders
+ * `npm run brand:export`: publishes the chosen brand kit and renders
  * every PNG from the SVGs with Playwright's Chromium (no image tool needed).
  *
  * 1. Copies the chosen explorations to their final names in assets/brand/

@@ -1,6 +1,6 @@
 # SortCapy brand
 
-Art direction of lot 2. Capy is a calm capybara who sorts the mail; the logo
+Art direction. Capy is a calm capybara who sorts the mail; the logo
 shows him the way capybaras like it best: submerged up to the eyes. Every file
 is a hand-written flat SVG (no gradient, no embedded image, no font).
 
@@ -22,7 +22,7 @@ is a hand-written flat SVG (no gradient, no embedded image, no font).
 
 `color` and `black` are for light backgrounds, `dark` and `white` for dark
 ones. The explorations that led to these choices are kept in
-`assets/brand/explorations/` and the boards in `docs/screenshots/lot-2/`.
+`assets/brand/explorations/` and the boards in `docs/brand/`.
 
 ### Commands
 
@@ -121,11 +121,11 @@ there. Screenshots: `docs/screenshots/digest/`.
 | --- | --- | --- |
 | `welcome` | Capy waves | Welcome card (dashboard), first step of the setup assistant |
 | `api-error` | Capy puzzled, cable unplugged | Sources without a key, failed key test, screens that cannot load |
-| `review-empty` | Capy rests in the pond, a bird on his head | Empty review queue (lot 5) |
+| `review-empty` | Capy rests in the pond, a bird on his head | Empty review queue |
 | `success` | Capy next to full cubbies | Last step of the setup assistant |
-| `bulk` | Capy sorts a basket into marked bins | Bulk processing (lot 5) |
+| `bulk` | Capy sorts a basket into marked bins | Bulk processing |
 | `demo` | Capy next to a small sign | Demo mode banner and the Demo mode card of Settings |
-| `stats` | Capy with glasses and a bar chart | Statistics (lot 5) |
+| `stats` | Capy with glasses and a bar chart | Statistics |
 
 In the admin, use `Illustration` or `WithIllustration`
 (`assets/src/components/brand/Illustration.tsx`); they are decorative
