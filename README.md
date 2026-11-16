@@ -98,7 +98,7 @@ The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stat
 
 ## Status
 
-**Early development.** Done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, abilities for AI agents, the WordPress AI connector as a fallback, multisite, custom sources, the catalogue of Sources, Gemini Decision 1, the shadow model, images, the block editor panel and the weekly summary e-mail. Still to come: stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
+**Early development.** Done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, abilities for AI agents, the WordPress AI connector as a fallback, multisite, custom sources, the catalogue of Sources, Gemini Decision 1, the shadow model, images, the block editor panel, the weekly summary e-mail, and the network key and bulk processing on several sites. Still to come: stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
 
 ## Stack
 
@@ -237,6 +237,7 @@ Done:
 - Images and attachments sent to the models that read them
 - SortCapy panel in the block editor
 - Weekly summary e-mail
+- Multisite: a network key and bulk processing on several sites
 
 Next:
 

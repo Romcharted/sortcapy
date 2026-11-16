@@ -100,6 +100,6 @@ Les abilities vérifient les droits de l'utilisateur WordPress. `classify` n'app
 
 ## État du projet
 
-**Développement en cours.** Déjà fait : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, abilities pour les agents IA, le connecteur IA de WordPress en solution de repli, le multisite, les sources personnalisées, le catalogue de Sources, Gemini Decision 1, le modèle ombre, les images, le panneau de l'éditeur de blocs et le résumé hebdomadaire par e-mail. Restent : la stabilisation, puis la version 1.0.0.
+**Développement en cours.** Déjà fait : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, abilities pour les agents IA, le connecteur IA de WordPress en solution de repli, le multisite, les sources personnalisées, le catalogue de Sources, Gemini Decision 1, le modèle ombre, les images, le panneau de l'éditeur de blocs, le résumé hebdomadaire par e-mail, ainsi que la clé réseau et le traitement en masse sur plusieurs sites. Restent : la stabilisation, puis la version 1.0.0.
 
 Le reste de la documentation (installation, scripts, architecture) est en anglais : voir [README.md](README.md).

@@ -707,22 +707,52 @@ Everything SortCapy stores already lives in each site's tables (`$wpdb->prefix`)
   - `wpmu_drop_tables` drops a deleted site's tables (`Schema::TABLES`, six since custom sources);
   - network deactivation cancels the background work of the first 100 sites.
 - **Per site.**
-  - Keys and settings. A `SORTCAPY_*_API_KEY` constant in wp-config.php serves the whole network.
+  - Keys and settings. A `SORTCAPY_*_API_KEY` constant in wp-config.php serves the whole network, and so does the network key (below) for a site without a key of its own.
   - Action Scheduler queues. Its tables carry the site's prefix, and each site's queue runs on that site's requests, or with `wp action-scheduler run --url=…`.
   - Privacy requests. WordPress handles them per site, and so do SortCapy's exporter and eraser.
   - The WordPress AI connector. Its key is a site option.
-- **Uninstall.** `uninstall.php` runs on every site by pages of 100, each with its own "keep the data" choice. User meta, shared by the network, goes only when no site keeps its data.
-- **Network Admin > SortCapy.** A read-only React screen for super admins (`manage_network_options`), with one row per site built from that site's options and tables only, never from the Source registry, which describes the site of the request. Each row shows:
+- **Uninstall.** `uninstall.php` runs on every site by pages of 100, each with its own "keep the data" choice. User meta and the network options (`sortcapy_network_api_keys`, `sortcapy_network_settings`, `sortcapy_network_bulk_runs`), shared by the network, go only when no site keeps its data.
+- **Network Admin > SortCapy.** A React screen for super admins (`manage_network_options`) with three tabs (`&tab=sites|key|bulk`).
+- **Sites tab.** Read-only, one row per site built from that site's options and tables only, never from the Source registry, which describes the site of the request. Each row shows:
   - whether SortCapy is active;
-  - the provider;
+  - the provider and where its key comes from (`key_source`: the site's own, the network key, wp-config.php, the WordPress AI connector, none);
   - the Sources with a decision over 30 days;
-  - the decisions and the items to review;
+  - the decisions, the items to review and the cost over 30 days (`cost_nanos`);
   - a link to the site's SortCapy.
 
   The route is `GET /sortcapy/v1/network/sites` (`page`, `per_page` up to 100, `search`).
 - **Tests.**
   - `phpunit-integration-multisite.xml.dist` runs `tests/Integration/Multisite` on a network (`WP_MULTISITE=1`, tables `wpmstests_`), in the same container and within `npm run test:integration`.
-  - `npm run env:multisite:start` builds an optional three-site network on :8891, outside `npm run check`.
+  - `npm run env:multisite:start` builds an optional three-site network on :8891, outside `npm run check`. `tests/e2e/network-bulk.spec.ts` runs against it (`SORTCAPY_E2E_MULTISITE=1`) and is skipped otherwise.
+
+### The network key
+
+A super admin enters one key for the whole network; each site can replace it with its own (owner decision of 2026-11-16).
+
+- **Resolution, per provider** (`ApiKeyStore::source()`): the wp-config.php constant, then the key the site stored, then the network key (`KeySource::Network`). A site's own key always wins; removing it brings the network key back. A site never removes the network key.
+- **Storage** (`Settings\NetworkKeyStore`): the network option `sortcapy_network_api_keys`, in the same format as a site's keys, encrypted by `Encryptor` with the **network subkey** (`crypto_kdf_derive_from_key` subkey 2, sites use 1): a value copied into a site's option cannot be opened there. The secret is the same (`SORTCAPY_ENCRYPTION_KEY` or `wp_salt( 'logged_in' )`, shared by the network). No REST route returns it; only its fingerprint.
+- **Provider and model** (`Settings\NetworkSettings`, network option `sortcapy_network_settings`): the provider, its model and the Cloudflare account ID chosen by the super admin. A site that stores no key of its own follows them (`Settings::follows_network()`), unless a constant defines the key of the provider it selected; saving a key of its own puts its own choices back. The site's privacy options still apply, except that a network model served outside a gateway's zero data retention routing is sent without it (the network screen says so): the site cannot choose another model while it follows the network.
+- **The WordPress AI connector** chosen by a site stays: the network key does not replace it (a site's own key still does).
+- **Effects.** A network key ends the demo mode and the setup assistant's key step, like any key; Site Health and the site's Settings say "network key"; an undecryptable network key asks the network administrator, not the site, to enter it again.
+- **REST** (`Rest\NetworkSettingsController`, multisite only, `manage_network_options`): `GET|POST /sortcapy/v1/network/settings` (`provider`, `model`, `account_id`, `api_key` write-only; the stored key reads as `database` on that screen), `DELETE /network/settings/key`, `POST /network/settings/test-key` (the same minimal request as a site's test, no content of any site). `GET /sortcapy/v1/settings` of a site gives `key.source: "network"` and `follows_network`.
+- **WP-CLI.** `wp sortcapy key set <provider> --network` (standard input only; it also selects the provider for the network), `wp sortcapy key delete <provider> --network`, `wp sortcapy key test --network`. `--network` is refused outside a network.
+- **Not coordinated.** Each site keeps its own circuit breaker: a rate limit of the shared key is met site by site.
+
+### Bulk processing on several sites
+
+Network Admin > SortCapy > Bulk estimates, starts, follows and stops the same bulk job on up to 100 sites, with the total cost before it starts.
+
+- **In each site's own request.** A Source only exists in a request of its site: its plugins, post types and taxonomies are not loaded anywhere else, and `switch_to_blog()` changes the tables, not the code. The network screen therefore never counts, estimates nor classifies:
+  - `Multisite\NetworkBulk` queues `sortcapy_network_bulk_estimate`, then `sortcapy_network_bulk_start`, in each site's own Action Scheduler queue (group `sortcapy-bulk`, argument: the run ID);
+  - `Multisite\SiteRun` runs them in the site: the real `Estimator` (the usual sample of 25), then `BulkJobs::start()` with that estimate and the super admin as the job's user. The job is an **ordinary job of the site**: its table, decisions, cursor, watchdog and Bulk screen, where a badge says "Started from the network" (`from_network`, read from the site's option: no migration);
+  - each site writes its part in its own option `sortcapy_network_run` (state, count, estimate, job ID, error), so sites never write the same row.
+- **Waking the queues.** A site's queue runs on that site's requests. While the network screen is open it calls `POST …/tick` every 5 s, which sends at most once a minute per site (network transient `sortcapy_network_kicks`) a non-blocking request without cookie nor token to that site's `wp-cron.php` (`get_site_url()`), as `spawn_cron()` does; WP-Cron runs the site's queue. Page closed, each site's WP-Cron and the watchdog carry on. Hosts that block loopback requests show the sites as stalled, with `wp site list --field=url | xargs -I % wp --url=% action-scheduler run --group=sortcapy-bulk`.
+- **Pause, resume, stop** act at once under `switch_to_blog()`: they only change the status of each site's job in its table (the runner reads it between two objects) and its Action Scheduler actions, with no Source involved. Stop cancels every job and every pending estimate or start; decisions already taken stay.
+- **The run** (`Multisite\NetworkRuns`, network option `sortcapy_network_bulk_runs`, the 20 latest): Source ID, selection, items per request, site IDs, super admin, state (`estimating`, `started`, `cancelled`) and dates. No content, no object ID. Its displayed state (`estimating`, `ready`, `running`, `paused`, `done`, `cancelled`) and totals are read from the sites.
+- **One run at a time.** A new run replaces one only estimated, and waits (409) while a started one has an active job. On each site, one job per Source still holds ("busy").
+- **Which sites.** The screen picks the sites on the network key or wp-config.php; a site with its own key can be added, with a warning that its owner pays; sites without SortCapy, in demo mode, on the connector or without a key cannot. The server refuses sites of another network, archived, deleted or spam, and more than 100.
+- **REST** (`Rest\NetworkBulkController`, multisite only, `manage_network_options`): `GET /sortcapy/v1/network/bulk` (Sources, latest run, history), `POST /network/bulk/runs` (`source`, `sites[]`, `status`, `after`, `before`, `unclassified`, `per_request`), `GET /network/bulk/runs/{id}`, `POST /network/bulk/runs/{id}/start|tick|pause|resume|cancel`. No WP-CLI command: `wp site list --field=url | xargs -I % wp --url=% sortcapy bulk start <source> --yes` already runs in each site's context.
+- **Tests.** `tests/Integration/Multisite/NetworkKeyTest.php`, `NetworkBulkTest.php` (each site's queue, data per site, pause, resume, stop, busy and missing sites, the wake-up interval, permissions), `tests/Integration/NetworkFeaturesOnASingleSiteTest.php`, `assets/src/screens/network/NetworkTabs.test.tsx`.
 
 ### Constraints for the custom Source
 
