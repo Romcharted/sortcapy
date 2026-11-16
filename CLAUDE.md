@@ -1,86 +1,79 @@
-# CLAUDE.md — règles du projet SortCapy pour les agents IA
+# CLAUDE.md — contributor guide for SortCapy
 
-SortCapy est un plugin WordPress open source (GPL-2.0-or-later) de classification par IA : il interroge le modèle de décision **Jev** (TypeSafe AI, aussi via OpenRouter et Vercel AI Gateway, clé apportée par l'utilisateur) pour trier commentaires, formulaires, inscriptions et articles grâce à des « Sources » extensibles. C'est aussi un projet vitrine pour des recruteurs (postes React) : la qualité du dépôt compte autant que les fonctionnalités.
+This guide is for everyone who works on SortCapy, people and AI coding agents alike.
 
-## Contexte (Notion)
+SortCapy is an open source WordPress plugin (GPL-2.0-or-later) that classifies content with AI: it asks the **Jev** decision model (TypeSafe AI, also through OpenRouter and Vercel AI Gateway, with the site owner's own key) to sort comments, form messages, registrations and posts through extensible "Sources".
 
-Lis ces pages avant de commencer un lot :
+## Working rules
 
-- Hub du projet : https://app.notion.com/p/40762317257b813a88edd2a144a17068
-- 02 — Architecture (choix retenus, fait foi) : https://app.notion.com/p/40762317257b81de8475e45e3ebe7a87
-- 07 — Rapport technique complet : https://app.notion.com/p/40962317257b8170b140dfd6afdafb97
-- Base « Lots de développement » : https://app.notion.com/p/0992467a8fd94a48b1ff2e5ccaad9aef
+- **`docs/architecture.md` is the reference** for the architecture. If a change contradicts it, say so instead of deciding alone, and update it with the change.
+- **One change at a time.** Do not build what a later feature needs before that feature starts, and do not add empty folders "for later".
+- **Dependencies.** Add no npm or Composer dependency without the maintainer's agreement.
+- **Commits.** Small commits following Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `build:`, `ci:`).
+- **Languages.** Code, names, PHPDoc, the README, `docs/` and the UI strings are in **English**. The French translation lives in `languages/`.
+- **Done means verified.** A change is done only when `npm run check` passes entirely and every expected result has been checked by running the commands and reading their output. Never write "it should work".
 
-Si une consigne contredit « 02 — Architecture », signale-le au lieu de trancher seul. La version anglaise de l'architecture est dans `docs/architecture.md`.
-
-## Façon de travailler
-
-- **Un lot à la fois.** Ne code rien qui appartient à un lot suivant (pas de client Jev, de Source ou de table tant que leur lot n'a pas commencé). Pas de dossiers vides « pour plus tard ».
-- **Plan d'abord.** Présente un plan court (arborescence, versions, scripts) et attends l'accord avant de coder.
-- **Langues.** On parle au propriétaire en **français** (comptes rendus compris). Le code, les noms, les PHPDoc, le README, `docs/` et les chaînes de l'interface sont en **anglais**.
-- **Dépendances.** N'ajoute aucune dépendance (npm ou Composer) sans accord explicite.
-- **Commits.** Petits commits en Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `build:`, `ci:`).
-- **« Fini » veut dire vérifié.** Un lot n'est terminé que si `npm run check` passe entièrement et que chaque critère de fin a été vérifié par toi-même (commandes lancées, résultats lus). Ne jamais écrire « ça devrait marcher ».
-
-## Commandes
+## Commands
 
 ```bash
-npm install && composer install   # dépendances
-npm run build                     # build de l'admin (npm run start pour le watch)
-npm run env:start                 # WordPress dev :8888 (admin / password) et tests :8889
-npm run env:seed                  # articles et commentaires de démo
-npm run check                     # TOUTES les vérifications, à lancer avant de dire « fini »
+npm install && composer install   # dependencies
+npm run build                     # build the admin (npm run start to watch)
+npm run env:start                 # WordPress dev :8888 (admin / password) and tests :8889
+npm run env:seed                  # demo posts and comments
+npm run check                     # EVERY check; run it before saying "done"
 ```
 
-Détail : `composer lint` (PHPCS), `composer analyse` (PHPStan niveau 8), `composer test:unit`, `npm run lint`, `npm run typecheck`, `npm run test:unit` (Vitest), `npm run test:integration` (PHPUnit sur :8889), `npm run test:e2e` (Playwright sur :8889), `npm run plugin-check` (sur le paquet distribuable), `npm run i18n:pot`, `npm run zip`, `npm run env:reset`, `npm run env:cli -- wp …`, `npm run screenshots` (captures des écrans), `npm run contrast` (WCAG des tokens), `npm run brand:export` (kit de marque et PNG, voir `docs/brand.md`).
+Details: `composer lint` (PHPCS), `composer analyse` (PHPStan level 8), `composer test:unit`, `npm run lint`, `npm run typecheck`, `npm run test:unit` (Vitest), `npm run test:integration` (PHPUnit on :8889), `npm run test:e2e` (Playwright on :8889), `npm run plugin-check` (on the distributable package), `npm run i18n:pot`, `npm run zip`, `npm run env:reset`, `npm run env:cli -- wp …`, `npm run screenshots` (screenshots of the main screens), `npm run contrast` (WCAG check of the tokens), `npm run brand:export` (brand kit and PNGs, see `docs/brand.md`).
 
-## Conventions PHP
+## PHP conventions
 
-- PHP 8.1+, WordPress 6.9+, `declare(strict_types=1);` dans tous les fichiers (seule exception : les scripts lancés par `wp eval-file`, où `declare` est une erreur fatale ; c'est commenté dans le fichier).
-- Namespace `SortCapy\`, PSR-4 sur `src/`. Le fichier principal reste mince ; tout passe par `Plugin` et le `Container`.
-- WordPress Coding Standards 3 (tabulations, `array()`, snake_case), préfixe `sortcapy` / `SortCapy` pour tout ce qui est global.
-- PHPStan niveau 8 sans baseline et sans `@phpstan-ignore` : on corrige la cause.
-- Action Scheduler : chargé depuis `vendor/` avant `plugins_loaded`, **jamais préfixé ni copié**.
-- Toute chaîne affichée est traduisible (`__()`, text domain `sortcapy`).
+- PHP 8.1+, WordPress 6.9+, `declare(strict_types=1);` in every file (only exception: scripts run by `wp eval-file`, where `declare` is a fatal error; the file says so in a comment).
+- Namespace `SortCapy\`, PSR-4 on `src/`. The main file stays thin; everything goes through `Plugin` and the `Container`.
+- WordPress Coding Standards 3 (tabs, `array()`, snake_case), prefix `sortcapy` / `SortCapy` for everything global.
+- PHPStan level 8 with no baseline and no `@phpstan-ignore`: fix the cause.
+- Action Scheduler: loaded from `vendor/` before `plugins_loaded`, **never prefixed or copied**.
+- Every displayed string is translatable (`__()`, text domain `sortcapy`).
 
-## Conventions de l'admin (React)
+## Admin conventions (React)
 
-- React en TypeScript strict, **celui de WordPress** (externals de `@wordpress/scripts`) : WordPress 7.1 fournit **React 18**.
-- `@wordpress/api-fetch` pour REST, `@wordpress/i18n` pour les chaînes, `lucide-react` pour les icônes.
-- **shadcn/ui** : les composants sont copiés par le CLI dans `assets/src/components/ui/` (`npx shadcn@latest add <composant>`). Après chaque ajout : relire le diff (le CLI a déjà tenté d'installer un paquet `cn` parasite et d'écrire un mauvais import), lancer `npm run lint -- --fix` puis les tests.
-- Les composants shadcn v4 visent React 19 : tout wrapper qui reçoit une `ref` (cible d'un `asChild`, enfant direct d'un portail Radix) doit être écrit avec `React.forwardRef`.
-- **TanStack Table** pour tous les tableaux, via `DataTable`.
+- React in strict TypeScript, **the copy shipped by WordPress** (externals of `@wordpress/scripts`): WordPress 7.1 ships **React 18**.
+- `@wordpress/api-fetch` for REST, `@wordpress/i18n` for strings, `lucide-react` for icons.
+- **shadcn/ui**: the CLI copies components into `assets/src/components/ui/` (`npx shadcn@latest add <component>`). After each addition: review the diff (the CLI once tried to install a stray `cn` package and to write a wrong import), run `npm run lint -- --fix`, then the tests.
+- shadcn v4 components target React 19: any wrapper that receives a `ref` (target of an `asChild`, direct child of a Radix portal) must be written with `React.forwardRef`.
+- **TanStack Table** for every table, through `DataTable`.
 
-### Isolation Tailwind / wp-admin (règles strictes)
+### Tailwind / wp-admin isolation (strict rules)
 
-1. Pas de Preflight : `index.css` n'importe que `theme` et `utilities` de Tailwind.
-2. Toutes les classes portent le préfixe `sc:` (aussi dans `components.json`).
-3. `tools/postcss-scope.js` limite toutes les règles et variables à `#sortcapy-root` et retire les `@layer` (sinon le CSS de wp-admin, non « layeré », gagne toujours). Il a ses tests : ne pas le modifier sans les compléter.
-4. Les variables du thème shadcn sont dans `assets/src/styles/tokens.css`, écrites sur `:root` (déplacé vers `#sortcapy-root` au build). La direction artistique ne change que ce fichier et les images.
-5. **Portails** : tout composant affiché en portail (Dialog, Popover, DropdownMenu, Select, Tooltip, Sheet…) doit passer `container={usePortalContainer()}` à son `Portal` Radix et ne rien rendre tant que le conteneur vaut `null`. Les overlays utilisent un `z-index` ≥ 100000 (barre d'admin : 99999).
-6. CSS et JS ne sont chargés que sur les pages SortCapy (`Admin\Assets`). Seule exception (lot 20.4) : le panneau de l'éditeur de blocs (`Admin\EditorAssets`), chargé uniquement dans l'éditeur du type de contenu de la Source Articles, avec la même isolation (`assets/src/editor/editor.css`).
-7. Le test E2E `tests/e2e/admin-isolation.spec.ts` doit rester vert : il compare les styles calculés du menu, de la barre d'admin et des notices avec et sans le plugin.
+1. No Preflight: `index.css` only imports Tailwind's `theme` and `utilities`.
+2. Every class carries the `sc:` prefix (also in `components.json`).
+3. `tools/postcss-scope.js` scopes every rule and variable to `#sortcapy-root` and removes the `@layer`s (otherwise wp-admin's CSS, which has no layers, always wins). It has its own tests: do not change it without extending them.
+4. The shadcn theme variables live in `assets/src/styles/tokens.css`, written on `:root` (moved to `#sortcapy-root` at build time). The art direction only changes that file and the images.
+5. **Portals**: every component shown in a portal (Dialog, Popover, DropdownMenu, Select, Tooltip, Sheet…) passes `container={usePortalContainer()}` to its Radix `Portal` and renders nothing while the container is `null`. Overlays use a `z-index` ≥ 100000 (admin bar: 99999).
+6. CSS and JS load only on SortCapy pages (`Admin\Assets`). Only exception: the block editor panel (`Admin\EditorAssets`), loaded only in the editor of the post type the posts Source files, with the same isolation (`assets/src/editor/editor.css`).
+7. The E2E test `tests/e2e/admin-isolation.spec.ts` must stay green: it compares the computed styles of the admin menu, the admin bar and the notices with and without the plugin.
 
-## Arborescence
+## Tree
 
 ```text
 sortcapy.php  uninstall.php  readme.txt
 src/                 PHP (Plugin, Container, Capabilities, Rest/, Admin/)
-assets/src/          app React (components/ui = shadcn, components/, screens/, hooks/, api/, lib/, styles/)
-tests/Unit           PHPUnit + Brain Monkey (sans WordPress)
-tests/Integration    PHPUnit sur le WordPress de tests (tables wptests_)
-tests/e2e            Playwright (+ fixtures/ : mu-plugin de test)
-tools/               scope PostCSS, dist/zip, check, seed, wp-env, cloud/
-docs/                architecture.md, cloud-dev.md, screenshots/<lot>/
+assets/src/          React app (components/ui = shadcn, components/, screens/, hooks/, api/, lib/, styles/)
+tests/Unit           PHPUnit + Brain Monkey (no WordPress)
+tests/Integration    PHPUnit on the test WordPress (wptests_ tables)
+tests/e2e            Playwright (+ fixtures/: test mu-plugins and scripts)
+tools/               PostCSS scope, dist/zip, check, seed, wp-env, cloud/
+docs/                architecture.md, cloud-dev.md, brand.md, brand/ (brand boards), screenshots/
 ```
 
-## Session cloud Claude Code
+## Screenshots
 
-- `tools/cloud/setup.sh` adapte la session cloud (limite Docker Hub, certificat du proxy, root, API GitHub refusée) ; il ne s'exécute jamais en local ni en CI. `npm run env:start` le lance automatiquement s'il détecte le cloud. Détails : `docs/cloud-dev.md`.
-- En cloud, exporter `COMPOSER_ALLOW_SUPERUSER=1` avant Composer.
-- Si un téléchargement est bloqué par le réseau, s'arrêter et donner le domaine exact à autoriser au propriétaire, sans contourner.
-- Travailler **directement sur `main`** : pas de branche de lot, pas de pull request. Pousser `main` seulement avec l'accord du propriétaire. Le compte rendu va dans Notion, les captures Playwright dans `docs/screenshots/<lot>/`. Avant de clore un lot, vérifier qu'aucun travail n'est resté sur une autre branche.
+- `docs/screenshots/` holds **one current screenshot per screen**, named after the screen (`dashboard.png`, `sources.png`, `review-queue.png`…), in English. The README shows some of them.
+- `npm run screenshots` retakes the main admin screens there. Other screens come from the E2E specs: set `SORTCAPY_SCREENSHOTS_DIR` to a scratch folder (for example `artifacts/screenshots`, ignored by Git) and copy the capture you need over the matching file.
+- Brand boards (logo, moods, illustrations) live in `docs/brand/` and are written by the `npm run brand:*` scripts.
+- Never add dated or numbered screenshot folders.
 
-## Fin de lot
+## Cloud sessions (Claude Code)
 
-Compte rendu en français (fait, choix et raisons, points ouverts, vérifications manuelles avec URL exactes), statut du lot passé à « En test » dans la base Notion et compte rendu ajouté en bas de la page du lot.
+- `tools/cloud/setup.sh` adapts a cloud session (Docker Hub limit, proxy certificate, root user, GitHub API refused); it never runs locally or in CI. `npm run env:start` runs it automatically when it detects the cloud. Details: `docs/cloud-dev.md`.
+- In the cloud, export `COMPOSER_ALLOW_SUPERUSER=1` before running Composer.
+- If the network blocks a download, stop and report the exact domain to allow, without working around it.

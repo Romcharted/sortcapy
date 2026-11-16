@@ -34,3 +34,6 @@ Thumbs.db
 .vscode/
 *.log
 /dist/
+
+# Local instructions for AI agents (not shared)
+/CLAUDE.local.md
