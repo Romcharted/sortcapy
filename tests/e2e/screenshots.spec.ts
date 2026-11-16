@@ -135,6 +135,7 @@ test.describe( 'Screenshot tour', () => {
 				.getByRole( 'table', { name: 'Review queue' } )
 				.or( root.getByTestId( 'sortcapy-review-empty' ) )
 		).toBeVisible();
+		await expect( root ).not.toContainText( 'Loading' );
 		await screenshot( page, 'review-queue' );
 	} );
 } );
