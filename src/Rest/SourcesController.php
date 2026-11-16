@@ -265,7 +265,7 @@ final class SourcesController extends WP_REST_Controller {
 	/**
 	 * The Source's fields; the "Send images" group says what an image costs
 	 * with the selected model, or is greyed with the reason the model gets
-	 * none (lot 20.3).
+	 * none.
 	 *
 	 * @param Source         $source   Source.
 	 * @param SourceSettings $settings Its settings.

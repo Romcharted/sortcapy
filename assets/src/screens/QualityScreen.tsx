@@ -41,7 +41,7 @@ type State =
 /**
  * SortCapy > Quality: calibration of each Source's thresholds from human
  * feedback (with a suggestion applied in one click after a preview), the
- * shadow model next to the active one (lot 20.2), the comparison of model
+ * shadow model next to the active one, the comparison of model
  * versions, and the export of the labelled data.
  *
  * @param props            Props.

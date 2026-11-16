@@ -40,7 +40,7 @@ export interface CalibrationBand {
 	mean_confidence: number | null;
 }
 
-/** Messages of one Source and category over the period (lot 17). */
+/** Messages of one Source and category over the period. */
 export interface CategoryVolume {
 	source: string;
 	source_label: string;
@@ -63,9 +63,9 @@ export interface StatsReport {
 		correct: number;
 		accuracy: number | null;
 	};
-	/** Spam categories (spam, bot): stopped automatically, held for a human (lot 17). */
+	/** Spam categories (spam, bot): stopped automatically, held for a human. */
 	spam?: { stopped: number; held: number };
-	/** Messages per Source and category, in the order of the Sources (lot 17). */
+	/** Messages per Source and category, in the order of the Sources. */
 	by_category?: CategoryVolume[];
 	by_status: Array< { status: string; count: number } >;
 	by_day: Array< {
@@ -79,12 +79,12 @@ export interface StatsReport {
 		p50: number | null;
 		p95: number | null;
 		samples: number;
-		/** Read from the daily statistics' histograms (lot 15). */
+		/** Read from the daily statistics' histograms. */
 		approximate?: boolean;
 	};
 	errors: Array< { code: string; count: number } >;
 	queue: { size: number; oldest: string | null };
-	/** What the shadow model spent this calendar month (lot 20.2). */
+	/** What the shadow model spent this calendar month. */
 	shadow?: {
 		enabled: boolean;
 		model_label: string | null;

@@ -1,5 +1,5 @@
 /**
- * The SortCapy panel of the block editor (lot 20.4).
+ * The SortCapy panel of the block editor.
  *
  * Loaded by src/Admin/EditorAssets.php in the block editor of the post type
  * the posts Source files, only. This file is the thin glue to the editor's

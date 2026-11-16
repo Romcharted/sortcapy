@@ -20,7 +20,7 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * Lot 18 bis.
+ * REST routes of the custom Sources.
  *
  * - POST   /sortcapy/v1/custom-sources              creates a custom Source (manage_sortcapy)
  * - POST   /sortcapy/v1/custom-sources/{id}         changes its name, description or instructions

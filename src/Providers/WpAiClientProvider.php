@@ -70,7 +70,7 @@ final class WpAiClientProvider {
 	/**
 	 * Transient that remembers, across requests, whether a connector offers
 	 * a text model ("yes" or "no"): the provider plugin answers by listing
-	 * its models over HTTP (`GET /v1/models` for OpenAI, measured in lot 20),
+	 * its models over HTTP (`GET /v1/models` for OpenAI, measured on 2026-11-10),
 	 * which no layer caches, on every page that classifies.
 	 */
 	public const CACHE = 'sortcapy_connector_available';

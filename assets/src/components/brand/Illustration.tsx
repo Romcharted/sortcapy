@@ -11,7 +11,7 @@ import success from '../../../brand/illustrations/success.svg';
 import welcome from '../../../brand/illustrations/welcome.svg';
 
 /**
- * Capy's state illustrations (assets/brand/illustrations, lot 2), bundled as
+ * Capy's state illustrations (assets/brand/illustrations), bundled as
  * data URIs so they need no extra request.
  */
 const SOURCES = {

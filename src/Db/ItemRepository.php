@@ -14,7 +14,7 @@ use SortCapy\Pipeline\Decision;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The plugin's own tables; an item is read once or twice, caching would only cost memory.
 
 /**
- * Repository of the sortcapy_items table (lot 18 bis).
+ * Repository of the sortcapy_items table.
  *
  * An item holds what its sender gave, already masked: the text, the context
  * (label => value) and an optional reference. Its decisions and their mirror

@@ -26,7 +26,7 @@ import {
 import { errorMessage } from '@/lib/errors';
 
 /**
- * Confirms the deletion of a custom Source (lot 18 bis).
+ * Confirms the deletion of a custom Source.
  *
  * @param props           Props.
  * @param props.source    Custom Source.

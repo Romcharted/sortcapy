@@ -11,7 +11,7 @@ namespace SortCapy\Jev;
 
 /**
  * Each provider documents its own place for an image (checked on 2026-11-13,
- * see docs/architecture.md, "Lot 20.3 building blocks"). Images are always
+ * see docs/architecture.md, "Images and attachments"). Images are always
  * sent as base64 bytes, never as a URL.
  */
 enum ImageEncoding: string {

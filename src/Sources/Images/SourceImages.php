@@ -18,8 +18,8 @@ use SortCapy\Sources\SourceSettingsStore;
 
 /**
  * Text by default; images only when the site owner turns them on for a
- * Source, resized and without metadata (owner decision of 2026-11-13,
- * lot 20.3). Three fields, added by Source::all_settings_fields() to a Source that has
+ * Source, resized and without metadata (owner decision of 2026-11-13).
+ * Three fields, added by Source::all_settings_fields() to a Source that has
  * images: the switch (off), how many images per item (1) and their longest
  * side (768 pixels). The images go only to a model that reads them
  * (Model::$images); with any other model the switch is greyed in the

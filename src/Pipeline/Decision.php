@@ -36,13 +36,13 @@ final class Decision {
 	public const CONTEXT_BULK     = 'bulk';
 
 	/**
-	 * A shadow model's answer (lot 20.2): never stored as a decision, never applied.
+	 * A shadow model's answer: never stored as a decision, never applied.
 	 */
 	public const CONTEXT_SHADOW = 'shadow';
 
 	/**
-	 * The background pass that classifies an item again with its images
-	 * (lot 20.3), after a decision on its text.
+	 * The background pass that classifies an item again with its images,
+	 * after a decision on its text.
 	 */
 	public const CONTEXT_IMAGES = 'images';
 
@@ -60,7 +60,7 @@ final class Decision {
 	 * @param string      $provider       Provider identifier.
 	 * @param string      $model          Model that answered (or was requested).
 	 * @param string      $context        realtime or recheck.
-	 * @param int         $images_sent    Images sent with the text (lot 20.3).
+	 * @param int         $images_sent    Images sent with the text.
 	 * @param string|null $image_note     Why an image of the item was not sent (ImagePreparer::SKIP_ code).
 	 */
 	public function __construct(

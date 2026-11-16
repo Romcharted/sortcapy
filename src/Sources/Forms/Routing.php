@@ -15,7 +15,7 @@ namespace SortCapy\Sources\Forms;
  * Built by FormSource::routing(); the form Sources apply it to the plugin's
  * own notification e-mail.
  *
- * Labels (lot 17) add their name to the subject prefix ("[Urgent]
+ * Labels add their name to the subject prefix ("[Urgent]
  * [Quote request]") and their addresses to the recipients, without
  * duplicates.
  */

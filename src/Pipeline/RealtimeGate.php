@@ -53,7 +53,7 @@ final class RealtimeGate {
 	 * @param SourceSettingsStore $sources  Source settings.
 	 * @param DecisionPolicy      $policy   Thresholds.
 	 * @param Clock               $clock    Time source.
-	 * @param SourceImages        $images   Images of an item (lot 20.3).
+	 * @param SourceImages        $images   Images of an item.
 	 */
 	public function __construct(
 		private Client $client,
@@ -111,7 +111,7 @@ final class RealtimeGate {
 		}
 
 		// Images only when the item has some (the Source's option is on) and
-		// the model reads them; otherwise the text goes alone (lot 20.3).
+		// the model reads them; otherwise the text goes alone.
 		$images = $this->images->prepare( $source, $item, $connection->model_profile );
 		$sent   = $images->count();
 		$note   = $images->note;

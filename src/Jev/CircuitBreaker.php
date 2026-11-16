@@ -21,7 +21,7 @@ namespace SortCapy\Jev;
  *   (reset_key_refusal()), and so does any successful call.
  *
  * The option keeps the time, the reason and the provider; it was a bare
- * timestamp before lot 20.1, which is still read.
+ * timestamp in older versions, which is still read.
  */
 final class CircuitBreaker {
 
@@ -38,7 +38,7 @@ final class CircuitBreaker {
 	 * @param Clock  $clock  Time source.
 	 * @param string $option Option that holds the state: the active model's
 	 *                       by default, the shadow model's for its own breaker
-	 *                       (Pipeline\Shadow::BREAKER_OPTION, lot 20.2).
+	 *                       (Pipeline\Shadow::BREAKER_OPTION).
 	 */
 	public function __construct( private Clock $clock, private string $option = self::OPTION ) {
 	}
@@ -67,7 +67,7 @@ final class CircuitBreaker {
 
 	/**
 	 * Why the breaker opened, while it is open (null for a breaker opened
-	 * before lot 20.1, or closed).
+	 * by an older version, or closed).
 	 */
 	public function reason(): ?ErrorKind {
 		return $this->is_open() ? $this->stored()['reason'] : null;
@@ -155,7 +155,7 @@ final class CircuitBreaker {
 	private function stored(): array {
 		$value = get_option( $this->option, 0 );
 		if ( is_numeric( $value ) ) {
-			// Before lot 20.1: a bare timestamp.
+			// Older versions: a bare timestamp.
 			return array(
 				'until'    => (float) $value,
 				'reason'   => null,

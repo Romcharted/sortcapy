@@ -20,12 +20,12 @@ enum ProviderId: string {
 	case Cloudflare = 'cloudflare';
 
 	/**
-	 * Google AI Studio (Gemini API), for Gemini Decision (lot 20.1).
+	 * Google AI Studio (Gemini API), for Gemini Decision.
 	 */
 	case Google = 'google';
 
 	/**
-	 * The site's own WordPress AI connector (WordPress 7.0+, lot 18): no
+	 * The site's own WordPress AI connector (WordPress 7.0+): no
 	 * SortCapy key, used only once the owner turns it on.
 	 */
 	case WpAiClient = 'wp_ai_client';

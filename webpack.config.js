@@ -1,7 +1,7 @@
 /**
  * Extends the `@wordpress/scripts` webpack config:
  * - entries are the TypeScript admin app (assets/src/index.tsx) and the
- *   panel of the block editor (assets/src/editor/index.tsx, lot 20.4);
+ *   panel of the block editor (assets/src/editor/index.tsx);
  * - `@/` resolves to assets/src (same alias as tsconfig.json and components.json).
  *
  * React, ReactDOM and the `@wordpress/*` packages stay externals provided by

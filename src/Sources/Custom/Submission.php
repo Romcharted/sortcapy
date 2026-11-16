@@ -30,7 +30,7 @@ use SortCapy\Sources\SourceSettingsStore;
 use WP_Error;
 
 /**
- * The one way into a custom Source (lot 18 bis), shared by
+ * The one way into a custom Source, shared by
  * sortcapy_classify(), `POST /sortcapy/v1/sources/{id}/items` and the
  * sortcapy/submit ability: checks, masks, stores, classifies, acts and
  * answers.
@@ -85,7 +85,7 @@ final class Submission {
 	 * @param CircuitBreaker      $breaker   Global breaker.
 	 * @param ItemRepository      $items     Items table.
 	 * @param PersonalData        $personal  Personal data rules.
-	 * @param Shadow              $shadow    Shadow model (lot 20.2).
+	 * @param Shadow              $shadow    Shadow model.
 	 */
 	public function __construct(
 		private Registry $registry,

@@ -25,7 +25,7 @@ use SortCapy\Sources\SourceSettingsStore;
  * SAMPLE_SIZE objects, spread evenly over the selection), and multiply the
  * mean input tokens per request by the count and the unit price.
  *
- * The range is ±25 %, wider when the sample varies a lot (two standard
+ * The range is ±25 %, wider when the sample varies widely (two standard
  * errors of the mean). The sample's answers are not stored: estimating
  * changes nothing on the site; the job classifies those objects again.
  */

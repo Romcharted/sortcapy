@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 
 if ( ! function_exists( 'sortcapy_classify' ) ) {
 	/**
-	 * Sends a text to a custom Source (SortCapy > Sources, lot 18 bis) and
+	 * Sends a text to a custom Source (SortCapy > Sources) and
 	 * returns its decision.
 	 *
 	 * ```php

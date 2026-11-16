@@ -128,7 +128,7 @@ final class Menu {
 			fn () => $this->render( 'sources' )
 		);
 
-		// Lot 19: Source plugins of other developers, from wordpress.org.
+		// The Source catalog: Source plugins of other developers, from wordpress.org.
 		// Viewing needs manage_sortcapy; installing is core's install_plugins.
 		$catalog = add_submenu_page(
 			self::SLUG,

@@ -25,7 +25,7 @@ use SortCapy\Sources\SourceSettings;
 use SortCapy\Sources\SourceSettingsStore;
 
 /**
- * A custom Source (lot 18 bis): created in the admin, with no hook of its own.
+ * A custom Source: created in the admin, with no hook of its own.
  * Code, REST or the sortcapy/submit ability send it items (Submission), each
  * stored as a `sortcapy_item` with its meta mirror, so that every part of the
  * pipeline works as for any Source: thresholds and the WordPress AI

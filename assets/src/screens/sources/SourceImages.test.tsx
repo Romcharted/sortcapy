@@ -13,7 +13,7 @@ import { PortalContainer } from '@/components/PortalContainer';
 import { SourceFields, isDisabled } from './SourceFields';
 
 /**
- * The "Send images" group as the REST API describes it (lot 20.3).
+ * The "Send images" group as the REST API describes it.
  *
  * @param reason Why the model gets no image, or null.
  */

@@ -34,8 +34,8 @@ final class Eraser {
 	 * @param PersonalObjects   $objects Decisions by e-mail address.
 	 * @param PrivacyRepository $repo    Tables.
 	 * @param MetaMirror        $meta    Meta mirror.
-	 * @param ModelHistory      $history Who changed the model (lot 15).
-	 * @param ShadowRepository  $shadow  Answers of the shadow model (lot 20.2).
+	 * @param ModelHistory      $history Who changed the model.
+	 * @param ShadowRepository  $shadow  Answers of the shadow model.
 	 */
 	public function __construct( private PersonalObjects $objects, private PrivacyRepository $repo, private MetaMirror $meta, private ModelHistory $history, private ShadowRepository $shadow ) {
 	}

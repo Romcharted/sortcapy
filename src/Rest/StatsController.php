@@ -29,7 +29,7 @@ final class StatsController extends WP_REST_Controller {
 	 *
 	 * @param Stats        $stats Report.
 	 * @param RealtimeGate $gate   Whether a key is configured.
-	 * @param Shadow       $shadow The shadow model's spending (lot 20.2).
+	 * @param Shadow       $shadow The shadow model's spending.
 	 */
 	public function __construct( private Stats $stats, private RealtimeGate $gate, private Shadow $shadow ) {
 		$this->namespace = HealthController::REST_NAMESPACE;
@@ -93,7 +93,7 @@ final class StatsController extends WP_REST_Controller {
 	public function get_item( $request ) {
 		$report = array( 'has_key' => $this->gate->is_configured() ) + $this->stats->report( (int) $request['days'], time() );
 		// What the shadow model spent this month, apart from the decisions'
-		// cost (lot 20.2): the Cost tile keeps the real cost alone.
+		// cost: the Cost tile keeps the real cost alone.
 		$shadow           = $this->shadow->describe();
 		$report['shadow'] = array(
 			'enabled'     => $shadow['enabled'],

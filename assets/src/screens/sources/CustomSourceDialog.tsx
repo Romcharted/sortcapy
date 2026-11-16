@@ -53,7 +53,7 @@ export function customId( name: string ): string {
 
 /**
  * Creates a custom Source, or changes the name, description and
- * instructions of one (lot 18 bis). Its categories, e-mails, webhook and
+ * instructions of one. Its categories, e-mails, webhook and
  * labels are set in the Configure dialog, like any Source's.
  *
  * @param props         Props.

@@ -36,7 +36,7 @@ use WP_Term;
 /**
  * Files new content of one post type in the terms of the taxonomies the owner
  * chose (categories, tags, custom taxonomies). The Posts Source (any post
- * type) and the WooCommerce Products Source (lot 13) extend it.
+ * type) and the WooCommerce Products Source extend it.
  *
  * - pre:  `wp_insert_post_data` (wp-includes/post.php, wp_insert_post()), when
  *         a post of the type is published or scheduled for the first time. It
@@ -52,7 +52,7 @@ use WP_Term;
  * - One list (default): every term of the chosen taxonomies is an option of
  *   the Choice question (`t{term_id}`, the most used first, at most 19),
  *   plus "none".
- * - Parent, then child (lot 12): two questions about the same state, in one
+ * - Parent, then child: two questions about the same state, in one
  *   request: `category` offers the top-level terms, `subcategory` the terms
  *   below them ("Parent › Child"). choice() keeps the child when it belongs
  *   to the chosen parent and does not lower the decision's band (refine()).
@@ -60,7 +60,7 @@ use WP_Term;
  * Adding or renaming a term changes the questions, hence prompt_version:
  * feedback stays grouped by the version of the questions it was given for.
  *
- * Custom fields (lot 12): the chosen meta keys of the post type are sent as
+ * Custom fields: the chosen meta keys of the post type are sent as
  * `fields`, sharing the text length with the text. Their values are saved
  * after `wp_insert_post_data` (REST, `save_post`, ACF meta boxes in a second
  * request of the block editor), so the first publication is then classified
@@ -970,7 +970,7 @@ abstract class TermsSource extends Source {
 	}
 
 	/**
-	 * The state of content being written in the block editor (lot 20.4): the
+	 * The state of content being written in the block editor: the
 	 * same as at its first publication, from the text on screen and the terms
 	 * checked there, even when nothing is saved yet. Custom fields are read
 	 * as saved.
@@ -997,7 +997,7 @@ abstract class TermsSource extends Source {
 	 * @param string         $content  Content.
 	 * @param int            $post_id  Post identifier (0 for a new post).
 	 * @param SourceSettings $settings Settings.
-	 * @param int[]|null     $term_ids Terms checked in the block editor (lot 20.4), instead of the saved ones.
+	 * @param int[]|null     $term_ids Terms checked in the block editor, instead of the saved ones.
 	 * @return array<string, mixed>
 	 */
 	protected function state( string $type, string $title, string $excerpt, string $content, int $post_id, SourceSettings $settings, ?array $term_ids = null ): array {

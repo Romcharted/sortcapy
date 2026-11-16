@@ -30,7 +30,7 @@ use SortCapy\Sources\SourceSettings;
 class PostsSource extends TermsSource {
 
 	/**
-	 * Setting of the block editor panel (lot 20.4).
+	 * Setting of the block editor panel.
 	 */
 	public const EDITOR = 'editor';
 
@@ -117,7 +117,7 @@ class PostsSource extends TermsSource {
 	}
 
 	/**
-	 * Whether the SortCapy panel of the block editor suggests terms (lot 20.4).
+	 * Whether the SortCapy panel of the block editor suggests terms.
 	 *
 	 * @param SourceSettings $settings Settings.
 	 */

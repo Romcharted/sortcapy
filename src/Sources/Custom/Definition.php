@@ -15,8 +15,8 @@ use InvalidArgumentException;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
 /**
- * What the owner gives when creating a custom Source in the admin (lot 18
- * bis): its identifier, name, description and the instruction the model
+ * What the owner gives when creating a custom Source in the admin:
+ * its identifier, name, description and the instruction the model
  * reads. Everything else (enabled, thresholds, categories, e-mails, webhook,
  * labels) is a Source setting, stored in `sortcapy_sources` like any
  * Source's.

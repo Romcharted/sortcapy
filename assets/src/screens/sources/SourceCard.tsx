@@ -44,7 +44,7 @@ import { percent } from './percent';
 
 /**
  * One Source: on/off, thresholds, categories and the Configure dialog. A
- * custom Source (lot 18 bis) can also be edited, deleted, and shows how to
+ * custom Source can also be edited, deleted, and shows how to
  * send it items.
  *
  * @param props                  Props.

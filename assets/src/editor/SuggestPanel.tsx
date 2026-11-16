@@ -132,7 +132,7 @@ function blockedMessage(
 }
 
 /**
- * The SortCapy panel of the block editor (lot 20.4): suggests terms for the
+ * The SortCapy panel of the block editor: suggests terms for the
  * content on screen when the author asks, with their probability, and adds
  * one in a click. Nothing is automatic and nothing is saved by the panel.
  *

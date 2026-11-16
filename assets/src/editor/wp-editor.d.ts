@@ -1,5 +1,5 @@
 /*
- * The few block editor APIs the SortCapy panel uses (lot 20.4).
+ * The few block editor APIs the SortCapy panel uses.
  *
  * @wordpress/plugins, @wordpress/editor and @wordpress/data are provided by
  * WordPress at run time (wp.plugins, wp.editor, wp.data: webpack externals of

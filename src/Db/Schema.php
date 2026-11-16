@@ -30,12 +30,12 @@ final class Schema {
 	public const JOBS = 'sortcapy_jobs';
 
 	/**
-	 * Daily statistics table name, without the prefix (lot 15).
+	 * Daily statistics table name, without the prefix.
 	 */
 	public const STATS_DAILY = 'sortcapy_stats_daily';
 
 	/**
-	 * Items sent to a custom Source, without the prefix (lot 18 bis).
+	 * Items sent to a custom Source, without the prefix.
 	 */
 	public const ITEMS = 'sortcapy_items';
 
@@ -52,7 +52,7 @@ final class Schema {
 	public const ITEM_TYPE = 'sortcapy_item';
 
 	/**
-	 * Answers of the shadow model, without the prefix (lot 20.2).
+	 * Answers of the shadow model, without the prefix.
 	 */
 	public const SHADOW = 'sortcapy_shadow';
 
@@ -141,7 +141,7 @@ final class Schema {
 	}
 
 	/**
-	 * Schema version 2 (lot 5): who reviewed a decision, and when. dbDelta()
+	 * Schema version 2: who reviewed a decision, and when. dbDelta()
 	 * compares this statement with the existing table and only adds the two
 	 * columns and the index, keeping every row.
 	 *
@@ -163,7 +163,7 @@ final class Schema {
 	}
 
 	/**
-	 * Schema version 3 (lot 7): bulk jobs, and the job a decision belongs to.
+	 * Schema version 3: bulk jobs, and the job a decision belongs to.
 	 *
 	 * The cursor column is `last_id` (CURSOR is a reserved word in MySQL).
 	 * Times SortCapy compares in PHP (`next_allowed_at`, `locked_until`) are
@@ -221,7 +221,7 @@ final class Schema {
 	}
 
 	/**
-	 * Version 4 (lot 7): sortcapy_jobs.per_request, the objects sent in one
+	 * Version 4: sortcapy_jobs.per_request, the objects sent in one
 	 * request.
 	 *
 	 * @return list<string>
@@ -257,7 +257,7 @@ final class Schema {
 	}
 
 	/**
-	 * Version 5 (lot 15): sortcapy_stats_daily, one row per local day ×
+	 * Version 5: sortcapy_stats_daily, one row per local day ×
 	 * Source × provider × model × prompt version × category chosen × status ×
 	 * error code, so the
 	 * Dashboard stays fast and keeps its history after decisions are purged.
@@ -294,7 +294,7 @@ final class Schema {
 	}
 
 	/**
-	 * Version 6 (lot 18 bis): the items sent to custom Sources and their
+	 * Version 6: the items sent to custom Sources and their
 	 * meta. An item keeps its text and context already masked (never the raw
 	 * values) and the reference its sender gave: its decisions live in the
 	 * decisions table like any other object's.
@@ -333,7 +333,7 @@ final class Schema {
 	}
 
 	/**
-	 * Version 7 (lot 20): who sent each item (`submitted_by`, a user ID; 0
+	 * Version 7: who sent each item (`submitted_by`, a user ID; 0
 	 * for an item sent by PHP without a signed-in user, or before this
 	 * version), so a user who may only send items reads its own results.
 	 *
@@ -350,7 +350,7 @@ final class Schema {
 	}
 
 	/**
-	 * Version 8 (lot 20.2): sortcapy_shadow, one row per item the shadow
+	 * Version 8: sortcapy_shadow, one row per item the shadow
 	 * model classified again in the background, tied to the decision it is
 	 * compared with. `requested_model` is the model of the setting, `model`
 	 * the version that answered (an OpenRouter snapshot, for instance).
@@ -397,7 +397,7 @@ final class Schema {
 	}
 
 	/**
-	 * Version 9 (lot 20.3): how many images each decision and each shadow
+	 * Version 9: how many images each decision and each shadow
 	 * answer read (`images_sent`), and why an image of the item was not sent
 	 * (`image_note`). No image, URL or file name is stored.
 	 *

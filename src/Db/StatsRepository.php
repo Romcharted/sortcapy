@@ -15,7 +15,7 @@ namespace SortCapy\Db;
 /**
  * Every figure is computed from the tables, never from counters that could
  * drift (research report § 6). Volume, statuses, cost and errors are read
- * from the daily groups since lot 15 (Stats\PeriodGroups); what remains here
+ * from the daily groups (Stats\PeriodGroups); what remains here
  * reads the feedback table and the exact latency of raw decisions.
  *
  * Accuracy uses the latest feedback row of each decision: a reviewer who
@@ -71,7 +71,7 @@ final class StatsRepository {
 	 * prompt version, from the latest feedback row of each decision.
 	 *
 	 * @param string      $since UTC datetime (date of the feedback).
-	 * @param string|null $until UTC datetime, excluded (lot 15: before / after a model change).
+	 * @param string|null $until UTC datetime, excluded (before / after a model change).
 	 * @return list<array{source: string, model: string, prompt_version: string, feedback: int, correct: int}>
 	 */
 	public function accuracy( string $since, ?string $until = null ): array {

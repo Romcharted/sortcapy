@@ -44,7 +44,7 @@ final class Model {
 	 * @param InputType[]  $inputs              Kinds of input the provider documents for this model on the endpoint SortCapy calls.
 	 * @param bool         $zero_data_retention Whether the gateway serves this model under its zero data retention routing (OpenRouter `zdr`, Vercel `zeroDataRetention`).
 	 * @param float        $output_price        List price, USD per million output tokens: decision models answer with probabilities, not tokens.
-	 * @param ImageSupport $images              What SortCapy sends this model in images (lot 20.3); none unless declared.
+	 * @param ImageSupport $images              What SortCapy sends this model in images; none unless declared.
 	 * @phpstan-param positive-int $context_tokens
 	 * @phpstan-param positive-int $text_limit
 	 * @phpstan-param list<InputType> $inputs

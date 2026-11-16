@@ -146,7 +146,7 @@ final class ProviderProfiles {
 	 * feature "Dreamer-ready", not ready for production, and OpenRouter runs
 	 * every Jev request with an image in TypeSafe's slower, less accurate
 	 * long-context mode: declared here, never sent (owner decision of
-	 * 2026-11-13, lot 20.3).
+	 * 2026-11-13).
 	 */
 	private static function jev_images(): ImageSupport {
 		return new ImageSupport( ImageEncoding::TypeSafeAssets, false, ImageSupport::REASON_BETA, self::MAX_IMAGES, 280, 1568, 4 * 1048576, array( 'image/jpeg', 'image/png' ) );

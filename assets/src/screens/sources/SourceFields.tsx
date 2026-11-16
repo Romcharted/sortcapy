@@ -27,8 +27,8 @@ import { Switch } from '@/components/ui/switch';
 export type Options = Record< string, OptionValue >;
 
 /**
- * The "Send images" group every Source with images gets (lot 20.3,
- * src/Sources/Images/SourceImages.php): the switch, then how many and how
+ * The "Send images" group every Source with images gets
+ * (src/Sources/Images/SourceImages.php): the switch, then how many and how
  * large.
  */
 export const IMAGES_FIELD = 'images';
@@ -258,7 +258,7 @@ export function SourceFields( {
 					);
 				}
 
-				// A webhook or addresses for the whole Source (lot 18 bis).
+				// A webhook or addresses for the whole Source.
 				if ( field.type === 'url' || field.type === 'email' ) {
 					return (
 						<div

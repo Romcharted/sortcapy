@@ -19,7 +19,7 @@ use SortCapy\Sources\Images\SourceImages;
 use SortCapy\Sources\Registry;
 
 /**
- * Real time stays text only (owner decision of 2026-11-13, lot 20.3): a
+ * Real time stays text only (decision of 2026-11-13): a
  * visitor never waits for images, and the photos of a review only exist once
  * the comment does (photo plugins attach them after `pre_comment_approved`).
  * When a Source sends images and the active model reads them, every decision

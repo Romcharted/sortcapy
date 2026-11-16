@@ -19,7 +19,7 @@ use WP_Screen;
 
 /**
  * Loads the panel (build/editor.js and build/editor.css) in the block editor
- * of the post type the posts Source files, and only there (lot 20.4, the one
+ * of the post type the posts Source files, and only there (the one
  * exception to "SortCapy assets only on SortCapy screens"): the Source is on,
  * its "Suggest in the editor" setting is on, and the person can edit the post
  * and assign at least one of its taxonomies. The stylesheet is scoped to

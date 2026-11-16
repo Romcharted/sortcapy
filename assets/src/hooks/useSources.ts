@@ -77,7 +77,7 @@ export function useSources(): {
 		);
 	}, [] );
 
-	// A custom Source created or deleted (lot 18 bis).
+	// A custom Source created or deleted.
 	const add = useCallback( ( source: SourceInfo ) => {
 		setState( ( current ) =>
 			current.status === 'success'

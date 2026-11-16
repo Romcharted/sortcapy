@@ -44,17 +44,17 @@ final class Webhook {
 	public const EVENT = 'sortcapy.form_entry';
 
 	/**
-	 * Event of a label set on a WooCommerce order (lot 13).
+	 * Event of a label set on a WooCommerce order.
 	 */
 	public const ORDER_EVENT = 'sortcapy.order_labelled';
 
 	/**
-	 * Event of a label set on a form message (lot 17).
+	 * Event of a label set on a form message.
 	 */
 	public const FORM_FLAG_EVENT = 'sortcapy.form_entry_labelled';
 
 	/**
-	 * Events of a custom Source (lot 18 bis): an item decided, decided by a
+	 * Events of a custom Source: an item decided, decided by a
 	 * reviewer, and a label set on an item.
 	 */
 	public const ITEM_EVENT          = 'sortcapy.item_classified';

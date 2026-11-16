@@ -44,7 +44,7 @@ final class SiteHealth {
 	 * @param SourceSettingsStore $sources  Source settings.
 	 * @param PrivacyRepository   $repo     Tables (row counts).
 	 * @param Migrator            $migrator Schema version.
-	 * @param ModelComparison     $models   Served model versions (lot 15).
+	 * @param ModelComparison     $models   Served model versions.
 	 */
 	public function __construct(
 		private Settings $settings,

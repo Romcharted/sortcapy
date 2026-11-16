@@ -52,9 +52,9 @@ final class Purge {
 	 * @param Settings          $settings Settings (retention).
 	 * @param Clock             $clock    Clock.
 	 * @param DailyRollup       $rollup   Daily statistics (filled before decisions go).
-	 * @param ShadowRepository  $shadow   Answers of the shadow model (lot 20.2).
+	 * @param ShadowRepository  $shadow   Answers of the shadow model.
 	 * @param ShadowBudget      $budget   Its monthly spending counters.
-	 * @param ItemRepository    $items    Items of the custom Sources (lot 18 bis).
+	 * @param ItemRepository    $items    Items of the custom Sources.
 	 */
 	public function __construct( private PrivacyRepository $repo, private Settings $settings, private Clock $clock, private DailyRollup $rollup, private ShadowRepository $shadow, private ShadowBudget $budget, private ItemRepository $items = new ItemRepository() ) {
 	}
@@ -120,7 +120,7 @@ final class Purge {
 			'items'     => $texts + $this->items->purge_items( Retention::cutoff( $retention->decision_days, $now ), $limit ),
 		);
 		// The shadow model's answers: their raw answers with the decisions'
-		// raw answers, the rows with the decisions (lot 20.2).
+		// raw answers, the rows with the decisions.
 		$shadow_answers   = $this->shadow->purge_answers( Retention::cutoff( $retention->raw_days, $now ), $limit );
 		$counts['shadow'] = $this->shadow->purge( Retention::cutoff( $retention->decision_days, $now ), $limit );
 		$this->budget->forget_old_months();

@@ -41,7 +41,7 @@ export interface SourceValues {
 	options: Record< string, OptionValue >;
 	/** Labels (Source API 1.8); absent from older answers. */
 	flags?: Flag[];
-	/** Own automatic threshold of some categories (lot 15). */
+	/** Own automatic threshold of some categories. */
 	category_thresholds?: Record< string, number >;
 }
 
@@ -59,19 +59,19 @@ export interface SourceField {
 	max: number | null;
 	/**
 	 * Why the field does not apply now (the "Send images" group with a model
-	 * that reads no image, lot 20.3); null or absent when it does.
+	 * that reads no image); null or absent when it does.
 	 */
 	disabled_reason?: string | null;
 }
 
 /**
- * Group a Source is listed under in SortCapy > Sources (lot 17); custom
- * Sources have their own (lot 18 bis).
+ * Group a Source is listed under in SortCapy > Sources; custom
+ * Sources have their own.
  */
 export type SourceGroup =
 	'forms' | 'comments' | 'community' | 'more' | 'custom';
 
-/** What a custom Source adds to its description (lot 18 bis). */
+/** What a custom Source adds to its description. */
 export interface CustomInfo {
 	/** What the model decides, as the owner wrote it. */
 	instructions: string;

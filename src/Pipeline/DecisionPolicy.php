@@ -81,7 +81,7 @@ final class DecisionPolicy {
 
 	/**
 	 * Confidence band. The automatic threshold is the category's own when the
-	 * owner set one (lot 15), else the Source's.
+	 * owner set one, else the Source's.
 	 *
 	 * @param float          $confidence  Confidence between 0 and 1.
 	 * @param SourceSettings $settings    Thresholds.

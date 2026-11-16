@@ -15,7 +15,7 @@ use SortCapy\Sources\Custom\Submission;
 use WP_Error;
 
 /**
- * Sends an item to a custom Source (lot 18 bis), for automation tools
+ * Sends an item to a custom Source, for automation tools
  * (Zapier, Make, n8n) and AI agents: the same input, checks and answer as
  * `POST /sortcapy/v1/sources/{id}/items`.
  *

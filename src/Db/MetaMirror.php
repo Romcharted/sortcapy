@@ -31,7 +31,7 @@ final class MetaMirror {
 	public const ATTEMPTS    = '_sortcapy_attempts';
 
 	/**
-	 * Object type of WooCommerce orders (Orders Source, lot 13).
+	 * Object type of WooCommerce orders (Orders Source).
 	 */
 	public const ORDER = 'shop_order';
 
@@ -46,7 +46,7 @@ final class MetaMirror {
 
 	/**
 	 * Whether the type has a WordPress meta table (comment, post, user…) or
-	 * is a WooCommerce order (lot 13), whose meta lives in the order tables
+	 * is a WooCommerce order, whose meta lives in the order tables
 	 * (HPOS) or in post meta, depending on the store. Objects stored
 	 * elsewhere (Fluent Forms entries, Source API 1.4) are not mirrored:
 	 * writes do nothing and read() takes the latest decision row.

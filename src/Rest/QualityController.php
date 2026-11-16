@@ -43,7 +43,7 @@ final class QualityController extends WP_REST_Controller {
 	 * @param Registry            $registry    Sources.
 	 * @param SourceSettingsStore $settings    Source settings.
 	 * @param ModelComparison     $models      Model versions.
-	 * @param ShadowComparison    $shadow      Active and shadow model (lot 20.2).
+	 * @param ShadowComparison    $shadow      Active and shadow model.
 	 */
 	public function __construct( private Calibration $calibration, private Registry $registry, private SourceSettingsStore $settings, private ModelComparison $models, private ShadowComparison $shadow ) {
 		$this->namespace = HealthController::REST_NAMESPACE;
@@ -273,7 +273,7 @@ final class QualityController extends WP_REST_Controller {
 
 	/**
 	 * GET /shadow-comparison: the active model and the shadow model on the
-	 * same items (lot 20.2).
+	 * same items.
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response|WP_Error

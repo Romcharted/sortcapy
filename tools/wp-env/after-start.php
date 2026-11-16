@@ -71,7 +71,7 @@ if ( is_dir( WP_PLUGIN_DIR . '/woocommerce' ) ) {
 // BuddyPress installed by WP-CLI only has its core and members components
 // (its updater runs on the first wp-admin page): turn on the default ones
 // plus groups, which create their tables. The register and activate pages
-// are left to the lot 14 E2E fixture, as they replace wp-login.php's form.
+// are left to the community E2E fixture, as they replace wp-login.php's form.
 if ( is_dir( WP_PLUGIN_DIR . '/buddypress' ) ) {
 	foreach ( array( 'xprofile', 'settings', 'activity', 'notifications', 'groups' ) as $sortcapy_component ) {
 		if ( ! function_exists( 'bp_is_active' ) || ! bp_is_active( $sortcapy_component ) ) {

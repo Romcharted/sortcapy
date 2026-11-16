@@ -94,7 +94,7 @@ final class PolicyText {
 			esc_html__( 'You can ask for an export or the erasure of these decisions with the personal data tools of this site.', 'sortcapy' ),
 		);
 
-		// Images, once the owner turned them on for a Source (lot 20.3).
+		// Images, once the owner turned them on for a Source.
 		$images = $this->image_sources();
 		if ( array() !== $images ) {
 			array_splice(
@@ -111,8 +111,8 @@ final class PolicyText {
 			);
 		}
 
-		// A shadow model at another provider reads part of the texts too
-		// (lot 20.2): name it, next to the first one.
+		// A shadow model at another provider reads part of the texts too:
+		// name it, next to the first one.
 		$shadow = $this->settings->shadow();
 		if ( $shadow->enabled && null !== $shadow->provider && $shadow->provider !== $profile->id ) {
 			$second = $this->profiles->get( $shadow->provider );

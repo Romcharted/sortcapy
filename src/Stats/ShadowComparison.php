@@ -17,7 +17,7 @@ use SortCapy\Pipeline\Shadow;
 use SortCapy\Settings\Settings;
 
 /**
- * Lot 20.2. Compares, for each shadow model that answered over a period,
+ * Compares, for each shadow model that answered over a period,
  * what it said with what the active model said about the same items:
  *
  * - agreement: the share of items both put in the same category, and the
@@ -264,7 +264,7 @@ final class ShadowComparison {
 		if ( Decision::AUTO === $pair['would_status'] ) {
 			++$group['auto']['shadow'];
 		}
-		// One model read the images and the other did not (lot 20.3): their
+		// One model read the images and the other did not: their
 		// agreement is also given on the pairs that read the same thing.
 		$same = ( $pair['images_sent'] ?? 0 ) === ( $pair['active_images_sent'] ?? 0 );
 		if ( $same ) {

@@ -117,7 +117,7 @@ final class BulkRunner {
 	 * @param ReviewGuard         $guard     Raised while a Source acts.
 	 * @param CircuitBreaker      $breaker   Circuit breaker.
 	 * @param Clock               $clock     Clock.
-	 * @param SourceImages        $images    Images of an item (lot 20.3).
+	 * @param SourceImages        $images    Images of an item.
 	 */
 	public function __construct(
 		private JobRepository $jobs,
@@ -203,7 +203,7 @@ final class BulkRunner {
 		}
 
 		// A generative connector reads one object per request (Pack is Jev's format).
-		// Images go with one object at a time (lot 20.3).
+		// Images go with one object at a time.
 		$with_images = $this->images->wanted( $source ) && $connection->model_profile->images->sends();
 		$per_request = ProviderId::WpAiClient === $connection->profile->id || $with_images ? 1 : max( 1, min( Pack::MAX_ITEMS, $job->per_request ) );
 		$max_bytes   = Pack::max_bytes( $connection->model_profile );

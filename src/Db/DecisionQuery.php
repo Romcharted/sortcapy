@@ -25,8 +25,8 @@ final class DecisionQuery {
 
 	/**
 	 * Pseudo-status: blocked as spam with confidence (status auto, action
-	 * spam), so that a reviewer can check what never reached anyone (lot 10:
-	 * kept spam of the form plugins without a spam folder).
+	 * spam), so that a reviewer can check what never reached anyone
+	 * (kept spam of the form plugins without a spam folder).
 	 */
 	public const BLOCKED = 'blocked';
 

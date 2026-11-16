@@ -23,7 +23,7 @@ use SortCapy\Settings\Settings;
  *   applied silently.
  * - review_floor (default 0.6): below, the item is held for review. In
  *   between, a conservative version of the action is applied.
- * - category_thresholds (lot 15): an automatic threshold of its own for some
+ * - category_thresholds: an automatic threshold of its own for some
  *   categories, set by the owner from the Quality screen's calibration; the
  *   others use auto_threshold. review_floor stays per Source.
  */
@@ -50,7 +50,7 @@ final class SourceSettings {
 	 * @param Category[] $categories     Categories, in display order.
 	 * @param array      $options        Values of the Source's own fields.
 	 * @param Flag[]     $flags          Labels the owner defined (Source API 1.8), in display order.
-	 * @param array      $category_thresholds Automatic threshold per category identifier (lot 15).
+	 * @param array      $category_thresholds Automatic threshold per category identifier.
 	 *
 	 * @phpstan-param list<Category> $categories
 	 * @phpstan-param array<string, bool|int|string|list<string>> $options

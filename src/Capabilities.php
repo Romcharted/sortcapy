@@ -15,7 +15,7 @@ namespace SortCapy;
  * - manage_sortcapy: settings, API key, provider.
  * - review_sortcapy: review queue, corrections, bulk actions.
  * - classify_sortcapy: send items to custom Sources through REST or the
- *   sortcapy/submit ability (lot 18 bis), and read their result. It can be
+ *   sortcapy/submit ability, and read their result. It can be
  *   given alone to the user an automation tool (Zapier, Make, n8n) signs in
  *   as with an application password.
  */
@@ -26,7 +26,7 @@ final class Capabilities {
 	public const CLASSIFY = 'classify_sortcapy';
 
 	/**
-	 * Role of the user an automation tool signs in as (lot 18 bis): it may
+	 * Role of the user an automation tool signs in as: it may
 	 * read and send items to custom Sources, nothing else.
 	 */
 	public const INTEGRATION_ROLE = 'sortcapy_integration';

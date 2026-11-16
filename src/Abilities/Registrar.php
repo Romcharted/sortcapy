@@ -26,7 +26,7 @@ final class Registrar {
 	 * @param Stats       $stats        sortcapy/stats.
 	 * @param GetRules    $get_rules    sortcapy/get-rules.
 	 * @param UpdateRules $update_rules sortcapy/update-rules.
-	 * @param SubmitItem  $submit       sortcapy/submit (lot 18 bis).
+	 * @param SubmitItem  $submit       sortcapy/submit.
 	 */
 	public function __construct(
 		private Classify $classify,

@@ -36,7 +36,7 @@ use WP_Term;
 
 /**
  * Asks the selected model which terms fit the content on screen in the block
- * editor (lot 20.4), when the author clicks "Suggest terms".
+ * editor, when the author clicks "Suggest terms".
  *
  * - The state is the one of the first publication (PostsSource), built from
  *   the title, excerpt and content on screen and the terms checked there,
@@ -46,7 +46,7 @@ use WP_Term;
  *   Only the counter of the day is kept (SuggestLimits).
  * - Only the terms the author can assign, in taxonomies shown in the block
  *   editor (show_in_rest), are returned.
- * - The featured image goes with it under the rules of lot 20.3: the Source
+ * - The featured image goes with it under the rules of the images option: the Source
  *   sends images and the active model reads them.
  * - No shadow call: it would double the cost of every click.
  */
@@ -215,7 +215,7 @@ final class Suggester {
 
 	/**
 	 * Whether the featured image goes with a suggestion: the Source sends
-	 * images and the active model reads them (lot 20.3).
+	 * images and the active model reads them.
 	 *
 	 * @param SourceSettings|null $settings Settings (read when null).
 	 */

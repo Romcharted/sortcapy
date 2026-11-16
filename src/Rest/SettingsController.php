@@ -36,7 +36,7 @@ use WP_REST_Server;
  * - POST   /sortcapy/v1/settings           partial update; api_key is write-only
  * - DELETE /sortcapy/v1/settings/key       removes a stored key
  * - POST   /sortcapy/v1/settings/test-key  minimal real request
- * - POST   /sortcapy/v1/settings/switch-model  the shadow model becomes the active one (lot 20.2)
+ * - POST   /sortcapy/v1/settings/switch-model  the shadow model becomes the active one
  *
  * Every route requires manage_sortcapy. No response ever contains a key:
  * only has_key, its source and a fingerprint.
@@ -52,7 +52,7 @@ final class SettingsController extends WP_REST_Controller {
 	 * @param ConnectionTester   $tester   Key test.
 	 * @param WpAiClientProvider $connector The WordPress AI connector.
 	 * @param CircuitBreaker     $breaker   Provider circuit breaker.
-	 * @param Shadow             $shadow    Shadow model (lot 20.2).
+	 * @param Shadow             $shadow    Shadow model.
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -190,7 +190,7 @@ final class SettingsController extends WP_REST_Controller {
 		$shadow   = $request->get_param( 'shadow' );
 
 		// The key may belong to another provider than the active one (the
-		// shadow model's, lot 20.2) without selecting that provider.
+		// shadow model's) without selecting that provider.
 		$key_for = $request->get_param( 'key_provider' );
 		$target  = ( is_string( $key_for ) ? ProviderId::tryFrom( $key_for ) : null ) ?? $provider ?? $this->settings->provider();
 

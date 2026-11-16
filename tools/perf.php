@@ -1,6 +1,6 @@
 <?php
 /**
- * Performance measures (lot 20, development tool only): see docs/performance.md.
+ * Performance measures (development tool only): see docs/performance.md.
  *
  * Run on the test site, where the Jev mock answers every request:
  *
@@ -238,7 +238,7 @@ function sortcapy_perf_host(): int {
  */
 function sortcapy_perf_text( int $sortcapy_perf_i ): string {
 	$genuine = array(
-		'Thanks for the clear explanation, the second part helped me a lot.',
+		'Thanks for the clear explanation, the second part helped me so much.',
 		'I tried the recipe yesterday and it worked, but it needed ten more minutes.',
 		'Could you write a follow-up about the setup on a smaller server?',
 		'I disagree with the last point: in my experience the cache makes it slower.',

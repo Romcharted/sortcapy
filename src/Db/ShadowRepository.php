@@ -14,7 +14,7 @@ namespace SortCapy\Db;
 
 /**
  * One row per item the shadow model classified again (or skipped), tied to
- * the decision it is compared with (lot 20.2). Nothing here ever acts: the
+ * the decision it is compared with. Nothing here ever acts: the
  * rows are only read by the Quality screen, the privacy tools and the purge.
  * Every write is bounded (LIMIT).
  *

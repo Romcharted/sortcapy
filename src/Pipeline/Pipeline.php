@@ -56,9 +56,9 @@ final class Pipeline {
 	 * @param Scheduler           $scheduler Background queue.
 	 * @param CircuitBreaker      $breaker   Global breaker.
 	 * @param ReviewGuard         $guard     Raised while the Source acts on the new object.
-	 * @param Shadow              $shadow    Shadow model (lot 20.2).
-	 * @param SourceImages        $images    Images of an item (lot 20.3).
-	 * @param ImagePass           $pass      The background images pass (lot 20.3).
+	 * @param Shadow              $shadow    Shadow model.
+	 * @param SourceImages        $images    Images of an item.
+	 * @param ImagePass           $pass      The background images pass.
 	 */
 	public function __construct(
 		private SourceSettingsStore $settings,

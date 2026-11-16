@@ -5,13 +5,13 @@
  * Creates a few posts and about fifteen comments, in French and English,
  * including obvious spam and aggressive comments. Each comment stores its
  * expected label in the `_sortcapy_demo_label` meta (ham, spam or toxic) so
- * later lots can measure the classifier against it.
+ * the classifier can be measured against it.
  *
  * Idempotent: run it again and nothing is duplicated. Pass `reset` to delete
  * the demo content first: npm run env:seed -- reset
  *
- * Pass `posts=1000` to also create that many demo posts for bulk jobs (lot
- * 7): npm run env:seed -- posts=1000 (a positional argument: `wp eval-file`
+ * Pass `posts=1000` to also create that many demo posts for bulk jobs:
+ * npm run env:seed -- posts=1000 (a positional argument: `wp eval-file`
  * refuses unknown --options). They are spread over four categories, most of them naming their category in the
  * title (so the E2E mock of Jev files them) and of very different lengths (so
  * the cost estimate has something to measure). SortCapy's hooks are removed
@@ -46,7 +46,7 @@ if ( array_intersect( array( 'reset', '--reset' ), (array) ( $args ?? array() ) 
 	}
 	WP_CLI::log( sprintf( 'Deleted %d demo posts and their comments.', count( $sortcapy_old ) ) );
 
-	// Lot 14: the demo forum, its topics and the demo activity updates.
+	// The demo forum, its topics and the demo activity updates.
 	if ( function_exists( 'bbp_get_forum_post_type' ) ) {
 		foreach ( get_posts(
 			array(
@@ -232,7 +232,7 @@ foreach ( $sortcapy_comments as $sortcapy_index => $sortcapy_comment ) {
 	++$sortcapy_created;
 }//end foreach
 
-// Lot 14: a demo forum with topics, and activity updates, when bbPress and
+// A demo forum with topics, and activity updates, when bbPress and
 // BuddyPress are active. They are created directly (bbp_insert_topic(), and
 // bp_activity_add() as user 1, a community moderator SortCapy never sends):
 // seeding never calls the API. Pending topics and spam wait for a bulk job.

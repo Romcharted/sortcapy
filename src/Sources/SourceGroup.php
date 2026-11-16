@@ -13,12 +13,12 @@ use SortCapy\Sources\Custom\CustomSource;
 use SortCapy\Sources\Forms\FormSource;
 
 /**
- * SortCapy > Sources lists the Sources in four groups (lot 17), anti-spam
+ * SortCapy > Sources lists the Sources in four groups, anti-spam
  * first: contact forms, comments and reviews, registrations and
  * communities, then everything else under "More sources". A Source of
  * another plugin that extends FormSource joins the forms; any other one
- * goes to "More sources". Custom Sources, created in the admin (lot 18
- * bis), have a group of their own, last. Not part of the Source contract:
+ * goes to "More sources". Custom Sources, created in the admin,
+ * have a group of their own, last. Not part of the Source contract:
  * the core decides.
  */
 final class SourceGroup {

@@ -40,7 +40,7 @@ use SortCapy\Stats\PeriodGroups;
 final class Stats {
 
 	/**
-	 * Categories counted as spam stopped on the Dashboard (lot 17).
+	 * Categories counted as spam stopped on the Dashboard.
 	 */
 	public const SPAM_CATEGORIES = array( 'spam', 'bot' );
 
@@ -71,7 +71,7 @@ final class Stats {
 	 * statistics (and the raw decisions for the days they do not hold yet).
 	 *
 	 * The plain reading other features reuse outside REST (WP-CLI
-	 * `wp sortcapy stats --by=category`, the abilities of a later lot): no
+	 * `wp sortcapy stats --by=category`, the abilities): no
 	 * capability check, no text, no object. Categories come in the Source's
 	 * order, then any identifier that is no longer a category; decisions
 	 * without an answer (failed calls, no category) count under the id ''.
@@ -228,7 +228,7 @@ final class Stats {
 	}
 
 	/**
-	 * Spam stopped over the period (lot 17): the decisions of a spam category
+	 * Spam stopped over the period: the decisions of a spam category
 	 * (`spam`, or `bot` for the registration Sources) applied
 	 * automatically, and those held for a human (suggested or waiting for
 	 * review). The weekly summary e-mail counts the same way.
@@ -256,7 +256,7 @@ final class Stats {
 	}
 
 	/**
-	 * Messages per Source and category over the period (lot 17), in the
+	 * Messages per Source and category over the period, in the
 	 * order of the Sources then of their categories; failed calls and empty
 	 * categories are left out.
 	 *

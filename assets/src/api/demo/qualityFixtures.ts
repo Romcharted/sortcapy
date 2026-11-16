@@ -373,7 +373,7 @@ export function demoModelVersions(
 
 /**
  * GET /shadow-comparison in demo mode: Gemini Decision 1 on Google AI Studio
- * in the shadow of Jev 1.14 (lot 20.2).
+ * in the shadow of Jev 1.14.
  *
  * @param source Source identifier.
  * @param days   Period.

@@ -13,7 +13,7 @@ namespace SortCapy\Jev;
  * What a model accepts in its state, as each provider documents it for the
  * endpoint SortCapy calls. SortCapy sends text only today; the list tells the
  * site owner what each model could read, and lets images and attachments
- * (lot 20.3) be offered only where they work.
+ * be offered only where they work.
  */
 enum InputType: string {
 

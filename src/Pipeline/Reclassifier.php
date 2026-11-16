@@ -53,8 +53,8 @@ final class Reclassifier {
 	 * @param MetaMirror          $meta      Meta mirror.
 	 * @param Scheduler           $scheduler Queue.
 	 * @param CircuitBreaker      $breaker   Global breaker.
-	 * @param Shadow              $shadow    Shadow model (lot 20.2).
-	 * @param SourceImages        $images    Images of an item (lot 20.3).
+	 * @param Shadow              $shadow    Shadow model.
+	 * @param SourceImages        $images    Images of an item.
 	 */
 	public function __construct(
 		private Registry $registry,
@@ -104,7 +104,7 @@ final class Reclassifier {
 			$this->meta->clear_pending( $type, $id );
 			return;
 		}
-		// In the background, the images go with the text at once (lot 20.3).
+		// In the background, the images go with the text at once.
 		$item = $this->images->attach( $source, $item );
 
 		$this->gate->reset();

@@ -14,7 +14,7 @@ use SortCapy\Jev\Clock;
 
 /**
  * Each click on "Suggest terms" spends the site's credit at the provider, so
- * the suggestions of the block editor panel (lot 20.4) are bounded:
+ * the suggestions of the block editor panel are bounded:
  *
  * - per person: PER_USER requests every WINDOW seconds;
  * - per site: PER_DAY requests a day (site time zone);

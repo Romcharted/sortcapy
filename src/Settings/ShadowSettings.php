@@ -16,7 +16,7 @@ use SortCapy\Jev\ProviderId;
 
 /**
  * A second model that classifies a sample of the real traffic again, in the
- * background, without deciding anything (lot 20.2): its provider and model,
+ * background, without deciding anything: its provider and model,
  * the share of the traffic it sees and what it may spend in a month. Off by
  * default; when on, both the provider and the model are set.
  */

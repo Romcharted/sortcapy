@@ -167,12 +167,12 @@ final class Plugin {
 		}
 		$this->booted = true;
 
-		// The meta table of custom Source items (lot 18 bis), for the current
+		// The meta table of custom Source items, for the current
 		// site and whichever site a request switches to.
 		Schema::register_meta_table();
 		add_action( 'switch_blog', array( Schema::class, 'register_meta_table' ) );
 
-		// Whether the WordPress AI connector can be used is cached (lot 20):
+		// Whether the WordPress AI connector can be used is cached:
 		// a key in Settings > Connectors or a provider plugin that changes
 		// is seen at once.
 		foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $hook ) {
@@ -314,7 +314,7 @@ final class Plugin {
 			2
 		);
 
-		// A refused key paused the calls (lot 20.1): any change of provider,
+		// A refused key paused the calls: any change of provider,
 		// model, privacy option or key deserves a try at once.
 		foreach ( array( Settings::OPTION, ApiKeyStore::OPTION ) as $option ) {
 			foreach ( array( 'add_option_', 'update_option_', 'delete_option_' ) as $hook ) {
@@ -489,7 +489,7 @@ final class Plugin {
 					$this->container->get( Assets::class )->enqueue( $hook_suffix );
 				}
 			);
-			// Lot 20.4: the panel of the block editor, for the posts Source's type only.
+			// The panel of the block editor, for the posts Source's type only.
 			add_action(
 				'enqueue_block_editor_assets',
 				function (): void {
@@ -629,7 +629,7 @@ final class Plugin {
 		$this->container->bind( Registry::class, $registry );
 		// The Sources keep the guard they were built with: share that one.
 		$this->container->bind( ReviewGuard::class, $this->container->get( ReviewGuard::class ) );
-		// The order of every list of Sources in the admin (lot 17): forms, then
+		// The order of every list of Sources in the admin: forms, then
 		// comments and reviews, registrations and communities, then the rest.
 		$registry->add( $this->container->get( ContactForm7Source::class ) );
 		$registry->add( $this->container->get( WpFormsSource::class ) );
@@ -654,7 +654,7 @@ final class Plugin {
 		 */
 		do_action( 'sortcapy/register_sources', $registry );
 
-		// Custom Sources (lot 18 bis) come last: a Source of a plugin keeps
+		// Custom Sources come last: a Source of a plugin keeps
 		// its identifier, and the Sources screen says why a custom one was
 		// refused (their custom_ prefix makes that unlikely).
 		foreach ( $this->container->get( DefinitionStore::class )->all() as $definition ) {

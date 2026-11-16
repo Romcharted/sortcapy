@@ -15,7 +15,7 @@ use WP_CLI;
 use WP_CLI\Utils;
 
 /**
- * The shadow model (lot 20.2): a second model that classifies a sample of
+ * The shadow model: a second model that classifies a sample of
  * the real traffic again, in the background, and decides nothing. Its key is
  * the one of its provider (`wp sortcapy key set <provider>`); the comparison
  * is on SortCapy > Quality.

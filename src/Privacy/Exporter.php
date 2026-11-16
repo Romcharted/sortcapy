@@ -28,7 +28,7 @@ final class Exporter {
 	 *
 	 * @param PersonalObjects   $objects Decisions by e-mail address.
 	 * @param PrivacyRepository $repo    Tables.
-	 * @param ShadowRepository  $shadow  Answers of the shadow model (lot 20.2).
+	 * @param ShadowRepository  $shadow  Answers of the shadow model.
 	 */
 	public function __construct( private PersonalObjects $objects, private PrivacyRepository $repo, private ShadowRepository $shadow ) {
 	}
@@ -122,7 +122,7 @@ final class Exporter {
 					__( 'Action applied', 'sortcapy' ) => self::text( $row['applied_action'] ?? '' ),
 					__( 'Provider', 'sortcapy' )       => self::text( $row['provider'] ?? '' ),
 					__( 'Model', 'sortcapy' )          => self::text( $row['model'] ?? '' ),
-					// How many images went with the text (lot 20.3): the images
+					// How many images went with the text: the images
 					// themselves are never kept.
 					__( 'Images sent', 'sortcapy' )    => self::text( $row['images_sent'] ?? '0' ),
 					__( 'Date (UTC)', 'sortcapy' )     => self::text( $row['created_at'] ?? '' ),
@@ -134,7 +134,7 @@ final class Exporter {
 
 	/**
 	 * Export item of a shadow model's answer: the same item, read again by a
-	 * second model that decided nothing (lot 20.2).
+	 * second model that decided nothing.
 	 *
 	 * @param string               $source Source name.
 	 * @param array<string, mixed> $row    Shadow row.

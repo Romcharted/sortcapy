@@ -85,7 +85,7 @@ export interface ModelInfo {
 	inputs: InputType[];
 	/** Served under the gateway's zero data retention routing. */
 	zero_data_retention: boolean;
-	/** What SortCapy sends this model in images (lot 20.3). */
+	/** What SortCapy sends this model in images. */
 	images?: ModelImages;
 }
 
@@ -142,7 +142,7 @@ export type ShadowState =
 	'off' | 'active' | 'same_model' | 'no_key' | 'cap_reached' | 'paused';
 
 /**
- * The shadow model (lot 20.2): a second model that classifies a sample of
+ * The shadow model: a second model that classifies a sample of
  * the traffic again, in the background, and decides nothing.
  */
 export interface ShadowInfo {
@@ -199,7 +199,7 @@ export interface Settings {
 	erase_on_uninstall: boolean;
 	/** Calls paused after failures or a refused key. */
 	breaker: BreakerState;
-	/** The shadow model (lot 20.2). */
+	/** The shadow model. */
 	shadow: ShadowInfo;
 	connector: ConnectorInfo;
 }

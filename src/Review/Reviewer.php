@@ -29,7 +29,7 @@ use WP_Error;
  *               category's action is applied.
  * - reclassify: the object is classified again by Jev, in the background
  *               (Action Scheduler, the same queue as rechecks). Only the
- *               selected objects: bulk processing is lot 7.
+ *               selected objects: bulk processing is SortCapy > Bulk.
  *
  * Callers check review_sortcapy and the nonce; the Source checks the object's
  * own capability (can_review()). Only the latest decision of an object can be

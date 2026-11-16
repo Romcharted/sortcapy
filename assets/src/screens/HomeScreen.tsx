@@ -606,7 +606,7 @@ function HomeWithHealth() {
 
 /**
  * SortCapy > Dashboard: the statistics of every Source over a period, and,
- * for users who manage SortCapy, the system status. Replaces the lot 1
+ * for users who manage SortCapy, the system status. Replaces the former
  * welcome screen.
  *
  * @param root0           Props.

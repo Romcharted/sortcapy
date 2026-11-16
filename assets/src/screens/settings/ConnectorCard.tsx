@@ -62,7 +62,7 @@ export function showsConnector( settings: Settings ): boolean {
 }
 
 /**
- * Settings > WordPress AI connector (lot 18): use the AI provider set up in
+ * Settings > WordPress AI connector: use the AI provider set up in
  * Settings > Connectors instead of a SortCapy key. Turned on by a click only,
  * and explicit about the model, the cost and where the data goes.
  *

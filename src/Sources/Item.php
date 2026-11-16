@@ -24,7 +24,7 @@ namespace SortCapy\Sources;
  * - context:     private data the Source passes to its own apply().
  * - images:      local image files sent with the state to a model that reads
  *                images, when the Source's "Send images" option is on
- *                (lot 20.3; SourceImages::attach()).
+ *                (SourceImages::attach()).
  */
 final class Item {
 

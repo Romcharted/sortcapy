@@ -53,7 +53,7 @@ export interface DecisionItem {
 	prompt_version: string;
 	latency_ms: number | null;
 	cost_nanos: number;
-	/** Images read with the text (lot 20.3); the images are never shown. */
+	/** Images read with the text; the images are never shown. */
 	images_sent?: number;
 	created_at: string;
 	reviewed_at: string | null;

@@ -98,7 +98,7 @@ final class Client {
 	 * @param string|array<int|string, mixed> $state      What to decide about (string, object or list).
 	 * @param QuestionSet                     $questions  Questions.
 	 * @param RequestOptions|null             $options    Timeout and retries.
-	 * @param PreparedImage[]                 $images     Images of the item, for a model SortCapy sends images (lot 20.3).
+	 * @param PreparedImage[]                 $images     Images of the item, for a model SortCapy sends images.
 	 * @phpstan-param list<PreparedImage> $images
 	 * @throws JevException When the call fails.
 	 * @throws InvalidArgumentException Before any call, when the request cannot be built.
@@ -107,7 +107,7 @@ final class Client {
 		$options  = $options ?? new RequestOptions();
 		$provider = $connection->profile->label;
 		// The active model's breaker, unless the call brings its own (the
-		// shadow model's, lot 20.2).
+		// shadow model's).
 		$breaker = $options->breaker ?? $this->breaker;
 
 		if ( $options->respect_breaker && $breaker->is_open() ) {
@@ -139,7 +139,7 @@ final class Client {
 				$delay = $this->policy->delay( $retry, $error->retry_after );
 				// What a retry would have left of the budget once the delay is
 				// over: it gets that as its timeout, so the budget holds even
-				// when every attempt times out (lot 20: 2.5 s, then 2.5 s more,
+				// when every attempt times out (2.5 s, then 2.5 s more,
 				// kept a visitor 5.4 s with a 3 s budget).
 				$left = $options->budget - ( $this->clock->now() - $start ) - $delay;
 

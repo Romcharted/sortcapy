@@ -226,7 +226,7 @@ export function SourcesScreen() {
 	);
 }
 
-/** Display order of the groups: anti-spam first (lot 17). */
+/** Display order of the groups: anti-spam first. */
 export const GROUPS: SourceGroup[] = [
 	'forms',
 	'comments',

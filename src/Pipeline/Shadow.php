@@ -26,7 +26,7 @@ use SortCapy\Sources\Registry;
 use SortCapy\Sources\SourceSettingsStore;
 
 /**
- * Lot 20.2. Right after the active model's answer is stored, a sample of the
+ * Right after the active model's answer is stored, a sample of the
  * items (the real traffic: real time, recheck and custom Sources; never the
  * bulk jobs) is queued for the shadow model. In the background, the item is
  * read again from the site (`Source::load()`: no text ever waits in the
@@ -94,7 +94,7 @@ final class Shadow {
 	 * @param DecisionPolicy      $policy    Category and confidence of an answer.
 	 * @param ShadowBudget        $budget    Monthly spending.
 	 * @param Clock               $clock     Time source.
-	 * @param SourceImages        $images    Images of an item (lot 20.3).
+	 * @param SourceImages        $images    Images of an item.
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -232,7 +232,7 @@ final class Shadow {
 		}
 
 		// The same rule as the active model: images only to a model that reads
-		// them, else the text alone (lot 20.3).
+		// them, else the text alone.
 		$item    = $this->images->attach( $source, $item );
 		$images  = $this->images->prepare( $source, $item, $model );
 		$sent    = $images->count();

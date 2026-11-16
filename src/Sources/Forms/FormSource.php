@@ -54,7 +54,7 @@ abstract class FormSource extends Source {
 	public const WEBHOOK       = 'webhook';
 
 	/**
-	 * Label actions and fields (Source API 1.8, lot 17).
+	 * Label actions and fields (Source API 1.8).
 	 */
 	public const FLAG_EMAIL     = 'email';
 	public const FLAG_WEBHOOK   = 'webhook';
@@ -208,7 +208,7 @@ abstract class FormSource extends Source {
 	}
 
 	/**
-	 * Source API 1.8, for form messages (lot 17): a label adds its name to
+	 * Source API 1.8, for form messages: a label adds its name to
 	 * the notification subject and can add its addresses to the
 	 * notification's recipients, or call a webhook.
 	 *
@@ -284,7 +284,7 @@ abstract class FormSource extends Source {
 	/**
 	 * What happens to an entry the model classified.
 	 *
-	 * Labels (lot 17) apply to a delivered message only, never to a message
+	 * Labels apply to a delivered message only, never to a message
 	 * of the spam category ("URGENT" is a classic of scams): their names go
 	 * before the subject prefix, their addresses are added to the
 	 * recipients.
@@ -348,7 +348,7 @@ abstract class FormSource extends Source {
 
 	/**
 	 * Post stage: calls the category's webhook once the entry was delivered,
-	 * then the webhook of each label set (lot 17).
+	 * then the webhook of each label set.
 	 *
 	 * @param Decision    $decision Decision.
 	 * @param Item        $target   Post-stage item (form_id, form_title in its context).
@@ -415,7 +415,7 @@ abstract class FormSource extends Source {
 	 * The forms. Not memoised: a form created during the request (an
 	 * import, a test) must be selectable at once; the list is one small query.
 	 * None while the form plugin is missing: its classes and tables are not
-	 * there, and SortCapy > Sources still describes the Source (lot 20: a
+	 * there, and SortCapy > Sources still describes the Source (a
 	 * fatal error on every SortCapy screen of a site without Contact Form 7).
 	 *
 	 * @return array<int|string, string>
@@ -514,8 +514,8 @@ abstract class FormSource extends Source {
 	}
 
 	/**
-	 * Whether a file sent with a form is named as an image SortCapy may send
-	 * (lot 20.3): its bytes are checked again before it is read.
+	 * Whether a file sent with a form is named as an image SortCapy may send:
+	 * its bytes are checked again before it is read.
 	 *
 	 * @param string $path File path or name.
 	 */
@@ -525,7 +525,7 @@ abstract class FormSource extends Source {
 	}
 
 	/**
-	 * The "When a message is spam" setting (lot 10): keep it without
+	 * The "When a message is spam" setting: keep it without
 	 * notification (the default: nothing is lost), or refuse it with the
 	 * neutral message.
 	 */

@@ -24,7 +24,7 @@ final class RequestOptions {
 	 * @param bool                $respect_breaker Skip the call while the breaker is open, and trip it on failure.
 	 * @param CircuitBreaker|null $breaker         The breaker this call reads, trips and closes; null for
 	 *                                             the client's own (the one of the active model). The
-	 *                                             shadow model passes its own (lot 20.2), so its calls
+	 *                                             shadow model passes its own, so its calls
 	 *                                             never open nor close the active model's.
 	 */
 	public function __construct(

@@ -156,7 +156,7 @@ final class ProviderProfile {
 	 * @param string|array<int|string, mixed> $state     State.
 	 * @param stdClass                        $questions Questions, as sent on the wire (QuestionSet::to_wire()).
 	 * @param Privacy                         $privacy   Privacy options.
-	 * @param PreparedImage[]                 $images    Images of the item (lot 20.3), in the model's own shape.
+	 * @param PreparedImage[]                 $images    Images of the item, in the model's own shape.
 	 * @phpstan-param list<PreparedImage> $images
 	 * @return array<string, mixed>
 	 * @throws InvalidArgumentException When Google's Decisions API cannot take a question key or the state, or when images go to a model SortCapy sends none.

@@ -18,7 +18,7 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * Term suggestions for the SortCapy panel of the block editor (lot 20.4).
+ * Term suggestions for the SortCapy panel of the block editor.
  *
  * POST, never GET: the text of a draft must not end up in a URL or a server
  * log. The cookie nonce (X-WP-Nonce, set by apiFetch) is checked by the REST

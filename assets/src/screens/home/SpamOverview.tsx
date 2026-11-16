@@ -24,7 +24,7 @@ import {
 import { formatNumber } from '@/lib/format';
 
 /**
- * Top of the Dashboard (lot 17): the spam stopped over the period, then
+ * Top of the Dashboard: the spam stopped over the period, then
  * the messages per Source and category.
  *
  * @param props        Props.

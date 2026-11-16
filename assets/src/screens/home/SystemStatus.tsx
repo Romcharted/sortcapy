@@ -46,7 +46,7 @@ function StatusBadge( { status }: { status: CheckStatus } ) {
 
 /**
  * Versions and requirements (GET /sortcapy/v1/health), for users who manage
- * SortCapy. Moved from the lot 1 welcome screen.
+ * SortCapy. Moved from the former welcome screen.
  *
  * @param root0       Props.
  * @param root0.state Health request state.

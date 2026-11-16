@@ -122,7 +122,7 @@ export function parseCap( value: string ): number | null {
 
 /**
  * Name of the gateway's zero data retention option that refuses a model, or
- * null when the model fits the saved privacy options (the rule of lot 20.1,
+ * null when the model fits the saved privacy options (the zero data retention rule,
  * which the shadow model follows without turning the option off).
  *
  * @param settings Settings.
@@ -219,7 +219,7 @@ function ShadowStateAlert( { shadow }: { shadow: ShadowInfo } ) {
 }
 
 /**
- * SortCapy > Settings, "Shadow model" (lot 20.2): a second model that
+ * SortCapy > Settings, "Shadow model": a second model that
  * classifies a sample of the real traffic again, in the background, and
  * decides nothing. Its price is shown next to the active model's, and its
  * spending is capped each month.

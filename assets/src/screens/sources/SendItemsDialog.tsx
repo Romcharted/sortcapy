@@ -138,7 +138,7 @@ function Snippet( {
 
 /**
  * "How to send items" of a custom Source: a PHP function, a REST route and
- * an ability (lot 18 bis).
+ * an ability.
  *
  * @param props         Props.
  * @param props.source  Custom Source.

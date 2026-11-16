@@ -54,7 +54,7 @@ final class Settings {
 	public const ERASE_ON_UNINSTALL = 'erase_on_uninstall';
 
 	/**
-	 * Setting that lets the WordPress AI connector act on its own (lot 18):
+	 * Setting that lets the WordPress AI connector act on its own:
 	 * off by default, its decisions stay suggestions (DecisionPolicy::cap()).
 	 */
 	public const CONNECTOR_ACTS_ALONE = 'connector_acts_alone';
@@ -277,7 +277,7 @@ final class Settings {
 	}
 
 	/**
-	 * The shadow model setting (lot 20.2).
+	 * The shadow model setting.
 	 */
 	public function shadow(): ShadowSettings {
 		$shadow = $this->stored()['shadow'] ?? array();
@@ -571,10 +571,10 @@ final class Settings {
 	}
 
 	/**
-	 * The zero data retention rule of lot 20.1 for the shadow model: a model
+	 * The zero data retention rule for the shadow model: a model
 	 * the gateway does not serve under its zero data retention routing is
 	 * refused while that option is on. Unlike the active model's choice, the
-	 * option is not turned off for the owner (Q5 of lot 20.2): it would also
+	 * option is not turned off for the owner: it would also
 	 * apply to the active model's calls.
 	 *
 	 * @param ShadowSettings      $shadow  Shadow model.

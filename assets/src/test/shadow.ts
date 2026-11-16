@@ -4,8 +4,8 @@
 import type { ShadowInfo } from '@/api/settings';
 
 /**
- * The shadow model as GET /settings returns it when it was never set (lot
- * 20.2), with optional changes.
+ * The shadow model as GET /settings returns it when it was never set,
+ * with optional changes.
  *
  * @param overrides Fields to change.
  */
