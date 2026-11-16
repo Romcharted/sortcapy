@@ -20,9 +20,7 @@ const wpScripts = join(
 const dirArg = process.argv
 	.slice( 2 )
 	.find( ( arg ) => ! arg.startsWith( '--' ) );
-const dir = dirArg
-	? resolve( dirArg )
-	: join( root, 'docs/screenshots' );
+const dir = dirArg ? resolve( dirArg ) : join( root, 'docs/screenshots' );
 const grep = process.argv
 	.find( ( arg ) => arg.startsWith( '--grep=' ) )
 	?.slice( 7 );

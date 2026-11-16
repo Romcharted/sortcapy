@@ -15,8 +15,7 @@ import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 import { test, expect, screenshot, screenshotOptions } from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
-const FIXTURE =
-	'wp-content/plugins/sortcapy/tests/e2e/fixtures/quality.php';
+const FIXTURE = 'wp-content/plugins/sortcapy/tests/e2e/fixtures/quality.php';
 const SITE = process.env.WP_BASE_URL ?? 'http://localhost:8889';
 
 const COLUMNS = [
