@@ -1,11 +1,11 @@
 /**
- * Lot 19: SortCapy > Catalog. The shipped catalog is empty; the
+ * SortCapy > Catalog. The shipped catalog is empty; the
  * sortcapy_e2e_catalog cookie of tests/e2e/fixtures/sortcapy-e2e-catalog.php
  * adds entries through the public filter. Installing is intercepted (no
  * download from WordPress.org during the tests); activating the example
  * Source plugin goes through WordPress' real route. Set
- * SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
- * (docs/screenshots/lot-19), in English then in French.
+ * SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots), in English then in French.
  */
 import type { Locator, Page } from '@playwright/test';
 
@@ -39,7 +39,7 @@ async function cookies( page: Page, catalog: string, locale = 'en_US' ) {
 }
 
 /**
- * Screenshots in English then in French, for the lot report. `open` brings
+ * Screenshots in English then in French, for the documentation. `open` brings
  * the page back to the state to capture after each reload.
  *
  * @param page    Page.
@@ -73,7 +73,7 @@ async function shots(
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 19 — Source catalog', () => {
+test.describe( 'Source catalog', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.deactivatePlugin( EXAMPLE );
 	} );

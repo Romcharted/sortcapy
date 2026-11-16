@@ -1,6 +1,6 @@
 <?php
 /**
- * Lot 13: owner-defined labels (Source API 1.8).
+ * Owner-defined labels (Source API 1.8).
  *
  * @package SortCapy
  */
@@ -28,7 +28,7 @@ use Yoast\WPTestUtils\BrainMonkey\TestCase;
  * @covers \SortCapy\Sources\Source::questions
  * @covers \SortCapy\Sources\Source::flags
  */
-final class Lot13FlagsTest extends TestCase {
+final class SourceLabelsTest extends TestCase {
 
 	private const ACTIONS = array(
 		'note'    => 'Note',
@@ -156,7 +156,7 @@ final class Lot13FlagsTest extends TestCase {
 	}
 
 	public function test_each_label_is_one_yes_no_question_in_the_same_request(): void {
-		$source   = Lot13Test::orders_source();
+		$source   = WooCommerceSourcesTest::orders_source();
 		$settings = self::with_flags( array( self::gift(), self::gift( array( 'id' => 'urgent' ) ) ) );
 
 		$questions = $source->questions( $settings )->all();
@@ -164,11 +164,11 @@ final class Lot13FlagsTest extends TestCase {
 		$this->assertSame( array( 'category', 'flag_gift', 'flag_urgent' ), array_keys( $questions ) );
 		$this->assertInstanceOf( NoulQuestion::class, $questions['flag_gift'] );
 		$this->assertSame( 'The customer says the order is a gift.', $questions['flag_gift']->instructions );
-		$this->assertSame( array( 'category' ), array_keys( Lot12PostsTest::source()->questions( self::base() )->all() ), 'Sources without labels ask nothing more.' );
+		$this->assertSame( array( 'category' ), array_keys( PostsTermChoiceTest::source()->questions( self::base() )->all() ), 'Sources without labels ask nothing more.' );
 	}
 
 	public function test_a_label_is_set_from_its_own_threshold(): void {
-		$source   = Lot13Test::orders_source();
+		$source   = WooCommerceSourcesTest::orders_source();
 		$settings = self::with_flags(
 			array(
 				self::gift(),

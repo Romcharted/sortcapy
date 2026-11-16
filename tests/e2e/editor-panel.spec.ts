@@ -1,12 +1,12 @@
 /**
- * Lot 20.4: the SortCapy panel of the block editor suggests terms for the
+ * The SortCapy panel of the block editor suggests terms for the
  * draft on screen, adds one in a click, saves nothing, and its styles do not
  * touch the editor.
  *
  * Answers come from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: the first
  * term whose name appears in the title or the text, at 93 %. Set
- * SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
- * (docs/screenshots/lot-20-4).
+ * SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots).
  */
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
@@ -127,7 +127,7 @@ async function shot( page: Page, name: string ) {
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 20.4: the SortCapy panel of the block editor', () => {
+test.describe( 'The SortCapy panel of the block editor', () => {
 	const stamp = Date.now().toString( 36 );
 	const terms: Term[] = [];
 

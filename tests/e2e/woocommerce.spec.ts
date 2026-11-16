@@ -1,15 +1,15 @@
 /**
- * Lot 13: WooCommerce orders (risk score) and products (terms), and
+ * WooCommerce orders (risk score) and products (terms), and
  * Formidable Forms messages, end to end.
  *
  * Orders, products and the Formidable form come from
- * tests/e2e/fixtures/lot13-woocommerce.php; one order goes through the real
+ * tests/e2e/fixtures/woocommerce.php; one order goes through the real
  * Store API checkout (cash on delivery). Model answers come from
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php (an order with a throwaway
  * e-mail domain or countries that differ is suspicious; a product gets the
  * category whose name is in its text; "backlink" is spam). Background
  * classifications are run at once with WP-CLI. Set SORTCAPY_SCREENSHOTS_DIR
- * to save the screenshots of the lot report (docs/screenshots/lot-13), in
+ * to save the screenshots (for example artifacts/screenshots), in
  * English then in French.
  */
 import { execFileSync } from 'node:child_process';
@@ -20,7 +20,7 @@ import { test, expect, screenshot, screenshotOptions } from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const FIXTURE =
-	'wp-content/plugins/sortcapy/tests/e2e/fixtures/lot13-woocommerce.php';
+	'wp-content/plugins/sortcapy/tests/e2e/fixtures/woocommerce.php';
 const SITE = process.env.WP_BASE_URL ?? 'http://localhost:8889';
 
 /**
@@ -129,7 +129,7 @@ async function shot( page: Page, name: string ) {
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 13: WooCommerce and Formidable Forms', () => {
+test.describe( 'WooCommerce and Formidable Forms', () => {
 	let form: { form: number; page: number };
 
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -340,7 +340,7 @@ test.describe( 'Lot 13: WooCommerce and Formidable Forms', () => {
 			`global $wpdb; echo (int) $wpdb->get_var( "SELECT is_draft FROM {$wpdb->prefix}frm_items WHERE form_id = ${ form.form } ORDER BY id DESC LIMIT 1" );`
 		);
 		expect( stored ).toBe( '4' );
-		expect( mailbox() ).not.toContain( 'lot 13' );
+		expect( mailbox() ).not.toContain( '(E2E)' );
 
 		await admin.visitAdminPage(
 			'admin.php',

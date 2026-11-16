@@ -22,7 +22,7 @@ use Yoast\WPTestUtils\BrainMonkey\TestCase;
  * @covers \SortCapy\Sources\Posts\PostsSource
  * @covers \SortCapy\Sources\Registrations\RegistrationsSource
  */
-final class Lot6SourcesTest extends TestCase {
+final class PostsAndRegistrationsTest extends TestCase {
 
 	public function set_up(): void {
 		parent::set_up();
@@ -34,7 +34,7 @@ final class Lot6SourcesTest extends TestCase {
 	}
 
 	private static function posts(): PostsSource {
-		return Lot12PostsTest::source();
+		return PostsTermChoiceTest::source();
 	}
 
 	public function test_posts_assign_only_at_the_automatic_threshold_in_add_mode(): void {

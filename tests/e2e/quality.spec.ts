@@ -1,11 +1,11 @@
 /**
- * Lot 15: calibration, model versions, labelled data export and daily
+ * Calibration, model versions, labelled data export and daily
  * statistics, end to end.
  *
  * The decisions, the human feedback and the model change come from
- * tests/e2e/fixtures/lot15-quality.php (see its header for the figures).
+ * tests/e2e/fixtures/quality.php (see its header for the figures).
  * Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots
- * of the lot report (docs/screenshots/lot-15), in English then in French.
+ * (for example artifacts/screenshots), in English then in French.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ import { test, expect, screenshot, screenshotOptions } from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const FIXTURE =
-	'wp-content/plugins/sortcapy/tests/e2e/fixtures/lot15-quality.php';
+	'wp-content/plugins/sortcapy/tests/e2e/fixtures/quality.php';
 const SITE = process.env.WP_BASE_URL ?? 'http://localhost:8889';
 
 const COLUMNS = [
@@ -96,7 +96,7 @@ async function shot( page: Page, name: string ) {
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 15: quality', () => {
+test.describe( 'Quality', () => {
 	// The French screens show what the tests before them changed.
 	test.describe.configure( { mode: 'serial' } );
 

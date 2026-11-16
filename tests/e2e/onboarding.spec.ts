@@ -1,13 +1,13 @@
 /**
- * Lot 11: the first-run setup assistant, the demo mode and the French
+ * The first-run setup assistant, the demo mode and the French
  * translation.
  *
  * Provider answers come from the mu-plugin
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php (fake keys only). The
  * sortcapy_e2e_locale cookie of the same mu-plugin switches the locale to
  * fr_FR without installing WordPress' language pack. Set
- * SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
- * (docs/screenshots/lot-11).
+ * SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots).
  */
 import type { Page, Request } from '@playwright/test';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
@@ -56,7 +56,7 @@ function watchDemoRoutes( page: Page ): Request[] {
 	return leaked;
 }
 
-test.describe( 'Lot 11: setup assistant', () => {
+test.describe( 'Setup assistant', () => {
 	test.beforeEach( async ( { requestUtils } ) => {
 		await resetSite( requestUtils, 'pending' );
 	} );
@@ -179,7 +179,7 @@ test.describe( 'Lot 11: setup assistant', () => {
 	} );
 } );
 
-test.describe( 'Lot 11: demo mode', () => {
+test.describe( 'Demo mode', () => {
 	test.beforeEach( async ( { requestUtils } ) => {
 		await resetSite( requestUtils, 'pending' );
 	} );
@@ -196,7 +196,7 @@ test.describe( 'Lot 11: demo mode', () => {
 		const post = await requestUtils.rest< { id: number } >( {
 			method: 'POST',
 			path: '/wp/v2/posts',
-			data: { title: 'Lot 11 demo post', status: 'publish' },
+			data: { title: 'Demo mode post', status: 'publish' },
 		} );
 		const comment = await requestUtils.rest< { id: number } >( {
 			method: 'POST',
@@ -294,7 +294,7 @@ test.describe( 'Lot 11: demo mode', () => {
 	} );
 } );
 
-test.describe( 'Lot 11: French', () => {
+test.describe( 'French', () => {
 	test.beforeEach( async ( { context, requestUtils } ) => {
 		await resetSite( requestUtils, 'pending' );
 		await context.addCookies( [
@@ -399,7 +399,7 @@ test.describe( 'Lot 11: French', () => {
 	} );
 } );
 
-test.describe( 'Lot 11: WordPress privacy tools', () => {
+test.describe( 'WordPress privacy tools', () => {
 	test( 'the policy guide and Site Health know SortCapy', async ( {
 		admin,
 		page,

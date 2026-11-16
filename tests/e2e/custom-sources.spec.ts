@@ -1,8 +1,8 @@
 /**
- * Lot 18 bis: a custom Source created in the admin, then fed through REST
+ * A custom Source created in the admin, then fed through REST
  * and the sortcapy/submit ability; its doubts reach SortCapy > Review. The
  * provider answers come from the E2E Jev mock. Set SORTCAPY_SCREENSHOTS_DIR
- * to save the screenshots of the lot report (docs/screenshots/lot-18bis).
+ * to save the screenshots (for example artifacts/screenshots).
  */
 import type { Locator, Page } from '@playwright/test';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
@@ -48,7 +48,7 @@ async function deleteCustomSources( requestUtils: RequestUtils ) {
 
 /**
  * Screenshots in English then in French (the Jev mock's sortcapy_e2e_locale
- * cookie), for the lot report. `open` brings the page back to the state to
+ * cookie), for the documentation. `open` brings the page back to the state to
  * capture after each reload.
  *
  * @param page Page.
@@ -87,7 +87,7 @@ async function shots(
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 18 bis: custom sources', () => {
+test.describe( 'Custom sources', () => {
 	test.describe.configure( { mode: 'serial', timeout: 120_000 } );
 
 	test.beforeAll( async ( { requestUtils } ) => {

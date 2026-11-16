@@ -1,5 +1,5 @@
 /**
- * Lot 6: the registration form (a bot refused, a person accepted, a
+ * The registration form (a bot refused, a person accepted, a
  * suspicious account held then approved from the Users screen) and the posts
  * list (a suggested term confirmed, another corrected).
  *
@@ -7,8 +7,8 @@
  * mailinator.com addresses are bots, "sortcapy-e2e-suspicious" is a bot at
  * 0.7 (held for approval), other registrations are genuine; a post gets the
  * first term whose name appears in its title or text. Set
- * SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
- * (docs/screenshots/lot-6).
+ * SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots).
  */
 import { execFileSync } from 'node:child_process';
 import type { Browser } from '@playwright/test';
@@ -55,7 +55,7 @@ async function registerAsVisitor(
 		baseURL: BASE_URL,
 		storageState: { cookies: [], origins: [] },
 	} );
-	// BuddyPress (installed for lot 14) redirects wp-login.php's registration
+	// BuddyPress (installed for the community Sources) redirects wp-login.php's registration
 	// form to its own page while registrations are open: these tests use
 	// WordPress' form (switch of tests/e2e/fixtures/sortcapy-e2e-jev-mock.php).
 	await context.addCookies( [
@@ -106,7 +106,7 @@ async function enable(
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 6 sources', () => {
+test.describe( 'Posts and registrations sources', () => {
 	let run = 0;
 	const stamp = Date.now().toString( 36 );
 

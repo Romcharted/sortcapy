@@ -1,11 +1,10 @@
 /**
- * Lot 12: the posts source sends the custom fields the owner checks (an ACF
+ * The posts source sends the custom fields the owner checks (an ACF
  * field group on posts) and can pick a parent term, then its child.
  *
  * Jev answers come from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: each
  * question gets the first term whose own name appears in the title or the
- * text. Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot
- * report (docs/screenshots/lot-12), in English then in French.
+ * text. Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots (for example artifacts/screenshots), in English then in French.
  */
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
@@ -31,7 +30,7 @@ function wp( ...args: string[] ): string {
 	);
 }
 
-const GROUP = 'group_sortcapy_e2e_lot12';
+const GROUP = 'group_sortcapy_e2e_custom_fields';
 
 async function resetPosts( requestUtils: RequestUtils, enabled: boolean ) {
 	await requestUtils.rest( {
@@ -76,7 +75,7 @@ async function shot( page: Page, name: string ) {
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 12: custom fields and parent then child terms', () => {
+test.describe( 'Custom fields and parent then child terms', () => {
 	const stamp = Date.now().toString( 36 );
 	const terms: Term[] = [];
 

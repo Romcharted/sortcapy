@@ -1,5 +1,5 @@
 /**
- * Lot 17: the anti-spam positioning in the admin.
+ * The anti-spam positioning in the admin.
  *
  * SortCapy > Sources lists contact forms first and the rest under "More
  * sources"; a Contact Form 7 Source gets the Complaint category and the
@@ -11,7 +11,7 @@
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php ("price" → quote,
  * "backlink" → spam, a label is set when the message and its sentence share
  * a theme such as "urgent"). Set SORTCAPY_SCREENSHOTS_DIR to save the
- * screenshots of the lot report (docs/screenshots/lot-17), in English and
+ * screenshots (for example artifacts/screenshots), in English and
  * French.
  */
 import { execFileSync } from 'node:child_process';
@@ -119,7 +119,7 @@ async function openConfigure( admin: Admin, page: Page, id: string ) {
 test.use( screenshotOptions );
 test.describe.configure( { mode: 'serial' } );
 
-test.describe( 'Lot 17: anti-spam positioning', () => {
+test.describe( 'Anti-spam and form sorting', () => {
 	let formId = 0;
 	let pageId = 0;
 
@@ -127,7 +127,7 @@ test.describe( 'Lot 17: anti-spam positioning', () => {
 		await resetSite( requestUtils, 'skipped' );
 		const ids = wp(
 			'eval',
-			'$form = WPCF7_ContactForm::get_template( array( "title" => "Lot 17 contact" ) ); $form->save(); $page = wp_insert_post( array( "post_type" => "page", "post_status" => "publish", "post_title" => "Lot 17 contact", "post_content" => "[contact-form-7 id=\\"" . $form->id() . "\\"]" ) ); echo $form->id() . "," . $page;'
+			'$form = WPCF7_ContactForm::get_template( array( "title" => "Anti-spam contact" ) ); $form->save(); $page = wp_insert_post( array( "post_type" => "page", "post_status" => "publish", "post_title" => "Anti-spam contact", "post_content" => "[contact-form-7 id=\\"" . $form->id() . "\\"]" ) ); echo $form->id() . "," . $page;'
 		).split( ',' );
 		formId = Number( ids[ 0 ] );
 		pageId = Number( ids[ 1 ] );

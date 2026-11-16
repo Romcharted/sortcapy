@@ -1,6 +1,6 @@
 <?php
 /**
- * Lot 13 E2E fixture, run with `wp eval-file`:
+ * E2E fixture of the WooCommerce Sources, run with `wp eval-file`:
  *
  * - `form` creates a Formidable form (with a site notification and a copy to
  *   the visitor) on its own page and prints {form, page};
@@ -27,9 +27,9 @@ $sortcapy_task = (string) ( $sortcapy_args[0] ?? '' );
 if ( 'form' === $sortcapy_task ) {
 	$sortcapy_form   = (int) FrmForm::create(
 		array(
-			'name'        => 'Contact (lot 13)',
+			'name'        => 'Contact (E2E)',
 			'description' => '',
-			'form_key'    => 'sortcapy_lot13_' . wp_rand(),
+			'form_key'    => 'sortcapy_e2e_' . wp_rand(),
 			'status'      => 'published',
 			'is_template' => 0,
 		)
@@ -97,7 +97,7 @@ if ( 'paid-order' === $sortcapy_task ) {
 	$sortcapy_product = wc_get_product(
 		(int) wc_get_products(
 			array(
-				'name'   => 'Gift card (lot 13)',
+				'name'   => 'Gift card (E2E)',
 				'limit'  => 1,
 				'return' => 'ids',
 			)
@@ -105,7 +105,7 @@ if ( 'paid-order' === $sortcapy_task ) {
 	);
 	if ( ! $sortcapy_product ) {
 		$sortcapy_product = new WC_Product_Simple();
-		$sortcapy_product->set_name( 'Gift card (lot 13)' );
+		$sortcapy_product->set_name( 'Gift card (E2E)' );
 		$sortcapy_product->set_regular_price( '100' );
 		// Virtual: the Store API checkout needs no shipping method.
 		$sortcapy_product->set_virtual( true );

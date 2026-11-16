@@ -1,12 +1,12 @@
 /**
- * Lot 20.2: the shadow model. A second model classifies a sample of the real
+ * The shadow model. A second model classifies a sample of the real
  * traffic again in the background, decides nothing, and the Quality screen
  * compares both before "Switch to this model".
  *
  * Every provider response comes from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php
  * (no request leaves the test site, only fake keys are used): Gemini Decision
  * answers "ham" to a text holding "sortcapy-e2e-shadow-differs", where Jev
- * says "spam". Set SORTCAPY_SCREENSHOTS_DIR=docs/screenshots/lot-20-2 to save
+ * says "spam". Set SORTCAPY_SCREENSHOTS_DIR=artifacts/screenshots to save
  * the screenshots.
  */
 import { execFileSync } from 'node:child_process';
@@ -127,7 +127,7 @@ async function postAsVisitor( browser: Browser, link: string, text: string ) {
 	await context.close();
 }
 
-test.describe( 'Lot 20.2: the shadow model', () => {
+test.describe( 'The shadow model', () => {
 	test.beforeEach( async ( { requestUtils } ) => {
 		await reset( requestUtils );
 	} );

@@ -1,6 +1,6 @@
 <?php
 /**
- * Lot 12: parent and child terms, text length shared with custom fields.
+ * Parent and child terms, text length shared with custom fields.
  *
  * @package SortCapy
  */
@@ -34,7 +34,7 @@ use Yoast\WPTestUtils\BrainMonkey\TestCase;
  * @covers \SortCapy\Sources\Source::choice
  * @covers \SortCapy\Pipeline\DecisionPolicy::decide
  */
-final class Lot12PostsTest extends TestCase {
+final class PostsTermChoiceTest extends TestCase {
 
 	public function set_up(): void {
 		parent::set_up();

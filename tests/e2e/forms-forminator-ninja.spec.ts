@@ -1,14 +1,14 @@
 /**
- * Lot 10: Forminator and Ninja Forms messages, end to end.
+ * Forminator and Ninja Forms messages, end to end.
  *
- * Forms and pages come from tests/e2e/fixtures/lot10-forms.php; messages go
+ * Forms and pages come from tests/e2e/fixtures/forminator-ninja-forms.php; messages go
  * through each plugin's own JavaScript. Model answers come from
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php ("price" → quote, "backlink"
  * → spam), e-mails land in the dev mailbox
  * (tools/wp-env/sortcapy-dev-mailbox.php). Forminator keeps spam
  * ("Keep it", the default); Ninja Forms refuses it ("Refuse it").
- * Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
- * (docs/screenshots/lot-10).
+ * Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots).
  */
 import { execFileSync } from 'node:child_process';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
@@ -47,7 +47,7 @@ function wp( ...args: string[] ): string {
 }
 
 const FIXTURE =
-	'wp-content/plugins/sortcapy/tests/e2e/fixtures/lot10-forms.php';
+	'wp-content/plugins/sortcapy/tests/e2e/fixtures/forminator-ninja-forms.php';
 
 /** Forgets the Forminator and Ninja Forms decisions of earlier runs. */
 function forgetDecisions() {
@@ -111,7 +111,7 @@ async function enable(
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 10 form messages', () => {
+test.describe( 'Forminator and Ninja Forms messages', () => {
 	let ids: Ids;
 
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -215,7 +215,7 @@ test.describe( 'Lot 10 form messages', () => {
 		await expect( page.getByRole( 'listbox' ) ).toHaveCount( 0 );
 		const row = page
 			.getByRole( 'row' )
-			.filter( { hasText: 'Lot 10 Forminator' } )
+			.filter( { hasText: 'E2E Forminator' } )
 			.first();
 		await expect( row ).toBeVisible();
 		await expect( row ).toContainText( 'Cheap backlink packages' );

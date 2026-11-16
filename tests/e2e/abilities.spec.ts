@@ -1,5 +1,5 @@
 /**
- * Lot 16: the SortCapy abilities over the Abilities REST API and over MCP,
+ * The SortCapy abilities over the Abilities REST API and over MCP,
  * through MCP Adapter 0.7.1 (installed on the wp-env sites only, never shipped
  * with the plugin). No screen: requests only, as an AI agent would send them.
  * The provider answers come from the E2E Jev mock.
@@ -128,7 +128,7 @@ async function resetComments( requestUtils: RequestUtils ) {
 	} );
 }
 
-test.describe( 'Lot 16: abilities for AI agents', () => {
+test.describe( 'Abilities for AI agents', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.rest( {
 			method: 'POST',
@@ -158,7 +158,7 @@ test.describe( 'Lot 16: abilities for AI agents', () => {
 			'sortcapy/classify',
 			'sortcapy/get-rules',
 			'sortcapy/stats',
-			// Lot 18 bis: items for custom sources.
+			// Items for custom sources.
 			'sortcapy/submit',
 			'sortcapy/update-rules',
 		] );

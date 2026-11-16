@@ -1,6 +1,6 @@
 <?php
 /**
- * Lot 13: order signals, risk score, masking and the shared terms Source.
+ * Order signals, risk score, masking and the shared terms Source.
  *
  * @package SortCapy
  */
@@ -37,7 +37,7 @@ use Yoast\WPTestUtils\BrainMonkey\TestCase;
  * @covers \SortCapy\Sources\Forms\PersonalData::scrub_emails
  * @covers \SortCapy\Sources\Posts\TermsSource
  */
-final class Lot13Test extends TestCase {
+final class WooCommerceSourcesTest extends TestCase {
 
 	public function set_up(): void {
 		parent::set_up();
@@ -146,9 +146,9 @@ final class Lot13Test extends TestCase {
 		$this->assertSame( '1.8', self::orders()->min_core_version() );
 		$this->assertSame( MetaMirror::ORDER, self::orders()->object_type() );
 		$this->assertSame( array(), self::orders()->hooks(), 'Never in the checkout request.' );
-		$this->assertSame( '1.6', Lot12PostsTest::source()->min_core_version() );
-		$this->assertInstanceOf( TermsSource::class, Lot12PostsTest::source() );
-		$this->assertSame( 'Choose the term that best describes this content published on a website.', Lot12PostsTest::source()->instructions(), 'Unchanged for posts.' );
+		$this->assertSame( '1.6', PostsTermChoiceTest::source()->min_core_version() );
+		$this->assertInstanceOf( TermsSource::class, PostsTermChoiceTest::source() );
+		$this->assertSame( 'Choose the term that best describes this content published on a website.', PostsTermChoiceTest::source()->instructions(), 'Unchanged for posts.' );
 	}
 
 	private static function orders(): OrdersSource {

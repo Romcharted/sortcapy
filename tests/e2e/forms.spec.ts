@@ -1,5 +1,5 @@
 /**
- * Lot 9: a Contact Form 7 form sorted and routed, end to end.
+ * A Contact Form 7 form sorted and routed, end to end.
  *
  * The Sources screen gives "Quote request" its own address; messages are
  * then submitted on a page of the site, through Contact Form 7's own
@@ -8,8 +8,8 @@
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: "price" → quote, "backlink"
  * → spam, "sortcapy-e2e-unsure" → low confidence. Flamingo keeps the
  * messages, so the unsure one waits on SortCapy > Review.
- * Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
- * (docs/screenshots/lot-9).
+ * Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots).
  */
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
@@ -55,7 +55,7 @@ function mailbox(): Mail[] {
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 9 form messages', () => {
+test.describe( 'Contact Form 7 messages', () => {
 	let formId = 0;
 	let pageId = 0;
 
@@ -67,7 +67,7 @@ test.describe( 'Lot 9 form messages', () => {
 		} );
 		const ids = wp(
 			'eval',
-			'$form = WPCF7_ContactForm::get_template( array( "title" => "Lot 9 contact" ) ); $form->save(); $page = wp_insert_post( array( "post_type" => "page", "post_status" => "publish", "post_title" => "Lot 9 contact", "post_content" => "[contact-form-7 id=\\"" . $form->id() . "\\"]" ) ); echo $form->id() . "," . $page;'
+			'$form = WPCF7_ContactForm::get_template( array( "title" => "E2E contact" ) ); $form->save(); $page = wp_insert_post( array( "post_type" => "page", "post_status" => "publish", "post_title" => "E2E contact", "post_content" => "[contact-form-7 id=\\"" . $form->id() . "\\"]" ) ); echo $form->id() . "," . $page;'
 		).split( ',' );
 		formId = Number( ids[ 0 ] );
 		pageId = Number( ids[ 1 ] );
@@ -196,7 +196,7 @@ test.describe( 'Lot 9 form messages', () => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
 		const row = page
 			.getByRole( 'row' )
-			.filter( { hasText: 'Lot 9 contact' } )
+			.filter( { hasText: 'E2E contact' } )
 			.first();
 		await expect( row ).toBeVisible();
 		await expect( row ).toContainText( 'sortcapy-e2e-unsure' );

@@ -1,12 +1,12 @@
 /**
- * Lot 18: the WordPress AI connector as a fallback for sites without a
+ * The WordPress AI connector as a fallback for sites without a
  * SortCapy key.
  *
  * The connector is the real "AI Provider for OpenAI" plugin (pinned in
  * .wp-env.test.json); every request it makes is answered by the mu-plugin
  * tests/e2e/fixtures/sortcapy-e2e-openai-mock.php, so nothing reaches
- * api.openai.com. Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots of
- * the lot report (docs/screenshots/lot-18).
+ * api.openai.com. Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots).
  */
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -99,7 +99,7 @@ async function postAsVisitor( browser: Browser, link: string, text: string ) {
 
 /**
  * Screenshots of an element in English then in French (the Jev mock's
- * sortcapy_e2e_locale cookie), for the lot report.
+ * sortcapy_e2e_locale cookie), for the documentation.
  *
  * @param page   Page.
  * @param target Element to capture.
@@ -134,10 +134,10 @@ async function shots( page: Page, target: Locator, name: string ) {
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 18 WordPress AI connector', () => {
+test.describe( 'WordPress AI connector', () => {
 	// The tests need the AI Client and the OpenAI connector plugin, which
 	// requires WordPress 7.0; SortCapy supports 6.9 too (the version matrix
-	// of lot 20 runs these tests on both).
+	// runs these tests on both).
 	test.skip(
 		wpCli(
 			'eval',

@@ -1,6 +1,6 @@
 <?php
 /**
- * Posts Source, lot 12: custom fields and parent then child terms.
+ * Posts Source: custom fields and parent then child terms.
  *
  * @package SortCapy
  */
@@ -31,7 +31,7 @@ require_once __DIR__ . '/Support/SourceTestCase.php';
  * @covers \SortCapy\Sources\Posts\PostsSource
  * @covers \SortCapy\Sources\Posts\MetaFields
  */
-final class PostsLot12Test extends SourceTestCase {
+final class PostsCustomFieldsTest extends SourceTestCase {
 
 	private int $author;
 

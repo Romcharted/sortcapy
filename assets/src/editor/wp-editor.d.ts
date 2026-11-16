@@ -5,7 +5,7 @@
  * WordPress at run time (wp.plugins, wp.editor, wp.data: webpack externals of
  * @wordpress/scripts) and are not npm dependencies of SortCapy. These
  * declarations cover only what assets/src/editor/index.tsx calls; the E2E
- * test (tests/e2e/lot20-4-editor.spec.ts) checks them against the real editor.
+ * test (tests/e2e/editor-panel.spec.ts) checks them against the real editor.
  */
 
 declare module '@wordpress/plugins' {

@@ -1,10 +1,10 @@
 /**
- * Lot 20.1: Gemini Decision 1, the models compared with their prices, and the
+ * Gemini Decision 1, the models compared with their prices, and the
  * pause of the calls when the provider refuses the key.
  *
  * Every provider response comes from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php
  * (no request leaves the test site, only fake keys are used). Set
- * SORTCAPY_SCREENSHOTS_DIR=docs/screenshots/lot-20-1 to save the screenshots.
+ * SORTCAPY_SCREENSHOTS_DIR=artifacts/screenshots to save the screenshots.
  */
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -99,7 +99,7 @@ async function postAsVisitor( browser: Browser, link: string, text: string ) {
 	await context.close();
 }
 
-test.describe( 'Lot 20.1: Gemini Decision 1 and refused keys', () => {
+test.describe( 'Gemini Decision 1 and refused keys', () => {
 	test.beforeEach( async ( { requestUtils } ) => {
 		await reset( requestUtils );
 	} );

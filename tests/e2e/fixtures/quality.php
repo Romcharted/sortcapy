@@ -1,9 +1,9 @@
 <?php
 /**
- * Lot 15 E2E fixture, run with `wp eval-file`:
+ * E2E fixture of the Quality screen, run with `wp eval-file`:
  *
  * - `setup` writes the decisions and human feedback of the Comments source
- *   over the last 30 days (prompt version `e2e-lot15`), a switch from Jev
+ *   over the last 30 days (prompt version `e2e-quality`), a switch from Jev
  *   1.13 to Jev 1.14 fifteen days ago in the model history, and stores the
  *   finished days in the daily statistics; prints {decisions, feedback};
  * - `teardown` removes them and empties the daily statistics.
@@ -28,15 +28,15 @@ if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) ) {
 $sortcapy_args = (array) ( $args ?? array() );
 $sortcapy_task = (string) ( $sortcapy_args[0] ?? '' );
 
-const SORTCAPY_LOT15_VERSION = 'e2e-lot15';
+const SORTCAPY_QUALITY_VERSION = 'e2e-quality';
 
 /**
  * Removes what setup wrote.
  */
-function sortcapy_lot15_clean(): void {
+function sortcapy_quality_clean(): void {
 	global $wpdb;
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}sortcapy_feedback WHERE prompt_version = %s", SORTCAPY_LOT15_VERSION ) );
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}sortcapy_decisions WHERE prompt_version = %s", SORTCAPY_LOT15_VERSION ) );
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}sortcapy_feedback WHERE prompt_version = %s", SORTCAPY_QUALITY_VERSION ) );
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}sortcapy_decisions WHERE prompt_version = %s", SORTCAPY_QUALITY_VERSION ) );
 	$wpdb->query( "DELETE FROM {$wpdb->prefix}sortcapy_stats_daily" );
 	delete_option( 'sortcapy_stats_rolled_until' );
 	delete_option( 'sortcapy_model_history' );
@@ -44,7 +44,7 @@ function sortcapy_lot15_clean(): void {
 
 if ( 'setup' === $sortcapy_task ) {
 	global $wpdb;
-	sortcapy_lot15_clean();
+	sortcapy_quality_clean();
 	// Feedback left by the other specs would change the suggestion: the
 	// calibration of this spec rests on its own rows only (test site).
 	$wpdb->query( "DELETE FROM {$wpdb->prefix}sortcapy_feedback WHERE source = 'comments'" );
@@ -75,7 +75,7 @@ if ( 'setup' === $sortcapy_task ) {
 					'object_type'    => 'comment',
 					'object_id'      => 900000 + $sortcapy_day * 10 + $sortcapy_i,
 					'context'        => 'realtime',
-					'prompt_version' => SORTCAPY_LOT15_VERSION,
+					'prompt_version' => SORTCAPY_QUALITY_VERSION,
 					'label'          => $sortcapy_row[0],
 					'confidence'     => $sortcapy_row[1],
 					'provider'       => 'openrouter',
@@ -107,7 +107,7 @@ if ( 'setup' === $sortcapy_task ) {
 					'decision_id'    => 800000 + ( ++$sortcapy_decision ),
 					'source'         => 'comments',
 					'model'          => 'typesafe/jev-1.14-20261014',
-					'prompt_version' => SORTCAPY_LOT15_VERSION,
+					'prompt_version' => SORTCAPY_QUALITY_VERSION,
 					'predicted'      => $sortcapy_group[0],
 					'label'          => $sortcapy_group[2] ? $sortcapy_group[0] : ( 'spam' === $sortcapy_group[0] ? 'ham' : 'spam' ),
 					'confidence'     => $sortcapy_group[1],
@@ -150,6 +150,6 @@ if ( 'setup' === $sortcapy_task ) {
 		)
 	);
 } elseif ( 'teardown' === $sortcapy_task ) {
-	sortcapy_lot15_clean();
+	sortcapy_quality_clean();
 	echo wp_json_encode( array( 'ok' => true ) );
 }//end if

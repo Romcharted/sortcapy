@@ -1,13 +1,13 @@
 /**
- * Lot 7: a bulk job from the Bulk screen (estimate, start, pause, resume, done)
+ * A bulk job from the Bulk screen (estimate, start, pause, resume, done)
  * and from WP-CLI.
  *
  * Jev answers come from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: a post
  * gets the first term whose name appears in its title, and every request is
  * billed by length (0.042 USD per million tokens), so the estimate has a real
  * range. The posts are dated 29 February 2024 so that the selection holds them
- * only. Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
- * (docs/screenshots/lot-7).
+ * only. Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots).
  */
 import { execFileSync } from 'node:child_process';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
@@ -50,7 +50,7 @@ async function cancelJobs( requestUtils: RequestUtils ) {
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 7 bulk jobs', () => {
+test.describe( 'Bulk jobs', () => {
 	const stamp = Date.now().toString( 36 );
 	const terms: Term[] = [];
 	const posts: Post[] = [];

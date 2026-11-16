@@ -1,12 +1,12 @@
 /**
- * Lot 8: Cloudflare as a provider (Jev wrapped in `input`, Clef natively),
+ * Cloudflare as a provider (Jev wrapped in `input`, Clef natively),
  * account ID, price and text limit per model.
  *
  * Every Cloudflare response comes from the mu-plugin
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php (tokens starting with
  * "cf-e2e-valid" succeed): no request leaves the test site. Set
- * SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
- * (docs/screenshots/lot-8).
+ * SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots).
  */
 import { execFileSync } from 'node:child_process';
 
@@ -45,7 +45,7 @@ function wp( ...args: string[] ): string {
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 8 providers', () => {
+test.describe( 'Cloudflare and model limits', () => {
 	test.beforeEach( async ( { requestUtils } ) => {
 		await requestUtils.rest( {
 			method: 'DELETE',
@@ -115,7 +115,7 @@ test.describe( 'Lot 8 providers', () => {
 		await account.fill( ACCOUNT );
 		await root.getByLabel( 'API key', { exact: true } ).fill( TOKEN );
 
-		// Lot 20.1: the models side by side, with their prices.
+		// The models side by side, with their prices.
 		const models = root.getByRole( 'table', {
 			name: 'Models available on Cloudflare',
 		} );

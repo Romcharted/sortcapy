@@ -1,5 +1,5 @@
 /**
- * Lot 20.3: images and attachments. A Source's "Send images to the model"
+ * Images and attachments. A Source's "Send images to the model"
  * option, greyed with the reason for a model that reads no image; a review's
  * photo read in the background by a model that does.
  *
@@ -7,7 +7,7 @@
  * (no request leaves the test site, only fake keys are used): a request with
  * an image whose text holds "sortcapy-e2e-photo" is spam. Customer Reviews
  * for WooCommerce keeps the photo (comment meta `ivole_review_image2`). Set
- * SORTCAPY_SCREENSHOTS_DIR=docs/screenshots/lot-20-3 to save the screenshots.
+ * SORTCAPY_SCREENSHOTS_DIR=artifacts/screenshots to save the screenshots.
  */
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -74,7 +74,7 @@ async function reset( requestUtils: RequestUtils ) {
 	wpCli( 'option', 'delete', 'sortcapy_e2e_last_images' );
 }
 
-test.describe( 'Lot 20.3: images and attachments', () => {
+test.describe( 'Images and attachments', () => {
 	test.beforeEach( async ( { requestUtils } ) => {
 		await reset( requestUtils );
 		await requestUtils.rest( {
@@ -233,7 +233,7 @@ test.describe( 'Lot 20.3: images and attachments', () => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
 		await queue;
 		// Once loaded, an empty queue offers a shortcut instead of the filters
-		// (see lot10-forms.spec.ts).
+		// (see forms-forminator-ninja.spec.ts).
 		await expect( page.getByLabel( 'Loading…' ) ).toHaveCount( 0 );
 		const shortcut = page.getByRole( 'button', {
 			name: 'See the spam blocked with confidence',

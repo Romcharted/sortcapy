@@ -1,6 +1,6 @@
 <?php
 /**
- * Lot 10 E2E fixture: a Forminator form and a Ninja Forms form, each on its
+ * E2E fixture: a Forminator form and a Ninja Forms form, each on its
  * own page. Run with `wp eval-file … create` (prints the IDs as JSON) or
  * `wp eval-file … delete <forminator id> <ninja forms id> <page> <page>`.
  *
@@ -42,18 +42,18 @@ $sortcapy_field      = static fn ( string $id, string $type, string $label ): ar
 	),
 );
 $sortcapy_forminator = Forminator_API::add_form(
-	'Lot 10 Forminator',
+	'E2E Forminator',
 	array(
 		$sortcapy_field( 'name-1', 'name', 'Your name' ),
 		$sortcapy_field( 'email-1', 'email', 'Email Address' ),
 		$sortcapy_field( 'textarea-1', 'textarea', 'Message' ),
 	),
-	array( 'formName' => 'Lot 10 Forminator' )
+	array( 'formName' => 'E2E Forminator' )
 );
 
 // Ninja Forms: Store Submission, an e-mail to the site, a success message.
 $sortcapy_nf = Ninja_Forms()->form()->get();
-$sortcapy_nf->update_setting( 'title', 'Lot 10 Ninja Forms' );
+$sortcapy_nf->update_setting( 'title', 'E2E Ninja Forms' );
 $sortcapy_nf->save();
 $sortcapy_nf_id = (int) $sortcapy_nf->get_id();
 $sortcapy_order = 0;
@@ -93,7 +93,7 @@ foreach ( array(
 		'label'               => 'Admin Email',
 		'active'              => 1,
 		'to'                  => '{wp:admin_email}',
-		'email_subject'       => 'New message from Lot 10',
+		'email_subject'       => 'New message from the E2E site',
 		'email_message'       => '{field:message}',
 		'email_message_plain' => '{field:message}',
 		'email_format'        => 'plain',
@@ -118,8 +118,8 @@ WPN_Helper::delete_nf_cache( $sortcapy_nf_id );
 
 $sortcapy_pages = array();
 foreach ( array(
-	'Lot 10 Forminator'  => '[forminator_form id="' . (int) $sortcapy_forminator . '"]',
-	'Lot 10 Ninja Forms' => '[ninja_form id=' . $sortcapy_nf_id . ']',
+	'E2E Forminator'  => '[forminator_form id="' . (int) $sortcapy_forminator . '"]',
+	'E2E Ninja Forms' => '[ninja_form id=' . $sortcapy_nf_id . ']',
 ) as $sortcapy_title => $sortcapy_content ) {
 	$sortcapy_pages[] = wp_insert_post(
 		array(

@@ -1,14 +1,14 @@
 /**
- * Lot 14: bbPress forums, BuddyPress activity and BuddyPress registrations,
+ * bbPress forums, BuddyPress activity and BuddyPress registrations,
  * end to end, through their own front-end forms.
  *
- * The forum, the member (lot14member / password) and BuddyPress' register
- * page come from tests/e2e/fixtures/lot14-communities.php. Model answers
+ * The forum, the member (communitymember / password) and BuddyPress' register
+ * page come from tests/e2e/fixtures/communities.php. Model answers
  * come from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php ("replica" is spam,
  * "idiot" is aggressive; a sign-up from mailinator is a bot, one whose
  * username holds "sortcapy-e2e-suspicious" is held). Set
- * SORTCAPY_SCREENSHOTS_DIR to save the screenshots of the lot report
- * (docs/screenshots/lot-14), in English then in French.
+ * SORTCAPY_SCREENSHOTS_DIR to save the screenshots
+ * (for example artifacts/screenshots), in English then in French.
  */
 import { execFileSync } from 'node:child_process';
 import type { Browser, Page } from '@playwright/test';
@@ -18,7 +18,7 @@ import { test, expect, screenshot, screenshotOptions } from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const FIXTURE =
-	'wp-content/plugins/sortcapy/tests/e2e/fixtures/lot14-communities.php';
+	'wp-content/plugins/sortcapy/tests/e2e/fixtures/communities.php';
 const SITE = process.env.WP_BASE_URL ?? 'http://localhost:8889';
 const SOURCES = [ 'forums', 'activity', 'bp_signups' ];
 
@@ -74,7 +74,7 @@ async function reset(
  * A page of a new browser context: logged in as the member, or a visitor.
  *
  * @param browser Browser.
- * @param member  Whether to log in as lot14member.
+ * @param member  Whether to log in as communitymember.
  */
 async function visitorPage( browser: Browser, member: boolean ) {
 	const context = await browser.newContext( {
@@ -86,7 +86,7 @@ async function visitorPage( browser: Browser, member: boolean ) {
 		await page.goto(
 			`/wp-login.php?redirect_to=${ encodeURIComponent( `${ SITE }/` ) }`
 		);
-		await page.locator( '#user_login' ).fill( 'lot14member' );
+		await page.locator( '#user_login' ).fill( 'communitymember' );
 		await page.locator( '#user_pass' ).fill( 'password' );
 		await page.locator( '#wp-submit' ).click();
 		await page.waitForURL(
@@ -121,7 +121,7 @@ async function shot( page: Page, name: string ) {
 
 test.use( screenshotOptions );
 
-test.describe( 'Lot 14: bbPress and BuddyPress', () => {
+test.describe( 'bbPress and BuddyPress', () => {
 	// The French screens show what the tests before them created.
 	test.describe.configure( { mode: 'serial' } );
 
@@ -266,29 +266,29 @@ test.describe( 'Lot 14: bbPress and BuddyPress', () => {
 			await visitor.waitForLoadState();
 		};
 
-		await register( 'lot14bot', 'lot14bot@mailinator.com' );
+		await register( 'communitybot', 'communitybot@mailinator.com' );
 		await expect(
 			visitor.getByText( 'This registration could not be accepted.' )
 		).toBeVisible();
 		await screenshot( visitor, 'en-05-register-refused' );
-		expect( fixture< { id: number } >( 'signup', 'lot14bot' ).id ).toBe(
+		expect( fixture< { id: number } >( 'signup', 'communitybot' ).id ).toBe(
 			0
 		);
 
 		await register(
-			'lot14-sortcapy-e2e-suspicious',
-			'lot14pat@example.org'
+			'community-sortcapy-e2e-suspicious',
+			'communitypat@example.org'
 		);
 		await visitor.context().close();
 		const signup = fixture< { id: number; state: string } >(
 			'signup',
-			'lot14-sortcapy-e2e-suspicious'
+			'community-sortcapy-e2e-suspicious'
 		);
 		expect( signup.state ).toBe( 'awaiting_approval' );
 
 		await admin.visitAdminPage( 'users.php', 'page=bp-signups' );
 		const cell = page.locator(
-			`#signup-${ signup.id } td.column-sortcapy, tr:has-text("lot14-sortcapy-e2e-suspicious") td.column-sortcapy`
+			`#signup-${ signup.id } td.column-sortcapy, tr:has-text("community-sortcapy-e2e-suspicious") td.column-sortcapy`
 		);
 		await expect( cell.first() ).toContainText(
 			'Awaiting your approval (no activation e-mail)'

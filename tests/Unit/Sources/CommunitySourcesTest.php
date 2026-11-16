@@ -25,7 +25,7 @@ use Yoast\WPTestUtils\BrainMonkey\TestCase;
  * @covers \SortCapy\Sources\Community\SignupsSource
  * @covers \SortCapy\Db\MetaMirror
  */
-final class Lot14CommunityTest extends TestCase {
+final class CommunitySourcesTest extends TestCase {
 
 	public function set_up(): void {
 		parent::set_up();

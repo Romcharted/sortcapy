@@ -271,4 +271,4 @@ Add the same `mcpServers` object to `.cursor/mcp.json` in your project, or to `~
   - the HTTP verbs;
   - the same refusals as `POST /sources/{id}`;
   - that nothing is written by `classify`.
-- End-to-end test: `tests/e2e/lot16-abilities.spec.ts`. It covers the REST API, and MCP over HTTP with MCP Adapter 0.7.1, which the wp-env sites install (`.wp-env.json`, `.wp-env.test.json`).
+- End-to-end test: `tests/e2e/abilities.spec.ts`. It covers the REST API, and MCP over HTTP with MCP Adapter 0.7.1, which the wp-env sites install (`.wp-env.json`, `.wp-env.test.json`).
