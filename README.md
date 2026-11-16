@@ -71,6 +71,16 @@ Almost nothing. SortCapy uses a decision model, not a chatbot: it answers a few 
 
 </details>
 
+## Screenshots
+
+| Dashboard | Review queue |
+| --- | --- |
+| [![The SortCapy dashboard: spam stopped, messages by category, decisions, accuracy and cost](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![The review queue, empty: every item was sorted with enough confidence](docs/screenshots/review-queue.png)](docs/screenshots/review-queue.png) |
+| **Source settings** | **Setup assistant** |
+| [![The settings of a source: thresholds and categories, each with its action](docs/screenshots/source-settings.png)](docs/screenshots/source-settings.png) | [![The first-run setup assistant](docs/screenshots/setup-assistant.png)](docs/screenshots/setup-assistant.png) |
+
+More screens in [docs/screenshots](docs/screenshots).
+
 ## The Capy promise
 
 - **No nags, no ads** in your admin. No upsell banners, no "rate us" pop-ups.
@@ -88,7 +98,7 @@ The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stat
 
 ## Status
 
-**Early development.** Lots 1 to 18 bis of 22 are done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, abilities for AI agents, the WordPress AI connector as a fallback, multisite and custom sources. Still to come: the catalogue of Sources, stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
+**Early development.** Done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, abilities for AI agents, the WordPress AI connector as a fallback, multisite, custom sources, the catalogue of Sources, Gemini Decision 1, the shadow model, images, the block editor panel and the weekly summary e-mail. Still to come: stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
 
 ## Stack
 
@@ -199,32 +209,39 @@ Details: [docs/architecture.md](docs/architecture.md). Measures of real-time and
 
 ## Roadmap
 
-| Lot | Scope | Version |
-| --- | --- | --- |
-| 1 | **Foundations** (done) | V1 |
-| 2 | Art direction, logo and the Capy mascot | V1 |
-| 3 | **Jev client, providers (TypeSafe, OpenRouter, Vercel) and settings** (done) | V1 |
-| 4 | **Engine and comments Source (real time)** (done) | V1 |
-| 5 | **Review queue, feedback and statistics** (done) | V1 |
-| 6 | **Posts / custom post types / taxonomies and registrations Sources** (done) | V1 |
-| 7 | **Bulk processing with cost estimate** (done) | V1 |
-| 8 | **Providers: Cloudflare (Jev and Clef), price and limits per model** (done) | V1 |
-| 9 | **Forms (1): Contact Form 7, WPForms, Fluent Forms** (done) | V1 |
-| 10 | **Forms (2): Forminator and Ninja Forms** (done) | V1 |
-| 11 | **Onboarding, demo mode, privacy, French translation** (done) | V1 |
-| 12 | **Posts and custom post types: custom fields and term choice** (done) | V1 |
-| 13 | **WooCommerce orders and products, Formidable Forms** (done) | V1 |
-| 14 | **Communities: bbPress and BuddyPress** (done) | V1 |
-| 15 | **Calibration, daily statistics, labelled data export, model comparison** (done) | V1 |
-| 16 | **Abilities API and MCP for AI agents (classify, stats, rules)** (done) | V1 |
-| 17 | **Positioning: smart anti-spam and form sorting (readme, admin texts, screen order)** (done) | V1 |
-| 18 | **WordPress AI connector as a fallback, WordPress Multisite** (done) | V1 |
-| 18 bis | **Custom Source: created in the admin, fed by PHP, REST or an ability** (done) | V1 |
-| 19 | **Catalogue of Sources in the admin (infrastructure)** (done) | V1 |
-| 20 | Stabilisation: manual tests, security review, version matrix, performance | V1 |
-| 20.1 | **Gemini Decision 1, model choice with prices, pause on a refused key** (done) | V1 |
-| 20.2 | **Shadow model: compare two models on the real traffic** (done) | V1 |
-| 21 | 1.0.0 release (GitHub and wordpress.org) | V1 |
+Everything below is planned for the 1.0.0 release.
+
+Done:
+
+- Foundations
+- Art direction, logo and the Capy mascot
+- Jev client, providers (TypeSafe, OpenRouter, Vercel) and settings
+- Engine and comments Source (real time)
+- Review queue, feedback and statistics
+- Posts / custom post types / taxonomies and registrations Sources
+- Bulk processing with cost estimate
+- Providers: Cloudflare (Jev and Clef), price and limits per model
+- Forms: Contact Form 7, WPForms, Fluent Forms, Forminator and Ninja Forms
+- Onboarding, demo mode, privacy, French translation
+- Posts and custom post types: custom fields and term choice
+- WooCommerce orders and products, Formidable Forms
+- Communities: bbPress and BuddyPress
+- Calibration, daily statistics, labelled data export, model comparison
+- Abilities API and MCP for AI agents (classify, stats, rules)
+- Positioning: smart anti-spam and form sorting (readme, admin texts, screen order)
+- WordPress AI connector as a fallback, WordPress Multisite
+- Custom Source: created in the admin, fed by PHP, REST or an ability
+- Catalogue of Sources in the admin (infrastructure)
+- Gemini Decision 1, model choice with prices, pause on a refused key
+- Shadow model: compare two models on the real traffic
+- Images and attachments sent to the models that read them
+- SortCapy panel in the block editor
+- Weekly summary e-mail
+
+Next:
+
+- Stabilisation: manual tests, security review, version matrix, performance
+- 1.0.0 release (GitHub and wordpress.org)
 
 ## License
 

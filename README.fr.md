@@ -71,6 +71,18 @@ Presque rien. SortCapy utilise un modèle de décision, pas un chatbot : il rép
 
 </details>
 
+## Captures d'écran
+
+Captures de l'interface en anglais (l'extension est aussi traduite en français).
+
+| Tableau de bord | File de revue |
+| --- | --- |
+| [![Le tableau de bord de SortCapy : spam bloqué, messages par catégorie, décisions, précision et coût](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![La file de revue, vide : chaque élément a été trié avec assez de confiance](docs/screenshots/review-queue.png)](docs/screenshots/review-queue.png) |
+| **Réglages d'une source** | **Assistant de configuration** |
+| [![Les réglages d'une source : seuils et catégories, chacune avec son action](docs/screenshots/source-settings.png)](docs/screenshots/source-settings.png) | [![L'assistant de premier lancement](docs/screenshots/setup-assistant.png)](docs/screenshots/setup-assistant.png) |
+
+Autres écrans dans [docs/screenshots](docs/screenshots).
+
 ## La promesse de Capy
 
 - **Ni harcèlement, ni pub** dans votre admin. Pas de bannière pour la version payante, pas de fenêtre « notez-nous ».
@@ -88,6 +100,6 @@ Les abilities vérifient les droits de l'utilisateur WordPress. `classify` n'app
 
 ## État du projet
 
-**Développement en cours.** Les lots 1 à 18 bis sur 22 sont terminés : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, abilities pour les agents IA, le connecteur IA de WordPress en solution de repli, le multisite et les sources personnalisées. Restent : le catalogue de Sources, la stabilisation, puis la version 1.0.0.
+**Développement en cours.** Déjà fait : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, abilities pour les agents IA, le connecteur IA de WordPress en solution de repli, le multisite, les sources personnalisées, le catalogue de Sources, Gemini Decision 1, le modèle ombre, les images, le panneau de l'éditeur de blocs et le résumé hebdomadaire par e-mail. Restent : la stabilisation, puis la version 1.0.0.
 
 Le reste de la documentation (installation, scripts, architecture) est en anglais : voir [README.md](README.md).
