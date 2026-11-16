@@ -37,6 +37,7 @@ use SortCapy\Export\LabelledExport;
 use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Jobs\BulkScheduler;
 use SortCapy\Multisite\Network;
+use SortCapy\Multisite\SiteRun;
 use SortCapy\Pipeline\ImagePass;
 use SortCapy\Pipeline\Pipeline;
 use SortCapy\Providers\WpAiClientProvider;
@@ -53,6 +54,7 @@ use SortCapy\Rest\DigestController;
 use SortCapy\Rest\EditorController;
 use SortCapy\Rest\HealthController;
 use SortCapy\Rest\JobsController;
+use SortCapy\Rest\NetworkBulkController;
 use SortCapy\Rest\NetworkController;
 use SortCapy\Rest\NetworkSettingsController;
 use SortCapy\Rest\OnboardingController;
@@ -357,6 +359,19 @@ final class Plugin {
 				$this->container->get( BulkScheduler::class )->watchdog();
 			}
 		);
+		// A network bulk run, estimated and started in each site's own queue.
+		add_action(
+			SiteRun::ESTIMATE_HOOK,
+			function ( $run_id = null ): void {
+				$this->container->get( SiteRun::class )->estimate( $run_id );
+			}
+		);
+		add_action(
+			SiteRun::START_HOOK,
+			function ( $run_id = null ): void {
+				$this->container->get( SiteRun::class )->start( $run_id );
+			}
+		);
 		add_action(
 			Webhook::HOOK,
 			function ( $job = null ): void {
@@ -415,6 +430,7 @@ final class Plugin {
 				$this->container->get( QualityController::class )->register_routes();
 				$this->container->get( NetworkController::class )->register_routes();
 				$this->container->get( NetworkSettingsController::class )->register_routes();
+				$this->container->get( NetworkBulkController::class )->register_routes();
 				$this->container->get( CustomSourcesController::class )->register_routes();
 				$this->container->get( CatalogController::class )->register_routes();
 				$this->container->get( EditorController::class )->register_routes();

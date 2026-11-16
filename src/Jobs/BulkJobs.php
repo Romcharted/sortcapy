@@ -13,6 +13,7 @@ use SortCapy\Db\JobRepository;
 use SortCapy\Jev\CircuitBreaker;
 use SortCapy\Jev\ErrorKind;
 use SortCapy\Jev\JevException;
+use SortCapy\Multisite\SiteRun;
 use SortCapy\Settings\Settings;
 use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Registry;
@@ -71,6 +72,15 @@ final class BulkJobs {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Whether a job is running or paused for a Source (one at a time).
+	 *
+	 * @param string $source Source identifier.
+	 */
+	public function has_active( string $source ): bool {
+		return null !== $this->jobs->active_for( $source );
 	}
 
 	/**
@@ -214,6 +224,7 @@ final class BulkJobs {
 			'last_error'      => $job->last_error,
 			'error_message'   => null === $job->last_error ? null : $this->error_message( $job->last_error ),
 			'stalled'         => $this->scheduler->is_stalled( $job ),
+			'from_network'    => is_multisite() && SiteRun::started( $job->id ),
 			'eta_seconds'     => $eta,
 			'created_at'      => self::iso( $job->created_at ),
 			'updated_at'      => self::iso( $job->updated_at ),
