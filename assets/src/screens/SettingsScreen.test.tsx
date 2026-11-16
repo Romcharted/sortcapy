@@ -217,6 +217,7 @@ function settings( providers: ProviderInfo[] = [] ): Settings {
 		retention: { raw_days: 15, decision_days: 90, feedback_days: 0 },
 		demo: false,
 		demo_available: true,
+		follows_network: false,
 		erase_on_uninstall: true,
 		breaker: {
 			open: false,
@@ -762,6 +763,48 @@ describe( 'SettingsScreen', () => {
 
 		expect( await screen.findByText( 'Key removed.' ) ).toBeInTheDocument();
 		expect( screen.getByLabelText( 'API key' ) ).toBeInTheDocument();
+	} );
+
+	it( 'says when the site uses the network key, which it can replace but not remove', async () => {
+		const networkKey = key( {
+			has_key: true,
+			source: 'network',
+			fingerprint: 'ab12cd34',
+			status: 'ok',
+		} );
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => ( {
+				...settings( [
+					provider( 'openrouter', { key: networkKey } ),
+				] ),
+				key: networkKey,
+				follows_network: true,
+			} ),
+		} );
+		render( <App screen="settings" /> );
+
+		expect(
+			await screen.findByText( 'This site uses the network key' )
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				/Your network administrator provides the API key: OpenRouter, with Jev 1\.14\./
+			)
+		).toBeInTheDocument();
+		expect(
+			screen.getByText( 'Network key · fingerprint ab12cd34' )
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'Model chosen by your network administrator: Jev 1.14.'
+			)
+		).toBeInTheDocument();
+		expect( screen.getByLabelText( 'API key of this site' ) ).toHaveValue(
+			''
+		);
+		expect(
+			screen.queryByRole( 'button', { name: 'Remove key' } )
+		).not.toBeInTheDocument();
 	} );
 
 	it( 'warns when the saved key cannot be decrypted', async () => {

@@ -24,6 +24,7 @@ import { DataTable } from '@/components/DataTable';
 import { WithIllustration } from '@/components/brand/Illustration';
 import { ScreenTitle } from '@/components/brand/ScreenTitle';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { errorMessage } from '@/lib/errors';
 import { costOrBilledBy, useBilledBy } from '@/lib/billing';
 import { formatCost, formatDateTime, formatNumber } from '@/lib/format';
@@ -226,6 +227,19 @@ function JobHistory( { jobs }: { jobs: Job[] } ) {
 			{
 				accessorKey: 'source_label',
 				header: __( 'Source', 'sortcapy' ),
+				cell: ( { row } ) => (
+					<span className="sc:inline-flex sc:flex-wrap sc:items-center sc:gap-2">
+						{ row.original.source_label }
+						{ row.original.from_network && (
+							<Badge
+								variant="outline"
+								data-testid="sortcapy-bulk-from-network"
+							>
+								{ __( 'Started from the network', 'sortcapy' ) }
+							</Badge>
+						) }
+					</span>
+				),
 			},
 			{
 				id: 'status',

@@ -53,6 +53,10 @@ export function ApiKeyField( {
 } ) {
 	const [ confirmOpen, setConfirmOpen ] = useState( false );
 	const { key } = provider;
+	// The network key is a network administrator's: the site cannot remove
+	// it, only replace it with a key of its own.
+	const fromNetwork = key.source === 'network';
+	const ownKey = key.has_key && ! fromNetwork;
 	const inputId = 'sortcapy-api-key';
 	const helpId = 'sortcapy-api-key-help';
 
@@ -104,24 +108,51 @@ export function ApiKeyField( {
 				>
 					<CircleAlert aria-hidden="true" />
 					<AlertTitle>
-						{ __(
-							'The saved key cannot be decrypted',
-							'sortcapy'
-						) }
+						{ fromNetwork
+							? __(
+									'The network key cannot be decrypted',
+									'sortcapy'
+								)
+							: __(
+									'The saved key cannot be decrypted',
+									'sortcapy'
+								) }
 					</AlertTitle>
 					<AlertDescription>
-						{ __(
-							'The site’s security keys changed since the key was saved. Enter the key again.',
-							'sortcapy'
-						) }
+						{ fromNetwork
+							? __(
+									'The security keys changed since a network administrator saved it. Ask them to enter it again in Network Admin > SortCapy, or save a key of your own.',
+									'sortcapy'
+								)
+							: __(
+									'The site’s security keys changed since the key was saved. Enter the key again.',
+									'sortcapy'
+								) }
 					</AlertDescription>
 				</Alert>
 			) }
 
+			{ fromNetwork && key.has_key && (
+				<Badge
+					variant="outline"
+					className="sc:w-fit sc:gap-1.5"
+					data-testid="sortcapy-key-network"
+				>
+					<KeyRound aria-hidden="true" />
+					{ sprintf(
+						/* translators: %s: 8 hexadecimal characters identifying the key. */
+						__( 'Network key · fingerprint %s', 'sortcapy' ),
+						key.fingerprint ?? ''
+					) }
+				</Badge>
+			) }
+
 			<Label htmlFor={ inputId }>
-				{ key.has_key
-					? __( 'Replace the API key', 'sortcapy' )
-					: __( 'API key', 'sortcapy' ) }
+				{ ownKey && __( 'Replace the API key', 'sortcapy' ) }
+				{ fromNetwork && __( 'API key of this site', 'sortcapy' ) }
+				{ ! key.has_key &&
+					! fromNetwork &&
+					__( 'API key', 'sortcapy' ) }
 			</Label>
 			<Input
 				id={ inputId }
@@ -129,7 +160,7 @@ export function ApiKeyField( {
 				value={ draft }
 				onChange={ ( event ) => onDraftChange( event.target.value ) }
 				placeholder={
-					key.has_key
+					ownKey
 						? __( 'Leave empty to keep the saved key', 'sortcapy' )
 						: __( 'Paste your key', 'sortcapy' )
 				}
@@ -189,7 +220,7 @@ export function ApiKeyField( {
 				</p>
 			</div>
 
-			{ key.has_key && (
+			{ ownKey && (
 				<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-2">
 					<Fingerprint value={ key.fingerprint } />
 					<Dialog

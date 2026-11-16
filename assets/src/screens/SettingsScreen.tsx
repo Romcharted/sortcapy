@@ -52,6 +52,7 @@ import {
 	zeroDataRetentionOption,
 } from './settings/PrivacyOptions';
 import { BreakerAlert } from './settings/BreakerAlert';
+import { NetworkKeyNotice } from './settings/NetworkKeyNotice';
 import { ProviderPicker } from './settings/ProviderPicker';
 import { TestResult } from './settings/TestResult';
 
@@ -277,6 +278,10 @@ function SettingsForm( {
 
 	const model = form.models[ form.provider ];
 	const modelInfo = provider.models.find( ( item ) => item.id === model );
+	// The network's provider and model, chosen by a network administrator:
+	// the site changes them by saving a key of its own.
+	const followsNetwork =
+		settings.follows_network && form.provider === settings.provider;
 	const zdrOption = zeroDataRetentionOption( provider.id );
 	const zdrTurnedOff =
 		zdrOption !== null &&
@@ -424,7 +429,10 @@ function SettingsForm( {
 						) }
 					</CardDescription>
 				</CardHeader>
-				<CardContent>
+				<CardContent className="sc:flex sc:flex-col sc:gap-4">
+					{ settings.follows_network && (
+						<NetworkKeyNotice settings={ settings } />
+					) }
 					<ProviderPicker
 						providers={ settings.providers }
 						value={ form.provider }
@@ -472,15 +480,31 @@ function SettingsForm( {
 						onRemove={ () => void remove() }
 					/>
 
-					<ModelPicker
-						provider={ provider }
-						value={ model }
-						onChange={ ( value ) =>
-							setForm( ( current ) =>
-								withModel( current, provider, value )
-							)
-						}
-					/>
+					{ followsNetwork ? (
+						<p
+							className="sc:text-sm sc:text-muted-foreground"
+							data-testid="sortcapy-network-model"
+						>
+							{ sprintf(
+								/* translators: %s: model name. */
+								__(
+									'Model chosen by your network administrator: %s.',
+									'sortcapy'
+								),
+								modelInfo?.label ?? model
+							) }
+						</p>
+					) : (
+						<ModelPicker
+							provider={ provider }
+							value={ model }
+							onChange={ ( value ) =>
+								setForm( ( current ) =>
+									withModel( current, provider, value )
+								)
+							}
+						/>
+					) }
 					{ zdrTurnedOff && modelInfo && (
 						<Alert data-testid="sortcapy-zdr-turned-off">
 							<CircleAlert aria-hidden="true" />

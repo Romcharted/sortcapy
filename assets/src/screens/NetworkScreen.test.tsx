@@ -24,6 +24,8 @@ function site( overrides: Partial< NetworkSite > = {} ): NetworkSite {
 		demo: false,
 		has_key: true,
 		network_key: false,
+		key_source: 'database',
+		cost_nanos: 0,
 		sources: 3,
 		decisions: 1250,
 		to_review: 4,
@@ -117,6 +119,32 @@ describe( 'NetworkScreen', () => {
 		);
 	} );
 
+	it( 'shows what each site spent and opens the tab named in the address', async () => {
+		respond( [ site( { cost_nanos: 12_340_000 } ) ] );
+		window.history.replaceState( null, '', '?page=sortcapy-network' );
+
+		render( <App screen="network" canManage={ false } /> );
+
+		const table = await screen.findByRole( 'table', {
+			name: 'Sites of the network',
+		} );
+		expect(
+			within( table ).getByRole( 'columnheader', {
+				name: 'Cost (30 days)',
+			} )
+		).toBeInTheDocument();
+		expect( within( table ).getByText( '$0.0123' ) ).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'tab', { name: 'Sites', selected: true } )
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'tab', { name: 'Network key' } )
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'tab', { name: 'Bulk' } )
+		).toBeInTheDocument();
+	} );
+
 	it( 'says when the sites cannot be loaded', async () => {
 		mockedApiFetch.mockRejectedValue( {
 			code: 'rest_forbidden',
@@ -136,7 +164,22 @@ describe( 'NetworkScreen', () => {
 
 describe( 'providerText', () => {
 	it( 'names the provider, the demo mode, a missing key or a network key', () => {
-		expect( providerText( site() ) ).toBe( 'OpenRouter' );
+		expect( providerText( site() ) ).toBe( 'OpenRouter (own key)' );
+		expect( providerText( site( { key_source: 'network' } ) ) ).toBe(
+			'OpenRouter (network key)'
+		);
+		expect(
+			providerText(
+				site( {
+					key_source: 'connector',
+					has_key: false,
+					provider: {
+						id: 'wp_ai_client',
+						label: 'WordPress AI connector',
+					},
+				} )
+			)
+		).toBe( 'WordPress AI connector' );
 		expect( providerText( site( { demo: true } ) ) ).toBe( 'Demo mode' );
 		expect( providerText( site( { has_key: false } ) ) ).toBe( 'No key' );
 		expect( providerText( site( { network_key: true } ) ) ).toBe(

@@ -24,8 +24,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { errorMessage } from '@/lib/errors';
-import { formatNumber } from '@/lib/format';
+import { formatCost, formatNumber } from '@/lib/format';
+import { NetworkBulkTab } from '@/screens/network/NetworkBulkTab';
+import { NetworkKeyTab } from '@/screens/network/NetworkKeyTab';
 
 /** Sites per page. */
 export const NETWORK_PAGE_SIZE = 50;
@@ -51,6 +54,9 @@ export function providerText( site: NetworkSite ): string {
 	if ( site.demo ) {
 		return __( 'Demo mode', 'sortcapy' );
 	}
+	if ( site.key_source === 'connector' ) {
+		return site.provider.label;
+	}
 	if ( ! site.has_key ) {
 		return __( 'No key', 'sortcapy' );
 	}
@@ -61,14 +67,96 @@ export function providerText( site: NetworkSite ): string {
 			site.provider.label
 		);
 	}
-	return site.provider.label;
+	if ( site.key_source === 'network' ) {
+		return sprintf(
+			/* translators: %s: provider name, such as OpenRouter. */
+			__( '%s (network key)', 'sortcapy' ),
+			site.provider.label
+		);
+	}
+	return sprintf(
+		/* translators: %s: provider name, such as OpenRouter. */
+		__( '%s (own key)', 'sortcapy' ),
+		site.provider.label
+	);
+}
+
+/** The tabs of the network screen. */
+const TABS = [ 'sites', 'key', 'bulk' ] as const;
+type Tab = ( typeof TABS )[ number ];
+
+/**
+ * The tab named in the address (`&tab=key`), so a link or a reload opens it.
+ */
+function initialTab(): Tab {
+	const tab = new URLSearchParams( window.location.search ).get( 'tab' );
+	return TABS.find( ( item ) => item === tab ) ?? 'sites';
 }
 
 /**
- * Network Admin > SortCapy: one row per site, read-only. Each site keeps its
- * own settings, key, Sources and data; the link opens the site's SortCapy.
+ * Network Admin > SortCapy, for super admins: the sites, the network key
+ * and bulk processing on several sites. Each site keeps its own settings,
+ * Sources and data.
  */
 export function NetworkScreen() {
+	const [ tab, setTab ] = useState< Tab >( initialTab );
+
+	return (
+		<div className="sc:flex sc:max-w-6xl sc:flex-col sc:gap-6 sc:py-4">
+			<header className="sc:flex sc:flex-col sc:gap-1">
+				<ScreenTitle>
+					{ __( 'SortCapy on the network', 'sortcapy' ) }
+				</ScreenTitle>
+				<p className="sc:text-muted-foreground">
+					{ __(
+						'Each site keeps its own settings, Sources and data. From here, see every site, give the sites a network key, and clean up existing content on several sites at once.',
+						'sortcapy'
+					) }
+				</p>
+			</header>
+
+			<Tabs
+				value={ tab }
+				onValueChange={ ( value ) => {
+					const next = TABS.find( ( item ) => item === value );
+					if ( ! next ) {
+						return;
+					}
+					setTab( next );
+					const url = new URL( window.location.href );
+					url.searchParams.set( 'tab', next );
+					window.history.replaceState( null, '', url.toString() );
+				} }
+			>
+				<TabsList>
+					<TabsTrigger value="sites">
+						{ __( 'Sites', 'sortcapy' ) }
+					</TabsTrigger>
+					<TabsTrigger value="key">
+						{ __( 'Network key', 'sortcapy' ) }
+					</TabsTrigger>
+					<TabsTrigger value="bulk">
+						{ __( 'Bulk', 'sortcapy' ) }
+					</TabsTrigger>
+				</TabsList>
+				<TabsContent value="sites" className="sc:pt-4">
+					<NetworkSitesTab />
+				</TabsContent>
+				<TabsContent value="key" className="sc:pt-4">
+					<NetworkKeyTab />
+				</TabsContent>
+				<TabsContent value="bulk" className="sc:pt-4">
+					<NetworkBulkTab />
+				</TabsContent>
+			</Tabs>
+		</div>
+	);
+}
+
+/**
+ * One row per site, read-only; the link opens the site's SortCapy.
+ */
+function NetworkSitesTab() {
 	const [ state, setState ] = useState< State >( { status: 'loading' } );
 	const [ pagination, setPagination ] = useState< PaginationState >( {
 		pageIndex: 0,
@@ -185,6 +273,19 @@ export function NetworkScreen() {
 						: '—',
 			},
 			{
+				accessorKey: 'cost_nanos',
+				header: sprintf(
+					/* translators: %d: number of days. */
+					_n( 'Cost (%d day)', 'Cost (%d days)', days, 'sortcapy' ),
+					days
+				),
+				enableSorting: false,
+				cell: ( { row } ) =>
+					row.original.installed
+						? formatCost( row.original.cost_nanos )
+						: '—',
+			},
+			{
 				id: 'open',
 				header: () => (
 					<span className="sc:sr-only">
@@ -211,18 +312,13 @@ export function NetworkScreen() {
 	);
 
 	return (
-		<div className="sc:flex sc:max-w-6xl sc:flex-col sc:gap-6 sc:py-4">
-			<header className="sc:flex sc:flex-col sc:gap-1">
-				<ScreenTitle>
-					{ __( 'SortCapy on the network', 'sortcapy' ) }
-				</ScreenTitle>
-				<p className="sc:text-muted-foreground">
-					{ __(
-						'Each site keeps its own settings, API key, Sources and data. This page only reads them: open a site’s SortCapy to change anything there.',
-						'sortcapy'
-					) }
-				</p>
-			</header>
+		<div className="sc:flex sc:flex-col sc:gap-6">
+			<p className="sc:text-muted-foreground">
+				{ __(
+					'This tab only reads the sites: open a site’s SortCapy to change anything there.',
+					'sortcapy'
+				) }
+			</p>
 
 			<form
 				role="search"

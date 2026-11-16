@@ -45,7 +45,7 @@ export interface ConnectorInfo {
 /** Public description of an API key. The key itself is never sent back. */
 export interface KeyDescription {
 	has_key: boolean;
-	source: 'constant' | 'database' | 'none';
+	source: 'constant' | 'database' | 'network' | 'none';
 	constant_name: string;
 	constant_defined: boolean;
 	fingerprint: string | null;
@@ -120,7 +120,7 @@ export interface BreakerState {
 export interface AccountDescription {
 	required: boolean;
 	account_id: string | null;
-	source: 'constant' | 'database' | 'none';
+	source: 'constant' | 'database' | 'network' | 'none';
 	constant_name: string | null;
 	constant_defined: boolean;
 }
@@ -195,6 +195,11 @@ export interface Settings {
 	demo: boolean;
 	/** Whether the demo can be turned on: no API key exists. */
 	demo_available: boolean;
+	/**
+	 * The site stores no key of its own and uses the network key, with the
+	 * provider and model a network administrator chose (multisite).
+	 */
+	follows_network: boolean;
 	/** Whether deleting the plugin erases everything it stored. */
 	erase_on_uninstall: boolean;
 	/** Calls paused after failures or a refused key. */

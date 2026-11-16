@@ -51,7 +51,7 @@ import { SETTINGS_URL } from './labels';
  *
  * @param count Items per request.
  */
-function perRequestLabel( count: number ): string {
+export function perRequestLabel( count: number ): string {
 	if ( count === 1 ) {
 		return __( '1 (each item on its own)', 'sortcapy' );
 	}

@@ -61,6 +61,7 @@ function settings(
 		retention: { raw_days: 30, decision_days: 365, feedback_days: 730 },
 		demo: false,
 		demo_available: ! hasKey,
+		follows_network: false,
 		erase_on_uninstall: true,
 		breaker: {
 			open: false,

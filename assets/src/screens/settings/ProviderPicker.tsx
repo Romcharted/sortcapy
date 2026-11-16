@@ -51,9 +51,12 @@ export function ProviderPicker( {
 									variant="secondary"
 									className="sc:ml-auto"
 								>
-									{ provider.key.source === 'constant'
-										? __( 'wp-config.php', 'sortcapy' )
-										: __( 'Key saved', 'sortcapy' ) }
+									{ provider.key.source === 'constant' &&
+										__( 'wp-config.php', 'sortcapy' ) }
+									{ provider.key.source === 'database' &&
+										__( 'Key saved', 'sortcapy' ) }
+									{ provider.key.source === 'network' &&
+										__( 'Network key', 'sortcapy' ) }
 								</Badge>
 							) }
 						</span>

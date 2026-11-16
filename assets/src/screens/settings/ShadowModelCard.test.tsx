@@ -120,6 +120,7 @@ function settings( overrides: Partial< Settings > = {} ): Settings {
 		retention: { raw_days: 15, decision_days: 90, feedback_days: 0 },
 		demo: false,
 		demo_available: false,
+		follows_network: false,
 		erase_on_uninstall: true,
 		breaker: {
 			open: false,

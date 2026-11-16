@@ -43,6 +43,8 @@ export interface Job {
 	error_message: string | null;
 	/** No progress for two minutes while not waiting: the queue may not run. */
 	stalled: boolean;
+	/** A super admin started it from Network Admin > SortCapy > Bulk. */
+	from_network?: boolean;
 	eta_seconds: number | null;
 	created_at: string;
 	updated_at: string;

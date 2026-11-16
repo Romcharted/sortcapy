@@ -92,6 +92,14 @@ export function JobPanel( {
 					>
 						{ statusLabel( job.status ) }
 					</Badge>
+					{ job.from_network && (
+						<Badge
+							variant="outline"
+							data-testid="sortcapy-bulk-from-network"
+						>
+							{ __( 'Started from the network', 'sortcapy' ) }
+						</Badge>
+					) }
 				</CardTitle>
 				<CardAction className="sc:text-sm sc:text-muted-foreground">
 					{ sprintf(
