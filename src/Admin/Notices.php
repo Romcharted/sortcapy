@@ -132,6 +132,14 @@ final class Notices {
 			return;
 		}
 
+		if ( 'network' === $description['source'] ) {
+			printf(
+				'<div class="notice notice-error"><p>%s</p></div>',
+				esc_html__( 'SortCapy cannot decrypt the network\'s API key, because the security keys changed. Spam checks and sorting are paused until a network administrator enters it again in Network Admin > SortCapy, or you save a key of your own.', 'sortcapy' )
+			);
+			return;
+		}
+
 		printf(
 			'<div class="notice notice-error"><p>%s <a href="%s">%s</a></p></div>',
 			esc_html__( 'SortCapy cannot decrypt its saved API key, because the site\'s security keys changed. Spam checks and sorting are paused until you enter the key again.', 'sortcapy' ),

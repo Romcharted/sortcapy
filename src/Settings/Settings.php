@@ -65,29 +65,60 @@ final class Settings {
 	 * @param ProviderProfiles   $profiles  Providers.
 	 * @param ApiKeyStore        $keys      Keys.
 	 * @param WpAiClientProvider $connector The WordPress AI connector.
+	 * @param NetworkSettings    $network   Provider and models of the network key.
 	 */
 	public function __construct(
 		private ProviderProfiles $profiles,
 		private ApiKeyStore $keys,
 		private WpAiClientProvider $connector,
+		private NetworkSettings $network,
 	) {
 	}
 
 	/**
-	 * Selected provider. A SortCapy key always wins over the WordPress AI
-	 * connector: one added later (a wp-config.php constant, WP-CLI) is used
-	 * instead.
+	 * Selected provider.
+	 *
+	 * - A key of the site's own always wins over the WordPress AI connector:
+	 *   one added later (a wp-config.php constant, WP-CLI) is used instead.
+	 *   The network key does not: choosing the connector is the site's call.
+	 * - On a network, a site that stores no key of its own follows the
+	 *   network's provider, unless a constant defines the key of the
+	 *   provider it selected.
 	 */
 	public function provider(): ProviderId {
 		$provider = self::stored_provider( $this->stored() );
-		if ( ProviderId::WpAiClient === $provider && $this->keys->any() ) {
+		if ( ProviderId::WpAiClient === $provider ) {
 			foreach ( ProviderId::cases() as $id ) {
-				if ( KeySource::None !== $this->keys->source( $id ) ) {
+				$source = $this->keys->source( $id );
+				if ( KeySource::Constant === $source || KeySource::Database === $source ) {
 					return $id;
 				}
 			}
+			return $provider;
+		}
+		if ( $this->uses_network_provider( $provider ) ) {
+			return $this->network->provider() ?? $provider;
 		}
 		return $provider;
+	}
+
+	/**
+	 * Whether the site follows the network's provider and model.
+	 */
+	public function follows_network(): bool {
+		$provider = self::stored_provider( $this->stored() );
+		return ProviderId::WpAiClient !== $provider && $this->uses_network_provider( $provider );
+	}
+
+	/**
+	 * Whether a site that selected a provider follows the network's.
+	 *
+	 * @param ProviderId $selected Provider the site selected.
+	 */
+	private function uses_network_provider( ProviderId $selected ): bool {
+		return null !== $this->network->provider()
+			&& ! $this->keys->any_site_key()
+			&& KeySource::Constant !== $this->keys->source( $selected );
 	}
 
 	/**
@@ -119,11 +150,15 @@ final class Settings {
 
 	/**
 	 * Model selected for a provider (its pinned default when unset or no
-	 * longer offered).
+	 * longer offered): the network's for the provider a site follows from
+	 * the network.
 	 *
 	 * @param ProviderId $id Provider.
 	 */
 	public function model( ProviderId $id ): string {
+		if ( $this->follows_network() && $this->network->provider() === $id ) {
+			return $this->network->model( $id );
+		}
 		return self::stored_model( $this->stored(), $this->profiles->get( $id ) );
 	}
 
@@ -148,7 +183,8 @@ final class Settings {
 
 	/**
 	 * Account identifier of a provider that puts one in its URL: the
-	 * wp-config.php constant wins over the setting.
+	 * wp-config.php constant wins over the setting; the network's goes with
+	 * the network key.
 	 *
 	 * @param ProviderId $id Provider.
 	 */
@@ -157,6 +193,9 @@ final class Settings {
 		$constant = $this->constant_account( $profile );
 		if ( null !== $constant ) {
 			return $constant;
+		}
+		if ( KeySource::Network === $this->keys->source( $id ) ) {
+			return $this->network->account_id( $id );
 		}
 		$accounts = $this->stored()['accounts'] ?? array();
 		$account  = is_array( $accounts ) ? ( $accounts[ $id->value ] ?? null ) : null;
@@ -177,7 +216,12 @@ final class Settings {
 		return array(
 			'required'         => $profile->needs_account(),
 			'account_id'       => $account,
-			'source'           => null !== $constant ? KeySource::Constant->value : ( null === $account ? KeySource::None->value : KeySource::Database->value ),
+			'source'           => match ( true ) {
+				null !== $constant => KeySource::Constant->value,
+				null === $account => KeySource::None->value,
+				KeySource::Network === $this->keys->source( $id ) => KeySource::Network->value,
+				default => KeySource::Database->value,
+			},
 			'constant_name'    => $profile->account_constant,
 			'constant_defined' => null !== $constant,
 		);
@@ -230,13 +274,15 @@ final class Settings {
 	 * @throws \InvalidArgumentException When the model is not offered by the provider, or the price or the account identifier is invalid.
 	 */
 	public function update( ?ProviderId $provider = null, ?string $model = null, ?array $privacy = null, ?float $price = null, ?string $account_id = null ): void {
-		$stored   = $this->stored();
-		$provider = $provider ?? $this->provider();
+		$stored = $this->stored();
+		// A site that follows the network keeps its own choice stored: the
+		// network's never becomes the site's.
+		$provider = $provider ?? ( $this->follows_network() ? self::stored_provider( $stored ) : $this->provider() );
 		$profile  = $this->profiles->get( $provider );
 
 		$models = array();
 		foreach ( ProviderId::cases() as $id ) {
-			$models[ $id->value ] = $this->model( $id );
+			$models[ $id->value ] = self::stored_model( $stored, $this->profiles->get( $id ) );
 		}
 		if ( null !== $model ) {
 			if ( ! $profile->supports_model( $model ) ) {
@@ -497,11 +543,16 @@ final class Settings {
 		}
 
 		$privacy = $this->privacy();
-		if ( null !== $model ) {
+		if ( null === $model && $this->follows_network() && $this->network->provider() === $provider ) {
+			// The network's model, chosen by a super admin: a model served
+			// outside the gateway's zero data retention routing is sent
+			// without it, as the network key screen says.
+			$privacy = self::privacy_for( $privacy, $profile, $profile->model( $this->model( $provider ) ) );
+		} elseif ( null !== $model ) {
 			// A key test of a model not saved yet: test it as it would be
 			// saved, since a model outside the gateway's zero data retention
 			// routing is only ever saved with that option off.
-			$privacy = $this->privacy_for( $privacy, $profile, $profile->model( $model ) );
+			$privacy = self::privacy_for( $privacy, $profile, $profile->model( $model ) );
 		}
 
 		return new Connection( $profile, $model ?? $this->model( $provider ), $privacy, $api_key, $account ?? '' );
@@ -515,7 +566,7 @@ final class Settings {
 	 * @param ProviderProfile $profile Provider.
 	 * @param Model           $model   Model.
 	 */
-	private function privacy_for( Privacy $privacy, ProviderProfile $profile, Model $model ): Privacy {
+	public static function privacy_for( Privacy $privacy, ProviderProfile $profile, Model $model ): Privacy {
 		if ( $model->zero_data_retention ) {
 			return $privacy;
 		}

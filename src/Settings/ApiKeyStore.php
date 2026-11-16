@@ -24,6 +24,9 @@ use SortCapy\Jev\ProviderProfiles;
  *    This is the recommended setup.
  * 2. Otherwise the key entered in the settings is encrypted (Encryptor) and
  *    stored in a non-autoloaded option that no REST route exposes.
+ * 3. On a multisite network, a provider without either uses the key a super
+ *    admin stored for the network (NetworkKeyStore): a site's own key always
+ *    wins over it.
  *
  * Only a fingerprint (first 8 hex digits of SHA-256) is ever shown back. The
  * plaintext leaves this class only through key(), for the HTTP client.
@@ -42,10 +45,12 @@ final class ApiKeyStore {
 	 *
 	 * @param Encryptor        $encryptor Encryption.
 	 * @param ProviderProfiles $profiles  Providers.
+	 * @param NetworkKeyStore  $network   Keys of the network.
 	 */
 	public function __construct(
 		private Encryptor $encryptor,
 		private ProviderProfiles $profiles,
+		private NetworkKeyStore $network,
 	) {
 	}
 
@@ -55,6 +60,16 @@ final class ApiKeyStore {
 	 * @param ProviderProfile $profile Provider.
 	 */
 	public function constant_key( ProviderProfile $profile ): ?string {
+		return self::constant_value( $profile );
+	}
+
+	/**
+	 * The key from the wp-config.php constant, if defined (it serves every
+	 * site of a network).
+	 *
+	 * @param ProviderProfile $profile Provider.
+	 */
+	public static function constant_value( ProviderProfile $profile ): ?string {
 		if ( '' === $profile->key_constant || ! defined( $profile->key_constant ) ) {
 			return null;
 		}
@@ -71,12 +86,23 @@ final class ApiKeyStore {
 		if ( null !== $this->constant_key( $this->profiles->get( $id ) ) ) {
 			return KeySource::Constant;
 		}
-		return null === $this->entry( $id ) ? KeySource::None : KeySource::Database;
+		if ( null !== $this->entry( $id ) ) {
+			return KeySource::Database;
+		}
+		return $this->network->has( $id ) ? KeySource::Network : KeySource::None;
 	}
 
 	/**
-	 * Whether any provider has a key, stored or from a constant. The demo
-	 * mode is refused as soon as one exists.
+	 * Whether the site stores a key of its own for any provider: it then
+	 * keeps its own provider choice instead of the network's.
+	 */
+	public function any_site_key(): bool {
+		return array() !== $this->entries();
+	}
+
+	/**
+	 * Whether any provider has a key: stored by the site or the network, or
+	 * from a constant. The demo mode is refused as soon as one exists.
 	 */
 	public function any(): bool {
 		foreach ( ProviderId::cases() as $id ) {
@@ -100,7 +126,10 @@ final class ApiKeyStore {
 		}
 
 		$entry = $this->entry( $id );
-		return null === $entry ? null : $this->encryptor->decrypt( $entry['ciphertext'] );
+		if ( null !== $entry ) {
+			return $this->encryptor->decrypt( $entry['ciphertext'] );
+		}
+		return $this->network->key( $id );
 	}
 
 	/**
@@ -134,7 +163,17 @@ final class ApiKeyStore {
 		}
 
 		if ( null === $entry ) {
-			return $description;
+			$network = $this->network->describe( $id );
+			if ( null === $network ) {
+				return $description;
+			}
+			return array(
+				'has_key'     => 'ok' === $network['status'],
+				'source'      => KeySource::Network->value,
+				'fingerprint' => $network['fingerprint'],
+				'status'      => $network['status'],
+				'updated_at'  => $network['updated_at'],
+			) + $description;
 		}
 
 		try {
@@ -197,7 +236,8 @@ final class ApiKeyStore {
 	}
 
 	/**
-	 * Removes a stored key (a constant is not affected).
+	 * Removes a key the site stored (neither a constant nor the network key is
+	 * affected).
 	 *
 	 * @param ProviderId $id Provider.
 	 */
@@ -252,7 +292,16 @@ final class ApiKeyStore {
 	 * @return array<string, array{ciphertext: string, fingerprint: string, updated_at: int}>
 	 */
 	private function entries(): array {
-		$stored = get_option( self::OPTION, array() );
+		return self::parse_entries( get_option( self::OPTION, array() ) );
+	}
+
+	/**
+	 * Every well-formed entry of a stored option.
+	 *
+	 * @param mixed $stored Stored option.
+	 * @return array<string, array{ciphertext: string, fingerprint: string, updated_at: int}>
+	 */
+	public static function parse_entries( mixed $stored ): array {
 		if ( ! is_array( $stored ) ) {
 			return array();
 		}

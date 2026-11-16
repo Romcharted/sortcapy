@@ -12,6 +12,7 @@ namespace SortCapy\Multisite;
 use SortCapy\Db\DecisionQuery;
 use SortCapy\Db\DecisionRepository;
 use SortCapy\Db\Migrator;
+use SortCapy\Jev\ProviderId;
 use SortCapy\Jev\ProviderProfiles;
 use SortCapy\Settings\ApiKeyStore;
 use SortCapy\Settings\KeySource;
@@ -126,6 +127,8 @@ final class NetworkOverview {
 			'decisions'   => 0,
 			'to_review'   => 0,
 			'network_key' => false,
+			'key_source'  => KeySource::None->value,
+			'cost_nanos'  => 0,
 		);
 		if ( ! $installed ) {
 			return $row;
@@ -140,7 +143,9 @@ final class NetworkOverview {
 		$row['demo']        = $this->settings->demo();
 		$row['has_key']     = KeySource::None !== $source;
 		$row['network_key'] = KeySource::Constant === $source;
+		$row['key_source']  = ProviderId::WpAiClient === $provider ? 'connector' : $source->value;
 		$counts             = $this->counts( $since );
+		$row['cost_nanos']  = $counts['cost_nanos'];
 		$row['sources']     = $counts['sources'];
 		$row['decisions']   = $counts['decisions'];
 		$row['to_review']   = $this->decisions->search( DecisionQuery::queue( '', '', 1, 1 ) )['total'];
@@ -151,21 +156,22 @@ final class NetworkOverview {
 	 * Decisions and distinct Sources of the current site since a date.
 	 *
 	 * @param string $since Start of the period, UTC.
-	 * @return array{decisions: int, sources: int}
+	 * @return array{decisions: int, sources: int, cost_nanos: int}
 	 */
 	private function counts( string $since ): array {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The plugin's own table, read once per site and page.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT COUNT(*) AS decisions, COUNT(DISTINCT source) AS sources FROM {$wpdb->prefix}sortcapy_decisions WHERE created_at >= %s",
+				"SELECT COUNT(*) AS decisions, COUNT(DISTINCT source) AS sources, COALESCE(SUM(cost_nanos), 0) AS cost_nanos FROM {$wpdb->prefix}sortcapy_decisions WHERE created_at >= %s",
 				$since
 			),
 			ARRAY_A
 		);
 		return array(
-			'decisions' => is_array( $row ) ? (int) $row['decisions'] : 0,
-			'sources'   => is_array( $row ) ? (int) $row['sources'] : 0,
+			'decisions'  => is_array( $row ) ? (int) $row['decisions'] : 0,
+			'sources'    => is_array( $row ) ? (int) $row['sources'] : 0,
+			'cost_nanos' => is_array( $row ) ? (int) $row['cost_nanos'] : 0,
 		);
 	}
 }

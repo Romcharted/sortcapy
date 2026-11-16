@@ -382,6 +382,7 @@ final class SettingsController extends WP_REST_Controller {
 			'retention'          => $this->settings->retention()->to_array(),
 			'demo'               => $this->settings->demo(),
 			'demo_available'     => ! $this->keys->any(),
+			'follows_network'    => $this->settings->follows_network(),
 			'erase_on_uninstall' => $this->settings->erase_on_uninstall(),
 			'breaker'            => $this->breaker->describe(),
 			'shadow'             => $this->shadow->describe(),
@@ -688,7 +689,7 @@ final class SettingsController extends WP_REST_Controller {
 									'account_id'       => array( 'type' => array( 'string', 'null' ) ),
 									'source'           => array(
 										'type' => 'string',
-										'enum' => array( 'constant', 'database', 'none' ),
+										'enum' => array( 'constant', 'database', 'network', 'none' ),
 									),
 									'constant_name'    => array( 'type' => array( 'string', 'null' ) ),
 									'constant_defined' => array( 'type' => 'boolean' ),
@@ -721,6 +722,12 @@ final class SettingsController extends WP_REST_Controller {
 				),
 				'demo_available'     => array(
 					'description' => __( 'Whether the demo mode can be turned on (no API key exists).', 'sortcapy' ),
+					'type'        => 'boolean',
+					'readonly'    => true,
+					'context'     => array( 'view', 'edit' ),
+				),
+				'follows_network'    => array(
+					'description' => __( 'Whether the site uses the network key, with the provider and model a network administrator chose, because it stores no key of its own.', 'sortcapy' ),
 					'type'        => 'boolean',
 					'readonly'    => true,
 					'context'     => array( 'view', 'edit' ),
@@ -832,7 +839,7 @@ final class SettingsController extends WP_REST_Controller {
 				'has_key'          => array( 'type' => 'boolean' ),
 				'source'           => array(
 					'type' => 'string',
-					'enum' => array( 'constant', 'database', 'none' ),
+					'enum' => array( 'constant', 'database', 'network', 'none' ),
 				),
 				'constant_name'    => array( 'type' => 'string' ),
 				'constant_defined' => array( 'type' => 'boolean' ),

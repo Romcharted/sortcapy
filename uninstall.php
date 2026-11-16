@@ -11,8 +11,9 @@
  * constants and SortCapy\Settings\Settings::ERASE_ON_UNINSTALL.
  *
  * On a multisite network, every site is handled in turn, with its own choice
- * to keep its data. User meta is shared by the whole network: it goes only
- * when no site keeps its data.
+ * to keep its data. User meta and the network options (network key, network
+ * bulk runs) are shared by the whole network: they go only when no site
+ * keeps its data.
  *
  * @package SortCapy
  */
@@ -152,4 +153,13 @@ do {
 
 if ( ! $sortcapy_kept ) {
 	$sortcapy_uninstall_users();
+
+	// The network key, its provider and the network bulk runs, shared by
+	// every site like the user meta.
+	$sortcapy_networks = get_networks( array( 'fields' => 'ids' ) );
+	foreach ( is_array( $sortcapy_networks ) ? $sortcapy_networks : array() as $sortcapy_network ) {
+		foreach ( array( 'sortcapy_network_api_keys', 'sortcapy_network_settings', 'sortcapy_network_bulk_runs' ) as $sortcapy_option ) {
+			delete_network_option( (int) $sortcapy_network, $sortcapy_option );
+		}
+	}
 }

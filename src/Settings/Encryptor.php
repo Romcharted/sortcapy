@@ -24,7 +24,9 @@ use SodiumException;
  * 1. secret = SORTCAPY_ENCRYPTION_KEY when defined in wp-config.php,
  *    otherwise wp_salt( 'logged_in' ) (LOGGED_IN_KEY . LOGGED_IN_SALT);
  * 2. master = BLAKE2b-256( secret );
- * 3. key = crypto_kdf_derive_from_key( 32, subkey 1, context "sortcapy", master ).
+ * 3. key = crypto_kdf_derive_from_key( 32, subkey, context "sortcapy", master ),
+ *    subkey 1 for the keys a site stores and 2 for the network's, so a value
+ *    copied from one option to the other cannot be opened.
  *
  * Stored format: "sc1:" . base64( nonce ‖ ciphertext ). The version prefix
  * leaves room for a future format. Changing the salts makes stored values
@@ -36,7 +38,23 @@ final class Encryptor {
 
 	private const KDF_CONTEXT = 'sortcapy';
 
-	private const KDF_SUBKEY_API_KEYS = 1;
+	/**
+	 * Subkey of the keys a site stores.
+	 */
+	public const SUBKEY_SITE = 1;
+
+	/**
+	 * Subkey of the keys stored for the whole network.
+	 */
+	public const SUBKEY_NETWORK = 2;
+
+	/**
+	 * Builds the encryptor.
+	 *
+	 * @param int $subkey Subkey of the derived key: SUBKEY_SITE or SUBKEY_NETWORK.
+	 */
+	public function __construct( private int $subkey = self::SUBKEY_SITE ) {
+	}
 
 	/**
 	 * Encrypts a value.
@@ -101,7 +119,7 @@ final class Encryptor {
 	private function key(): string {
 		$secret = $this->uses_dedicated_key() ? (string) constant( 'SORTCAPY_ENCRYPTION_KEY' ) : wp_salt( 'logged_in' );
 		$master = sodium_crypto_generichash( $secret, '', SODIUM_CRYPTO_KDF_KEYBYTES );
-		$key    = sodium_crypto_kdf_derive_from_key( SODIUM_CRYPTO_SECRETBOX_KEYBYTES, self::KDF_SUBKEY_API_KEYS, self::KDF_CONTEXT, $master );
+		$key    = sodium_crypto_kdf_derive_from_key( SODIUM_CRYPTO_SECRETBOX_KEYBYTES, $this->subkey, self::KDF_CONTEXT, $master );
 		self::wipe( $master );
 		return $key;
 	}

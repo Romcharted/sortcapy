@@ -54,6 +54,7 @@ use SortCapy\Rest\EditorController;
 use SortCapy\Rest\HealthController;
 use SortCapy\Rest\JobsController;
 use SortCapy\Rest\NetworkController;
+use SortCapy\Rest\NetworkSettingsController;
 use SortCapy\Rest\OnboardingController;
 use SortCapy\Rest\QualityController;
 use SortCapy\Rest\ReviewController;
@@ -413,6 +414,7 @@ final class Plugin {
 				$this->container->get( OnboardingController::class )->register_routes();
 				$this->container->get( QualityController::class )->register_routes();
 				$this->container->get( NetworkController::class )->register_routes();
+				$this->container->get( NetworkSettingsController::class )->register_routes();
 				$this->container->get( CustomSourcesController::class )->register_routes();
 				$this->container->get( CatalogController::class )->register_routes();
 				$this->container->get( EditorController::class )->register_routes();

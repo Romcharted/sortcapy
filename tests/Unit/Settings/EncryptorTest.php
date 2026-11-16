@@ -50,6 +50,21 @@ final class EncryptorTest extends TestCase {
 		$this->assertNotSame( $encryptor->encrypt( self::SECRET ), $encryptor->encrypt( self::SECRET ) );
 	}
 
+	public function test_the_network_subkey_does_not_open_a_site_value_nor_the_reverse(): void {
+		$site    = new Encryptor();
+		$network = new Encryptor( Encryptor::SUBKEY_NETWORK );
+
+		$this->assertSame( self::SECRET, $network->decrypt( $network->encrypt( self::SECRET ) ) );
+		try {
+			$site->decrypt( $network->encrypt( self::SECRET ) );
+			$this->fail( 'A network value opened with the site subkey.' );
+		} catch ( DecryptionException ) {
+			$this->addToAssertionCount( 1 );
+		}
+		$this->expectException( DecryptionException::class );
+		$network->decrypt( $site->encrypt( self::SECRET ) );
+	}
+
 	public function test_changed_salts_make_the_value_unreadable(): void {
 		$payload = ( new Encryptor() )->encrypt( self::SECRET );
 		$this->use_salt( 'the-salts-were-rotated' );
