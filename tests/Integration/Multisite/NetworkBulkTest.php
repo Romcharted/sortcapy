@@ -229,6 +229,42 @@ final class NetworkBulkTest extends TestCase {
 		);
 	}
 
+	public function test_a_pause_before_the_sites_start_their_jobs_holds_them(): void {
+		$id = $this->request( 'POST', '/sortcapy/v1/network/bulk/runs', $this->selection() )->get_data()['id'];
+		foreach ( array( $this->shop, $this->blog ) as $site ) {
+			$this->run_queue( $site, SiteRun::ESTIMATE_HOOK, $id );
+		}
+		$this->request( 'POST', "/sortcapy/v1/network/bulk/runs/{$id}/start" );
+
+		$paused = $this->request( 'POST', "/sortcapy/v1/network/bulk/runs/{$id}/pause" )->get_data();
+		$this->assertSame( 'paused', $paused['state'], 'Sites still starting count as paused.' );
+		foreach ( $paused['sites'] as $row ) {
+			$this->assertSame( SiteRun::STARTING, $row['state'] );
+		}
+
+		foreach ( array( $this->shop, $this->blog ) as $site ) {
+			$this->run_queue( $site, SiteRun::START_HOOK, $id );
+		}
+		$started = $this->describe( $id );
+		$this->assertSame( 'paused', $started['state'] );
+		foreach ( $started['sites'] as $row ) {
+			$this->assertSame( Job::PAUSED, $row['job']['status'], 'A site that starts after the pause starts paused.' );
+		}
+		$this->on_site(
+			$this->shop,
+			function (): void {
+				$job_id = SiteRun::read()['job_id'] ?? 0;
+				$this->assertFalse( as_has_scheduled_action( BulkScheduler::HOOK, array( $job_id ), BulkScheduler::GROUP ), 'No batch is queued while paused.' );
+			}
+		);
+
+		$resumed = $this->request( 'POST', "/sortcapy/v1/network/bulk/runs/{$id}/resume" )->get_data();
+		$this->assertSame( 'running', $resumed['state'] );
+		foreach ( $resumed['sites'] as $row ) {
+			$this->assertSame( Job::RUNNING, $row['job']['status'] );
+		}
+	}
+
 	public function test_a_site_says_when_it_cannot_take_part(): void {
 		// The blog already runs a job for comments; the quiet site has no SortCapy.
 		$this->on_site(

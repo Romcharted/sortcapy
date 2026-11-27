@@ -228,6 +228,8 @@ final class NetworkBulk {
 		if ( NetworkRuns::STARTED !== $run['state'] ) {
 			return new WP_Error( 'sortcapy_run_state', __( 'Only a started run can be paused or resumed.', 'sortcapy' ), array( 'status' => 409 ) );
 		}
+		// Remembered first: a site still starting its job reads it once the job exists.
+		$this->runs->set_paused( $id, 'pause' === $operation );
 		$resumed = array();
 		foreach ( $run['sites'] as $site ) {
 			$this->on_site(
@@ -357,7 +359,7 @@ final class NetworkBulk {
 			}
 			if ( SiteRun::STARTING === $row['state'] ) {
 				$active  = true;
-				$running = true;
+				$running = $running || ! $run['paused'];
 			}
 			if ( null !== $row['job'] ) {
 				$totals['spent_nanos'] += $row['job']['spent_nanos'];

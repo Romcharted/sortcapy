@@ -13,6 +13,7 @@ use SortCapy\Jev\JevException;
 use SortCapy\Jobs\BulkJobs;
 use SortCapy\Jobs\Estimate;
 use SortCapy\Jobs\Estimator;
+use SortCapy\Jobs\Job;
 use SortCapy\Settings\Settings;
 use SortCapy\Sources\BulkSelection;
 use WP_Error;
@@ -202,6 +203,12 @@ final class SiteRun {
 			return;
 		}
 		self::write( $run['id'], self::STARTED, array( 'job_id' => $job->id ) );
+
+		// The run may have been paused while this site was starting.
+		$latest = $this->runs->get( $run['id'] );
+		if ( null !== $latest && $latest['paused'] && Job::RUNNING === $job->status ) {
+			$this->jobs->pause( $job->id );
+		}
 	}
 
 	/**

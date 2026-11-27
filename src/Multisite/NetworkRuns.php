@@ -35,7 +35,7 @@ final class NetworkRuns {
 	 * A run.
 	 *
 	 * @param int $id Run identifier.
-	 * @return array{id: int, source: string, selection: array<string, mixed>, per_request: int, sites: list<int>, user_id: int, state: string, created_at: int, started_at: int, finished_at: int}|null
+	 * @return array{id: int, source: string, selection: array<string, mixed>, per_request: int, sites: list<int>, user_id: int, state: string, created_at: int, started_at: int, finished_at: int, paused: bool}|null
 	 */
 	public function get( int $id ): ?array {
 		foreach ( $this->all() as $run ) {
@@ -49,7 +49,7 @@ final class NetworkRuns {
 	/**
 	 * The runs, latest first.
 	 *
-	 * @return list<array{id: int, source: string, selection: array<string, mixed>, per_request: int, sites: list<int>, user_id: int, state: string, created_at: int, started_at: int, finished_at: int}>
+	 * @return list<array{id: int, source: string, selection: array<string, mixed>, per_request: int, sites: list<int>, user_id: int, state: string, created_at: int, started_at: int, finished_at: int, paused: bool}>
 	 */
 	public function all(): array {
 		$runs = array();
@@ -120,6 +120,23 @@ final class NetworkRuns {
 	}
 
 	/**
+	 * Remembers whether the run is paused, so a site that starts its job
+	 * after the pause starts it paused.
+	 *
+	 * @param int  $id     Run identifier.
+	 * @param bool $paused Whether the run is paused.
+	 */
+	public function set_paused( int $id, bool $paused ): void {
+		$stored = $this->stored();
+		foreach ( $stored['runs'] as $index => $run ) {
+			if ( is_array( $run ) && ( $run['id'] ?? null ) === $id ) {
+				$stored['runs'][ $index ]['paused'] = $paused;
+			}
+		}
+		update_site_option( self::OPTION, $stored );
+	}
+
+	/**
 	 * The stored option, with its defaults.
 	 *
 	 * @return array{next_id: int, runs: list<mixed>}
@@ -137,7 +154,7 @@ final class NetworkRuns {
 	 * A well-formed run, or null.
 	 *
 	 * @param mixed $run Stored run.
-	 * @return array{id: int, source: string, selection: array<string, mixed>, per_request: int, sites: list<int>, user_id: int, state: string, created_at: int, started_at: int, finished_at: int}|null
+	 * @return array{id: int, source: string, selection: array<string, mixed>, per_request: int, sites: list<int>, user_id: int, state: string, created_at: int, started_at: int, finished_at: int, paused: bool}|null
 	 */
 	private static function parse( mixed $run ): ?array {
 		if ( ! is_array( $run ) || ! isset( $run['id'], $run['source'], $run['state'] ) || ! is_int( $run['id'] ) || ! is_string( $run['source'] ) || ! is_string( $run['state'] ) ) {
@@ -167,6 +184,7 @@ final class NetworkRuns {
 			'created_at'  => $int( 'created_at' ),
 			'started_at'  => $int( 'started_at' ),
 			'finished_at' => $int( 'finished_at' ),
+			'paused'      => true === ( $run['paused'] ?? false ),
 		);
 	}
 }
