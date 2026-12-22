@@ -335,9 +335,11 @@ final class Plugin {
 			'wp_privacy_personal_data_exporters',
 			fn ( $exporters = array() ) => $this->container->get( Exporter::class )->register( $exporters )
 		);
+		// Last to register, to be the first to run (see Eraser::register()).
 		add_filter(
 			'wp_privacy_personal_data_erasers',
-			fn ( $erasers = array() ) => $this->container->get( Eraser::class )->register( $erasers )
+			fn ( $erasers = array() ) => $this->container->get( Eraser::class )->register( $erasers ),
+			PHP_INT_MAX
 		);
 		add_filter(
 			'site_status_tests',

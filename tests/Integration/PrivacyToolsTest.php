@@ -89,6 +89,26 @@ final class PrivacyToolsTest extends TestCase {
 		$this->assertNotNull( get_comment( $mine ), 'The comment itself belongs to WordPress.' );
 	}
 
+	public function test_the_whole_erasure_removes_the_decisions_before_the_comments_lose_their_address(): void {
+		$mine     = $this->comment( self::EMAIL );
+		$decision = $this->decision( 'comments', 'comment', $mine, 'spam', 0.97 );
+		update_comment_meta( $mine, MetaMirror::LABEL, 'spam' );
+		update_comment_meta( $mine, MetaMirror::DECISION_ID, $decision );
+
+		// Every eraser in its order, as Tools > Erase Personal Data runs them.
+		foreach ( apply_filters( 'wp_privacy_personal_data_erasers', array() ) as $eraser ) {
+			$page = 1;
+			do {
+				$result = call_user_func( $eraser['callback'], self::EMAIL, $page );
+				++$page;
+			} while ( false === ( $result['done'] ?? true ) && $page < 20 );
+		}
+
+		$this->assertNotSame( self::EMAIL, get_comment( $mine )->comment_author_email, 'WordPress anonymised the comment.' );
+		$this->assertSame( 0, $this->count_decisions() );
+		$this->assertSame( '', get_comment_meta( $mine, MetaMirror::LABEL, true ) );
+	}
+
 	public function test_an_account_exports_its_registration_posts_reviews_and_jobs(): void {
 		$user = self::factory()->user->create( array( 'user_email' => self::EMAIL ) );
 		$post = self::factory()->post->create( array( 'post_author' => $user ) );

@@ -41,18 +41,22 @@ final class Eraser {
 	}
 
 	/**
-	 * Adds the eraser (filter `wp_privacy_personal_data_erasers`).
+	 * Adds the eraser (filter `wp_privacy_personal_data_erasers`), before
+	 * every other one: WordPress runs them in this order, and those of the
+	 * comments, forms and orders remove the address that tells whose
+	 * decisions these are.
 	 *
 	 * @param mixed $erasers Registered erasers.
 	 * @return array<mixed>
 	 */
 	public function register( mixed $erasers ): array {
-		$erasers             = is_array( $erasers ) ? $erasers : array();
-		$erasers[ self::ID ] = array(
-			'eraser_friendly_name' => __( 'SortCapy', 'sortcapy' ),
-			'callback'             => array( $this, 'erase' ),
+		$own = array(
+			self::ID => array(
+				'eraser_friendly_name' => __( 'SortCapy', 'sortcapy' ),
+				'callback'             => array( $this, 'erase' ),
+			),
 		);
-		return $erasers;
+		return $own + ( is_array( $erasers ) ? $erasers : array() );
 	}
 
 	/**
