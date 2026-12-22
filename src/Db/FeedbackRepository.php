@@ -66,6 +66,35 @@ final class FeedbackRepository {
 	}
 
 	/**
+	 * What people last answered about some decisions.
+	 *
+	 * @param int[] $decision_ids Decision row identifiers.
+	 * @phpstan-param list<int> $decision_ids
+	 * @return array<int, string> Category, by decision identifier.
+	 */
+	public function latest_labels( array $decision_ids ): array {
+		global $wpdb;
+		if ( array() === $decision_ids ) {
+			return array();
+		}
+		$in   = implode( ', ', array_fill( 0, count( $decision_ids ), '%d' ) );
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $in only holds %d placeholders.
+				"SELECT decision_id, label FROM {$wpdb->prefix}sortcapy_feedback WHERE decision_id IN ( {$in} ) ORDER BY id ASC",
+				$decision_ids
+			),
+			ARRAY_A
+		);
+
+		$labels = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$labels[ (int) $row['decision_id'] ] = (string) $row['label'];
+		}
+		return $labels;
+	}
+
+	/**
 	 * Rows about one decision, oldest first.
 	 *
 	 * @param int $decision_id Decision row identifier.

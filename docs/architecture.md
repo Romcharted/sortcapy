@@ -239,9 +239,9 @@ All routes require `review_sortcapy`; none returns the raw answers or the object
 
 | Route | Body / query | Response |
 | --- | --- | --- |
-| `GET /sortcapy/v1/decisions` | `source`, `status`, `label`, `object_type`, `object_id`, `latest`, `page`, `per_page` | decisions, newest first; `X-WP-Total`, `X-WP-TotalPages` |
+| `GET /sortcapy/v1/decisions` | `source`, `status`, `label`, `object_type`, `object_id`, `latest`, `after`, `before`, `page`, `per_page` | decisions, newest first; `X-WP-Total`, `X-WP-TotalPages` |
 | `GET /sortcapy/v1/decisions/{id}` | | the decision and its `feedback[]` |
-| `GET /sortcapy/v1/review` | `source`, `status` (`pending_review` or `error`), `page`, `per_page` | `items[]` (with `object` preview and `can_review`), `total`, `total_pages`, `sources[]` with their categories |
+| `GET /sortcapy/v1/review` | `view` (`queue` or `history`), `source`, `status` (queue: `pending_review`, `error`, `blocked`; history: `automatic`, `reviewed`, `queue`), `label`, `order` (queue: `asc`, `desc`, `least_sure`), `after`, `before` (days in the site's time zone), `page`, `per_page` | `items[]` (with `object` preview, `can_review`, `action_label`, `reviewer`, `answer`), `total`, `total_pages`, `waiting` (the whole queue, whatever the filters), `sources[]` with their categories and thresholds |
 | `POST /sortcapy/v1/review` | `action` (`confirm`, `correct`, `reclassify`), `ids` (1 to 100), `label?` | `done`, `failed`, `results[]` (each item succeeds or fails on its own) |
 | `GET /sortcapy/v1/stats` | `days` (1 to 365) | `has_key`, `period`, `totals`, `by_status`, `by_day`, `sources[]` with `versions[]`, `calibration[]`, `latency`, `errors`, `queue` |
 

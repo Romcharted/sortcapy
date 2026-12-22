@@ -189,8 +189,7 @@ final class DecisionRepository {
 	/**
 	 * Rows matching a filter, with the total count for pagination.
 	 *
-	 * The SQL is fixed: every filter is a placeholder, and an empty value
-	 * ('' or 0) turns it off. With `latest`, only the newest row of each
+	 * With `latest`, only the newest row of each
 	 * object is kept (an anti-join on the object index): an item held
 	 * during an outage and classified later leaves the queue. Rows about
 	 * object 0 are logs of entries nothing stored (Source API 1.4): each is
@@ -203,107 +202,72 @@ final class DecisionRepository {
 	public function search( DecisionQuery $query ): array {
 		global $wpdb;
 
-		$latest     = $query->latest ? 1 : 0;
-		$unreviewed = $query->unreviewed ? 1 : 0;
-		$offset     = ( $query->page - 1 ) * $query->per_page;
+		$from  = $this->matching( $query );
+		$order = match ( $query->order ) {
+			DecisionQuery::OLDEST_FIRST => 'd.id ASC',
+			DecisionQuery::LEAST_SURE   => 'd.confidence ASC, d.id ASC',
+			default                     => 'd.id DESC',
+		};
+		$limit = $wpdb->prepare( 'LIMIT %d OFFSET %d', $query->per_page, ( $query->page - 1 ) * $query->per_page );
 
-		$total = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->prefix}sortcapy_decisions d
-				LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
-				WHERE n.id IS NULL
-				AND ( %s = '' OR d.source = %s )
-				AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND ( d.status IN ( 'pending_review', 'error' ) OR d.applied_action = 'review' ) ) OR ( %s = 'blocked' AND d.status = 'auto' AND d.applied_action = 'spam' ) )
-				AND ( %s = '' OR d.label = %s )
-				AND ( %s = '' OR d.object_type = %s )
-				AND ( %d = 0 OR d.object_id = %d )
-				AND ( %d = 0 OR ( d.reviewed_at IS NULL AND d.object_id > 0 ) )",
-				$latest,
-				$query->source,
-				$query->source,
-				$query->status,
-				$query->status,
-				$query->status,
-				$query->status,
-				$query->label,
-				$query->label,
-				$query->object_type,
-				$query->object_type,
-				$query->object_id,
-				$query->object_id,
-				$unreviewed
-			)
-		);
-
-		if ( DecisionQuery::OLDEST_FIRST === $query->order ) {
-			$rows = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT d.* FROM {$wpdb->prefix}sortcapy_decisions d
-					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
-					WHERE n.id IS NULL
-					AND ( %s = '' OR d.source = %s )
-					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND ( d.status IN ( 'pending_review', 'error' ) OR d.applied_action = 'review' ) ) OR ( %s = 'blocked' AND d.status = 'auto' AND d.applied_action = 'spam' ) )
-					AND ( %s = '' OR d.label = %s )
-					AND ( %s = '' OR d.object_type = %s )
-					AND ( %d = 0 OR d.object_id = %d )
-					AND ( %d = 0 OR ( d.reviewed_at IS NULL AND d.object_id > 0 ) )
-					ORDER BY d.id ASC LIMIT %d OFFSET %d",
-					$latest,
-					$query->source,
-					$query->source,
-					$query->status,
-					$query->status,
-					$query->status,
-					$query->status,
-					$query->label,
-					$query->label,
-					$query->object_type,
-					$query->object_type,
-					$query->object_id,
-					$query->object_id,
-					$unreviewed,
-					$query->per_page,
-					$offset
-				),
-				ARRAY_A
-			);
-		} else {
-			$rows = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT d.* FROM {$wpdb->prefix}sortcapy_decisions d
-					LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
-					WHERE n.id IS NULL
-					AND ( %s = '' OR d.source = %s )
-					AND ( %s = '' OR d.status = %s OR ( %s = 'queue' AND ( d.status IN ( 'pending_review', 'error' ) OR d.applied_action = 'review' ) ) OR ( %s = 'blocked' AND d.status = 'auto' AND d.applied_action = 'spam' ) )
-					AND ( %s = '' OR d.label = %s )
-					AND ( %s = '' OR d.object_type = %s )
-					AND ( %d = 0 OR d.object_id = %d )
-					AND ( %d = 0 OR ( d.reviewed_at IS NULL AND d.object_id > 0 ) )
-					ORDER BY d.id DESC LIMIT %d OFFSET %d",
-					$latest,
-					$query->source,
-					$query->source,
-					$query->status,
-					$query->status,
-					$query->status,
-					$query->status,
-					$query->label,
-					$query->label,
-					$query->object_type,
-					$query->object_type,
-					$query->object_id,
-					$query->object_id,
-					$unreviewed,
-					$query->per_page,
-					$offset
-				),
-				ARRAY_A
-			);
-		}//end if
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $from and $limit are built with prepare(), $order is one of three constants.
+		$total = (int) $wpdb->get_var( "SELECT COUNT(*) {$from}" );
+		$rows  = $wpdb->get_results( "SELECT d.* {$from} ORDER BY {$order} {$limit}", ARRAY_A );
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		return array(
 			'rows'  => is_array( $rows ) ? array_values( $rows ) : array(),
 			'total' => $total,
+		);
+	}
+
+	/**
+	 * FROM and WHERE of a filter. The SQL is fixed: every filter is a
+	 * placeholder, and an empty value ('' or 0) turns it off.
+	 *
+	 * @param DecisionQuery $query Filter.
+	 */
+	private function matching( DecisionQuery $query ): string {
+		global $wpdb;
+
+		return (string) $wpdb->prepare(
+			"FROM {$wpdb->prefix}sortcapy_decisions d
+			LEFT JOIN {$wpdb->prefix}sortcapy_decisions n ON ( %d = 1 AND d.object_id > 0 AND n.object_type = d.object_type AND n.object_id = d.object_id AND n.id > d.id )
+			WHERE n.id IS NULL
+			AND ( %s = '' OR d.source = %s )
+			AND (
+				%s = '' OR d.status = %s
+				OR ( %s = 'queue' AND ( d.status IN ( 'pending_review', 'error' ) OR d.applied_action = 'review' ) )
+				OR ( %s = 'blocked' AND d.status = 'auto' AND d.applied_action = 'spam' )
+				OR ( %s = 'automatic' AND d.reviewed_at IS NULL AND d.status IN ( 'auto', 'suggested' ) AND COALESCE( d.applied_action, '' ) <> 'review' )
+				OR ( %s = 'reviewed' AND d.reviewed_at IS NOT NULL )
+			)
+			AND ( %s = '' OR d.label = %s )
+			AND ( %s = '' OR d.object_type = %s )
+			AND ( %d = 0 OR d.object_id = %d )
+			AND ( %d = 0 OR ( d.reviewed_at IS NULL AND d.object_id > 0 ) )
+			AND ( %s = '' OR d.created_at >= %s )
+			AND ( %s = '' OR d.created_at < %s )",
+			$query->latest ? 1 : 0,
+			$query->source,
+			$query->source,
+			$query->status,
+			$query->status,
+			$query->status,
+			$query->status,
+			$query->status,
+			$query->status,
+			$query->label,
+			$query->label,
+			$query->object_type,
+			$query->object_type,
+			$query->object_id,
+			$query->object_id,
+			$query->unreviewed ? 1 : 0,
+			$query->since,
+			$query->since,
+			$query->until,
+			$query->until
 		);
 	}
 

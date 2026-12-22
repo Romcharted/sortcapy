@@ -247,6 +247,84 @@ final class ReviewTest extends SourceTestCase {
 		$this->assertSame( '1', $page->get_headers()['X-WP-Total'] );
 	}
 
+	public function test_the_queue_can_be_filtered_by_category_and_start_with_the_least_sure(): void {
+		$sure   = $this->held( self::SPAM, 'spam', 0.55 );
+		$unsure = $this->held( self::HAM, 'ham', 0.3 );
+
+		$order = static fn ( array $data ): array => array_column( $data['items'], 'object_id' );
+
+		$this->assertSame( array( $sure, $unsure ), $order( $this->rest( 'GET', '/review' )->get_data() ) );
+		$this->assertSame( array( $unsure, $sure ), $order( $this->rest( 'GET', '/review', array( 'order' => 'desc' ) )->get_data() ) );
+		$this->assertSame( array( $unsure, $sure ), $order( $this->rest( 'GET', '/review', array( 'order' => 'least_sure' ) )->get_data() ) );
+
+		$spam = $this->rest( 'GET', '/review', array( 'label' => 'spam' ) )->get_data();
+		$this->assertSame( array( $sure ), $order( $spam ) );
+		$this->assertSame( 2, $spam['waiting'], 'The number on the tab ignores the filters.' );
+		$this->assertSame( 400, $this->rest( 'GET', '/review', array( 'order' => 'random' ) )->get_status() );
+	}
+
+	public function test_the_history_lists_every_item_newest_first_with_what_was_done(): void {
+		$waiting  = $this->held( self::SPAM );
+		$reviewed = $this->held( self::HAM, 'spam', 0.45 );
+		$this->reviewer()->review( $this->mirror( $reviewed )['decision_id'], Reviewer::CORRECT, 'ham', $this->admin );
+		wp_set_current_user( 0 );
+		$this->http->respond( 200, FakeHttp::choice_body( 'ham', 0.97 ) );
+		$automatic = $this->post_comment( 'A classified comment that needs no review.' );
+		wp_set_current_user( $this->admin );
+
+		$history = fn ( array $params = array() ): array => $this->rest( 'GET', '/review', array( 'view' => 'history' ) + $params )->get_data();
+		$ids     = static fn ( array $data ): array => array_column( $data['items'], 'object_id' );
+
+		$all = $history();
+		$this->assertSame( array( $automatic, $reviewed, $waiting ), $ids( $all ) );
+		$this->assertSame( array( $automatic ), $ids( $history( array( 'status' => 'automatic' ) ) ) );
+		$this->assertSame( array( $reviewed ), $ids( $history( array( 'status' => 'reviewed' ) ) ) );
+		$this->assertSame( array( $waiting ), $ids( $history( array( 'status' => 'queue' ) ) ) );
+		$this->assertSame( array( $automatic ), $ids( $history( array( 'label' => 'ham' ) ) ) );
+
+		$this->assertSame( 'Approve', $all['items'][0]['action_label'] );
+		$this->assertNull( $all['items'][0]['reviewer'] );
+		$this->assertNull( $all['items'][0]['answer'] );
+		$this->assertSame( 'spam', $all['items'][1]['label'] );
+		$this->assertSame( 'ham', $all['items'][1]['answer'] );
+		$this->assertTrue( $all['items'][1]['reviewer']['you'] );
+		$this->assertSame( get_userdata( $this->admin )->display_name, $all['items'][1]['reviewer']['name'] );
+	}
+
+	public function test_the_history_is_limited_to_a_period_in_the_time_zone_of_the_site(): void {
+		global $wpdb;
+		update_option( 'timezone_string', 'Europe/Paris' );
+		$id = $this->held( self::SPAM );
+		// 23:30 on the 10th in London, 00:30 on the 11th in Paris.
+		$wpdb->update( $wpdb->prefix . 'sortcapy_decisions', array( 'created_at' => '2026-03-10 23:30:00' ), array( 'object_id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Sets up the row.
+
+		$total = fn ( string $after, string $before ): int => $this->rest(
+			'GET',
+			'/review',
+			array(
+				'view'   => 'history',
+				'after'  => $after,
+				'before' => $before,
+			)
+		)->get_data()['total'];
+
+		$this->assertSame( 1, $total( '2026-03-11', '2026-03-11' ) );
+		$this->assertSame( 0, $total( '2026-03-10', '2026-03-10' ) );
+		$this->assertSame( 1, $total( '2026-03-11', '' ) );
+		$this->assertSame( 0, $total( '', '2026-03-10' ) );
+		$this->assertSame( 400, $this->rest( 'GET', '/review', array( 'after' => '2026-02-31' ) )->get_status() );
+	}
+
+	public function test_each_source_comes_with_the_confidence_from_which_it_acts(): void {
+		wp_set_current_user( $this->admin );
+		$sources  = $this->rest( 'GET', '/review' )->get_data()['sources'];
+		$comments = array_values( array_filter( $sources, static fn ( array $source ): bool => 'comments' === $source['id'] ) )[0];
+
+		$this->assertSame( 0.6, $comments['review_floor'] );
+		$this->assertSame( 0.85, $comments['categories'][0]['auto_threshold'] );
+		$this->assertNotSame( '', $comments['categories'][0]['description'] );
+	}
+
 	public function test_post_review_reports_each_result(): void {
 		$id = $this->held( self::HAM, 'spam', 0.45 );
 

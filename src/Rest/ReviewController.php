@@ -15,6 +15,7 @@ use SortCapy\Db\DecisionRepository;
 use SortCapy\Pipeline\Decision;
 use SortCapy\Review\DecisionPresenter;
 use SortCapy\Review\Reviewer;
+use SortCapy\Stats\DayBounds;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -25,7 +26,8 @@ use WP_REST_Server;
  * - GET  /sortcapy/v1/decisions       decisions, newest first, filterable
  * - GET  /sortcapy/v1/decisions/{id}  one decision with its feedback rows
  * - GET  /sortcapy/v1/review          the queue: latest decision of each object
- *                                     waiting for a human, oldest first
+ *                                     waiting for a human, oldest first; or,
+ *                                     with view=history, of every object
  * - POST /sortcapy/v1/review          confirm, correct or reclassify 1 to 100 decisions
  *
  * Every route requires review_sortcapy; each object is also checked with its
@@ -37,18 +39,26 @@ final class ReviewController extends WP_REST_Controller {
 	public const MAX_IDS = 100;
 
 	/**
+	 * Views of GET /review: what waits for a person, or everything.
+	 */
+	public const VIEW_QUEUE   = 'queue';
+	public const VIEW_HISTORY = 'history';
+
+	/**
 	 * Builds the controller.
 	 *
 	 * @param DecisionRepository $decisions Decisions table.
 	 * @param DecisionPresenter  $presenter Row formatting.
 	 * @param Reviewer           $reviewer  Review actions.
 	 * @param DemoGuard          $demo      Refuses changes in demo mode.
+	 * @param DayBounds          $days      Local days to UTC datetimes.
 	 */
 	public function __construct(
 		private DecisionRepository $decisions,
 		private DecisionPresenter $presenter,
 		private Reviewer $reviewer,
 		private DemoGuard $demo,
+		private DayBounds $days,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'decisions';
@@ -147,11 +157,12 @@ final class ReviewController extends WP_REST_Controller {
 				latest: (bool) $request['latest'],
 				page: $page,
 				per_page: $per_page,
+				since: $this->since( $request ),
+				until: $this->until( $request ),
 			)
 		);
 
-		$items    = array_map( fn ( array $row ): array => $this->presenter->present( $row ), $result['rows'] );
-		$response = new WP_REST_Response( $items, 200 );
+		$response = new WP_REST_Response( $this->presenter->present_all( $result['rows'] ), 200 );
 		$response->header( 'X-WP-Total', (string) $result['total'] );
 		$response->header( 'X-WP-TotalPages', (string) (int) ceil( $result['total'] / max( 1, $per_page ) ) );
 		return $response;
@@ -183,14 +194,18 @@ final class ReviewController extends WP_REST_Controller {
 	 */
 	public function get_queue( $request ) {
 		$per_page = (int) $request['per_page'];
-		$result   = $this->decisions->search( DecisionQuery::queue( (string) $request['source'], (string) $request['status'], (int) $request['page'], $per_page ) );
+		$query    = self::VIEW_HISTORY === $request['view']
+			? DecisionQuery::history( (string) $request['source'], (string) $request['status'], (string) $request['label'], $this->since( $request ), $this->until( $request ), (int) $request['page'], $per_page )
+			: DecisionQuery::queue( (string) $request['source'], (string) $request['status'], (int) $request['page'], $per_page, (string) $request['label'], (string) $request['order'] );
+		$result   = $this->decisions->search( $query );
 		$pages    = (int) ceil( $result['total'] / max( 1, $per_page ) );
 
 		$response = new WP_REST_Response(
 			array(
-				'items'       => array_map( fn ( array $row ): array => $this->presenter->present( $row ), $result['rows'] ),
+				'items'       => $this->presenter->present_all( $result['rows'] ),
 				'total'       => $result['total'],
 				'total_pages' => $pages,
+				'waiting'     => $this->decisions->queue_size(),
 				'sources'     => $this->presenter->sources(),
 			),
 			200
@@ -198,6 +213,42 @@ final class ReviewController extends WP_REST_Controller {
 		$response->header( 'X-WP-Total', (string) $result['total'] );
 		$response->header( 'X-WP-TotalPages', (string) $pages );
 		return $response;
+	}
+
+	/**
+	 * First moment of the period asked for, '' without one.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	private function since( WP_REST_Request $request ): string {
+		$day = (string) $request['after'];
+		return '' === $day ? '' : $this->days->start( $day );
+	}
+
+	/**
+	 * End of the last day of the period asked for, '' without one.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	private function until( WP_REST_Request $request ): string {
+		$day = (string) $request['before'];
+		return '' === $day ? '' : $this->days->end( $day );
+	}
+
+	/**
+	 * Whether a value is empty or a real date.
+	 *
+	 * @param mixed $value Value of the parameter.
+	 */
+	public static function is_day( mixed $value ): bool {
+		if ( '' === $value ) {
+			return true;
+		}
+		return is_string( $value ) && 1 === preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $value, $parts ) && checkdate( (int) $parts[2], (int) $parts[3], (int) $parts[1] );
 	}
 
 	/**
@@ -258,6 +309,11 @@ final class ReviewController extends WP_REST_Controller {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public function get_collection_params() {
+		$day = array(
+			'type'              => 'string',
+			'default'           => '',
+			'validate_callback' => static fn ( mixed $value ): bool => self::is_day( $value ),
+		);
 		return array(
 			'page'        => array(
 				'description' => __( 'Page of the collection.', 'sortcapy' ),
@@ -307,6 +363,8 @@ final class ReviewController extends WP_REST_Controller {
 				'type'        => 'boolean',
 				'default'     => false,
 			),
+			'after'       => array( 'description' => __( 'Only decisions made from this day, YYYY-MM-DD in the time zone of the site.', 'sortcapy' ) ) + $day,
+			'before'      => array( 'description' => __( 'Only decisions made until this day included, YYYY-MM-DD in the time zone of the site.', 'sortcapy' ) ) + $day,
 		);
 	}
 
@@ -318,12 +376,24 @@ final class ReviewController extends WP_REST_Controller {
 	private function queue_params(): array {
 		$params           = $this->get_collection_params();
 		$params['status'] = array(
-			'description' => __( 'pending_review (low confidence) or error (no answer), both by default; blocked lists the spam blocked with confidence instead.', 'sortcapy' ),
+			'description' => __( 'Queue: pending_review (low confidence) or error (no answer), both by default; blocked lists the spam blocked with confidence instead. History: automatic, reviewed or queue (still waiting), all by default.', 'sortcapy' ),
 			'type'        => 'string',
 			'default'     => '',
-			'enum'        => array( '', Decision::PENDING_REVIEW, Decision::ERROR, DecisionQuery::BLOCKED ),
+			'enum'        => array( '', Decision::PENDING_REVIEW, Decision::ERROR, DecisionQuery::BLOCKED, DecisionQuery::AUTOMATIC, DecisionQuery::REVIEWED, DecisionQuery::QUEUE ),
 		);
-		unset( $params['label'], $params['object_type'], $params['object_id'], $params['latest'] );
+		$params['view']   = array(
+			'description' => __( 'queue: what waits for a person. history: the latest decision about every item, newest first.', 'sortcapy' ),
+			'type'        => 'string',
+			'default'     => self::VIEW_QUEUE,
+			'enum'        => array( self::VIEW_QUEUE, self::VIEW_HISTORY ),
+		);
+		$params['order']  = array(
+			'description' => __( 'Order of the queue: asc (oldest first), desc (newest first) or least_sure.', 'sortcapy' ),
+			'type'        => 'string',
+			'default'     => DecisionQuery::OLDEST_FIRST,
+			'enum'        => array( DecisionQuery::OLDEST_FIRST, DecisionQuery::NEWEST_FIRST, DecisionQuery::LEAST_SURE ),
+		);
+		unset( $params['object_type'], $params['object_id'], $params['latest'] );
 		return $params;
 	}
 
@@ -418,6 +488,18 @@ final class ReviewController extends WP_REST_Controller {
 				),
 				'error_code'     => $nullable_string,
 				'applied_action' => $nullable_string,
+				'action_label'   => array( 'description' => __( 'Name of the applied action.', 'sortcapy' ) ) + $nullable_string,
+				'reviewer'       => array(
+					'description' => __( 'Who confirmed or corrected the decision.', 'sortcapy' ),
+					'type'        => array( 'object', 'null' ),
+					'readonly'    => true,
+					'properties'  => array(
+						'name' => array( 'type' => 'string' ),
+						'you'  => array( 'type' => 'boolean' ),
+					),
+				),
+				'answer'         => array( 'description' => __( 'Category a person chose last, null when nobody did.', 'sortcapy' ) ) + $nullable_string,
+				'answer_name'    => $nullable_string,
 				'provider'       => array(
 					'type'     => 'string',
 					'readonly' => true,
@@ -519,23 +601,30 @@ final class ReviewController extends WP_REST_Controller {
 				),
 				'total'       => array( 'type' => 'integer' ),
 				'total_pages' => array( 'type' => 'integer' ),
+				'waiting'     => array(
+					'description' => __( 'GET: number of items waiting for a person, whatever the filters.', 'sortcapy' ),
+					'type'        => 'integer',
+				),
 				'sources'     => array(
 					'description' => __( 'GET: every source and the categories a reviewer can choose.', 'sortcapy' ),
 					'type'        => 'array',
 					'items'       => array(
 						'type'       => 'object',
 						'properties' => array(
-							'id'         => array( 'type' => 'string' ),
-							'label'      => array( 'type' => 'string' ),
-							'categories' => array(
+							'id'           => array( 'type' => 'string' ),
+							'label'        => array( 'type' => 'string' ),
+							'review_floor' => array( 'type' => 'number' ),
+							'categories'   => array(
 								'type'  => 'array',
 								'items' => array(
 									'type'       => 'object',
 									'properties' => array(
-										'id'           => array( 'type' => 'string' ),
-										'label'        => array( 'type' => 'string' ),
-										'action'       => array( 'type' => 'string' ),
-										'action_label' => array( 'type' => 'string' ),
+										'id'             => array( 'type' => 'string' ),
+										'label'          => array( 'type' => 'string' ),
+										'description'    => array( 'type' => 'string' ),
+										'action'         => array( 'type' => 'string' ),
+										'action_label'   => array( 'type' => 'string' ),
+										'auto_threshold' => array( 'type' => 'number' ),
 									),
 								),
 							),
