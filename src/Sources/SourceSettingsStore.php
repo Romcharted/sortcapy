@@ -20,6 +20,10 @@ use InvalidArgumentException;
  *
  * Derived categories (Source API 1.2) are computed on every read and never
  * stored.
+ *
+ * The name of a default category is stored in English, its original, and
+ * translated on read, so it follows the language of the site or the user. A
+ * name the owner changed is kept as typed.
  */
 final class SourceSettingsStore {
 
@@ -42,6 +46,9 @@ final class SourceSettingsStore {
 		unset( $stored['options'] );
 		if ( null !== $source->derived_categories( $defaults ) ) {
 			unset( $stored['categories'] );
+		}
+		if ( isset( $stored['categories'] ) && is_array( $stored['categories'] ) ) {
+			$stored['categories'] = self::rename( $stored['categories'], self::original_names( $source ), self::names( $defaults ) );
 		}
 		$base = new SourceSettings( $defaults->enabled, $defaults->auto_threshold, $defaults->review_floor, $defaults->categories, $options );
 
@@ -139,9 +146,60 @@ final class SourceSettingsStore {
 		$data   = $settings->to_array();
 		if ( null !== $source->derived_categories( $settings ) ) {
 			unset( $data['categories'] );
+		} else {
+			$data['categories'] = self::rename( $data['categories'], self::names( $source->default_settings() ), self::original_names( $source ) );
 		}
 		$stored[ $source->id() ] = $data;
 		update_option( self::OPTION, $stored, true );
+	}
+
+	/**
+	 * Replaces the name of each category that still has its default one.
+	 *
+	 * @param array<mixed>          $categories Categories, as plain arrays.
+	 * @param array<string, string> $from       Default names to replace, by category identifier.
+	 * @param array<string, string> $to         Names to write instead, by category identifier.
+	 * @return array<mixed>
+	 */
+	private static function rename( array $categories, array $from, array $to ): array {
+		foreach ( $categories as $index => $category ) {
+			$id = is_array( $category ) ? $category['id'] ?? null : null;
+			if ( is_array( $category ) && is_string( $id ) && isset( $from[ $id ], $to[ $id ] ) && ( $category['label'] ?? null ) === $from[ $id ] ) {
+				$category['label']    = $to[ $id ];
+				$categories[ $index ] = $category;
+			}
+		}
+		return $categories;
+	}
+
+	/**
+	 * Names of the categories, by identifier.
+	 *
+	 * @param SourceSettings $settings Settings.
+	 * @return array<string, string>
+	 */
+	private static function names( SourceSettings $settings ): array {
+		return array_column( array_map( static fn ( Category $category ): array => $category->to_array(), $settings->categories ), 'label', 'id' );
+	}
+
+	/**
+	 * Default names of a Source's categories before translation. The gettext
+	 * filters return the original text, which costs less than switching the
+	 * locale on every item.
+	 *
+	 * @param Source $source Source.
+	 * @return array<string, string>
+	 */
+	private static function original_names( Source $source ): array {
+		$original = static fn ( string $translation, string $text ): string => $text;
+		add_filter( 'gettext', $original, PHP_INT_MAX, 2 );
+		add_filter( 'gettext_with_context', $original, PHP_INT_MAX, 2 );
+		try {
+			return self::names( $source->default_settings() );
+		} finally {
+			remove_filter( 'gettext', $original, PHP_INT_MAX );
+			remove_filter( 'gettext_with_context', $original, PHP_INT_MAX );
+		}
 	}
 
 	/**

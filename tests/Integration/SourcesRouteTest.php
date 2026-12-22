@@ -46,6 +46,22 @@ final class SourcesRouteTest extends SourceTestCase {
 		return rest_do_request( $request );
 	}
 
+	public function test_default_category_names_follow_the_language_and_the_owners_are_kept(): void {
+		$french = static fn ( string $translation, string $text, string $domain ): string => 'sortcapy' === $domain && 'Legitimate' === $text ? 'Légitime' : $translation;
+		$read   = fn (): array => array_column( $this->request( 'GET', '/sources' )->get_data()['sources'], 'settings', 'id' )['comments']['categories'];
+		$labels = static fn (): array => array_column( $read(), 'label' );
+
+		add_filter( 'gettext', $french, 10, 3 );
+		$categories = $read();
+		$this->assertSame( 'Légitime', $categories[0]['label'] );
+		$categories[1]['label'] = 'Publicité';
+		$this->assertSame( 200, $this->request( 'POST', '/sources/comments', array( 'categories' => $categories ) )->get_status() );
+		$this->assertSame( array( 'Légitime', 'Publicité' ), array_slice( $labels(), 0, 2 ) );
+		remove_filter( 'gettext', $french, 10 );
+
+		$this->assertSame( array( 'Legitimate', 'Publicité' ), array_slice( $labels(), 0, 2 ), 'A name left as it was follows the language; the one typed does not change.' );
+	}
+
 	public function test_the_list_describes_every_source(): void {
 		$response = $this->request( 'GET', '/sources' );
 

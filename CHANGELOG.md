@@ -155,6 +155,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- Default category names follow the language of the site or the user instead of the one used when they were saved.
 - **Personal data erasure**: SortCapy's eraser now runs before every other one. WordPress' own eraser made the comments anonymous first, so their decisions and SortCapy meta could no longer be found from the address and stayed on the site.
 - **Network key** (multisite): a site that follows the network key now uses the price and the text limit of the network's model, instead of those of its own saved model.
 - **Settings**: saving one card (provider, shadow model, data) no longer clears what is being typed in the others, such as an API key not saved yet.
