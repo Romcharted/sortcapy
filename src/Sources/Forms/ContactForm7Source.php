@@ -34,7 +34,7 @@ use WPCF7_Submission;
  * - Routing: `wpcf7_mail_components` (includes/mail.php l. 241), on "Mail"
  *   only, never "Mail (2)" (the copy sent to the visitor).
  * - Post: `wpcf7_after_flamingo` (modules/flamingo.php l. 183) gives the
- *   Flamingo message, the object reviewed on SortCapy > Review; without
+ *   Flamingo message, the object reviewed on SortCapy > To review; without
  *   Flamingo, `wpcf7_submit` (includes/contact-form.php l. 1091) records the
  *   decision as a log row (object 0).
  */
@@ -63,7 +63,7 @@ final class ContactForm7Source extends FormSource {
 	 * Description.
 	 */
 	public function description(): string {
-		return __( 'Sorts Contact Form 7 messages: spam is blocked, the others reach the right inbox. Install Flamingo to review them on SortCapy > Review.', 'sortcapy' );
+		return __( 'Sorts Contact Form 7 messages: spam is blocked, the others reach the right inbox. Install Flamingo to review them on SortCapy > To review.', 'sortcapy' );
 	}
 
 	/**

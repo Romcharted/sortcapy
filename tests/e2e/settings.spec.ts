@@ -66,7 +66,7 @@ test.describe( 'SortCapy settings', () => {
 		).toBeVisible();
 		const submenu = page.locator( '#toplevel_page_sortcapy .wp-submenu' );
 		await expect(
-			submenu.getByRole( 'link', { name: 'Dashboard' } )
+			submenu.getByRole( 'link', { name: 'Overview' } )
 		).toBeVisible();
 		await expect(
 			submenu.locator( 'li.current' ).getByRole( 'link' )

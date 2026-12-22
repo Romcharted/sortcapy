@@ -1,6 +1,6 @@
 /**
  * The human in the loop: correcting SortCapy from the Comments screen and
- * from SortCapy > Review, the dashboard that measures it, and what a user
+ * from SortCapy > To review, the dashboard that measures it, and what a user
  * without review_sortcapy can reach.
  *
  * Jev answers come from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: a text
@@ -287,7 +287,7 @@ test.describe( 'Review', () => {
 		expect( decision.feedback?.[ 0 ]?.feedback_type ).toBe( 'confirmed' );
 	} );
 
-	test( 'corrects a comment from the Review page', async ( {
+	test( 'corrects a comment from the To review page', async ( {
 		admin,
 		browser,
 		page,
@@ -315,9 +315,9 @@ test.describe( 'Review', () => {
 		await screenshot( page, '04-review-correct-dialog' );
 		await dialog.getByRole( 'button', { name: 'Apply' } ).click();
 
-		await expect(
-			page.getByTestId( 'sortcapy-review-notice' )
-		).toContainText( '1 label corrected.' );
+		await expect( page.getByTestId( 'sortcapy-toast' ) ).toContainText(
+			'1 label corrected.'
+		);
 		await expect( row ).toHaveCount( 0 );
 		expect( await statusOf( requestUtils, comment.id ) ).toBe( 'hold' );
 

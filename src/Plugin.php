@@ -291,7 +291,7 @@ final class Plugin {
 			);
 		}
 
-		// Labelled dataset download (SortCapy > Quality).
+		// Labelled dataset download (SortCapy > Accuracy).
 		add_action(
 			'admin_post_' . LabelledExport::ACTION,
 			function (): void {
@@ -675,7 +675,7 @@ final class Plugin {
 		do_action( 'sortcapy/register_sources', $registry );
 
 		// Custom Sources come last: a Source of a plugin keeps
-		// its identifier, and the Sources screen says why a custom one was
+		// its identifier, and the Integrations screen says why a custom one was
 		// refused (their custom_ prefix makes that unlikely).
 		foreach ( $this->container->get( DefinitionStore::class )->all() as $definition ) {
 			$registry->add(

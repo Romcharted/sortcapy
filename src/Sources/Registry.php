@@ -12,7 +12,7 @@ namespace SortCapy\Sources;
 /**
  * Holds every Source added on `sortcapy/register_sources`. A Source with an
  * invalid or duplicate identifier, or one that needs a newer Source API than
- * this core provides, is refused and the reason kept for the Sources screen
+ * this core provides, is refused and the reason kept for the Integrations screen
  * (as Gravity Forms does with $_min_gravityforms_version).
  */
 final class Registry {

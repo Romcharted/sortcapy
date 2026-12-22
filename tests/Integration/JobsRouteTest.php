@@ -63,6 +63,7 @@ final class JobsRouteTest extends SourceTestCase {
 		$data = $this->request( 'GET', '/jobs' )->get_data();
 
 		$this->assertSame( array(), $data['jobs'] );
+		$this->assertTrue( $data['has_key'] );
 		$this->assertEqualsWithDelta( 0.042, $data['price'], 1e-9 );
 		$ids = array_column( $data['sources'], 'id' );
 		$this->assertContains( 'comments', $ids );
@@ -153,6 +154,7 @@ final class JobsRouteTest extends SourceTestCase {
 
 	public function test_an_estimate_without_a_key_explains_what_to_do(): void {
 		$this->container_get( \SortCapy\Settings\ApiKeyStore::class )->delete( \SortCapy\Jev\ProviderId::OpenRouter );
+		$this->assertFalse( $this->request( 'GET', '/jobs' )->get_data()['has_key'], 'The page asks for a key instead of showing the form.' );
 		$response = $this->request( 'POST', '/jobs/estimate', array( 'source' => 'comments' ) );
 		$this->assertSame( 400, $response->get_status() );
 		$this->assertSame( 'sortcapy_estimate_failed', $response->get_data()['code'] );

@@ -1,5 +1,5 @@
 /**
- * Sources screen: list, switches, unavailable sources, thresholds and
+ * Integrations screen: list, switches, unavailable sources, thresholds and
  * categories dialog. Only fake keys are used. Set SORTCAPY_SCREENSHOTS_DIR to
  * save the screenshots (for example artifacts/screenshots).
  */
@@ -34,13 +34,13 @@ test.describe( 'SortCapy sources', () => {
 
 		const root = page.locator( '#sortcapy-root' );
 		await expect(
-			root.getByRole( 'heading', { level: 1, name: 'Sources' } )
+			root.getByRole( 'heading', { level: 1, name: 'Integrations' } )
 		).toBeVisible();
 		await expect(
 			page.locator(
 				'#adminmenu a[href="admin.php?page=sortcapy-sources"]'
 			)
-		).toHaveText( 'Sources' );
+		).toHaveText( 'Integrations' );
 
 		const comments = root.getByTestId( 'sortcapy-source-comments' );
 		await expect(

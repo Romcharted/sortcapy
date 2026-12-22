@@ -20,7 +20,7 @@ use WP_Error;
  * Review\Stats::volumes(), the reading WP-CLI uses too.
  *
  * - Readonly: WordPress runs it with GET, the input holds no personal data.
- * - Same permission as SortCapy > Dashboard and `GET /sortcapy/v1/stats`:
+ * - Same permission as SortCapy > Overview and `GET /sortcapy/v1/stats`:
  *   `review_sortcapy`.
  * - No text, no object, no reviewer: counts only.
  */
@@ -67,7 +67,7 @@ final class Stats implements Ability {
 	}
 
 	/**
-	 * Permission: users who review SortCapy's decisions, like the Dashboard.
+	 * Permission: users who review SortCapy's decisions, like the Overview.
 	 *
 	 * @param mixed $input Input (unused).
 	 */

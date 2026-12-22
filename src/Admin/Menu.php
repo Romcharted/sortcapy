@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace SortCapy\Admin;
 
 use SortCapy\Capabilities;
+use SortCapy\Db\DecisionRepository;
 use SortCapy\Export\LabelledExport;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Providers\WpAiClientProvider;
@@ -18,8 +19,10 @@ use SortCapy\Settings\Settings;
 /**
  * Adds the SortCapy menu and renders the React mount point of each screen.
  *
- * The Dashboard (statistics) and Review screens need review_sortcapy; Sources,
- * Catalog and Settings need manage_sortcapy. A user with neither sees no menu, and
+ * Overview (statistics), To review and Accuracy need review_sortcapy;
+ * Integrations, its Catalog, Existing content and Settings need
+ * manage_sortcapy. The slugs keep the first names of the pages, so saved
+ * links still work. A user with neither sees no menu, and
  * WordPress refuses the pages ("Sorry, you are not allowed to access this
  * page").
  */
@@ -72,8 +75,9 @@ final class Menu {
 	 * @param Settings           $settings   Settings (demo mode, given to the app).
 	 * @param Onboarding         $onboarding Setup assistant state.
 	 * @param WpAiClientProvider $connector  The WordPress AI connector (who bills its requests).
+	 * @param DecisionRepository $decisions  Items waiting for a person.
 	 */
-	public function __construct( private Settings $settings, private Onboarding $onboarding, private WpAiClientProvider $connector ) {
+	public function __construct( private Settings $settings, private Onboarding $onboarding, private WpAiClientProvider $connector, private DecisionRepository $decisions ) {
 	}
 
 	/**
@@ -81,7 +85,7 @@ final class Menu {
 	 */
 	public function register(): void {
 		$home = add_menu_page(
-			__( 'SortCapy', 'sortcapy' ),
+			self::page_title( __( 'Overview', 'sortcapy' ) ),
 			__( 'SortCapy', 'sortcapy' ),
 			Capabilities::REVIEW,
 			self::SLUG,
@@ -95,44 +99,36 @@ final class Menu {
 		// would print the page twice.
 		add_submenu_page(
 			self::SLUG,
-			__( 'SortCapy', 'sortcapy' ),
-			__( 'Dashboard', 'sortcapy' ),
+			self::page_title( __( 'Overview', 'sortcapy' ) ),
+			__( 'Overview', 'sortcapy' ),
 			Capabilities::REVIEW,
 			self::SLUG
 		);
 
 		$review = add_submenu_page(
 			self::SLUG,
-			__( 'SortCapy review', 'sortcapy' ),
-			__( 'Review', 'sortcapy' ),
+			self::page_title( __( 'To review', 'sortcapy' ) ),
+			__( 'To review', 'sortcapy' ) . $this->review_badge(),
 			Capabilities::REVIEW,
 			self::REVIEW_SLUG,
 			fn () => $this->render( 'review' )
 		);
 
-		$quality = add_submenu_page(
-			self::SLUG,
-			__( 'SortCapy quality', 'sortcapy' ),
-			__( 'Quality', 'sortcapy' ),
-			Capabilities::REVIEW,
-			self::QUALITY_SLUG,
-			fn () => $this->render( 'quality' )
-		);
-
 		$sources = add_submenu_page(
 			self::SLUG,
-			__( 'SortCapy sources', 'sortcapy' ),
-			__( 'Sources', 'sortcapy' ),
+			self::page_title( __( 'Integrations', 'sortcapy' ) ),
+			__( 'Integrations', 'sortcapy' ),
 			Capabilities::MANAGE,
 			self::SOURCES_SLUG,
 			fn () => $this->render( 'sources' )
 		);
 
-		// The Source catalog: Source plugins of other developers, from wordpress.org.
-		// Viewing needs manage_sortcapy; installing is core's install_plugins.
+		// Source plugins of other developers, from wordpress.org: opened from
+		// Integrations, so it has no menu item (hide_catalog()). Viewing needs
+		// manage_sortcapy; installing is core's install_plugins.
 		$catalog = add_submenu_page(
 			self::SLUG,
-			__( 'SortCapy catalog', 'sortcapy' ),
+			self::page_title( __( 'Catalog', 'sortcapy' ) ),
 			__( 'Catalog', 'sortcapy' ),
 			Capabilities::MANAGE,
 			self::CATALOG_SLUG,
@@ -141,21 +137,33 @@ final class Menu {
 
 		$bulk = add_submenu_page(
 			self::SLUG,
-			__( 'SortCapy bulk', 'sortcapy' ),
-			__( 'Bulk', 'sortcapy' ),
+			self::page_title( __( 'Existing content', 'sortcapy' ) ),
+			__( 'Existing content', 'sortcapy' ),
 			Capabilities::MANAGE,
 			self::BULK_SLUG,
 			fn () => $this->render( 'bulk' )
 		);
 
+		$quality = add_submenu_page(
+			self::SLUG,
+			self::page_title( __( 'Accuracy', 'sortcapy' ) ),
+			__( 'Accuracy', 'sortcapy' ),
+			Capabilities::REVIEW,
+			self::QUALITY_SLUG,
+			fn () => $this->render( 'quality' )
+		);
+
 		$settings = add_submenu_page(
 			self::SLUG,
-			__( 'SortCapy settings', 'sortcapy' ),
+			self::page_title( __( 'Settings', 'sortcapy' ) ),
 			__( 'Settings', 'sortcapy' ),
 			Capabilities::MANAGE,
 			self::SETTINGS_SLUG,
 			fn () => $this->render( 'settings' )
 		);
+
+		add_action( 'admin_head', array( $this, 'hide_catalog' ) );
+		add_filter( 'submenu_file', array( $this, 'highlight_integrations' ) );
 
 		$this->hook_suffixes = array_filter(
 			array(
@@ -168,6 +176,57 @@ final class Menu {
 				'settings' => is_string( $settings ) ? $settings : '',
 			)
 		);
+	}
+
+	/**
+	 * Title of a page in the browser tab.
+	 *
+	 * @param string $name Name of the page, as in the menu.
+	 */
+	private static function page_title( string $name ): string {
+		/* translators: %s: name of a SortCapy page, such as Settings. */
+		return sprintf( __( '%s - SortCapy', 'sortcapy' ), $name );
+	}
+
+	/**
+	 * The number of items waiting for a person, as WordPress shows it next to
+	 * Comments. Empty when nothing waits, and in demo mode, where the page
+	 * shows sample items. The app keeps the number current (lib/menuBadge.ts).
+	 */
+	private function review_badge(): string {
+		$count = ! $this->settings->demo() && current_user_can( Capabilities::REVIEW ) ? $this->decisions->queue_size() : 0;
+		if ( 0 === $count ) {
+			return '';
+		}
+		return sprintf( ' <span class="awaiting-mod sortcapy-review-count"><span aria-hidden="true">%1$s</span><span class="screen-reader-text">%2$s</span></span>', esc_html( number_format_i18n( $count ) ), esc_html( self::review_text( $count ) ) );
+	}
+
+	/**
+	 * What the number next to "To review" means, for screen readers.
+	 *
+	 * @param int $count Items waiting.
+	 */
+	private static function review_text( int $count ): string {
+		/* translators: %s: number of items. */
+		return sprintf( _n( '%s item to review', '%s items to review', $count, 'sortcapy' ), number_format_i18n( $count ) );
+	}
+
+	/**
+	 * Takes the Catalog out of the menu once WordPress has checked who may
+	 * open it: its address keeps working.
+	 */
+	public function hide_catalog(): void {
+		remove_submenu_page( self::SLUG, self::CATALOG_SLUG );
+	}
+
+	/**
+	 * Marks Integrations as the current item while the Catalog is open.
+	 *
+	 * @param mixed $file Current sub-menu item.
+	 */
+	public function highlight_integrations( mixed $file ): mixed {
+		global $plugin_page;
+		return self::CATALOG_SLUG === $plugin_page ? self::SOURCES_SLUG : $file;
 	}
 
 	/**
@@ -189,7 +248,7 @@ final class Menu {
 	 */
 	public function register_network(): void {
 		$network = add_menu_page(
-			__( 'SortCapy network', 'sortcapy' ),
+			self::page_title( __( 'Network', 'sortcapy' ) ),
 			__( 'SortCapy', 'sortcapy' ),
 			'manage_network_options',
 			self::NETWORK_SLUG,
@@ -240,7 +299,7 @@ final class Menu {
 	 * admin notices before the React root, so they keep wp-admin's styles.
 	 * `data-can-manage` only decides what the app offers (links to Settings,
 	 * system status); the REST routes check the capabilities themselves. The
-	 * Quality screen also gets the export link (admin-post.php, with its
+	 * Accuracy screen also gets the export link (admin-post.php, with its
 	 * nonce) for users who manage SortCapy.
 	 *
 	 * @param string $screen Screen rendered by the React app.

@@ -19,7 +19,7 @@ use SortCapy\Sources\SourceSettings;
 use SortCapy\Sources\SourceSettingsStore;
 
 /**
- * Builds the Quality screen's calibration of one Source: accuracy per
+ * Builds the Accuracy screen's calibration of one Source: accuracy per
  * confidence band (whole Source and per category), suggested thresholds
  * (ThresholdAdvisor), the complete set of thresholds to apply, and a preview
  * of what any set of thresholds changes over the same period.

@@ -20,7 +20,7 @@ use SortCapy\Stats\DayBounds;
 /**
  * Writes the labelled dataset (one row per decision a human checked, or
  * every feedback row) as CSV or JSON, page by page, so that memory stays
- * flat whatever the size: from SortCapy > Quality (admin-post.php) and from
+ * flat whatever the size: from SortCapy > Accuracy (admin-post.php) and from
  * `wp sortcapy export`.
  *
  * The dataset never holds the text of the content, the object identifier

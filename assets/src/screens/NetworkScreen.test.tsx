@@ -138,10 +138,10 @@ describe( 'NetworkScreen', () => {
 			screen.getByRole( 'tab', { name: 'Sites', selected: true } )
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole( 'tab', { name: 'Network key' } )
+			screen.getByRole( 'tab', { name: 'Shared key' } )
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole( 'tab', { name: 'Bulk' } )
+			screen.getByRole( 'tab', { name: 'Existing content' } )
 		).toBeInTheDocument();
 	} );
 

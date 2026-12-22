@@ -1,6 +1,6 @@
 /**
  * A custom Source created in the admin, then fed through REST
- * and the sortcapy/submit ability; its doubts reach SortCapy > Review. The
+ * and the sortcapy/submit ability; its doubts reach SortCapy > To review. The
  * provider answers come from the E2E Jev mock. Set SORTCAPY_SCREENSHOTS_DIR
  * to save the screenshots (for example artifacts/screenshots).
  */
@@ -248,7 +248,7 @@ test.describe( 'Custom sources', () => {
 		);
 		expect( ( await read.json() ).status ).toBe( 'auto' );
 
-		// The doubt waits for a human on SortCapy > Review, its reference as title.
+		// The doubt waits for a human on SortCapy > To review, its reference as title.
 		await page.goto( '/wp-admin/admin.php?page=sortcapy-review' );
 		await expect( page.getByText( 'zap-42' ).first() ).toBeVisible();
 	} );

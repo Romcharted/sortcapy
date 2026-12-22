@@ -17,7 +17,7 @@ namespace SortCapy\Db;
  * confidence of 1.0 falls in bin 99):
  *
  * - from the feedback table, the latest row of each decision (as the
- *   Dashboard's accuracy), with how many were right: what humans checked;
+ *   Overview's accuracy), with how many were right: what humans checked;
  * - from the decisions table, every answered decision: what the thresholds
  *   act on.
  */

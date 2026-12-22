@@ -85,7 +85,7 @@ abstract class Source {
 	 * Type of the objects it classifies: comment, post or user, whose meta
 	 * mirror the decisions, or another identifier (at most 20 characters)
 	 * for objects stored elsewhere (Fluent Forms entries): those are
-	 * reviewed from SortCapy > Review only, without a meta mirror and
+	 * reviewed from SortCapy > To review only, without a meta mirror and
 	 * without automatic new attempts (Source API 1.4).
 	 */
 	public function object_type(): string {
@@ -384,7 +384,7 @@ abstract class Source {
 	/**
 	 * Source API 1.2: categories computed from the settings (the Posts Source
 	 * offers the terms of the chosen taxonomies). Null, the default, means the
-	 * owner edits the categories on SortCapy > Sources. A list replaces the
+	 * owner edits the categories on SortCapy > Integrations. A list replaces the
 	 * stored categories and is never saved.
 	 *
 	 * @param SourceSettings $settings Settings, with the field values.

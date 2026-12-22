@@ -190,6 +190,7 @@ export function ModelVersionsCard( {
 		...lines.map( ( line ): ColumnDef< ModelRow > => ( {
 			id: line.key,
 			header: line.label,
+			meta: { align: 'right' },
 			cell: ( { row } ) => line.value( row.original ),
 		} ) ),
 	];

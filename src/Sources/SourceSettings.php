@@ -24,7 +24,7 @@ use SortCapy\Settings\Settings;
  * - review_floor (default 0.6): below, the item is held for review. In
  *   between, a conservative version of the action is applied.
  * - category_thresholds: an automatic threshold of its own for some
- *   categories, set by the owner from the Quality screen's calibration; the
+ *   categories, set by the owner from the Accuracy screen's calibration; the
  *   others use auto_threshold. review_floor stays per Source.
  */
 final class SourceSettings {

@@ -53,7 +53,7 @@ final class Preview {
 	}
 
 	/**
-	 * Array form, for REST. The URL becomes a link in SortCapy > Review: a
+	 * Array form, for REST. The URL becomes a link in SortCapy > To review: a
 	 * Source of another plugin may build it, so only http and https pass.
 	 *
 	 * @return array{title: string, excerpt: string, author: string, url: string, state: string}

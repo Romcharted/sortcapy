@@ -69,7 +69,7 @@ final class Shadow {
 	public const SKIP_INVALID  = 'invalid_request';
 
 	/**
-	 * State of the setting, as Settings and the Quality screen show it.
+	 * State of the setting, as Settings and the Accuracy screen show it.
 	 */
 	public const STATE_OFF    = 'off';
 	public const STATE_ACTIVE = 'active';
@@ -139,7 +139,7 @@ final class Shadow {
 			return false;
 		}
 		if ( $this->budget->reached( $shadow->cap_nanos() ) ) {
-			// Nothing to queue until next month; the Quality screen says so.
+			// Nothing to queue until next month; the Accuracy screen says so.
 			return false;
 		}
 

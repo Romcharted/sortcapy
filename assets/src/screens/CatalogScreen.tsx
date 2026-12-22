@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { CircleAlert, Info, Loader2, Search } from 'lucide-react';
+import { ArrowLeft, Info, Search } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 
 /**
@@ -19,8 +19,9 @@ import {
 	type CatalogResponse,
 } from '@/api/catalog';
 import { WithIllustration } from '@/components/brand/Illustration';
-import { ScreenTitle } from '@/components/brand/ScreenTitle';
+import { LoadError, Loading, Page } from '@/components/Page';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { errorMessage } from '@/lib/errors';
@@ -104,8 +105,6 @@ export function CatalogScreen() {
 	const [ state, setState ] = useState< CatalogState >( {
 		status: 'loading',
 	} );
-	const [ query, setQuery ] = useState( '' );
-	const searchId = useId();
 
 	const reload = useCallback( async () => {
 		try {
@@ -126,54 +125,65 @@ export function CatalogScreen() {
 		void reload();
 	}, [ reload ] );
 
-	const shown = useMemo(
-		() =>
-			state.status === 'success'
-				? state.data.entries.filter( ( entry ) =>
-						matches( entry, query )
-					)
-				: [],
-		[ state, query ]
-	);
-
-	if ( state.status === 'loading' ) {
-		return (
-			<p className="sc:flex sc:items-center sc:gap-2 sc:py-4 sc:text-muted-foreground">
-				<Loader2
-					className="sc:size-4 sc:animate-spin"
-					aria-hidden="true"
+	return (
+		<Page
+			title={ __( 'Catalog', 'sortcapy' ) }
+			description={ __(
+				'Integrations made by other developers, published on WordPress.org. Installing one is your choice: nothing is installed or activated for you.',
+				'sortcapy'
+			) }
+			actions={
+				<Button asChild variant="outline" size="sm">
+					<a href={ SOURCES_URL }>
+						<ArrowLeft aria-hidden="true" />
+						{ __( 'Back to Integrations', 'sortcapy' ) }
+					</a>
+				</Button>
+			}
+		>
+			{ state.status === 'loading' && (
+				<Loading
+					label={ __( 'Loading the catalog…', 'sortcapy' ) }
+					rows={ 2 }
 				/>
-				{ __( 'Loading the catalog…', 'sortcapy' ) }
-			</p>
-		);
-	}
+			) }
+			{ state.status === 'error' && (
+				<LoadError
+					title={ __(
+						'The catalog could not be loaded',
+						'sortcapy'
+					) }
+					message={ state.message }
+					onRetry={ () => {
+						setState( { status: 'loading' } );
+						void reload();
+					} }
+				/>
+			) }
+			{ state.status === 'success' && (
+				<CatalogContent data={ state.data } reload={ reload } />
+			) }
+		</Page>
+	);
+}
 
-	if ( state.status === 'error' ) {
-		return (
-			<WithIllustration name="api-error" className="sc:my-4 sc:max-w-2xl">
-				<Alert variant="destructive">
-					<CircleAlert aria-hidden="true" />
-					<AlertDescription>{ state.message }</AlertDescription>
-				</Alert>
-			</WithIllustration>
-		);
-	}
-
-	const { data } = state;
+function CatalogContent( {
+	data,
+	reload,
+}: {
+	data: CatalogResponse;
+	reload: () => Promise< void >;
+} ) {
+	const [ query, setQuery ] = useState( '' );
+	const searchId = useId();
+	const shown = useMemo(
+		() => data.entries.filter( ( entry ) => matches( entry, query ) ),
+		[ data, query ]
+	);
 	const note = permissionNote( data.permissions );
 
 	return (
-		<div className="sc:flex sc:max-w-4xl sc:flex-col sc:gap-6 sc:py-4">
-			<header className="sc:flex sc:flex-col sc:gap-1">
-				<ScreenTitle>{ __( 'Catalog', 'sortcapy' ) }</ScreenTitle>
-				<p className="sc:text-muted-foreground">
-					{ __(
-						'Sources made by other developers, published on WordPress.org. Installing one is your choice: nothing is installed or activated for you.',
-						'sortcapy'
-					) }
-				</p>
-			</header>
-
+		<>
 			{ data.installed.length > 0 && (
 				<section
 					aria-labelledby="sortcapy-catalog-installed"
@@ -295,7 +305,7 @@ export function CatalogScreen() {
 					</>
 				) }
 			</section>
-		</div>
+		</>
 	);
 }
 

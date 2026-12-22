@@ -214,7 +214,7 @@ final class SiteHealth {
 			__( 'The provider changed the version of the SortCapy model', 'sortcapy' ),
 			sprintf(
 				/* translators: 1: model version, 2: date. */
-				__( 'The provider answers with %1$s since %2$s, without a change of model in SortCapy. Compare the versions in SortCapy > Quality and check the calibration of the thresholds.', 'sortcapy' ),
+				__( 'The provider answers with %1$s since %2$s, without a change of model in SortCapy. Compare the versions in SortCapy > Accuracy and check the calibration of the thresholds.', 'sortcapy' ),
 				is_array( $latest ) && is_string( $latest['model'] ?? null ) ? $latest['model'] : '',
 				is_array( $latest ) && is_string( $latest['first_seen'] ?? null ) ? $latest['first_seen'] : ''
 			)

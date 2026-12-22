@@ -14,8 +14,6 @@ import { __ } from '@wordpress/i18n';
  */
 import { finishOnboarding } from '@/api/onboarding';
 import { saveSettings } from '@/api/settings';
-import { Illustration } from '@/components/brand/Illustration';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/errors';
 import { page } from '@/lib/page';
@@ -55,76 +53,69 @@ export function DemoBanner( { canManage }: { canManage: boolean } ) {
 	};
 
 	return (
-		<Alert
-			className="sc:my-4 sc:border-primary/40 sc:bg-accent"
+		<div
+			className="sc:my-4 sc:flex sc:min-h-11 sc:max-w-6xl sc:flex-wrap sc:items-center sc:gap-x-3 sc:gap-y-2 sc:rounded-lg sc:border sc:border-primary/40 sc:bg-accent sc:px-4 sc:py-1.5 sc:text-sm sc:text-foreground"
 			data-testid="sortcapy-demo-banner"
 			role="region"
 			aria-label={ __( 'Demo mode', 'sortcapy' ) }
 		>
-			<FlaskConical aria-hidden="true" />
-			<AlertTitle>
-				{ __( 'Demo mode: sample data', 'sortcapy' ) }
-			</AlertTitle>
-			<AlertDescription>
-				<div className="sc:flex sc:items-center sc:gap-4">
-					<div className="sc:flex sc:flex-col sc:gap-3">
-						<p>
-							{ __(
-								'Everything on these screens is sample data with pre-computed results. Nothing is sent to a provider and nothing on your site changes.',
-								'sortcapy'
-							) }
-						</p>
-						{ canManage && (
-							<div className="sc:flex sc:flex-wrap sc:gap-2">
-								<Button
-									type="button"
-									size="sm"
-									disabled={ busy !== null }
-									onClick={ () => void leave( true ) }
-									data-testid="sortcapy-demo-setup"
-								>
-									{ busy === 'setup' && (
-										<Loader2
-											className="sc:animate-spin"
-											aria-hidden="true"
-										/>
-									) }
-									{ __( 'Add an API key', 'sortcapy' ) }
-								</Button>
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									disabled={ busy !== null }
-									onClick={ () => void leave( false ) }
-									data-testid="sortcapy-demo-leave"
-								>
-									{ busy === 'leave' && (
-										<Loader2
-											className="sc:animate-spin"
-											aria-hidden="true"
-										/>
-									) }
-									{ __( 'Leave the demo', 'sortcapy' ) }
-								</Button>
-							</div>
+			<FlaskConical
+				className="sc:size-4 sc:shrink-0 sc:text-primary"
+				aria-hidden="true"
+			/>
+			<p className="sc:min-w-0 sc:flex-1 sc:basis-64">
+				<strong className="sc:font-semibold">
+					{ __( 'Demo mode: sample data.', 'sortcapy' ) }
+				</strong>{ ' ' }
+				{ __(
+					'Nothing is sent to a provider and nothing on your site changes.',
+					'sortcapy'
+				) }
+			</p>
+			{ canManage && (
+				<div className="sc:flex sc:flex-wrap sc:gap-2">
+					<Button
+						type="button"
+						size="sm"
+						disabled={ busy !== null }
+						onClick={ () => void leave( true ) }
+						data-testid="sortcapy-demo-setup"
+					>
+						{ busy === 'setup' && (
+							<Loader2
+								className="sc:animate-spin"
+								aria-hidden="true"
+							/>
 						) }
-						{ error && (
-							<p className="sc:flex sc:items-center sc:gap-2 sc:text-destructive">
-								<CircleAlert
-									className="sc:size-4"
-									aria-hidden="true"
-								/>
-								{ error }
-							</p>
+						{ __( 'Add an API key', 'sortcapy' ) }
+					</Button>
+					<Button
+						type="button"
+						size="sm"
+						variant="outline"
+						disabled={ busy !== null }
+						onClick={ () => void leave( false ) }
+						data-testid="sortcapy-demo-leave"
+					>
+						{ busy === 'leave' && (
+							<Loader2
+								className="sc:animate-spin"
+								aria-hidden="true"
+							/>
 						) }
-					</div>
-					<Illustration
-						name="demo"
-						className="sc:hidden sc:size-24 sc:shrink-0 sc:md:block"
-					/>
+						{ __( 'Leave the demo', 'sortcapy' ) }
+					</Button>
 				</div>
-			</AlertDescription>
-		</Alert>
+			) }
+			{ error && (
+				<p
+					role="alert"
+					className="sc:flex sc:basis-full sc:items-center sc:gap-2 sc:text-destructive"
+				>
+					<CircleAlert className="sc:size-4" aria-hidden="true" />
+					{ error }
+				</p>
+			) }
+		</div>
 	);
 }

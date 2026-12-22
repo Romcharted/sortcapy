@@ -13,7 +13,7 @@ import { __, sprintf } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import { DataTable, DataTableColumnHeader } from '@/components/DataTable';
+import { DataTable } from '@/components/DataTable';
 import { Badge } from '@/components/ui/badge';
 import type { HealthState } from '@/hooks/useHealth';
 import {
@@ -56,12 +56,7 @@ export function SystemStatus( { state }: { state: HealthState } ) {
 		() => [
 			{
 				accessorKey: 'name',
-				header: ( { column } ) => (
-					<DataTableColumnHeader
-						column={ column }
-						title={ __( 'Name', 'sortcapy' ) }
-					/>
-				),
+				header: __( 'Name', 'sortcapy' ),
 				cell: ( { row } ) => (
 					<span className="sc:font-medium">
 						{ row.original.name }
@@ -70,12 +65,7 @@ export function SystemStatus( { state }: { state: HealthState } ) {
 			},
 			{
 				accessorKey: 'value',
-				header: ( { column } ) => (
-					<DataTableColumnHeader
-						column={ column }
-						title={ __( 'Value', 'sortcapy' ) }
-					/>
-				),
+				header: __( 'Value', 'sortcapy' ),
 				cell: ( { row } ) => (
 					<code className="sc:font-mono sc:text-xs">
 						{ row.original.value }
@@ -84,12 +74,7 @@ export function SystemStatus( { state }: { state: HealthState } ) {
 			},
 			{
 				accessorKey: 'status',
-				header: ( { column } ) => (
-					<DataTableColumnHeader
-						column={ column }
-						title={ __( 'Status', 'sortcapy' ) }
-					/>
-				),
+				header: __( 'Status', 'sortcapy' ),
 				sortingFn: ( a, b ) =>
 					statusOrder[ a.original.status ] -
 					statusOrder[ b.original.status ],

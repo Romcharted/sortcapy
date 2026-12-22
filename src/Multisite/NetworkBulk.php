@@ -19,7 +19,7 @@ use SortCapy\Pipeline\Scheduler;
 use WP_Error;
 
 /**
- * Network Admin > SortCapy > Bulk: estimates, starts, follows and stops the
+ * Network Admin > SortCapy > Existing content: estimates, starts, follows and stops the
  * same bulk job on several sites, for super admins.
  *
  * A Source only exists in a request of its own site (its plugins, post types
@@ -393,17 +393,23 @@ final class NetworkBulk {
 	}
 
 	/**
-	 * The latest runs, without their rows.
+	 * The latest runs, without their rows. Only the newest can still be moving
+	 * (create() refuses a second one), so an older started run is done.
 	 *
 	 * @return list<array{id: int, source: string, state: string, sites: int, created_at: string}>
 	 */
 	public function history(): array {
 		$runs = array();
-		foreach ( $this->runs->all() as $run ) {
+		foreach ( $this->runs->all() as $index => $run ) {
+			$state = NetworkRuns::STARTED === $run['state'] ? 'done' : $run['state'];
+			if ( 0 === $index ) {
+				$latest = $this->describe( $run['id'] );
+				$state  = is_array( $latest ) && is_string( $latest['state'] ) ? $latest['state'] : $state;
+			}
 			$runs[] = array(
 				'id'         => $run['id'],
 				'source'     => $run['source'],
-				'state'      => $run['state'],
+				'state'      => $state,
 				'sites'      => count( $run['sites'] ),
 				'created_at' => gmdate( 'c', $run['created_at'] ),
 			);

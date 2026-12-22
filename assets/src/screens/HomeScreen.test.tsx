@@ -135,7 +135,7 @@ describe( 'HomeScreen', () => {
 		render( <App /> );
 
 		expect(
-			screen.getByRole( 'heading', { level: 1, name: 'SortCapy' } )
+			screen.getByRole( 'heading', { level: 1, name: 'Overview' } )
 		).toBeInTheDocument();
 		expect(
 			await screen.findByText( 'Version 0.1.0' )

@@ -21,7 +21,7 @@ use SortCapy\Settings\Settings;
  * `sortcapy_stats_daily`, in the background.
  *
  * - The option `sortcapy_stats_rolled_until` is the last local day stored.
- *   Days after it are read from the raw decisions, so the Dashboard is right
+ *   Days after it are read from the raw decisions, so the Overview is right
  *   while the table is being filled (after the migration, or when the daily
  *   run is late).
  * - Each run catches up at most DAYS_PER_RUN days, oldest first, and queues

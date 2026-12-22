@@ -38,3 +38,8 @@ export const RUN_QUEUE_COMMAND =
  * Where the unit price is changed.
  */
 export const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
+
+/**
+ * The setup assistant.
+ */
+export const SETUP_URL = 'admin.php?page=sortcapy&setup=1';

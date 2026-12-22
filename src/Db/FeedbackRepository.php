@@ -22,7 +22,7 @@ final class FeedbackRepository {
 	public const IMPLICIT_STATUS_CHANGE = 'implicit_status_change';
 
 	/**
-	 * A reviewer agreed with the label (SortCapy > Review, the Comments
+	 * A reviewer agreed with the label (SortCapy > To review, the Comments
 	 * screen, REST or WP-CLI).
 	 */
 	public const CONFIRMED = 'confirmed';

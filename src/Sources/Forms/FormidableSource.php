@@ -42,7 +42,7 @@ use SortCapy\Sources\Requirement;
  *   l. 74).
  * - Entries live in `{prefix}frm_items` and `{prefix}frm_item_metas`, without
  *   a WordPress meta table: object type `formidable`, reviewed on SortCapy >
- *   Review (spam: Formidable's spam status; deliver: restored from it).
+ *   To review (spam: Formidable's spam status; deliver: restored from it).
  */
 final class FormidableSource extends FormSource {
 

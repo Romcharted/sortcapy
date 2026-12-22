@@ -37,14 +37,14 @@ final class Guestbook_Source extends Source {
 	}
 
 	/**
-	 * Name on SortCapy > Sources.
+	 * Name on SortCapy > Integrations.
 	 */
 	public function label(): string {
 		return __( 'Guestbook (example)', 'example-source-for-sortcapy' );
 	}
 
 	/**
-	 * Description on SortCapy > Sources.
+	 * Description on SortCapy > Integrations.
 	 */
 	public function description(): string {
 		return __( 'Publishes friendly guestbook entries at once and holds the others for a moderator.', 'example-source-for-sortcapy' );
@@ -145,7 +145,7 @@ final class Guestbook_Source extends Source {
 
 	/**
 	 * Rebuilds the item of a stored entry (new attempts after an outage,
-	 * "Reclassify" on SortCapy > Review).
+	 * "Reclassify" on SortCapy > To review).
 	 *
 	 * @param int $object_id Entry.
 	 */
@@ -222,7 +222,7 @@ final class Guestbook_Source extends Source {
 	}
 
 	/**
-	 * What SortCapy > Review shows (wp-admin only, never sent to the model).
+	 * What SortCapy > To review shows (wp-admin only, never sent to the model).
 	 *
 	 * @param int $object_id Entry.
 	 */

@@ -86,7 +86,7 @@ function blockedMessage(
 	switch ( status ) {
 		case 'off':
 			return __(
-				'Suggestions in the editor are turned off in SortCapy > Sources.',
+				'Suggestions in the editor are turned off in SortCapy > Integrations.',
 				'sortcapy'
 			);
 		case 'demo':

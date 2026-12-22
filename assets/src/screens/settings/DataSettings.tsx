@@ -206,7 +206,7 @@ export function DataSettings( {
 	);
 
 	return (
-		<div className="sc:flex sc:max-w-4xl sc:flex-col sc:gap-6 sc:pb-4">
+		<div className="sc:flex sc:flex-col sc:gap-6">
 			<Card data-testid="sortcapy-demo-card">
 				<CardHeader>
 					<CardTitle>{ __( 'Demo mode', 'sortcapy' ) }</CardTitle>

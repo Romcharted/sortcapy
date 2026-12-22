@@ -50,7 +50,7 @@ They filter, SortCapy understands. It works next to Akismet, CleanTalk or Antisp
 
 = 6. Custom sources for any other text =
 
-* Create a custom source in SortCapy > Sources: a name, what to decide, your categories and their actions, e-mails, a signed webhook and labels.
+* Create a custom source in SortCapy > Integrations: a name, what to decide, your categories and their actions, e-mails, a signed webhook and labels.
 * Feed it from your theme or plugin with one line of PHP, from the REST API, or from Zapier, Make and n8n through a WordPress ability.
 * The answer gives the category, the confidence and the action to take; doubts wait in the review queue.
 
@@ -169,15 +169,15 @@ Comments are held for moderation, never approved, and classified again automatic
 
 = Can a genuine form message be blocked as spam? =
 
-Only when the model is at least 85 % sure (the automatic threshold of the source). Below that, the message is delivered with "[Spam?]" or "[To review]" at the start of the subject. Contact Form 7 messages blocked as spam stay in Flamingo's spam folder if Flamingo is active, and Fluent Forms keeps them in its Spam tab, so a reviewer can restore them; WPForms Lite keeps no entries, and the visitor reads a neutral message asking to try again or write another way. For Forminator, Ninja Forms and Formidable Forms you choose, in the source's settings, whether a spam is kept without notification (the default: Forminator's spam status, a labelled Ninja Forms submission, Formidable's Spam tab) or refused with that neutral message. Every message blocked as spam is listed on SortCapy > Review under "Blocked as spam".
+Only when the model is at least 85 % sure (the automatic threshold of the source). Below that, the message is delivered with "[Spam?]" or "[To review]" at the start of the subject. Contact Form 7 messages blocked as spam stay in Flamingo's spam folder if Flamingo is active, and Fluent Forms keeps them in its Spam tab, so a reviewer can restore them; WPForms Lite keeps no entries, and the visitor reads a neutral message asking to try again or write another way. For Forminator, Ninja Forms and Formidable Forms you choose, in the source's settings, whether a spam is kept without notification (the default: Forminator's spam status, a labelled Ninja Forms submission, Formidable's Spam tab) or refused with that neutral message. Every message blocked as spam is listed on SortCapy > To review under "Blocked as spam".
 
 = Can SortCapy cancel or block a WooCommerce order? =
 
-No. SortCapy never cancels, refunds or blocks an order, and the customer's checkout never waits for it. It adds a private note with a risk score to new orders. When the model is at least 85 % sure an order paid online is risky, and the order is still Processing, it is put On hold, without any e-mail to the customer, until someone checks it on SortCapy > Review; confirming that the order is legitimate puts its status back. Unpaid orders (cash on delivery, bank transfer, cheque) and orders whose status someone already changed only get the note. You can turn the hold off and keep only the notes.
+No. SortCapy never cancels, refunds or blocks an order, and the customer's checkout never waits for it. It adds a private note with a risk score to new orders. When the model is at least 85 % sure an order paid online is risky, and the order is still Processing, it is put On hold, without any e-mail to the customer, until someone checks it on SortCapy > To review; confirming that the order is legitimate puts its status back. Unpaid orders (cash on delivery, bank transfer, cheque) and orders whose status someone already changed only get the note. You can turn the hold off and keep only the notes.
 
 = Can SortCapy classify the content I already have? =
 
-Yes, in SortCapy > Bulk: choose a source, a status and a period, and SortCapy counts the items and measures the cost on a sample of them before you start. The job runs in the background, even once you close the page, and can be paused, resumed or cancelled. Only comments waiting for moderation change status; posts and products get their term in "Add" mode; existing orders get a note and risky ones are listed for review, without any status change; existing accounts only get a label.
+Yes, in SortCapy > Existing content: choose a source, a status and a period, and SortCapy counts the items and measures the cost on a sample of them before you start. The job runs in the background, even once you close the page, and can be paused, resumed or cancelled. Only comments waiting for moderation change status; posts and products get their term in "Add" mode; existing orders get a note and risky ones are listed for review, without any status change; existing accounts only get a label.
 
 = Which model should I choose? =
 
@@ -185,7 +185,7 @@ Jev 1.16 on OpenRouter is the default: one key, no waitlist, zero data retention
 
 = Can I compare two models before switching? =
 
-Yes. In SortCapy > Settings, turn on a shadow model: a second model (Jev 1.14 next to Jev 1.16, for instance) classifies a share of your real traffic again, in the background, without deciding anything, within a monthly cap. SortCapy > Quality then shows both side by side on the same items (agreement, accuracy on the items you checked, calibration, latency and cost) and switches in one click, after a confirmation; the previous model becomes the shadow model, so you can switch back.
+Yes. In SortCapy > Settings, turn on a shadow model: a second model (Jev 1.14 next to Jev 1.16, for instance) classifies a share of your real traffic again, in the background, without deciding anything, within a monthly cap. SortCapy > Accuracy then shows both side by side on the same items (agreement, accuracy on the items you checked, calibration, latency and cost) and switches in one click, after a confirmation; the previous model becomes the shadow model, so you can switch back.
 
 = Where is my API key stored? =
 
@@ -201,7 +201,7 @@ Yes, on WordPress 7.0 or later, if you have no SortCapy key: SortCapy > Settings
 
 = Can I sort text that no supported plugin sends? =
 
-Yes, with a custom source (SortCapy > Sources > New custom source). Give it a name, say what to decide in one sentence, then set its categories, e-mails, webhook and labels like any source. Send it text with `sortcapy_classify( 'custom_your_source', $text )` from your theme or plugin, with `POST /wp-json/sortcapy/v1/sources/custom_your_source/items` and an application password, or with the sortcapy/submit ability from Zapier, Make or n8n. The answer says what to do with the text (accept, reject or ask a human); "How to send items" on the source's card shows ready-to-copy examples. A limit of items per hour protects your AI credit. For Zapier, Make or n8n, create a dedicated user with the "SortCapy integration" role (it may only send items) and give the tool an application password of that user.
+Yes, with a custom source (SortCapy > Integrations > New custom source). Give it a name, say what to decide in one sentence, then set its categories, e-mails, webhook and labels like any source. Send it text with `sortcapy_classify( 'custom_your_source', $text )` from your theme or plugin, with `POST /wp-json/sortcapy/v1/sources/custom_your_source/items` and an application password, or with the sortcapy/submit ability from Zapier, Make or n8n. The answer says what to do with the text (accept, reject or ask a human); "How to send items" on the source's card shows ready-to-copy examples. A limit of items per hour protects your AI credit. For Zapier, Make or n8n, create a dedicated user with the "SortCapy integration" role (it may only send items) and give the tool an application password of that user.
 
 = Does the catalog contact WordPress.org? =
 

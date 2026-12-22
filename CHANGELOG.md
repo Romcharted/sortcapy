@@ -135,7 +135,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Admin pages renamed and reordered**: Overview, To review, Integrations, Existing content, Accuracy, Settings (their addresses do not change). The Catalog opens from Integrations. The number of items waiting shows next to "To review".
 - **Tables**: opaque background, tinted header, larger rows, sorting on every column with a value, numbers aligned to the right, a pager only from two pages on. On a phone each row is a card.
+- **Every page** has the same width and keeps its title while it loads; every loading error offers "Try again". A finished action shows a short message at the bottom of the screen instead of a block above the table, and the bulk actions take the place of the filters, so nothing moves.
+- **Demo mode** banner on one line.
 - **Default model**: Jev 1.16 replaces Jev 1.14 on OpenRouter, TypeSafe and Vercel AI Gateway for new sites; Cloudflare keeps Jev 1.14. The default thresholds do not change: they were calibrated on Jev 1.14, and the shadow model compares both versions on a site's own traffic.
 - **Default model**: a site already in use keeps its model. Schema 10 stores Jev 1.14 for a site, or a network key, that had a key and no saved model (a key in `wp-config.php`, or saved with WP-CLI), instead of letting it switch on update. A network provider is now always saved with its model.
 - **Images and attachments**: model facts revised against the providers' documentation: Jev on Cloudflare declares images (a beta, not sent), Jev on Vercel AI Gateway no longer does (Vercel's Decision guide answers 400 to an image). Jev reads images only as a TypeSafe beta "not ready for production": SortCapy does not send them.
@@ -156,7 +159,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- Closing an integration's dialog with Escape or a click outside no longer throws away what was typed: SortCapy asks first. The browser also asks before Settings are left with unsaved changes.
+- The Overview no longer scrolls sideways on small windows.
 - Default category names follow the language of the site or the user instead of the one used when they were saved.
+- Existing content asks for a provider when no key is set, instead of showing a form that fails.
+- Network Admin: the list of runs shows the real state of each run, not "Stopped".
+- After a review, the keyboard focus moves to the next item instead of being lost.
 - **Personal data erasure**: SortCapy's eraser now runs before every other one. WordPress' own eraser made the comments anonymous first, so their decisions and SortCapy meta could no longer be found from the address and stayed on the site.
 - **Network key** (multisite): a site that follows the network key now uses the price and the text limit of the network's model, instead of those of its own saved model.
 - **Settings**: saving one card (provider, shadow model, data) no longer clears what is being typed in the others, such as an API key not saved yet.

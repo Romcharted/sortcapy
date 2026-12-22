@@ -23,7 +23,7 @@ use SortCapy\Stats\DayBounds;
 use SortCapy\Stats\PeriodGroups;
 
 /**
- * Counts of a local week and of the week before, read the way the Dashboard
+ * Counts of a local week and of the week before, read the way the Overview
  * reads them (the daily table, and the raw decisions for the days it
  * does not hold yet). Counters only: no text, no object, no person.
  *
@@ -204,7 +204,7 @@ final class WeeklyFigures {
 
 	/**
 	 * Accuracy over the feedback given between two UTC datetimes: the latest
-	 * word of a person on each decision (as the Dashboard).
+	 * word of a person on each decision (as the Overview).
 	 *
 	 * @param string $since UTC datetime, included.
 	 * @param string $until UTC datetime, excluded.

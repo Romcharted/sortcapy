@@ -129,7 +129,7 @@ describe( 'ReviewScreen', () => {
 		render( <App screen="review" /> );
 
 		expect(
-			screen.getByRole( 'heading', { level: 1, name: 'Review' } )
+			screen.getByRole( 'heading', { level: 1, name: 'To review' } )
 		).toBeInTheDocument();
 		const table = await screen.findByRole( 'table', {
 			name: 'Review queue',
@@ -278,6 +278,50 @@ describe( 'ReviewScreen', () => {
 		expect(
 			await screen.findByTestId( 'sortcapy-review-empty' )
 		).toBeInTheDocument();
+	} );
+
+	it( 'moves the keyboard to the next item after a review', async () => {
+		const items = [
+			item(),
+			item( { id: 12, object_id: 43 } ),
+			item( { id: 13, object_id: 44 } ),
+		];
+		mockedApiFetch.mockImplementation( ( ( options: {
+			method?: string;
+			data?: { ids: number[] };
+		} ) => {
+			if ( options.method === 'POST' ) {
+				const id = options.data?.ids[ 0 ];
+				items.splice(
+					items.findIndex( ( entry ) => entry.id === id ),
+					1
+				);
+				return Promise.resolve( {
+					action: 'confirm',
+					done: 1,
+					failed: 0,
+					results: [],
+				} );
+			}
+			return Promise.resolve( queue( [ ...items ] ) );
+		} ) as typeof apiFetch );
+		render( <App screen="review" /> );
+
+		const buttons = await screen.findAllByRole( 'button', {
+			name: /^Confirm/,
+		} );
+		await userEvent.click( buttons[ 1 ]! );
+
+		await waitFor( () =>
+			expect(
+				screen.getAllByRole( 'button', { name: /^Confirm/ } )
+			).toHaveLength( 2 )
+		);
+		await waitFor( () =>
+			expect(
+				screen.getAllByRole( 'button', { name: /^Confirm/ } )[ 1 ]
+			).toHaveFocus()
+		);
 	} );
 
 	it( 'corrects one item from the dialog', async () => {

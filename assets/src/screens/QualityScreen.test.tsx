@@ -46,7 +46,7 @@ function routes( overrides: Record< string, unknown > = {} ) {
 	} ) as unknown as typeof apiFetch );
 }
 
-describe( 'Quality screen', () => {
+describe( 'Accuracy screen', () => {
 	beforeEach( () => {
 		mockedApiFetch.mockReset();
 	} );

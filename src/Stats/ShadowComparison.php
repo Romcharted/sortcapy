@@ -303,7 +303,7 @@ final class ShadowComparison {
 	}
 
 	/**
-	 * The figures of a group, as the Quality screen shows them.
+	 * The figures of a group, as the Accuracy screen shows them.
 	 *
 	 * @param array<string, mixed> $group           Group.
 	 * @param bool                 $current         Whether it is the shadow model set now.

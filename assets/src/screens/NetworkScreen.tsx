@@ -3,7 +3,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef, PaginationState } from '@tanstack/react-table';
-import { CircleAlert, ExternalLink, Loader2 } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 
 /**
  * WordPress dependencies
@@ -19,8 +19,7 @@ import {
 	type NetworkSitesResponse,
 } from '@/api/network';
 import { DataTable } from '@/components/DataTable';
-import { ScreenTitle } from '@/components/brand/ScreenTitle';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { LoadError, Loading, Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -102,19 +101,13 @@ export function NetworkScreen() {
 	const [ tab, setTab ] = useState< Tab >( initialTab );
 
 	return (
-		<div className="sc:flex sc:max-w-6xl sc:flex-col sc:gap-6 sc:py-4">
-			<header className="sc:flex sc:flex-col sc:gap-1">
-				<ScreenTitle>
-					{ __( 'SortCapy on the network', 'sortcapy' ) }
-				</ScreenTitle>
-				<p className="sc:text-muted-foreground">
-					{ __(
-						'Each site keeps its own settings, Sources and data. From here, see every site, give the sites a network key, and clean up existing content on several sites at once.',
-						'sortcapy'
-					) }
-				</p>
-			</header>
-
+		<Page
+			title={ __( 'SortCapy on the network', 'sortcapy' ) }
+			description={ __(
+				'See every site, share one API key with them, and sort existing content on several sites at once. Each site keeps its own settings and data.',
+				'sortcapy'
+			) }
+		>
 			<Tabs
 				value={ tab }
 				onValueChange={ ( value ) => {
@@ -133,10 +126,10 @@ export function NetworkScreen() {
 						{ __( 'Sites', 'sortcapy' ) }
 					</TabsTrigger>
 					<TabsTrigger value="key">
-						{ __( 'Network key', 'sortcapy' ) }
+						{ __( 'Shared key', 'sortcapy' ) }
 					</TabsTrigger>
 					<TabsTrigger value="bulk">
-						{ __( 'Bulk', 'sortcapy' ) }
+						{ __( 'Existing content', 'sortcapy' ) }
 					</TabsTrigger>
 				</TabsList>
 				<TabsContent value="sites" className="sc:pt-4">
@@ -149,7 +142,7 @@ export function NetworkScreen() {
 					<NetworkBulkTab />
 				</TabsContent>
 			</Tabs>
-		</div>
+		</Page>
 	);
 }
 
@@ -164,6 +157,7 @@ function NetworkSitesTab() {
 	} );
 	const [ search, setSearch ] = useState( '' );
 	const [ query, setQuery ] = useState( '' );
+	const [ version, setVersion ] = useState( 0 );
 
 	useEffect( () => {
 		let cancelled = false;
@@ -192,7 +186,7 @@ function NetworkSitesTab() {
 		return () => {
 			cancelled = true;
 		};
-	}, [ pagination.pageIndex, pagination.pageSize, query ] );
+	}, [ pagination.pageIndex, pagination.pageSize, query, version ] );
 
 	const days = state.status === 'success' ? state.data.days : 30;
 	const columns = useMemo< ColumnDef< NetworkSite >[] >(
@@ -238,6 +232,7 @@ function NetworkSitesTab() {
 			},
 			{
 				accessorKey: 'sources',
+				meta: { align: 'right' },
 				header: __( 'Sources in use', 'sortcapy' ),
 				enableSorting: false,
 				cell: ( { row } ) =>
@@ -247,6 +242,7 @@ function NetworkSitesTab() {
 			},
 			{
 				accessorKey: 'decisions',
+				meta: { align: 'right' },
 				header: sprintf(
 					/* translators: %d: number of days. */
 					_n(
@@ -265,6 +261,7 @@ function NetworkSitesTab() {
 			},
 			{
 				accessorKey: 'to_review',
+				meta: { align: 'right' },
 				header: __( 'To review', 'sortcapy' ),
 				enableSorting: false,
 				cell: ( { row } ) =>
@@ -274,6 +271,7 @@ function NetworkSitesTab() {
 			},
 			{
 				accessorKey: 'cost_nanos',
+				meta: { align: 'right' },
 				header: sprintf(
 					/* translators: %d: number of days. */
 					_n( 'Cost (%d day)', 'Cost (%d days)', days, 'sortcapy' ),
@@ -287,6 +285,7 @@ function NetworkSitesTab() {
 			},
 			{
 				id: 'open',
+				meta: { label: '' },
 				header: () => (
 					<span className="sc:sr-only">
 						{ __( 'Actions', 'sortcapy' ) }
@@ -345,20 +344,19 @@ function NetworkSitesTab() {
 			</form>
 
 			{ state.status === 'error' && (
-				<Alert variant="destructive" className="sc:max-w-2xl">
-					<CircleAlert aria-hidden="true" />
-					<AlertDescription>{ state.message }</AlertDescription>
-				</Alert>
+				<LoadError
+					title={ __( 'The sites could not be loaded', 'sortcapy' ) }
+					message={ state.message }
+					onRetry={ () => setVersion( ( v ) => v + 1 ) }
+				/>
 			) }
 
 			{ state.status === 'loading' && (
-				<p className="sc:flex sc:items-center sc:gap-2 sc:text-muted-foreground">
-					<Loader2
-						aria-hidden="true"
-						className="sc:size-4 sc:animate-spin"
-					/>
-					{ __( 'Loading the sites…', 'sortcapy' ) }
-				</p>
+				<Loading
+					label={ __( 'Loading the sites…', 'sortcapy' ) }
+					rows={ 1 }
+					className="sc:h-64"
+				/>
 			) }
 
 			{ state.status === 'success' && (

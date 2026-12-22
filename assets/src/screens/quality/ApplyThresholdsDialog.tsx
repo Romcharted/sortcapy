@@ -230,7 +230,7 @@ export function ApplyThresholdsDialog( {
 								{ sprintf(
 									/* translators: %s: drop, e.g. 10%. */
 									__(
-										'More than %s lower at once: many more items will be acted on without a human. Check the table below, or lower the threshold in steps from SortCapy > Sources.',
+										'More than %s lower at once: many more items will be acted on without a human. Check the table below, or lower the threshold in steps from SortCapy > Integrations.',
 										'sortcapy'
 									),
 									formatPercent( report.rules.big_drop )

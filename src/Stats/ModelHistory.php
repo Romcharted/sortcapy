@@ -15,7 +15,7 @@ use SortCapy\Settings\Settings;
 /**
  * Notes every change of the selected provider or model, whatever made it
  * (Settings screen, onboarding, `wp sortcapy provider use`), by watching the
- * settings option. The Quality screen compares the weeks before and after
+ * settings option. The Accuracy screen compares the weeks before and after
  * each change.
  *
  * The option keeps who made the change (user ID), for the site's own

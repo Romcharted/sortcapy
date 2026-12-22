@@ -184,6 +184,7 @@ final class NetworkBulkTest extends TestCase {
 		$this->assertSame( 3, $rows[ $this->shop ]['job']['handled'] );
 		$this->assertSame( 'running', $rows[ $this->blog ]['job']['status'] );
 		$this->assertSame( 'running', $run['state'] );
+		$this->assertSame( 'running', $this->get( NetworkBulk::class )->history()[0]['state'], 'The list shows the state of the run, not "stopped".' );
 		$this->assertSame( $shop_job->spent_nanos, $run['totals']['spent_nanos'] );
 
 		// The run itself holds identifiers and settings only.

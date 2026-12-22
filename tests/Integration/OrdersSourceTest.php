@@ -84,7 +84,7 @@ final class OrdersSourceTest extends OrdersTestCase {
 		$this->assertSame( 'suspicious', $mirror['label'] );
 		$this->assertSame( OrdersSource::REVIEW, $mirror['action'] );
 		$this->assertSame( 0, $mirror['pending'] );
-		$this->assertContains( $order->get_id(), $this->queue_ids(), 'Listed on SortCapy > Review.' );
+		$this->assertContains( $order->get_id(), $this->queue_ids(), 'Listed on SortCapy > To review.' );
 	}
 
 	/**

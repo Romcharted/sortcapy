@@ -2,7 +2,6 @@
  * External dependencies
  */
 import { useEffect, useMemo, useState } from 'react';
-import { CircleAlert } from 'lucide-react';
 
 /**
  * WordPress dependencies
@@ -13,9 +12,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { fetchCalibration, type CalibrationResponse } from '@/api/quality';
-import { WithIllustration } from '@/components/brand/Illustration';
-import { ScreenTitle } from '@/components/brand/ScreenTitle';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { LoadError, Loading, Page } from '@/components/Page';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -39,7 +36,7 @@ type State =
 	| { status: 'success'; data: CalibrationResponse };
 
 /**
- * SortCapy > Quality: calibration of each Source's thresholds from human
+ * SortCapy > Accuracy: calibration of each Source's thresholds from human
  * feedback (with a suggestion applied in one click after a preview), the
  * shadow model next to the active one, the comparison of model
  * versions, and the export of the labelled data.
@@ -117,81 +114,79 @@ export function QualityScreen( {
 			: null;
 
 	return (
-		<div className="sc:flex sc:max-w-6xl sc:flex-col sc:gap-6 sc:py-4">
-			<header className="sc:flex sc:flex-wrap sc:items-end sc:gap-4">
-				<ScreenTitle>{ __( 'Quality', 'sortcapy' ) }</ScreenTitle>
-				{ data && data.sources.length > 0 && (
-					<div className="sc:flex sc:flex-col sc:gap-1.5">
-						<Label htmlFor="sortcapy-quality-source">
-							{ __( 'Source', 'sortcapy' ) }
-						</Label>
-						<Select value={ source } onValueChange={ setSource }>
-							<SelectTrigger
-								id="sortcapy-quality-source"
-								className="sc:w-56"
+		<Page
+			title={ __( 'Accuracy', 'sortcapy' ) }
+			description={ __(
+				'How often SortCapy is right, measured on the items you checked, and when it can act alone.',
+				'sortcapy'
+			) }
+			actions={
+				<>
+					{ data && data.sources.length > 0 && (
+						<div className="sc:flex sc:flex-col sc:gap-1.5">
+							<Label htmlFor="sortcapy-quality-source">
+								{ __( 'Source', 'sortcapy' ) }
+							</Label>
+							<Select
+								value={ source }
+								onValueChange={ setSource }
 							>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{ data.sources.map( ( item ) => (
-									<SelectItem
-										key={ item.id }
-										value={ item.id }
-									>
-										{ item.label }
-									</SelectItem>
-								) ) }
-							</SelectContent>
-						</Select>
-					</div>
-				) }
-				<div
-					className="sc:ml-auto sc:flex sc:gap-1"
-					role="group"
-					aria-label={ __( 'Period', 'sortcapy' ) }
-				>
-					{ QUALITY_PERIODS.map( ( period ) => (
-						<Button
-							key={ period }
-							size="sm"
-							variant={ period === days ? 'secondary' : 'ghost' }
-							aria-pressed={ period === days }
-							onClick={ () => setDays( period ) }
-						>
-							{ periodLabels[ period ] }
-						</Button>
-					) ) }
-				</div>
-			</header>
-
-			{ state.status === 'error' && (
-				<WithIllustration name="api-error">
-					<Alert variant="destructive">
-						<CircleAlert aria-hidden="true" />
-						<AlertTitle>
-							{ __(
-								'The calibration could not be loaded',
-								'sortcapy'
-							) }
-						</AlertTitle>
-						<AlertDescription>
-							<p>{ state.message }</p>
+								<SelectTrigger
+									id="sortcapy-quality-source"
+									className="sc:w-56"
+								>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{ data.sources.map( ( item ) => (
+										<SelectItem
+											key={ item.id }
+											value={ item.id }
+										>
+											{ item.label }
+										</SelectItem>
+									) ) }
+								</SelectContent>
+							</Select>
+						</div>
+					) }
+					<div
+						className="sc:flex sc:gap-1"
+						role="group"
+						aria-label={ __( 'Period', 'sortcapy' ) }
+					>
+						{ QUALITY_PERIODS.map( ( period ) => (
 							<Button
+								key={ period }
 								size="sm"
-								variant="outline"
-								onClick={ () => setVersion( ( v ) => v + 1 ) }
+								variant={
+									period === days ? 'secondary' : 'ghost'
+								}
+								aria-pressed={ period === days }
+								onClick={ () => setDays( period ) }
 							>
-								{ __( 'Try again', 'sortcapy' ) }
+								{ periodLabels[ period ] }
 							</Button>
-						</AlertDescription>
-					</Alert>
-				</WithIllustration>
+						) ) }
+					</div>
+				</>
+			}
+		>
+			{ state.status === 'error' && (
+				<LoadError
+					title={ __(
+						'The calibration could not be loaded',
+						'sortcapy'
+					) }
+					message={ state.message }
+					onRetry={ () => setVersion( ( v ) => v + 1 ) }
+				/>
 			) }
 
 			{ state.status === 'loading' && ! calibration && (
-				<p className="sc:text-sm sc:text-muted-foreground">
-					{ __( 'Loading the calibration…', 'sortcapy' ) }
-				</p>
+				<Loading
+					label={ __( 'Loading the calibration…', 'sortcapy' ) }
+				/>
 			) }
 
 			{ calibration && (
@@ -220,6 +215,6 @@ export function QualityScreen( {
 					sources={ data?.sources ?? [] }
 				/>
 			) }
-		</div>
+		</Page>
 	);
 }

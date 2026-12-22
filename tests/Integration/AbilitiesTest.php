@@ -296,7 +296,7 @@ final class AbilitiesTest extends SourceTestCase {
 			return;
 		}
 		$this->assertSame( 'sortcapy_enabled_not_allowed', $result->get_data()['code'] );
-		$this->assertStringContainsString( 'SortCapy > Sources', $result->get_data()['message'] );
+		$this->assertStringContainsString( 'SortCapy > Integrations', $result->get_data()['message'] );
 	}
 
 	public function test_update_rules_needs_a_known_source_and_a_rule(): void {

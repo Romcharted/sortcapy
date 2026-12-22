@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { errorMessage } from '@/lib/errors';
 import { CategoryEditor, type DraftCategory } from './CategoryEditor';
 import { FlagEditor, type DraftFlag } from './FlagEditor';
@@ -92,8 +93,11 @@ export function SourceSettingsDialog( {
 	onClose: () => void;
 	onSaved: ( source: SourceInfo ) => void;
 } ) {
-	const [ draft, setDraft ] = useState< Draft >( () =>
-		draftFrom( source.settings )
+	const [ initial ] = useState< Draft >( () => draftFrom( source.settings ) );
+	const [ draft, setDraft ] = useState< Draft >( initial );
+	const { close, question } = useDiscardGuard(
+		JSON.stringify( draft ) !== JSON.stringify( initial ),
+		onClose
 	);
 	const [ busy, setBusy ] = useState< 'save' | 'reset' | null >( null );
 	const [ error, setError ] = useState< string | null >( null );
@@ -208,7 +212,7 @@ export function SourceSettingsDialog( {
 			open
 			onOpenChange={ ( open ) => {
 				if ( ! open && busy === null ) {
-					onClose();
+					close();
 				}
 			} }
 		>
@@ -321,7 +325,7 @@ export function SourceSettingsDialog( {
 							</summary>
 							<p className="sc:mt-2 sc:text-muted-foreground">
 								{ __(
-									'Leave empty to use the threshold above. SortCapy > Quality suggests one when the feedback shows a category can act alone sooner, or should wait longer.',
+									'Leave empty to use the threshold above. SortCapy > Accuracy suggests one when the feedback shows a category can act alone sooner, or should wait longer.',
 									'sortcapy'
 								) }
 							</p>
@@ -442,7 +446,7 @@ export function SourceSettingsDialog( {
 								type="button"
 								variant="outline"
 								disabled={ busy !== null }
-								onClick={ onClose }
+								onClick={ close }
 							>
 								{ __( 'Cancel', 'sortcapy' ) }
 							</Button>
@@ -461,6 +465,7 @@ export function SourceSettingsDialog( {
 						</div>
 					</DialogFooter>
 				</form>
+				{ question }
 			</DialogContent>
 		</Dialog>
 	);

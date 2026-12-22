@@ -26,8 +26,7 @@ import {
 	type SettingsUpdate,
 } from '@/api/settings';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { WithIllustration } from '@/components/brand/Illustration';
-import { ScreenTitle } from '@/components/brand/ScreenTitle';
+import { LoadError, Loading, Page } from '@/components/Page';
 import { Button } from '@/components/ui/button';
 import {
 	Card,
@@ -214,45 +213,47 @@ function isDirty( form: Form, settings: Settings ): boolean {
 }
 
 export function SettingsScreen() {
-	const { state, replace } = useSettings();
-
-	if ( state.status === 'loading' ) {
-		return (
-			<p className="sc:flex sc:items-center sc:gap-2 sc:py-4 sc:text-muted-foreground">
-				<Loader2
-					className="sc:size-4 sc:animate-spin"
-					aria-hidden="true"
-				/>
-				{ __( 'Loading settings…', 'sortcapy' ) }
-			</p>
-		);
-	}
-
-	if ( state.status === 'error' ) {
-		return (
-			<WithIllustration name="api-error" className="sc:my-4 sc:max-w-2xl">
-				<Alert variant="destructive">
-					<CircleAlert aria-hidden="true" />
-					<AlertDescription>{ state.message }</AlertDescription>
-				</Alert>
-			</WithIllustration>
-		);
-	}
+	const { state, reload, replace } = useSettings();
 
 	return (
-		<>
-			<SettingsForm settings={ state.settings } onSaved={ replace } />
-			<div className="sc:max-w-4xl sc:pb-6">
-				<ShadowModelCard
-					settings={ state.settings }
-					onSaved={ replace }
+		<Page
+			title={ __( 'Settings', 'sortcapy' ) }
+			description={ __(
+				'The AI provider that reads your content, with your own API key, and what SortCapy keeps.',
+				'sortcapy'
+			) }
+		>
+			{ state.status === 'loading' && (
+				<Loading label={ __( 'Loading settings…', 'sortcapy' ) } />
+			) }
+			{ state.status === 'error' && (
+				<LoadError
+					title={ __(
+						'The settings could not be loaded',
+						'sortcapy'
+					) }
+					message={ state.message }
+					onRetry={ reload }
 				/>
-			</div>
-			<div className="sc:max-w-4xl sc:pb-6">
-				<WeeklySummaryCard />
-			</div>
-			<DataSettings settings={ state.settings } onSaved={ replace } />
-		</>
+			) }
+			{ state.status === 'success' && (
+				<>
+					<SettingsForm
+						settings={ state.settings }
+						onSaved={ replace }
+					/>
+					<ShadowModelCard
+						settings={ state.settings }
+						onSaved={ replace }
+					/>
+					<WeeklySummaryCard />
+					<DataSettings
+						settings={ state.settings }
+						onSaved={ replace }
+					/>
+				</>
+			) }
+		</Page>
 	);
 }
 
@@ -406,23 +407,13 @@ function SettingsForm( {
 
 	return (
 		<form
-			className="sc:flex sc:max-w-4xl sc:flex-col sc:gap-6 sc:py-4"
+			className="sc:flex sc:flex-col sc:gap-6"
 			onSubmit={ ( event ) => {
 				event.preventDefault();
 				void save();
 			} }
 			aria-busy={ busy !== null }
 		>
-			<header className="sc:flex sc:flex-col sc:gap-1">
-				<ScreenTitle>{ __( 'Settings', 'sortcapy' ) }</ScreenTitle>
-				<p className="sc:text-muted-foreground">
-					{ __(
-						'Choose the AI provider that powers SortCapy’s spam checks and sorting. You bring your own API key.',
-						'sortcapy'
-					) }
-				</p>
-			</header>
-
 			<BreakerAlert breaker={ settings.breaker } />
 
 			<ConnectorCard settings={ settings } onSaved={ onSaved } />

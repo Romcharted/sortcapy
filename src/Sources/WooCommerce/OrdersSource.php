@@ -249,7 +249,7 @@ final class OrdersSource extends Source {
 	 */
 	public function settings_fields(): array {
 		return array(
-			new Field( 'hold', Field::TOGGLE, __( 'Put risky paid orders on hold', 'sortcapy' ), __( 'Only orders paid online and still Processing, when the model is sure (the automatic threshold): they wait On hold until someone checks them, without an e-mail to the customer. Unpaid orders (cash on delivery, bank transfer, cheque) only get a note. Either way they are listed on SortCapy > Review. SortCapy never cancels or refunds an order.', 'sortcapy' ), true ),
+			new Field( 'hold', Field::TOGGLE, __( 'Put risky paid orders on hold', 'sortcapy' ), __( 'Only orders paid online and still Processing, when the model is sure (the automatic threshold): they wait On hold until someone checks them, without an e-mail to the customer. Unpaid orders (cash on delivery, bank transfer, cheque) only get a note. Either way they are listed on SortCapy > To review. SortCapy never cancels or refunds an order.', 'sortcapy' ), true ),
 			new Field( 'note_all', Field::TOGGLE, __( 'Add a note to every order', 'sortcapy' ), __( 'A private note with the risk score, normal orders included. Risky orders always get one. Customers never see these notes.', 'sortcapy' ), true ),
 		);
 	}
@@ -457,7 +457,7 @@ final class OrdersSource extends Source {
 		if ( array() !== $askers ) {
 			if ( ! $touched && self::paid_online( $order ) ) {
 				$lines[] = array( __( 'the fraud risk', 'sortcapy' ) ) === $askers
-					? __( 'Put on hold until someone checks it on SortCapy > Review.', 'sortcapy' )
+					? __( 'Put on hold until someone checks it on SortCapy > To review.', 'sortcapy' )
 					/* translators: %s: who asked, e.g. the fraud risk, the label "Urgent". */
 					: sprintf( __( 'Put on hold, as asked by %s.', 'sortcapy' ), implode( ', ', $askers ) );
 				$this->hold( $order, implode( ' ', $lines ) );
@@ -494,7 +494,7 @@ final class OrdersSource extends Source {
 		if ( self::REVIEW !== $decision->action ) {
 			if ( Decision::AUTO !== $decision->status || $settings->option_bool( 'note_all' ) ) {
 				/* translators: %s: category and risk. */
-				return $result( Decision::PENDING_REVIEW === $decision->status ? sprintf( __( 'SortCapy is unsure: %s. Listed on SortCapy > Review.', 'sortcapy' ), $summary ) : 'SortCapy: ' . $summary . '.', false, self::ACCEPT );
+				return $result( Decision::PENDING_REVIEW === $decision->status ? sprintf( __( 'SortCapy is unsure: %s. Listed on SortCapy > To review.', 'sortcapy' ), $summary ) : 'SortCapy: ' . $summary . '.', false, self::ACCEPT );
 			}
 			return $result( null, false, self::ACCEPT );
 		}
@@ -504,19 +504,19 @@ final class OrdersSource extends Source {
 		}
 		if ( Decision::AUTO !== $decision->status ) {
 			/* translators: %s: category and risk. */
-			return $result( sprintf( __( 'SortCapy is unsure: %s. Listed on SortCapy > Review.', 'sortcapy' ), $summary ), false, self::ACCEPT );
+			return $result( sprintf( __( 'SortCapy is unsure: %s. Listed on SortCapy > To review.', 'sortcapy' ), $summary ), false, self::ACCEPT );
 		}
 		if ( $touched ) {
 			/* translators: %s: category and risk. */
-			return $result( sprintf( __( 'SortCapy: %s. Its status was changed by hand since the checkout, so SortCapy left it unchanged. Listed on SortCapy > Review.', 'sortcapy' ), $summary ), false, self::REVIEW );
+			return $result( sprintf( __( 'SortCapy: %s. Its status was changed by hand since the checkout, so SortCapy left it unchanged. Listed on SortCapy > To review.', 'sortcapy' ), $summary ), false, self::REVIEW );
 		}
 		if ( ! self::paid_online( $order ) ) {
 			/* translators: %s: category and risk. */
-			return $result( sprintf( __( 'SortCapy: %s. Not paid online, so the status is unchanged. Listed on SortCapy > Review.', 'sortcapy' ), $summary ), false, self::REVIEW );
+			return $result( sprintf( __( 'SortCapy: %s. Not paid online, so the status is unchanged. Listed on SortCapy > To review.', 'sortcapy' ), $summary ), false, self::REVIEW );
 		}
 		if ( ! $settings->option_bool( 'hold' ) ) {
 			/* translators: %s: category and risk. */
-			return $result( sprintf( __( 'SortCapy: %s. "Put risky paid orders on hold" is off, so the status is unchanged. Listed on SortCapy > Review.', 'sortcapy' ), $summary ), false, self::REVIEW );
+			return $result( sprintf( __( 'SortCapy: %s. "Put risky paid orders on hold" is off, so the status is unchanged. Listed on SortCapy > To review.', 'sortcapy' ), $summary ), false, self::REVIEW );
 		}
 		return $result( 'SortCapy: ' . $summary . '.', true, self::REVIEW );
 	}

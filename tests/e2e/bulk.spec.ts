@@ -1,5 +1,5 @@
 /**
- * A bulk job from the Bulk screen (estimate, start, pause, resume, done)
+ * A bulk job from the Existing content screen (estimate, start, pause, resume, done)
  * and from WP-CLI.
  *
  * Jev answers come from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: a post

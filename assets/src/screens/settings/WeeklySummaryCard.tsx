@@ -46,6 +46,7 @@ import {
 	SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { useLeaveWarning } from '@/hooks/useLeaveWarning';
 import { errorMessage } from '@/lib/errors';
 import { formatDay } from '@/lib/format';
 
@@ -168,6 +169,9 @@ export function WeeklySummaryCard() {
 	);
 	const [ notice, setNotice ] = useState< Notice >( null );
 	const [ preview, setPreview ] = useState< DigestPreview | null >( null );
+	useLeaveWarning(
+		settings !== null && form !== null && digestDirty( form, settings )
+	);
 
 	useEffect( () => {
 		let active = true;

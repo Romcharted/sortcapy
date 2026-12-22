@@ -442,7 +442,7 @@ final class CustomSource extends Source {
 	}
 
 	/**
-	 * The Review page: the reference (or the item number) and the masked text.
+	 * The To review page: the reference (or the item number) and the masked text.
 	 *
 	 * @param int $object_id Item identifier.
 	 */

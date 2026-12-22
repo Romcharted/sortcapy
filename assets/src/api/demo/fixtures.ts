@@ -486,6 +486,7 @@ export function demoJob( fields: Partial< Job > = {} ): Job {
 
 export function demoJobs( jobs: Job[] ): JobsResponse {
 	return {
+		has_key: true,
 		jobs,
 		sources: [
 			{

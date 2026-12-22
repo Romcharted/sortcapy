@@ -244,7 +244,7 @@ final class FormsNinjaFormsTest extends FormsTestCase {
 		$this->assertSame( 'spam', $this->container_get( MetaMirror::class )->read( 'post', $subs[0] )['label'] );
 		$this->assertSame( 'spam', $this->rows_of( 'ninja_forms' )[0]['applied_action'] );
 
-		// Ninja Forms has no spam folder: reviewers find it on SortCapy > Review.
+		// Ninja Forms has no spam folder: reviewers find it on SortCapy > To review.
 		$blocked = $this->container_get( DecisionRepository::class )->search( DecisionQuery::queue( 'ninja_forms', DecisionQuery::BLOCKED ) );
 		$this->assertSame( 1, $blocked['total'] );
 		$this->assertSame( (string) $subs[0], (string) $blocked['rows'][0]['object_id'] );

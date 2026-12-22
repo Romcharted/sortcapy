@@ -1,7 +1,7 @@
 /**
  * The anti-spam positioning in the admin.
  *
- * SortCapy > Sources lists contact forms first and the rest under "More
+ * SortCapy > Integrations lists contact forms first and the rest under "More
  * sources"; a Contact Form 7 Source gets the Complaint category and the
  * "Urgent" label in one click, and an urgent message reaches the label's
  * address once, with "[Urgent]" in its subject (dev mailbox,
@@ -248,7 +248,7 @@ test.describe( 'Anti-spam and form sorting', () => {
 		await expect( heading ).toBeInViewport();
 	} );
 
-	test( 'SortCapy > Sources lists contact forms first and the rest under More sources', async ( {
+	test( 'SortCapy > Integrations lists contact forms first and the rest under More sources', async ( {
 		admin,
 		context,
 		page,
@@ -345,7 +345,10 @@ test.describe( 'Anti-spam and form sorting', () => {
 
 		await french( context );
 		const fr = await openConfigure( admin, page, 'cf7' );
-		await expect( fr.locator( 'input[value="Complaint"]' ) ).toBeVisible();
+		// Saved from an English screen, a default name still follows the language.
+		await expect(
+			fr.locator( 'input[value="Réclamation"]' )
+		).toBeVisible();
 		await fr.getByTestId( 'sortcapy-flags' ).scrollIntoViewIfNeeded();
 		await shot( page, 'fr-03-form-labels' );
 		await english( context );
@@ -375,7 +378,7 @@ test.describe( 'Anti-spam and form sorting', () => {
 		await screenshot( page, 'en-04-mailbox-urgent' );
 	} );
 
-	test( 'the Dashboard counts the spam a form stopped', async ( {
+	test( 'the Overview counts the spam a form stopped', async ( {
 		admin,
 		context,
 		page,

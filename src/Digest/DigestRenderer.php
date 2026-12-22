@@ -460,7 +460,7 @@ final class DigestRenderer {
 				esc_html(
 					sprintf(
 						/* translators: %s: number of other Sources. */
-						_n( 'And %s more Source, on the Dashboard.', 'And %s more Sources, on the Dashboard.', $figures['more_sources'], 'sortcapy' ),
+						_n( 'And %s more Source, on the Overview.', 'And %s more Sources, on the Overview.', $figures['more_sources'], 'sortcapy' ),
 						number_format_i18n( $figures['more_sources'] )
 					)
 				)
@@ -570,7 +570,7 @@ final class DigestRenderer {
 				if ( $figures['more_sources'] > 0 ) {
 					$lines[] = sprintf(
 						/* translators: %s: number of other Sources. */
-						_n( 'And %s more Source, on the Dashboard.', 'And %s more Sources, on the Dashboard.', $figures['more_sources'], 'sortcapy' ),
+						_n( 'And %s more Source, on the Overview.', 'And %s more Sources, on the Overview.', $figures['more_sources'], 'sortcapy' ),
 						number_format_i18n( $figures['more_sources'] )
 					);
 				}

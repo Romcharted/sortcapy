@@ -22,7 +22,7 @@ use SortCapy\Stats\LatencyHistogram;
 use SortCapy\Stats\PeriodGroups;
 
 /**
- * Builds the report shown on SortCapy > Dashboard and returned by
+ * Builds the report shown on SortCapy > Overview and returned by
  * GET /sortcapy/v1/stats: volume, statuses, accuracy per Source broken down
  * by model and prompt version, calibration, cost, latency, errors and the
  * review queue.
@@ -40,7 +40,7 @@ use SortCapy\Stats\PeriodGroups;
 final class Stats {
 
 	/**
-	 * Categories counted as spam stopped on the Dashboard.
+	 * Categories counted as spam stopped on the Overview.
 	 */
 	public const SPAM_CATEGORIES = array( 'spam', 'bot' );
 

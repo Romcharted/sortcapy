@@ -21,6 +21,11 @@ use SortCapy\Settings\Settings;
 final class DecisionRepository {
 
 	/**
+	 * Cached size of the review queue: the admin menu shows it on every page.
+	 */
+	public const QUEUE_SIZE = 'sortcapy_queue_size';
+
+	/**
 	 * Inserts a decision about one object.
 	 *
 	 * @param string      $source         Source identifier.
@@ -80,7 +85,9 @@ final class DecisionRepository {
 			$row,
 			$formats
 		);
-		return false === $ok ? 0 : (int) $wpdb->insert_id;
+		$id = false === $ok ? 0 : (int) $wpdb->insert_id;
+		delete_transient( self::QUEUE_SIZE );
+		return $id;
 	}
 
 	/**
@@ -160,7 +167,23 @@ final class DecisionRepository {
 			array( '%s', '%d' ),
 			array( '%d' )
 		);
+		delete_transient( self::QUEUE_SIZE );
 		return false !== $ok;
+	}
+
+	/**
+	 * Number of items waiting for a person. Cached for five minutes: writing
+	 * or reviewing a decision clears it, and the delay covers the rest (a
+	 * purge, a direct change in the table).
+	 */
+	public function queue_size(): int {
+		$cached = get_transient( self::QUEUE_SIZE );
+		if ( is_numeric( $cached ) ) {
+			return (int) $cached;
+		}
+		$size = $this->search( DecisionQuery::queue( '', '', 1, 1 ) )['total'];
+		set_transient( self::QUEUE_SIZE, $size, 5 * MINUTE_IN_SECONDS );
+		return $size;
 	}
 
 	/**

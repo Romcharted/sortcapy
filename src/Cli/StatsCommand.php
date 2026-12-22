@@ -15,7 +15,7 @@ use SortCapy\Stats\DayBounds;
 use SortCapy\Stats\ModelComparison;
 
 /**
- * `wp sortcapy stats`: the Dashboard figures in the terminal, and the
+ * `wp sortcapy stats`: the Overview figures in the terminal, and the
  * rebuild of the daily statistics.
  */
 final class StatsCommand {
@@ -23,7 +23,7 @@ final class StatsCommand {
 	/**
 	 * Builds the command.
 	 *
-	 * @param Stats           $stats  Dashboard report.
+	 * @param Stats           $stats  Overview report.
 	 * @param ModelComparison $models Model versions.
 	 * @param DailyRollup     $rollup Daily statistics.
 	 */
@@ -155,7 +155,7 @@ final class StatsCommand {
 			}
 			\WP_CLI\Utils\format_items( $format, $rows, array( 'provider', 'model', 'first_seen', 'last_seen', 'decisions', 'error_rate', 'accuracy', 'feedback', 'mean_confidence', 'auto_share', 'cost_per_1000', 'latency_p50', 'latency_p95' ) );
 			if ( 'table' === $format && is_array( $report['drift'] ) && true === $report['drift']['detected'] ) {
-				\WP_CLI::warning( __( 'The provider answered with more than one version of the selected model since it was chosen: compare them above, and check the calibration in SortCapy > Quality.', 'sortcapy' ) );
+				\WP_CLI::warning( __( 'The provider answered with more than one version of the selected model since it was chosen: compare them above, and check the calibration in SortCapy > Accuracy.', 'sortcapy' ) );
 			}
 			return;
 		}//end if
@@ -248,7 +248,7 @@ final class StatsCommand {
 	private function status(): void {
 		$until = $this->rollup->rolled_until();
 		if ( null === $until ) {
-			\WP_CLI::log( __( 'The daily statistics are not filled yet: the Dashboard reads every decision meanwhile.', 'sortcapy' ) );
+			\WP_CLI::log( __( 'The daily statistics are not filled yet: the Overview reads every decision meanwhile.', 'sortcapy' ) );
 			return;
 		}
 		\WP_CLI::log(
@@ -259,7 +259,7 @@ final class StatsCommand {
 			)
 		);
 		if ( $this->rollup->is_behind() ) {
-			\WP_CLI::log( __( 'Some finished days are not stored yet; a background run is filling them, and the Dashboard reads their decisions meanwhile.', 'sortcapy' ) );
+			\WP_CLI::log( __( 'Some finished days are not stored yet; a background run is filling them, and the Overview reads their decisions meanwhile.', 'sortcapy' ) );
 		}
 	}
 

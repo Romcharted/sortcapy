@@ -336,7 +336,7 @@ final class ClientHttpTest extends TestCase {
 
 		$this->assertCount( 1, $this->http->requests );
 		$this->assertFalse( $this->breaker()->is_open(), 'One comment must not stop the checks of every other one.' );
-		$this->assertStringContainsString( 'Review', $error->user_message() );
+		$this->assertStringContainsString( 'To review', $error->user_message() );
 	}
 
 	public function test_the_key_test_never_pauses_the_calls(): void {

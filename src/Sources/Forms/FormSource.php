@@ -415,7 +415,7 @@ abstract class FormSource extends Source {
 	 * The forms. Not memoised: a form created during the request (an
 	 * import, a test) must be selectable at once; the list is one small query.
 	 * None while the form plugin is missing: its classes and tables are not
-	 * there, and SortCapy > Sources still describes the Source (a
+	 * there, and SortCapy > Integrations still describes the Source (a
 	 * fatal error on every SortCapy screen of a site without Contact Form 7).
 	 *
 	 * @return array<int|string, string>

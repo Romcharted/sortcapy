@@ -335,7 +335,7 @@ test.describe( 'French', () => {
 			submenu.getByRole( 'link', { name: 'Réglages' } )
 		).toBeVisible();
 		await expect(
-			submenu.getByRole( 'link', { name: 'Tableau de bord' } )
+			submenu.getByRole( 'link', { name: 'Vue d’ensemble' } )
 		).toBeVisible();
 		await screenshot( page, 'fr-01-assistant' );
 
@@ -349,9 +349,9 @@ test.describe( 'French', () => {
 		await screenshot( page, 'fr-02-key-guide' );
 
 		const screens: Array< [ string, string, string ] > = [
-			[ 'sortcapy-review', 'Revue', 'fr-03-review' ],
-			[ 'sortcapy-sources', 'Sources', 'fr-04-sources' ],
-			[ 'sortcapy-bulk', 'En masse', 'fr-05-bulk' ],
+			[ 'sortcapy-review', 'À vérifier', 'fr-03-review' ],
+			[ 'sortcapy-sources', 'Intégrations', 'fr-04-sources' ],
+			[ 'sortcapy-bulk', 'Contenu existant', 'fr-05-bulk' ],
 			[ 'sortcapy-settings', 'Réglages', 'fr-06-settings' ],
 		];
 		for ( const [ slug, title, shot ] of screens ) {

@@ -440,7 +440,7 @@ final class Suggester {
 					'until'  => $this->breaker->until(),
 				)
 			),
-			default           => new WP_Error( 'sortcapy_editor_off', __( 'Suggestions in the editor are turned off in SortCapy > Sources.', 'sortcapy' ), array( 'status' => 409 ) ),
+			default           => new WP_Error( 'sortcapy_editor_off', __( 'Suggestions in the editor are turned off in SortCapy > Integrations.', 'sortcapy' ), array( 'status' => 409 ) ),
 		};//end match
 	}
 

@@ -54,7 +54,7 @@ final class SubmitItem implements Ability {
 	public function args(): array {
 		return array(
 			'label'               => __( 'Send an item to a custom source', 'sortcapy' ),
-			'description'         => __( 'Sends a text to a SortCapy custom source (created in SortCapy > Sources, identifier "custom_…"). The text is classified into the source\'s categories, its decision is recorded and the source\'s e-mails, webhook and labels run. Returns the category, the confidence, the action to take (accept, reject or review) and what was done. E-mail addresses and phone numbers are masked first. Each call is billed by the AI provider.', 'sortcapy' ),
+			'description'         => __( 'Sends a text to a SortCapy custom source (created in SortCapy > Integrations, identifier "custom_…"). The text is classified into the source\'s categories, its decision is recorded and the source\'s e-mails, webhook and labels run. Returns the category, the confidence, the action to take (accept, reject or review) and what was done. E-mail addresses and phone numbers are masked first. Each call is billed by the AI provider.', 'sortcapy' ),
 			'input_schema'        => self::input_schema( true ),
 			'output_schema'       => self::output_schema(),
 			'execute_callback'    => array( $this, 'execute' ),
@@ -127,7 +127,7 @@ final class SubmitItem implements Ability {
 			$properties = array(
 				'source' => array(
 					'type'        => 'string',
-					'description' => __( 'Identifier of the custom source, shown on its card in SortCapy > Sources.', 'sortcapy' ),
+					'description' => __( 'Identifier of the custom source, shown on its card in SortCapy > Integrations.', 'sortcapy' ),
 					'pattern'     => trim( Definition::ID_PATTERN, '/' ),
 				),
 			) + $properties;

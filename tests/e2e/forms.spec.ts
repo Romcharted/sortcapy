@@ -1,13 +1,13 @@
 /**
  * A Contact Form 7 form sorted and routed, end to end.
  *
- * The Sources screen gives "Quote request" its own address; messages are
+ * The Integrations screen gives "Quote request" its own address; messages are
  * then submitted on a page of the site, through Contact Form 7's own
  * JavaScript, and the dev mailbox (tools/wp-env/sortcapy-dev-mailbox.php)
  * shows who received what. Model answers come from
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: "price" → quote, "backlink"
  * → spam, "sortcapy-e2e-unsure" → low confidence. Flamingo keeps the
- * messages, so the unsure one waits on SortCapy > Review.
+ * messages, so the unsure one waits on SortCapy > To review.
  * Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots
  * (for example artifacts/screenshots).
  */
@@ -131,7 +131,7 @@ test.describe( 'Contact Form 7 messages', () => {
 		return ( await output.textContent() ) ?? '';
 	}
 
-	test( 'routes quote requests set on the Sources screen', async ( {
+	test( 'routes quote requests set on the Integrations screen', async ( {
 		admin,
 		page,
 	} ) => {

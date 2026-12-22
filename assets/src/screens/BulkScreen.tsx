@@ -3,7 +3,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { CircleAlert, Loader2 } from 'lucide-react';
 
 /**
  * WordPress dependencies
@@ -21,16 +20,23 @@ import {
 	type JobsResponse,
 } from '@/api/jobs';
 import { DataTable } from '@/components/DataTable';
-import { WithIllustration } from '@/components/brand/Illustration';
-import { ScreenTitle } from '@/components/brand/ScreenTitle';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Illustration } from '@/components/brand/Illustration';
+import { LoadError, Loading, Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+	Card,
+	CardAction,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from '@/components/ui/card';
 import { errorMessage } from '@/lib/errors';
 import { costOrBilledBy, useBilledBy } from '@/lib/billing';
 import { formatCost, formatDateTime, formatNumber } from '@/lib/format';
 import { JobPanel } from './bulk/JobPanel';
 import { NewJobForm } from './bulk/NewJobForm';
-import { statusLabel } from './bulk/labels';
+import { SETUP_URL, statusLabel } from './bulk/labels';
 
 /**
  * Pause between two ticks of a running job, in milliseconds. A tick works
@@ -49,14 +55,17 @@ type State =
 	| { status: 'success'; data: JobsResponse };
 
 /**
- * Bulk screen: start a job with its estimate, follow the jobs in progress,
+ * SortCapy > Existing content: start a job with its estimate, follow the jobs in progress,
  * and the history.
  */
 export function BulkScreen() {
 	const [ state, setState ] = useState< State >( { status: 'loading' } );
 
+	const [ version, setVersion ] = useState( 0 );
+
 	useEffect( () => {
 		let cancelled = false;
+		setState( { status: 'loading' } );
 		fetchJobs()
 			.then( ( data ) => {
 				if ( ! cancelled ) {
@@ -77,7 +86,7 @@ export function BulkScreen() {
 		return () => {
 			cancelled = true;
 		};
-	}, [] );
+	}, [ version ] );
 
 	const replace = useCallback( ( job: Job ) => {
 		setState( ( current ) => {
@@ -101,48 +110,44 @@ export function BulkScreen() {
 	const running = jobs.find( ( job ) => job.status === 'running' );
 	useTicks( running, replace );
 
-	if ( state.status === 'loading' ) {
-		return (
-			<p className="sc:flex sc:items-center sc:gap-2 sc:py-4 sc:text-muted-foreground">
-				<Loader2
-					className="sc:size-4 sc:animate-spin"
-					aria-hidden="true"
+	return (
+		<Page
+			title={ __( 'Existing content', 'sortcapy' ) }
+			description={ __(
+				'Sort what arrived before SortCapy: old comments, posts to file, existing accounts. You see the cost before anything starts.',
+				'sortcapy'
+			) }
+		>
+			{ state.status === 'loading' && (
+				<Loading label={ __( 'Loading jobs…', 'sortcapy' ) } />
+			) }
+			{ state.status === 'error' && (
+				<LoadError
+					title={ __( 'The jobs could not be loaded', 'sortcapy' ) }
+					message={ state.message }
+					onRetry={ () => setVersion( ( v ) => v + 1 ) }
 				/>
-				{ __( 'Loading jobs…', 'sortcapy' ) }
-			</p>
-		);
-	}
+			) }
+			{ state.status === 'success' && (
+				<BulkContent data={ state.data } replace={ replace } />
+			) }
+		</Page>
+	);
+}
 
-	if ( state.status === 'error' ) {
-		return (
-			<WithIllustration name="api-error" className="sc:my-4 sc:max-w-2xl">
-				<Alert variant="destructive">
-					<CircleAlert aria-hidden="true" />
-					<AlertDescription>{ state.message }</AlertDescription>
-				</Alert>
-			</WithIllustration>
-		);
-	}
-
-	const { data } = state;
+function BulkContent( {
+	data,
+	replace,
+}: {
+	data: JobsResponse;
+	replace: ( job: Job ) => void;
+} ) {
 	const current = data.jobs.filter(
 		( job ) => isActive( job ) || job.status === 'failed'
 	);
 
 	return (
-		<div className="sc:flex sc:max-w-4xl sc:flex-col sc:gap-6 sc:py-4">
-			<WithIllustration name="bulk">
-				<header className="sc:flex sc:flex-col sc:gap-1">
-					<ScreenTitle>{ __( 'Bulk', 'sortcapy' ) }</ScreenTitle>
-					<p className="sc:text-muted-foreground">
-						{ __(
-							'Check the content you already have: old comments waiting for moderation, a thousand posts to file, existing accounts. Decisions appear in the lists and the review queue, like real-time ones.',
-							'sortcapy'
-						) }
-					</p>
-				</header>
-			</WithIllustration>
-
+		<>
 			{ current.length > 0 && (
 				<section
 					className="sc:flex sc:flex-col sc:gap-4"
@@ -158,16 +163,45 @@ export function BulkScreen() {
 				</section>
 			) }
 
-			<NewJobForm
-				sources={ data.sources }
-				busySources={ data.jobs
-					.filter( isActive )
-					.map( ( job ) => job.source ) }
-				onStarted={ replace }
-			/>
+			{ data.has_key ? (
+				<NewJobForm
+					sources={ data.sources }
+					busySources={ data.jobs
+						.filter( isActive )
+						.map( ( job ) => job.source ) }
+					onStarted={ replace }
+				/>
+			) : (
+				<Card data-testid="sortcapy-bulk-no-key">
+					<CardHeader>
+						<CardTitle className="sc:text-lg">
+							{ __( 'Connect a provider first', 'sortcapy' ) }
+						</CardTitle>
+						<CardDescription>
+							{ __(
+								'SortCapy needs an API key to read your content and to measure what it costs.',
+								'sortcapy'
+							) }
+						</CardDescription>
+						<div className="sc:pt-2">
+							<Button asChild size="sm">
+								<a href={ SETUP_URL }>
+									{ __( 'Connect a provider', 'sortcapy' ) }
+								</a>
+							</Button>
+						</div>
+						<CardAction>
+							<Illustration
+								name="bulk"
+								className="sc:-my-4 sc:size-28"
+							/>
+						</CardAction>
+					</CardHeader>
+				</Card>
+			) }
 
 			<JobHistory jobs={ data.jobs } />
-		</div>
+		</>
 	);
 }
 
@@ -248,6 +282,8 @@ function JobHistory( { jobs }: { jobs: Job[] } ) {
 			},
 			{
 				id: 'progress',
+				accessorFn: ( job ) => job.handled,
+				meta: { align: 'right' },
 				header: __( 'Handled', 'sortcapy' ),
 				cell: ( { row } ) =>
 					sprintf(
@@ -259,12 +295,15 @@ function JobHistory( { jobs }: { jobs: Job[] } ) {
 			},
 			{
 				id: 'cost',
+				accessorFn: ( job ) => job.spent_nanos,
+				meta: { align: 'right' },
 				header: __( 'Cost', 'sortcapy' ),
 				cell: ( { row } ) =>
 					costOrBilledBy( row.original.spent_nanos, billedBy ),
 			},
 			{
 				id: 'estimate',
+				meta: { align: 'right' },
 				header: __( 'Estimate', 'sortcapy' ),
 				cell: ( { row } ) =>
 					row.original.estimate
@@ -278,6 +317,7 @@ function JobHistory( { jobs }: { jobs: Job[] } ) {
 			},
 			{
 				id: 'created',
+				accessorFn: ( job ) => job.created_at,
 				header: __( 'Started', 'sortcapy' ),
 				cell: ( { row } ) => formatDateTime( row.original.created_at ),
 			},

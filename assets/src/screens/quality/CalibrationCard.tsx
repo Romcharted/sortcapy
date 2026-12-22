@@ -224,12 +224,14 @@ export function CalibrationCard( {
 		},
 		{
 			accessorKey: 'checked',
+			meta: { align: 'right' },
 			header: __( 'Checked', 'sortcapy' ),
 			cell: ( { row } ) =>
 				row.original.review ? '' : formatNumber( row.original.checked ),
 		},
 		{
 			accessorKey: 'accuracy',
+			meta: { align: 'right' },
 			header: __( 'Accuracy', 'sortcapy' ),
 			cell: ( { row } ) =>
 				row.original.review
@@ -238,6 +240,7 @@ export function CalibrationCard( {
 		},
 		{
 			accessorKey: 'current',
+			meta: { align: 'right' },
 			header: __( 'Now', 'sortcapy' ),
 			cell: ( { row } ) => (
 				<span className="sc:tabular-nums">
@@ -247,6 +250,7 @@ export function CalibrationCard( {
 		},
 		{
 			id: 'suggested',
+			meta: { align: 'right' },
 			header: __( 'Suggested', 'sortcapy' ),
 			cell: ( { row } ) => {
 				const { threshold } = row.original.suggestion;

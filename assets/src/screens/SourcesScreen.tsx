@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { CircleAlert, KeyRound, Loader2, Plus, Store } from 'lucide-react';
+import { CircleAlert, KeyRound, Plus, Store } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 /**
@@ -14,8 +14,8 @@ import { __ } from '@wordpress/i18n';
  */
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { WithIllustration } from '@/components/brand/Illustration';
-import { ScreenTitle } from '@/components/brand/ScreenTitle';
-import type { SourceGroup, SourceInfo } from '@/api/sources';
+import type { SourceGroup, SourceInfo, SourcesResponse } from '@/api/sources';
+import { LoadError, Loading, Page } from '@/components/Page';
 import { Button } from '@/components/ui/button';
 import { useSources } from '@/hooks/useSources';
 import { CustomSourceDialog } from './sources/CustomSourceDialog';
@@ -26,65 +26,77 @@ export const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
 export const CATALOG_URL = 'admin.php?page=sortcapy-catalog';
 
 export function SourcesScreen() {
-	const { state, replace, add, remove } = useSources();
+	const { state, reload, replace, add, remove } = useSources();
+
+	return (
+		<Page
+			title={ __( 'Integrations', 'sortcapy' ) }
+			description={ __(
+				'Where SortCapy sorts what arrives on your site: forms, comments, registrations, orders. Each one has its own categories and actions.',
+				'sortcapy'
+			) }
+			actions={
+				<Button
+					asChild
+					variant="outline"
+					size="sm"
+					data-testid="sortcapy-catalog-link"
+				>
+					<a href={ CATALOG_URL }>
+						<Store aria-hidden="true" />
+						{ __( 'Plugins by other developers', 'sortcapy' ) }
+					</a>
+				</Button>
+			}
+		>
+			{ state.status === 'loading' && (
+				<Loading
+					label={ __( 'Loading the integrations…', 'sortcapy' ) }
+				/>
+			) }
+			{ state.status === 'error' && (
+				<LoadError
+					title={ __(
+						'The integrations could not be loaded',
+						'sortcapy'
+					) }
+					message={ state.message }
+					onRetry={ reload }
+				/>
+			) }
+			{ state.status === 'success' && (
+				<SourcesContent
+					data={ state.data }
+					replace={ replace }
+					add={ add }
+					remove={ remove }
+				/>
+			) }
+		</Page>
+	);
+}
+
+function SourcesContent( {
+	data,
+	replace,
+	add,
+	remove,
+}: {
+	data: SourcesResponse;
+	replace: ( source: SourceInfo ) => void;
+	add: ( source: SourceInfo ) => void;
+	remove: ( id: string ) => void;
+} ) {
 	const [ creating, setCreating ] = useState( false );
 	// A custom Source just created opens its Configure dialog.
 	const [ created, setCreated ] = useState< string | null >( null );
-	useGroupAnchor( state.status === 'success' );
-
-	if ( state.status === 'loading' ) {
-		return (
-			<p className="sc:flex sc:items-center sc:gap-2 sc:py-4 sc:text-muted-foreground">
-				<Loader2
-					className="sc:size-4 sc:animate-spin"
-					aria-hidden="true"
-				/>
-				{ __( 'Loading sources…', 'sortcapy' ) }
-			</p>
-		);
-	}
-
-	if ( state.status === 'error' ) {
-		return (
-			<WithIllustration name="api-error" className="sc:my-4 sc:max-w-2xl">
-				<Alert variant="destructive">
-					<CircleAlert aria-hidden="true" />
-					<AlertDescription>{ state.message }</AlertDescription>
-				</Alert>
-			</WithIllustration>
-		);
-	}
-
-	const { data } = state;
+	useGroupAnchor();
 	const customs = data.sources.filter(
 		( source ) => source.group === 'custom'
 	);
 
 	return (
-		<div className="sc:flex sc:max-w-4xl sc:flex-col sc:gap-6 sc:py-4">
-			<header className="sc:flex sc:flex-col sc:gap-1">
-				<div className="sc:flex sc:flex-wrap sc:items-center sc:justify-between sc:gap-2">
-					<ScreenTitle>{ __( 'Sources', 'sortcapy' ) }</ScreenTitle>
-					<Button
-						asChild
-						variant="outline"
-						size="sm"
-						data-testid="sortcapy-catalog-link"
-					>
-						<a href={ CATALOG_URL }>
-							<Store aria-hidden="true" />
-							{ __( 'Find more sources', 'sortcapy' ) }
-						</a>
-					</Button>
-				</div>
-				<p className="sc:text-muted-foreground">
-					{ __(
-						'Turn on protection for each place where messages arrive: forms, comments, registrations, forums. Each one has its own categories, routing and confidence thresholds.',
-						'sortcapy'
-					) }
-				</p>
-			</header>
-
+		<>
 			{ ! data.has_key && (
 				<WithIllustration name="api-error">
 					<Alert data-testid="sortcapy-sources-no-key">
@@ -222,7 +234,7 @@ export function SourcesScreen() {
 					} }
 				/>
 			) }
-		</div>
+		</>
 	);
 }
 
@@ -267,13 +279,9 @@ export function groupSources(
 /**
  * Scrolls to the group named in the URL (#forms, #comments…) once the
  * Sources are on the page: the browser looks for it before they load.
- * @param ready
  */
-function useGroupAnchor( ready: boolean ) {
+function useGroupAnchor() {
 	useEffect( () => {
-		if ( ! ready ) {
-			return;
-		}
 		const hash = window.location.hash.replace( /^#/, '' );
 		if ( ! [ ...GROUPS, 'custom' ].includes( hash ) ) {
 			return;
@@ -283,5 +291,5 @@ function useGroupAnchor( ready: boolean ) {
 		document
 			.getElementById( `sortcapy-group-${ hash }` )
 			?.focus( { preventScroll: true } );
-	}, [ ready ] );
+	}, [] );
 }

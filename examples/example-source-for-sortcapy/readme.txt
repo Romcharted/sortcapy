@@ -26,7 +26,7 @@ Without SortCapy's Source turned on, the guestbook works on its own and every en
 
 == External services ==
 
-This plugin contacts no service itself. When the site owner turns its Source on in SortCapy > Sources, SortCapy sends the text of each new entry (never the name) to the decision model the owner chose in SortCapy's settings. See the "External services" section of SortCapy's readme for what is sent, where and when.
+This plugin contacts no service itself. When the site owner turns its Source on in SortCapy > Integrations, SortCapy sends the text of each new entry (never the name) to the decision model the owner chose in SortCapy's settings. See the "External services" section of SortCapy's readme for what is sent, where and when.
 
 == Frequently Asked Questions ==
 

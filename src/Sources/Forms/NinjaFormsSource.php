@@ -30,7 +30,7 @@ use WP_Post;
  *   spam":
  *   - keep (default): the submission is stored, the Email actions are
  *     skipped (`ninja_forms_run_action_type_email`, l. 584) and SortCapy's
- *     meta marks it spam; reviewers find it on SortCapy > Review ("Blocked
+ *     meta marks it spam; reviewers find it on SortCapy > To review ("Blocked
  *     as spam");
  *   - refuse: `$data['errors']['form']` gets the neutral message and
  *     `maybe_halt()` (l. 725) answers at once: nothing is stored or sent.

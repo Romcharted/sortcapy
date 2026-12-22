@@ -118,7 +118,7 @@ final class Submission {
 			return $source;
 		}
 		if ( ! $this->settings->get( $source )->enabled ) {
-			return new WP_Error( 'sortcapy_source_disabled', __( 'This source is disabled: enable it in SortCapy > Sources.', 'sortcapy' ), array( 'status' => 409 ) );
+			return new WP_Error( 'sortcapy_source_disabled', __( 'This source is disabled: enable it in SortCapy > Integrations.', 'sortcapy' ), array( 'status' => 409 ) );
 		}
 		if ( $this->plugin->demo() ) {
 			return new WP_Error( 'sortcapy_demo_mode', __( 'SortCapy is in demo mode: add an API key in SortCapy > Settings to classify real text.', 'sortcapy' ), array( 'status' => 409 ) );

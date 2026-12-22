@@ -22,8 +22,8 @@ All five are in the `sortcapy` ability category and set `meta.public`, `meta.sho
 
 The abilities follow the REST API of SortCapy:
 
-- `sortcapy/stats` needs `review_sortcapy`, like SortCapy > Dashboard and `GET /sortcapy/v1/stats`: a moderator who reviews decisions can ask an agent for the figures.
-- The three others need `manage_sortcapy`, like SortCapy > Sources and SortCapy > Settings:
+- `sortcapy/stats` needs `review_sortcapy`, like SortCapy > Overview and `GET /sortcapy/v1/stats`: a moderator who reviews decisions can ask an agent for the figures.
+- The three others need `manage_sortcapy`, like SortCapy > Integrations and SortCapy > Settings:
   - `classify` spends the site's credit at the AI provider on each call;
   - `get-rules` shows the configuration;
   - `update-rules` changes what is applied to the site.
@@ -143,11 +143,11 @@ These are the same properties, bounds and checks as `POST /sortcapy/v1/sources/{
 
 An invalid value is refused with HTTP 400 and nothing is saved.
 
-**`enabled` is refused.** Turning a Source on or off starts costs and automatic actions on the site, so it stays a choice made by a person in SortCapy > Sources. Sending `enabled` returns HTTP 400 with the code `sortcapy_enabled_not_allowed` and a message saying where to do it. Before WordPress 7.1, which added the `wp_ability_validate_input` filter, the input schema refuses it with WordPress' generic message.
+**`enabled` is refused.** Turning a Source on or off starts costs and automatic actions on the site, so it stays a choice made by a person in SortCapy > Integrations. Sending `enabled` returns HTTP 400 with the code `sortcapy_enabled_not_allowed` and a message saying where to do it. Before WordPress 7.1, which added the `wp_ability_validate_input` filter, the input schema refuses it with WordPress' generic message.
 
 ## `sortcapy/submit`
 
-Sends an item to a custom Source, created in SortCapy > Sources. Unlike `classify`, the item is stored (masked), its decision recorded, and the Source's e-mails, webhook and labels run: it is what Zapier, Make or n8n call to feed a Source. Same checks and answer as `POST /sortcapy/v1/sources/{id}/items` and `sortcapy_classify()`; see [sources.md](sources.md#custom-sources-no-new-source-api-version).
+Sends an item to a custom Source, created in SortCapy > Integrations. Unlike `classify`, the item is stored (masked), its decision recorded, and the Source's e-mails, webhook and labels run: it is what Zapier, Make or n8n call to feed a Source. Same checks and answer as `POST /sortcapy/v1/sources/{id}/items` and `sortcapy_classify()`; see [sources.md](sources.md#custom-sources-no-new-source-api-version).
 
 **Input**
 

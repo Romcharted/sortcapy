@@ -168,7 +168,7 @@ final class DigestRendererTest extends TestCase {
 		$this->assertStringContainsString( "Cost: \$0.0270\n  This month so far: \$0.0610\n  Last week: \$0.0250\n  \$0.0225 per 1,000 decisions", $text );
 		$this->assertStringContainsString( 'This month so far: $0.0610', $text );
 		$this->assertStringContainsString( '- Comments <script>alert(1)</script>: 1,000 decisions, 980 automatic, 5 for a person', $text );
-		$this->assertStringContainsString( 'And 2 more Sources, on the Dashboard.', $text );
+		$this->assertStringContainsString( 'And 2 more Sources, on the Overview.', $text );
 		$this->assertStringContainsString( "Needs your attention\n- OpenRouter refused the SortCapy API key", $text );
 		$this->assertStringContainsString( 'Unsubscribe: https://example.org/wp-admin/admin-post.php?action=sortcapy_digest_unsubscribe&user=3&token=abc', $text );
 		$this->assertStringNotContainsString( '<', str_replace( '<script>alert(1)</script>', '', $text ) );

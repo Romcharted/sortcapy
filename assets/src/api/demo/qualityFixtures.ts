@@ -18,7 +18,7 @@ import type {
 } from '@/api/quality';
 
 /**
- * Sample data of the Quality screen in demo mode: pre-computed, no request
+ * Sample data of the Accuracy screen in demo mode: pre-computed, no request
  * leaves the browser, and nothing can be applied.
  */
 

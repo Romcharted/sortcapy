@@ -59,6 +59,7 @@ const estimate: Estimate = {
 
 function jobs( list: Job[] = [] ): JobsResponse {
 	return {
+		has_key: true,
 		jobs: list,
 		price: 0.042,
 		sources: [
@@ -194,6 +195,19 @@ describe( 'BulkScreen', () => {
 		expect(
 			screen.getByRole( 'table', { name: 'Latest jobs' } )
 		).toHaveTextContent( '1,000 of 1,000' );
+	} );
+
+	it( 'asks for a provider before anything else', async () => {
+		respond( {
+			'GET /sortcapy/v1/jobs': () => ( { ...jobs(), has_key: false } ),
+		} );
+		render( <App screen="bulk" /> );
+
+		const card = await screen.findByTestId( 'sortcapy-bulk-no-key' );
+		expect( card ).toHaveTextContent( 'Connect a provider first' );
+		expect(
+			screen.queryByRole( 'button', { name: 'Estimate the cost' } )
+		).toBeNull();
 	} );
 
 	it( 'pauses a job and offers to resume it', async () => {

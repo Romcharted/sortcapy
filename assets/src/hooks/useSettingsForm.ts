@@ -13,13 +13,15 @@ import {
  * Internal dependencies
  */
 import type { Settings } from '@/api/settings';
+import { useLeaveWarning } from '@/hooks/useLeaveWarning';
 
 /**
  * The form of one card of the Settings screen, filled from the settings and
  * again when they change. Each card saves on its own: what is typed in this
  * one stays when another card is saved.
  *
- * After its own save, a card fills its form from the answer itself.
+ * After its own save, a card fills its form from the answer itself. The
+ * browser asks before the page is left with changes.
  *
  * @param settings  Settings from the server.
  * @param fill      Builds the form; receives the current one after the first time.
@@ -32,6 +34,7 @@ export function useSettingsForm< Form >(
 ): [ Form, Dispatch< SetStateAction< Form > > ] {
 	const [ form, setForm ] = useState< Form >( () => fill( settings ) );
 	const filledFrom = useRef( settings );
+	useLeaveWarning( isChanged( form, settings ) );
 
 	useEffect( () => {
 		const before = filledFrom.current;

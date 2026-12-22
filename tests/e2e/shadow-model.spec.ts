@@ -1,6 +1,6 @@
 /**
  * The shadow model. A second model classifies a sample of the real
- * traffic again in the background, decides nothing, and the Quality screen
+ * traffic again in the background, decides nothing, and the Accuracy screen
  * compares both before "Switch to this model".
  *
  * Every provider response comes from tests/e2e/fixtures/sortcapy-e2e-jev-mock.php

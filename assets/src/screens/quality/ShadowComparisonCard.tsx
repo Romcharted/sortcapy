@@ -648,7 +648,7 @@ function Comparison( {
 }
 
 /**
- * SortCapy > Quality, "Shadow model": the active model and the
+ * SortCapy > Accuracy, "Shadow model": the active model and the
  * shadow model on the same items: agreement, accuracy on checked items,
  * calibration, latency and cost, then "Switch to this model".
  *

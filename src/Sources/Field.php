@@ -19,7 +19,7 @@ use SortCapy\Settings\Settings;
 /**
  * A setting a Source declares with settings_fields() (Source API 1.2): the
  * core stores it with the thresholds, validates it and renders it in the
- * Configure dialog of SortCapy > Sources.
+ * Configure dialog of SortCapy > Integrations.
  *
  * - select:      one value among the choices;
  * - multiselect: one or more values among the choices; `min: 0` lets it be

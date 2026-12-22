@@ -42,7 +42,7 @@ For each category, choose what happens:
 
 - A dashboard: volume per category, accuracy measured on your corrections, cost and speed.
 - Before you clean up your existing content in bulk, SortCapy estimates the cost on a sample.
-- **Compare two models on your real traffic** before switching: a shadow model classifies a sample again in the background, decides nothing and stays within a monthly cap; SortCapy > Quality shows agreement, accuracy on your corrections, calibration, latency and cost side by side, then "Switch to this model".
+- **Compare two models on your real traffic** before switching: a shadow model classifies a sample again in the background, decides nothing and stays within a monthly cap; SortCapy > Accuracy shows agreement, accuracy on your corrections, calibration, latency and cost side by side, then "Switch to this model".
 
 ### 5. Uses the provider you choose
 
@@ -54,7 +54,7 @@ For each category, choose what happens:
 
 ### 6. Sorts any other text you send it
 
-- Create a **custom source** in SortCapy > Sources: a name, what to decide, your categories with their actions, e-mails, a signed webhook and labels.
+- Create a **custom source** in SortCapy > Integrations: a name, what to decide, your categories with their actions, e-mails, a signed webhook and labels.
 - Send it text from your theme or plugin (`sortcapy_classify( 'custom_tickets', $text )`), from the REST API, or from Zapier, Make and n8n through the `sortcapy/submit` ability: support tickets, chat messages, reviews from another site.
 - The answer gives the category, the confidence, the action to take (accept, reject or ask a human) and what SortCapy did. E-mail addresses and phone numbers are masked first; doubts wait in the review queue.
 
@@ -73,7 +73,7 @@ Almost nothing. SortCapy uses a decision model, not a chatbot: it answers a few 
 
 ## Screenshots
 
-| Dashboard | Review queue |
+| Overview | To review |
 | --- | --- |
 | [![The SortCapy dashboard: spam stopped, messages by category, decisions, accuracy and cost](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![The review queue, empty: every item was sorted with enough confidence](docs/screenshots/review-queue.png)](docs/screenshots/review-queue.png) |
 | **Source settings** | **Setup assistant** |
@@ -201,7 +201,7 @@ sortcapy/
 - **Action Scheduler is required, never prefixed.** It is loaded from `vendor/` before `plugins_loaded`, so it negotiates versions with the copy bundled by WooCommerce (the newest one wins).
 - **One request, five providers, three model families.** Jev (TypeSafe, OpenRouter, Vercel AI Gateway, Cloudflare), Clef (Cloudflare) and Gemini Decision (OpenRouter, Vercel AI Gateway, Google AI Studio) take the same `{state, questions}` and return the same answers; a provider profile only says where to send it, how to shape the body (wrapped for Cloudflare, Google's `input` for Google AI Studio), which header carries the key and which privacy fields or headers to add. Each model carries its context window, text limit, input and output prices, accepted inputs and zero data retention routing. Several questions share one billed state. Typed errors, SDK-style retries and a global circuit breaker, which a refused key opens for five minutes.
 - **Sources declare, the core acts.** A Source (comments, product reviews, posts, WooCommerce products and orders, registrations, Contact Form 7, WPForms, Fluent Forms, Forminator, Ninja Forms and Formidable Forms messages…) declares its hooks, questions and categories; the core calls the model in real time (2.5 s), applies per-Source confidence thresholds, holds the item on any failure and classifies it again through Action Scheduler. The contract fits in one file: [docs/sources.md](docs/sources.md).
-- **Every correction is a measurement.** Confirming or correcting a decision (Comments screen, Review page, REST) applies the category's action and writes a `feedback` row; moderating a classified comment does too. The dashboard computes accuracy per Source, model and prompt version from the tables themselves; SortCapy > Quality turns the feedback into suggested thresholds per Source and category (95 % precision on at least 30 checked answers), shows what they change before applying them, and exports the labelled data without any text.
+- **Every correction is a measurement.** Confirming or correcting a decision (Comments screen, To review page, REST) applies the category's action and writes a `feedback` row; moderating a classified comment does too. The dashboard computes accuracy per Source, model and prompt version from the tables themselves; SortCapy > Accuracy turns the feedback into suggested thresholds per Source and category (95 % precision on at least 30 checked answers), shows what they change before applying them, and exports the labelled data without any text.
 - **The API key is never shown back.** A `wp-config.php` constant wins; otherwise the key is encrypted with libsodium before it is saved, and the UI and REST only ever show a fingerprint.
 - **The admin UI is isolated from wp-admin.** No Tailwind Preflight, an `sc:` class prefix, every rule and CSS variable scoped to `#sortcapy-root`, and Radix portals rendered inside that root. An E2E test checks that the admin menu, admin bar and notices keep the same computed styles.
 

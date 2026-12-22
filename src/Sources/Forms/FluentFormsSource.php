@@ -44,7 +44,7 @@ use SortCapy\Sources\SourceSettingsStore;
  *   to a fixed address ("sendTo.type" email) are rerouted.
  * - Entries live in `{prefix}fluentform_submissions`, which has no
  *   WordPress meta table: decisions are recorded without a meta mirror and
- *   reviewed on SortCapy > Review.
+ *   reviewed on SortCapy > To review.
  */
 final class FluentFormsSource extends FormSource {
 

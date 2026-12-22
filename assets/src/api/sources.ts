@@ -65,7 +65,7 @@ export interface SourceField {
 }
 
 /**
- * Group a Source is listed under in SortCapy > Sources; custom
+ * Group a Source is listed under in SortCapy > Integrations; custom
  * Sources have their own.
  */
 export type SourceGroup =

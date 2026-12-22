@@ -341,7 +341,7 @@ final class SourcesController extends WP_REST_Controller {
 					'readonly' => true,
 				),
 				'group'               => array(
-					'description' => __( 'Group the source is listed under in SortCapy > Sources.', 'sortcapy' ),
+					'description' => __( 'Group the source is listed under in SortCapy > Integrations.', 'sortcapy' ),
 					'type'        => 'string',
 					'enum'        => array( SourceGroup::FORMS, SourceGroup::COMMENTS, SourceGroup::COMMUNITY, SourceGroup::MORE, SourceGroup::CUSTOM ),
 					'readonly'    => true,

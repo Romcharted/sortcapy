@@ -347,7 +347,7 @@ export function ShadowModelCard( {
 				<CardTitle>{ __( 'Shadow model', 'sortcapy' ) }</CardTitle>
 				<CardDescription>
 					{ __(
-						'A second model classifies a sample of the real traffic again, in the background, and decides nothing. Compare both in SortCapy > Quality before you switch.',
+						'A second model classifies a sample of the real traffic again, in the background, and decides nothing. Compare both in SortCapy > Accuracy before you switch.',
 						'sortcapy'
 					) }
 				</CardDescription>

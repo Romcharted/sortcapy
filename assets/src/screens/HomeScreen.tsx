@@ -3,7 +3,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowRight, CircleAlert } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 /**
  * WordPress dependencies
@@ -16,12 +16,8 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import type { StatsReport } from '@/api/stats';
 import { ApproxValue } from '@/components/ApproxValue';
 import { DataTable } from '@/components/DataTable';
-import {
-	Illustration,
-	WithIllustration,
-} from '@/components/brand/Illustration';
-import { ScreenTitle } from '@/components/brand/ScreenTitle';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Illustration } from '@/components/brand/Illustration';
+import { LoadError, Loading, Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -207,11 +203,13 @@ function Figures( { report }: { report: StatsReport } ) {
 		{
 			accessorKey: 'feedback',
 			header: __( 'Reviewed', 'sortcapy' ),
+			meta: { align: 'right' },
 			cell: ( { row } ) => formatNumber( row.original.feedback ),
 		},
 		{
 			accessorKey: 'accuracy',
 			header: __( 'Accuracy', 'sortcapy' ),
+			meta: { align: 'right' },
 			cell: ( { row } ) => (
 				<span className="sc:font-medium sc:tabular-nums">
 					{ formatPercent( row.original.accuracy, 1 ) }
@@ -455,37 +453,45 @@ function HomeContent( {
 	);
 
 	return (
-		<div className="sc:flex sc:max-w-6xl sc:flex-col sc:gap-6 sc:py-4">
-			<header className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
-				<ScreenTitle>{ __( 'SortCapy', 'sortcapy' ) }</ScreenTitle>
-				{ health?.status === 'success' && (
-					<Badge variant="secondary" data-testid="sortcapy-version">
-						{ sprintf(
-							/* translators: %s: plugin version. */
-							__( 'Version %s', 'sortcapy' ),
-							health.health.plugin_version
-						) }
-					</Badge>
-				) }
-				<div
-					className="sc:ml-auto sc:flex sc:gap-1"
-					role="group"
-					aria-label={ __( 'Period', 'sortcapy' ) }
-				>
-					{ PERIODS.map( ( period ) => (
-						<Button
-							key={ period }
-							size="sm"
-							variant={ period === days ? 'secondary' : 'ghost' }
-							aria-pressed={ period === days }
-							onClick={ () => setDays( period ) }
+		<Page
+			title={ __( 'Overview', 'sortcapy' ) }
+			actions={
+				<>
+					{ health?.status === 'success' && (
+						<Badge
+							variant="secondary"
+							className="sc:self-center"
+							data-testid="sortcapy-version"
 						>
-							{ periodLabels[ period ] }
-						</Button>
-					) ) }
-				</div>
-			</header>
-
+							{ sprintf(
+								/* translators: %s: plugin version. */
+								__( 'Version %s', 'sortcapy' ),
+								health.health.plugin_version
+							) }
+						</Badge>
+					) }
+					<div
+						className="sc:flex sc:gap-1"
+						role="group"
+						aria-label={ __( 'Period', 'sortcapy' ) }
+					>
+						{ PERIODS.map( ( period ) => (
+							<Button
+								key={ period }
+								size="sm"
+								variant={
+									period === days ? 'secondary' : 'ghost'
+								}
+								aria-pressed={ period === days }
+								onClick={ () => setDays( period ) }
+							>
+								{ periodLabels[ period ] }
+							</Button>
+						) ) }
+					</div>
+				</>
+			}
+		>
 			{ shown && ! shown.has_key && (
 				<Card data-testid="sortcapy-welcome">
 					<CardHeader>
@@ -523,33 +529,20 @@ function HomeContent( {
 			) }
 
 			{ state.status === 'error' && (
-				<WithIllustration name="api-error">
-					<Alert variant="destructive">
-						<CircleAlert aria-hidden="true" />
-						<AlertTitle>
-							{ __(
-								'The statistics could not be loaded',
-								'sortcapy'
-							) }
-						</AlertTitle>
-						<AlertDescription>
-							<p>{ state.message }</p>
-							<Button
-								size="sm"
-								variant="outline"
-								onClick={ reload }
-							>
-								{ __( 'Try again', 'sortcapy' ) }
-							</Button>
-						</AlertDescription>
-					</Alert>
-				</WithIllustration>
+				<LoadError
+					title={ __(
+						'The statistics could not be loaded',
+						'sortcapy'
+					) }
+					message={ state.message }
+					onRetry={ reload }
+				/>
 			) }
 
 			{ state.status === 'loading' && ! shown && (
-				<p className="sc:text-sm sc:text-muted-foreground">
-					{ __( 'Loading the statistics…', 'sortcapy' ) }
-				</p>
+				<Loading
+					label={ __( 'Loading the statistics…', 'sortcapy' ) }
+				/>
 			) }
 
 			{ shown && shown.totals.decisions === 0 && (
@@ -595,7 +588,7 @@ function HomeContent( {
 			) }
 
 			{ health && <SystemStatus state={ health } /> }
-		</div>
+		</Page>
 	);
 }
 
@@ -605,7 +598,7 @@ function HomeWithHealth() {
 }
 
 /**
- * SortCapy > Dashboard: the statistics of every Source over a period, and,
+ * SortCapy > Overview: the statistics of every Source over a period, and,
  * for users who manage SortCapy, the system status. Replaces the former
  * welcome screen.
  *

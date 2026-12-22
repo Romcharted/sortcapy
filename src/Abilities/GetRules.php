@@ -24,7 +24,7 @@ use WP_Error;
  * routes to, labels and the Source's own settings, plus the actions a Source
  * offers, so an agent can prepare a valid sortcapy/update-rules call.
  *
- * Readonly (GET), `manage_sortcapy` like SortCapy > Sources.
+ * Readonly (GET), `manage_sortcapy` like SortCapy > Integrations.
  */
 final class GetRules implements Ability {
 
@@ -188,7 +188,7 @@ final class GetRules implements Ability {
 				'description'         => array( 'type' => 'string' ),
 				'enabled'             => array(
 					'type'        => 'boolean',
-					'description' => __( 'Whether the source classifies new items (changed in SortCapy > Sources only).', 'sortcapy' ),
+					'description' => __( 'Whether the source classifies new items (changed in SortCapy > Integrations only).', 'sortcapy' ),
 				),
 				'available'           => array(
 					'type'        => 'boolean',

@@ -25,14 +25,17 @@ export type SettingsState =
  */
 export function useSettings(): {
 	state: SettingsState;
+	reload: () => void;
 	replace: ( settings: Settings ) => void;
 } {
 	const [ state, setState ] = useState< SettingsState >( {
 		status: 'loading',
 	} );
+	const [ version, setVersion ] = useState( 0 );
 
 	useEffect( () => {
 		let cancelled = false;
+		setState( { status: 'loading' } );
 		fetchSettings()
 			.then( ( settings ) => {
 				if ( ! cancelled ) {
@@ -56,11 +59,13 @@ export function useSettings(): {
 		return () => {
 			cancelled = true;
 		};
-	}, [] );
+	}, [ version ] );
+
+	const reload = useCallback( () => setVersion( ( v ) => v + 1 ), [] );
 
 	const replace = useCallback( ( settings: Settings ) => {
 		setState( { status: 'success', settings } );
 	}, [] );
 
-	return { state, replace };
+	return { state, reload, replace };
 }

@@ -140,7 +140,7 @@ export interface NetworkRunSite {
 	id: number;
 	name: string;
 	url: string;
-	/** The site's own Bulk screen. */
+	/** The site's own Existing content screen. */
 	bulk_url: string;
 	state: SiteRunState;
 	count: number;
@@ -187,7 +187,7 @@ export interface NetworkBulkResponse {
 	history: Array< {
 		id: number;
 		source: string;
-		state: 'estimating' | 'started' | 'cancelled';
+		state: NetworkRunState;
 		sites: number;
 		created_at: string;
 	} >;

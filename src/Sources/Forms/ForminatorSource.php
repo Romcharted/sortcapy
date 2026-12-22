@@ -47,7 +47,7 @@ use SortCapy\Sources\Requirement;
  *   JavaScript, handle_submit()), after the entry and the e-mails; the entry
  *   ID is 0 when the form stores nothing.
  * - Entries live in `{prefix}frmt_form_entry` (no WordPress meta table):
- *   object type `forminator`, reviewed on SortCapy > Review.
+ *   object type `forminator`, reviewed on SortCapy > To review.
  */
 final class ForminatorSource extends FormSource {
 

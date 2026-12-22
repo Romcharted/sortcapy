@@ -11,6 +11,6 @@ The guide is [docs/sources.md](../../docs/sources.md); to be listed in SortCapy 
 
 ## Try it
 
-`npm run env:start` installs this plugin, inactive, on the dev site (http://localhost:8888). Activate it in Plugins or in SortCapy > Catalog, turn on "Guestbook (example)" in SortCapy > Sources, then put `[example_guestbook]` in a page.
+`npm run env:start` installs this plugin, inactive, on the dev site (http://localhost:8888). Activate it in Plugins or in SortCapy > Catalog, turn on "Guestbook (example)" in SortCapy > Integrations, then put `[example_guestbook]` in a page.
 
 It is not part of SortCapy's zip (`.distignore`).

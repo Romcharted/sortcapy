@@ -29,6 +29,7 @@ export type SourcesState =
  */
 export function useSources(): {
 	state: SourcesState;
+	reload: () => void;
 	replace: ( source: SourceInfo ) => void;
 	add: ( source: SourceInfo ) => void;
 	remove: ( id: string ) => void;
@@ -36,9 +37,11 @@ export function useSources(): {
 	const [ state, setState ] = useState< SourcesState >( {
 		status: 'loading',
 	} );
+	const [ version, setVersion ] = useState( 0 );
 
 	useEffect( () => {
 		let cancelled = false;
+		setState( { status: 'loading' } );
 		fetchSources()
 			.then( ( data ) => {
 				if ( ! cancelled ) {
@@ -59,7 +62,9 @@ export function useSources(): {
 		return () => {
 			cancelled = true;
 		};
-	}, [] );
+	}, [ version ] );
+
+	const reload = useCallback( () => setVersion( ( v ) => v + 1 ), [] );
 
 	const replace = useCallback( ( source: SourceInfo ) => {
 		setState( ( current ) =>
@@ -108,5 +113,5 @@ export function useSources(): {
 		);
 	}, [] );
 
-	return { state, replace, add, remove };
+	return { state, reload, replace, add, remove };
 }

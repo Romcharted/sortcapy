@@ -1,6 +1,6 @@
 <?php
 /**
- * E2E fixture of the Quality screen, run with `wp eval-file`:
+ * E2E fixture of the Accuracy screen, run with `wp eval-file`:
  *
  * - `setup` writes the decisions and human feedback of the Comments source
  *   over the last 30 days (prompt version `e2e-quality`), a switch from Jev

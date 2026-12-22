@@ -1,6 +1,6 @@
 /**
  * The SortCapy menu and dashboard: menu entries, statistics, status table,
- * and the dialog animation (on the Sources screen, now that the dashboard
+ * and the dialog animation (on the Integrations screen, now that the dashboard
  * has no demo dialog).
  */
 import { test, expect } from './fixtures';
@@ -15,7 +15,7 @@ test.describe( 'SortCapy dashboard', () => {
 		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
 	} );
 
-	test( 'is reachable from its menu entry, with the Review sub-page', async ( {
+	test( 'is reachable from its menu entry, with its sub-pages', async ( {
 		page,
 	} ) => {
 		const item = page.locator( '#adminmenu #toplevel_page_sortcapy' );
@@ -24,12 +24,11 @@ test.describe( 'SortCapy dashboard', () => {
 			'SortCapy'
 		);
 		await expect( item.locator( '.wp-submenu a' ) ).toHaveText( [
-			'Dashboard',
-			'Review',
-			'Quality',
-			'Sources',
-			'Catalog',
-			'Bulk',
+			'Overview',
+			/^To review/,
+			'Integrations',
+			'Existing content',
+			'Accuracy',
 			'Settings',
 		] );
 	} );
@@ -68,7 +67,7 @@ test.describe( 'SortCapy dashboard', () => {
 		const root = page.locator( '#sortcapy-root' );
 
 		await expect(
-			root.getByRole( 'heading', { level: 1, name: 'SortCapy' } )
+			root.getByRole( 'heading', { level: 1, name: 'Overview' } )
 		).toBeVisible();
 		await expect( root.getByTestId( 'sortcapy-version' ) ).toHaveText(
 			`Version ${ health.plugin_version }`

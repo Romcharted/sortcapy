@@ -18,6 +18,7 @@ use SortCapy\Jobs\Estimate;
 use SortCapy\Jobs\Estimator;
 use SortCapy\Jobs\Job;
 use SortCapy\Jobs\Pack;
+use SortCapy\Pipeline\RealtimeGate;
 use SortCapy\Settings\Settings;
 use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Source;
@@ -47,6 +48,7 @@ final class JobsController extends WP_REST_Controller {
 	 * @param Estimator     $estimator Cost estimate.
 	 * @param Settings      $settings  Provider settings.
 	 * @param DemoGuard     $demo      Refuses changes in demo mode.
+	 * @param RealtimeGate  $gate      Whether a provider is connected.
 	 */
 	public function __construct(
 		private BulkJobs $jobs,
@@ -54,6 +56,7 @@ final class JobsController extends WP_REST_Controller {
 		private Estimator $estimator,
 		private Settings $settings,
 		private DemoGuard $demo,
+		private RealtimeGate $gate,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'jobs';
@@ -185,6 +188,7 @@ final class JobsController extends WP_REST_Controller {
 
 		return new WP_REST_Response(
 			array(
+				'has_key' => $this->gate->is_configured(),
 				'jobs'    => array_map( array( $this->jobs, 'describe' ), $this->repo->latest() ),
 				'sources' => $sources,
 				'price'   => $this->settings->price(),

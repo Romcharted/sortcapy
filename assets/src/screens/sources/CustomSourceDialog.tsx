@@ -30,6 +30,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { errorMessage } from '@/lib/errors';
 import { slugify } from './CategoryEditor';
 
@@ -79,6 +80,12 @@ export function CustomSourceDialog( {
 	);
 	const [ busy, setBusy ] = useState( false );
 	const [ error, setError ] = useState< string | null >( null );
+	const { close, question } = useDiscardGuard(
+		name !== ( source?.label ?? '' ) ||
+			description !== ( source?.description ?? '' ) ||
+			instructions !== ( source?.custom?.instructions ?? '' ),
+		onClose
+	);
 	const id = source?.id ?? customId( name );
 	const valid =
 		name.trim() !== '' &&
@@ -118,7 +125,7 @@ export function CustomSourceDialog( {
 			open
 			onOpenChange={ ( open ) => {
 				if ( ! open && ! busy ) {
-					onClose();
+					close();
 				}
 			} }
 		>
@@ -215,7 +222,10 @@ export function CustomSourceDialog( {
 							maxLength={ INSTRUCTIONS_MAX }
 							required
 							rows={ 3 }
-							placeholder="Sort this support ticket by topic."
+							placeholder={ __(
+								'Sort this support ticket by topic.',
+								'sortcapy'
+							) }
 							aria-describedby="sortcapy-custom-instructions-help"
 							onChange={ ( event ) =>
 								setInstructions( event.target.value )
@@ -244,7 +254,7 @@ export function CustomSourceDialog( {
 							type="button"
 							variant="outline"
 							disabled={ busy }
-							onClick={ onClose }
+							onClick={ close }
 						>
 							{ __( 'Cancel', 'sortcapy' ) }
 						</Button>
@@ -261,6 +271,7 @@ export function CustomSourceDialog( {
 						</Button>
 					</DialogFooter>
 				</form>
+				{ question }
 			</DialogContent>
 		</Dialog>
 	);

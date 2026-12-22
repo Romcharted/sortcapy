@@ -39,7 +39,7 @@ use WP_Error;
  *         WordPress account only exists once the sign-up is activated: the
  *         object is the row of `{prefix}signups`, which has no meta table
  *         (object type `bp_signup`, Source API 1.4: no meta mirror, no
- *         automatic new attempt, reviewed on SortCapy > Review).
+ *         automatic new attempt, reviewed on SortCapy > To review).
  *
  * "Hold for manual approval" sends no activation e-mail: BuddyPress applies
  * `bp_core_signup_send_activation_key` (l. ~1922) after the post stage. The

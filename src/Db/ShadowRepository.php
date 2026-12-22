@@ -15,7 +15,7 @@ namespace SortCapy\Db;
 /**
  * One row per item the shadow model classified again (or skipped), tied to
  * the decision it is compared with. Nothing here ever acts: the
- * rows are only read by the Quality screen, the privacy tools and the purge.
+ * rows are only read by the Accuracy screen, the privacy tools and the purge.
  * Every write is bounded (LIMIT).
  *
  * @phpstan-type ShadowRow array{decision_id: int, source: string, object_type: string, object_id: int, provider: string, requested_model: string, model: string, prompt_version: string, label: ?string, confidence: ?float, would_status: ?string, answers: ?string, input_tokens: int, output_tokens: int, cost_nanos: int, latency_ms: ?int, error_code: ?string, images_sent?: int}

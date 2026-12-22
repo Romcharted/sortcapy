@@ -3,7 +3,6 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { CircleAlert, Loader2 } from 'lucide-react';
 
 /**
  * WordPress dependencies
@@ -19,16 +18,16 @@ import {
 	type NetworkRun,
 } from '@/api/network';
 import { DataTable } from '@/components/DataTable';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { LoadError, Loading } from '@/components/Page';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { NetworkRunForm } from './NetworkRunForm';
-import { NetworkRunPanel } from './NetworkRunPanel';
+import { NetworkRunPanel, runStateLabel } from './NetworkRunPanel';
 
 type HistoryRow = NetworkBulkResponse[ 'history' ][ number ];
 
 /**
- * Network Admin > SortCapy > Bulk: the same clean-up on several sites, with
+ * Network Admin > SortCapy > Existing content: the same clean-up on several sites, with
  * the total cost before it starts. One network run at a time.
  */
 export function NetworkBulkTab() {
@@ -94,6 +93,7 @@ export function NetworkBulkTab() {
 			},
 			{
 				accessorKey: 'sites',
+				meta: { align: 'right' },
 				header: __( 'Sites', 'sortcapy' ),
 				enableSorting: false,
 				cell: ( { row } ) => formatNumber( row.original.sites ),
@@ -102,38 +102,36 @@ export function NetworkBulkTab() {
 				accessorKey: 'state',
 				header: __( 'State', 'sortcapy' ),
 				enableSorting: false,
-				cell: ( { row } ) => {
-					switch ( row.original.state ) {
-						case 'estimating':
-							return __( 'Estimated', 'sortcapy' );
-						case 'started':
-							return __( 'Started', 'sortcapy' );
-						default:
-							return __( 'Stopped', 'sortcapy' );
-					}
-				},
+				cell: ( { row } ) =>
+					// The run on screen is fresher than the list.
+					runStateLabel(
+						run?.id === row.original.id
+							? run.state
+							: row.original.state
+					),
 			},
 		],
-		[ labels ]
+		[ labels, run ]
 	);
 
 	if ( error ) {
 		return (
-			<Alert variant="destructive" className="sc:max-w-2xl">
-				<CircleAlert aria-hidden="true" />
-				<AlertDescription>{ error }</AlertDescription>
-			</Alert>
+			<LoadError
+				title={ __(
+					'The network runs could not be loaded',
+					'sortcapy'
+				) }
+				message={ error }
+				onRetry={ () => {
+					setError( null );
+					void load();
+				} }
+			/>
 		);
 	}
 	if ( ! data ) {
 		return (
-			<p className="sc:flex sc:items-center sc:gap-2 sc:text-muted-foreground">
-				<Loader2
-					aria-hidden="true"
-					className="sc:size-4 sc:animate-spin"
-				/>
-				{ __( 'Loading the network runs…', 'sortcapy' ) }
-			</p>
+			<Loading label={ __( 'Loading the network runs…', 'sortcapy' ) } />
 		);
 	}
 

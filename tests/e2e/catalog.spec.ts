@@ -109,12 +109,12 @@ test.describe( 'Source catalog', () => {
 		await expect(
 			page.getByTestId( 'sortcapy-catalog-search' )
 		).toHaveCount( 0 );
-		// The menu has its own entry, right after Sources.
+		// No menu item of its own: Integrations stays the current one.
 		const menu = page.locator( '#toplevel_page_sortcapy .wp-submenu a' );
-		const labels = await menu.allTextContents();
-		expect( labels.indexOf( 'Catalog' ) ).toBe(
-			labels.indexOf( 'Sources' ) + 1
-		);
+		expect( await menu.allTextContents() ).not.toContain( 'Catalog' );
+		await expect(
+			page.locator( '#toplevel_page_sortcapy .wp-submenu li.current' )
+		).toHaveText( 'Integrations' );
 
 		await shots( page, '02-catalog-empty', '', async () => {
 			await page.goto( CATALOG );
@@ -216,7 +216,7 @@ test.describe( 'Source catalog', () => {
 			return page.getByTestId( 'sortcapy-catalog-installed' );
 		} );
 
-		// Its Source now appears on SortCapy > Sources, under "More sources".
+		// Its Source now appears on SortCapy > Integrations, under "More sources".
 		await page.goto( SOURCES );
 		await expect(
 			page

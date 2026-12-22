@@ -64,7 +64,10 @@ export function BarChart( props: BarChartProps ) {
 
 	return (
 		<figure
-			className={ cn( 'sc:m-0 sc:flex sc:flex-col sc:gap-2', className ) }
+			className={ cn(
+				'sc:relative sc:m-0 sc:flex sc:min-w-0 sc:flex-col sc:gap-2',
+				className
+			) }
 		>
 			<figcaption className="sc:flex sc:flex-wrap sc:items-center sc:justify-between sc:gap-2 sc:text-sm sc:font-medium">
 				{ title }
@@ -82,7 +85,7 @@ export function BarChart( props: BarChartProps ) {
 			{ orientation === 'vertical' ? (
 				<div aria-hidden="true">
 					<div className="sc:flex sc:h-40 sc:items-end sc:gap-0.5 sc:border-b sc:border-border">
-						{ bars.map( ( bar ) => (
+						{ bars.map( ( bar, index ) => (
 							<div
 								key={ bar.key }
 								className="sc:group sc:relative sc:flex sc:h-full sc:min-w-0 sc:flex-1 sc:items-end"
@@ -95,7 +98,15 @@ export function BarChart( props: BarChartProps ) {
 									) }
 									style={ { height: share( bar.value ) } }
 								/>
-								<span className="sc:pointer-events-none sc:invisible sc:absolute sc:bottom-full sc:left-1/2 sc:z-10 sc:mb-1 sc:w-max sc:max-w-48 sc:-translate-x-1/2 sc:rounded-md sc:border sc:bg-popover sc:px-2 sc:py-1 sc:text-xs sc:text-popover-foreground sc:shadow-md sc:group-hover:visible">
+								<span
+									className={ cn(
+										'sc:pointer-events-none sc:absolute sc:bottom-full sc:z-10 sc:mb-1 sc:hidden sc:w-max sc:max-w-48 sc:rounded-md sc:border sc:bg-popover sc:px-2 sc:py-1 sc:text-xs sc:text-popover-foreground sc:shadow-md sc:group-hover:block',
+										// Opens towards the middle of the chart, never past its edge.
+										index < bars.length / 2
+											? 'sc:left-0'
+											: 'sc:right-0'
+									) }
+								>
 									<span className="sc:block sc:font-medium">
 										{ bar.label }
 									</span>
@@ -127,7 +138,7 @@ export function BarChart( props: BarChartProps ) {
 					{ bars.map( ( bar ) => (
 						<div
 							key={ bar.key }
-							className="sc:group sc:relative sc:grid sc:grid-cols-[minmax(6rem,10rem)_1fr_auto] sc:items-center sc:gap-3 sc:text-sm"
+							className="sc:group sc:relative sc:grid sc:grid-cols-[minmax(5rem,10rem)_1fr_auto] sc:items-center sc:gap-3 sc:text-sm"
 							data-testid="sortcapy-bar"
 						>
 							<span className="sc:truncate sc:text-muted-foreground">
@@ -152,7 +163,7 @@ export function BarChart( props: BarChartProps ) {
 								{ bar.display }
 							</span>
 							{ bar.detail && (
-								<span className="sc:pointer-events-none sc:invisible sc:absolute sc:bottom-full sc:left-40 sc:z-10 sc:mb-1 sc:w-max sc:rounded-md sc:border sc:bg-popover sc:px-2 sc:py-1 sc:text-xs sc:text-popover-foreground sc:shadow-md sc:group-hover:visible">
+								<span className="sc:pointer-events-none sc:absolute sc:right-0 sc:bottom-full sc:z-10 sc:mb-1 sc:hidden sc:w-max sc:max-w-full sc:rounded-md sc:border sc:bg-popover sc:px-2 sc:py-1 sc:text-xs sc:text-popover-foreground sc:shadow-md sc:group-hover:block">
 									{ bar.detail }
 								</span>
 							) }
@@ -161,35 +172,42 @@ export function BarChart( props: BarChartProps ) {
 				</div>
 			) }
 
-			<table className="sc:sr-only">
-				<caption>{ title }</caption>
-				<thead>
-					<tr>
-						<th scope="col">{ __( 'Category', 'sortcapy' ) }</th>
-						<th scope="col">{ valueLabel }</th>
-						{ markerLabel && <th scope="col">{ markerLabel }</th> }
-						<th scope="col">{ __( 'Details', 'sortcapy' ) }</th>
-					</tr>
-				</thead>
-				<tbody>
-					{ bars.map( ( bar ) => (
-						<tr key={ bar.key }>
-							<th scope="row">{ bar.label }</th>
-							<td>{ bar.display }</td>
+			{ /* On a wrapper: a table ignores the 1 px width of sr-only. */ }
+			<div className="sc:sr-only">
+				<table>
+					<caption>{ title }</caption>
+					<thead>
+						<tr>
+							<th scope="col">
+								{ __( 'Category', 'sortcapy' ) }
+							</th>
+							<th scope="col">{ valueLabel }</th>
 							{ markerLabel && (
-								<td>
-									{ bar.marker === undefined ||
-									bar.marker === null
-										? '—'
-										: ( bar.markerDisplay ??
-											String( bar.marker ) ) }
-								</td>
+								<th scope="col">{ markerLabel }</th>
 							) }
-							<td>{ bar.detail ?? '' }</td>
+							<th scope="col">{ __( 'Details', 'sortcapy' ) }</th>
 						</tr>
-					) ) }
-				</tbody>
-			</table>
+					</thead>
+					<tbody>
+						{ bars.map( ( bar ) => (
+							<tr key={ bar.key }>
+								<th scope="row">{ bar.label }</th>
+								<td>{ bar.display }</td>
+								{ markerLabel && (
+									<td>
+										{ bar.marker === undefined ||
+										bar.marker === null
+											? '—'
+											: ( bar.markerDisplay ??
+												String( bar.marker ) ) }
+									</td>
+								) }
+								<td>{ bar.detail ?? '' }</td>
+							</tr>
+						) ) }
+					</tbody>
+				</table>
+			</div>
 		</figure>
 	);
 }

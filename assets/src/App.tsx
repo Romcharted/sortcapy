@@ -8,6 +8,7 @@ import { useState } from 'react';
  */
 import { DemoBanner } from '@/components/DemoBanner';
 import { PortalContainer } from '@/components/PortalContainer';
+import { Toaster } from '@/components/Toaster';
 import { BillingContext } from '@/lib/billing';
 import { BulkScreen } from '@/screens/BulkScreen';
 import { CatalogScreen } from '@/screens/CatalogScreen';
@@ -48,7 +49,7 @@ export const SCREENS: readonly Screen[] = [
  * @param root0.canManage  Whether the user has manage_sortcapy (data-can-manage).
  * @param root0.demo       Whether the demo mode is on (data-demo).
  * @param root0.onboarding Whether to open the setup assistant on the home screen (data-onboarding, or ?setup=1).
- * @param root0.exportUrl  Labelled data download link (data-export-url), Quality screen only.
+ * @param root0.exportUrl  Labelled data download link (data-export-url), Accuracy screen only.
  * @param root0.billedBy   WordPress AI connector that bills the requests (data-billed-by), '' with a SortCapy key.
  */
 export function App( {
@@ -98,8 +99,10 @@ export function App( {
 	return (
 		<BillingContext.Provider value={ billedBy }>
 			<PortalContainer>
-				{ demo && <DemoBanner canManage={ canManage } /> }
-				{ current }
+				<Toaster>
+					{ demo && <DemoBanner canManage={ canManage } /> }
+					{ current }
+				</Toaster>
 			</PortalContainer>
 		</BillingContext.Provider>
 	);

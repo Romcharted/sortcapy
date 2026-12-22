@@ -278,7 +278,7 @@ test.describe( 'Quality', () => {
 		] );
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-quality' );
 		await expect(
-			page.getByRole( 'heading', { name: 'Qualité' } )
+			page.getByRole( 'heading', { level: 1, name: 'Fiabilité' } )
 		).toBeVisible();
 		await expect(
 			page.getByTestId( 'sortcapy-calibration' )

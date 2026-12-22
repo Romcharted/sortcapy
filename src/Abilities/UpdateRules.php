@@ -20,13 +20,13 @@ use WP_Error;
  * labels and the Source's own settings. Same properties, bounds and checks as
  * `POST /sortcapy/v1/sources/{id}` (SettingsSchema, SettingsUpdate), except
  * `enabled`: turning a Source on or off starts costs and automatic actions on
- * the site, so it stays a choice made in SortCapy > Sources.
+ * the site, so it stays a choice made in SortCapy > Integrations.
  *
  * - Annotations: not readonly, destructive (it replaces the categories and
  *   changes what is applied automatically, so MCP clients ask before running
  *   it) and not idempotent: WordPress runs a destructive and idempotent
  *   ability with DELETE, the input in the URL; this one takes POST.
- * - `manage_sortcapy`, like SortCapy > Sources.
+ * - `manage_sortcapy`, like SortCapy > Integrations.
  * - Only the rules given change; the answer is the Source's rules after the
  *   change (as sortcapy/get-rules returns them).
  */
@@ -63,7 +63,7 @@ final class UpdateRules implements Ability {
 	public function args(): array {
 		return array(
 			'label'               => __( 'Change the rules of a source', 'sortcapy' ),
-			'description'         => __( 'Changes the rules of one SortCapy source: automatic and review thresholds, thresholds per category, categories and the action each one applies, labels and the source settings. Only the rules given change; categories and labels are replaced as a whole list. Read them first with sortcapy/get-rules. Turning a source on or off is not possible here: it is done in SortCapy > Sources.', 'sortcapy' ),
+			'description'         => __( 'Changes the rules of one SortCapy source: automatic and review thresholds, thresholds per category, categories and the action each one applies, labels and the source settings. Only the rules given change; categories and labels are replaced as a whole list. Read them first with sortcapy/get-rules. Turning a source on or off is not possible here: it is done in SortCapy > Integrations.', 'sortcapy' ),
 			'input_schema'        => self::input_schema(),
 			'output_schema'       => GetRules::source_schema(),
 			'execute_callback'    => array( $this, 'execute' ),
@@ -121,7 +121,7 @@ final class UpdateRules implements Ability {
 		}
 		return new WP_Error(
 			'sortcapy_enabled_not_allowed',
-			__( 'Turning a source on or off is not possible here: it starts costs and automatic actions on the site, so it is done in SortCapy > Sources.', 'sortcapy' ),
+			__( 'Turning a source on or off is not possible here: it starts costs and automatic actions on the site, so it is done in SortCapy > Integrations.', 'sortcapy' ),
 			array( 'status' => 400 )
 		);
 	}

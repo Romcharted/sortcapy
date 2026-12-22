@@ -24,7 +24,7 @@ import {
 import { formatNumber } from '@/lib/format';
 
 /**
- * Top of the Dashboard: the spam stopped over the period, then
+ * Top of the Overview: the spam stopped over the period, then
  * the messages per Source and category.
  *
  * @param props        Props.
@@ -42,6 +42,7 @@ export function SpamOverview( { report }: { report: StatsReport } ) {
 		{
 			accessorKey: 'decisions',
 			header: __( 'Messages', 'sortcapy' ),
+			meta: { align: 'right' },
 			cell: ( { row } ) => (
 				<span className="sc:tabular-nums">
 					{ formatNumber( row.original.decisions ) }
@@ -51,6 +52,7 @@ export function SpamOverview( { report }: { report: StatsReport } ) {
 		{
 			accessorKey: 'auto',
 			header: __( 'Applied automatically', 'sortcapy' ),
+			meta: { align: 'right' },
 			cell: ( { row } ) => (
 				<span className="sc:tabular-nums">
 					{ formatNumber( row.original.auto ) }

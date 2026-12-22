@@ -1,12 +1,11 @@
 /**
  * External dependencies
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef, PaginationState } from '@tanstack/react-table';
 import {
 	Check,
 	CircleAlert,
-	CircleCheck,
 	ExternalLink,
 	Loader2,
 	PencilLine,
@@ -31,11 +30,9 @@ import {
 } from '@/api/review';
 import { ConfidencePill } from '@/components/ConfidencePill';
 import { DataTable } from '@/components/DataTable';
-import {
-	Illustration,
-	WithIllustration,
-} from '@/components/brand/Illustration';
-import { ScreenTitle } from '@/components/brand/ScreenTitle';
+import { LoadError, Page } from '@/components/Page';
+import { useToast } from '@/components/Toaster';
+import { Illustration } from '@/components/brand/Illustration';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -54,9 +51,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
-import { useReviewQueue } from '@/hooks/useReviewQueue';
+import { useReviewQueue, type QueueState } from '@/hooks/useReviewQueue';
 import { errorMessage } from '@/lib/errors';
 import { formatAge, formatDateTime } from '@/lib/format';
+import { setReviewCount } from '@/lib/menuBadge';
 import { CorrectDialog } from './review/CorrectDialog';
 
 const ALL = 'all';
@@ -64,9 +62,11 @@ const PAGE_SIZE = 20;
 
 type StatusFilter = typeof ALL | 'pending_review' | 'error' | 'blocked';
 
-type Notice =
-	| { kind: 'success'; text: string; detail?: string }
-	| { kind: 'error'; text: string; detail?: string };
+interface Notice {
+	kind: 'success' | 'error';
+	text: string;
+	detail?: string;
+}
 
 /**
  * Readable result of a review action.
@@ -225,7 +225,16 @@ function ItemCell( { item }: { item: DecisionItem } ) {
 }
 
 /**
- * SortCapy > Review: every decision waiting for a human, from every Source,
+ * Size of the queue once it is loaded, or null.
+ *
+ * @param state State of the queue.
+ */
+function lastTotal( state: QueueState ): number | null {
+	return state.status === 'success' ? state.data.total : null;
+}
+
+/**
+ * SortCapy > To review: every decision waiting for a human, from every Source,
  * paginated and filtered on the server. Confirming or correcting applies the
  * category's action and records a feedback row.
  */
@@ -239,7 +248,11 @@ export function ReviewScreen() {
 	const [ selected, setSelected ] = useState< DecisionItem[] >( [] );
 	const [ tableKey, setTableKey ] = useState( 0 );
 	const [ busy, setBusy ] = useState( false );
-	const [ notice, setNotice ] = useState< Notice | null >( null );
+	const [ failure, setFailure ] = useState< Notice | null >( null );
+	const toast = useToast();
+	const listRef = useRef< HTMLElement >( null );
+	// Row to focus once the queue is back after a review, or null.
+	const nextRow = useRef< number | null >( null );
 	const [ correcting, setCorrecting ] = useState< DecisionItem | null >(
 		null
 	);
@@ -252,6 +265,9 @@ export function ReviewScreen() {
 		status: status === ALL ? '' : status,
 	} );
 	const data: ReviewQueue | undefined = state.data;
+	// The columns keep the run() of an earlier render: it reads the rows here.
+	const shownItems = useRef< DecisionItem[] >( [] );
+	shownItems.current = data?.items ?? [];
 
 	// A selection only covers the rows on screen: start again on every page
 	// or filter change (TanStack cannot resolve rows of another page).
@@ -274,6 +290,34 @@ export function ReviewScreen() {
 			);
 		}
 	}, [ lastPage ] );
+
+	// The keyboard moves on to the item that took the place of the last one.
+	useEffect( () => {
+		if ( state.status !== 'success' || nextRow.current === null ) {
+			return;
+		}
+		const rows =
+			listRef.current?.querySelectorAll< HTMLElement >( 'tbody tr' ) ??
+			[];
+		const row = rows[ Math.min( nextRow.current, rows.length - 1 ) ];
+		const target =
+			row?.querySelector< HTMLElement >(
+				'[data-review-actions] button:not(:disabled)'
+			) ??
+			document.querySelector< HTMLElement >(
+				'#sortcapy-review-empty-title'
+			);
+		nextRow.current = null;
+		target?.focus();
+	}, [ state ] );
+
+	const waiting =
+		source === ALL && status === ALL ? lastTotal( state ) : null;
+	useEffect( () => {
+		if ( waiting !== null ) {
+			setReviewCount( waiting );
+		}
+	}, [ waiting ] );
 
 	const sources = useMemo< ReviewSource[] >(
 		() => data?.sources ?? [],
@@ -299,21 +343,30 @@ export function ReviewScreen() {
 		label?: string
 	) {
 		setBusy( true );
-		setNotice( null );
+		setFailure( null );
+		const position = shownItems.current.findIndex(
+			( item ) => item.id === items[ 0 ]?.id
+		);
 		try {
 			const result = await review(
 				action,
 				items.map( ( item ) => item.id ),
 				label
 			);
-			setNotice( resultNotice( action, result ) );
+			const outcome = resultNotice( action, result );
+			if ( outcome.kind === 'error' ) {
+				setFailure( outcome );
+			} else {
+				toast( { title: outcome.text, detail: outcome.detail } );
+				nextRow.current = Math.max( position, 0 );
+			}
 			setCorrecting( null );
 			setSelected( [] );
 			setBulkLabel( '' );
 			setTableKey( ( key ) => key + 1 );
 			reload();
 		} catch ( error ) {
-			setNotice( {
+			setFailure( {
 				kind: 'error',
 				text: errorMessage(
 					error,
@@ -329,6 +382,7 @@ export function ReviewScreen() {
 		() => [
 			{
 				id: 'item',
+				meta: { label: '' },
 				header: __( 'Item', 'sortcapy' ),
 				cell: ( { row } ) => <ItemCell item={ row.original } />,
 			},
@@ -394,7 +448,10 @@ export function ReviewScreen() {
 					const item = row.original;
 					const name = item.object?.title ?? `#${ item.object_id }`;
 					return (
-						<div className="sc:flex sc:flex-wrap sc:justify-end sc:gap-2">
+						<div
+							className="sc:flex sc:justify-end sc:gap-2 sc:max-sm:flex-wrap"
+							data-review-actions=""
+						>
 							{ item.label !== null && (
 								<Button
 									size="sm"
@@ -455,70 +512,42 @@ export function ReviewScreen() {
 		state.status === 'success' && state.data.total === 0 && ! filtered;
 
 	return (
-		<div className="sc:flex sc:max-w-6xl sc:flex-col sc:gap-6 sc:py-4">
-			<header className="sc:flex sc:flex-col sc:gap-1">
-				<ScreenTitle>{ __( 'Review', 'sortcapy' ) }</ScreenTitle>
-				<p className="sc:text-sm sc:text-muted-foreground">
-					{ __(
-						'Items SortCapy could not sort on its own, from every source: the model was not confident enough, or could not be reached. Confirm or correct them: the action of the category is applied, and every answer is recorded to measure the model.',
-						'sortcapy'
-					) }
-				</p>
-			</header>
-
-			{ notice && (
-				<WithIllustration
-					name={ notice.kind === 'error' ? 'api-error' : 'success' }
+		<Page
+			title={ __( 'To review', 'sortcapy' ) }
+			description={ __(
+				'SortCapy hesitates on these items: tell it what they are. The action of the category you keep is applied.',
+				'sortcapy'
+			) }
+		>
+			{ failure && (
+				<Alert
+					variant="destructive"
+					data-testid="sortcapy-review-notice"
 				>
-					<Alert
-						variant={
-							notice.kind === 'error' ? 'destructive' : 'default'
-						}
-						data-testid="sortcapy-review-notice"
-					>
-						{ notice.kind === 'error' ? (
-							<CircleAlert aria-hidden="true" />
-						) : (
-							<CircleCheck aria-hidden="true" />
-						) }
-						<AlertTitle>{ notice.text }</AlertTitle>
-						{ notice.detail && (
-							<AlertDescription>
-								{ notice.detail }
-							</AlertDescription>
-						) }
-					</Alert>
-				</WithIllustration>
+					<CircleAlert aria-hidden="true" />
+					<AlertTitle>{ failure.text }</AlertTitle>
+					{ failure.detail && (
+						<AlertDescription>{ failure.detail }</AlertDescription>
+					) }
+				</Alert>
 			) }
 
 			{ state.status === 'error' && (
-				<WithIllustration name="api-error">
-					<Alert variant="destructive">
-						<CircleAlert aria-hidden="true" />
-						<AlertTitle>
-							{ __(
-								'The queue could not be loaded',
-								'sortcapy'
-							) }
-						</AlertTitle>
-						<AlertDescription>
-							<p>{ state.message }</p>
-							<Button
-								size="sm"
-								variant="outline"
-								onClick={ reload }
-							>
-								{ __( 'Try again', 'sortcapy' ) }
-							</Button>
-						</AlertDescription>
-					</Alert>
-				</WithIllustration>
+				<LoadError
+					title={ __( 'The queue could not be loaded', 'sortcapy' ) }
+					message={ state.message }
+					onRetry={ reload }
+				/>
 			) }
 
 			{ empty ? (
 				<Card data-testid="sortcapy-review-empty">
 					<CardHeader>
-						<CardTitle className="sc:text-lg">
+						<CardTitle
+							id="sortcapy-review-empty-title"
+							tabIndex={ -1 }
+							className="sc:text-lg sc:outline-none"
+						>
 							{ __( 'Nothing to review', 'sortcapy' ) }
 						</CardTitle>
 						<CardDescription>
@@ -549,95 +578,14 @@ export function ReviewScreen() {
 				</Card>
 			) : (
 				<section
+					ref={ listRef }
 					className="sc:flex sc:flex-col sc:gap-3"
 					aria-label={ __( 'Review queue', 'sortcapy' ) }
 				>
-					<div className="sc:flex sc:flex-wrap sc:items-end sc:gap-4">
-						<div className="sc:flex sc:flex-col sc:gap-1.5">
-							<Label htmlFor="sortcapy-review-source">
-								{ __( 'Source', 'sortcapy' ) }
-							</Label>
-							<Select
-								value={ source }
-								onValueChange={ ( value ) => {
-									setSource( value );
-									setPagination( ( p ) => ( {
-										...p,
-										pageIndex: 0,
-									} ) );
-								} }
-							>
-								<SelectTrigger
-									id="sortcapy-review-source"
-									className="sc:w-56"
-								>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value={ ALL }>
-										{ __( 'All sources', 'sortcapy' ) }
-									</SelectItem>
-									{ sources.map( ( item ) => (
-										<SelectItem
-											key={ item.id }
-											value={ item.id }
-										>
-											{ item.label }
-										</SelectItem>
-									) ) }
-								</SelectContent>
-							</Select>
-						</div>
-						<div className="sc:flex sc:flex-col sc:gap-1.5">
-							<Label htmlFor="sortcapy-review-status">
-								{ __( 'Reason', 'sortcapy' ) }
-							</Label>
-							<Select
-								value={ status }
-								onValueChange={ ( value ) => {
-									setStatus( value as StatusFilter );
-									setPagination( ( p ) => ( {
-										...p,
-										pageIndex: 0,
-									} ) );
-								} }
-							>
-								<SelectTrigger
-									id="sortcapy-review-status"
-									className="sc:w-56"
-								>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value={ ALL }>
-										{ __(
-											'Everything waiting',
-											'sortcapy'
-										) }
-									</SelectItem>
-									<SelectItem value="pending_review">
-										{ __( 'Low confidence', 'sortcapy' ) }
-									</SelectItem>
-									<SelectItem value="error">
-										{ __( 'No answer', 'sortcapy' ) }
-									</SelectItem>
-									<SelectItem value="blocked">
-										{ __( 'Blocked as spam', 'sortcapy' ) }
-									</SelectItem>
-								</SelectContent>
-							</Select>
-						</div>
-						{ state.status === 'loading' && (
-							<Loader2
-								className="sc:mb-2 sc:size-4 sc:animate-spin sc:text-muted-foreground"
-								aria-label={ __( 'Loading…', 'sortcapy' ) }
-							/>
-						) }
-					</div>
-
-					{ selected.length > 0 && (
+					{ /* The actions replace the filters: the table does not move. */ }
+					{ selected.length > 0 ? (
 						<div
-							className="sc:flex sc:flex-wrap sc:items-center sc:gap-2 sc:rounded-md sc:border sc:bg-muted sc:p-2"
+							className="sc:flex sc:min-h-15 sc:flex-wrap sc:items-center sc:gap-2 sc:rounded-lg sc:border sc:bg-secondary sc:px-2 sc:py-1.5"
 							role="toolbar"
 							aria-label={ __( 'Bulk actions', 'sortcapy' ) }
 						>
@@ -723,6 +671,95 @@ export function ReviewScreen() {
 								{ __( 'Check again', 'sortcapy' ) }
 							</Button>
 						</div>
+					) : (
+						<div className="sc:flex sc:min-h-15 sc:flex-wrap sc:items-end sc:gap-4">
+							<div className="sc:flex sc:flex-col sc:gap-1.5">
+								<Label htmlFor="sortcapy-review-source">
+									{ __( 'Source', 'sortcapy' ) }
+								</Label>
+								<Select
+									value={ source }
+									onValueChange={ ( value ) => {
+										setSource( value );
+										setPagination( ( p ) => ( {
+											...p,
+											pageIndex: 0,
+										} ) );
+									} }
+								>
+									<SelectTrigger
+										id="sortcapy-review-source"
+										className="sc:w-56"
+									>
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value={ ALL }>
+											{ __( 'All sources', 'sortcapy' ) }
+										</SelectItem>
+										{ sources.map( ( item ) => (
+											<SelectItem
+												key={ item.id }
+												value={ item.id }
+											>
+												{ item.label }
+											</SelectItem>
+										) ) }
+									</SelectContent>
+								</Select>
+							</div>
+							<div className="sc:flex sc:flex-col sc:gap-1.5">
+								<Label htmlFor="sortcapy-review-status">
+									{ __( 'Reason', 'sortcapy' ) }
+								</Label>
+								<Select
+									value={ status }
+									onValueChange={ ( value ) => {
+										setStatus( value as StatusFilter );
+										setPagination( ( p ) => ( {
+											...p,
+											pageIndex: 0,
+										} ) );
+									} }
+								>
+									<SelectTrigger
+										id="sortcapy-review-status"
+										className="sc:w-56"
+									>
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value={ ALL }>
+											{ __(
+												'Everything waiting',
+												'sortcapy'
+											) }
+										</SelectItem>
+										<SelectItem value="pending_review">
+											{ __(
+												'Low confidence',
+												'sortcapy'
+											) }
+										</SelectItem>
+										<SelectItem value="error">
+											{ __( 'No answer', 'sortcapy' ) }
+										</SelectItem>
+										<SelectItem value="blocked">
+											{ __(
+												'Blocked as spam',
+												'sortcapy'
+											) }
+										</SelectItem>
+									</SelectContent>
+								</Select>
+							</div>
+							{ state.status === 'loading' && (
+								<Loader2
+									className="sc:mb-2 sc:size-4 sc:animate-spin sc:text-muted-foreground"
+									aria-label={ __( 'Loading…', 'sortcapy' ) }
+								/>
+							) }
+						</div>
 					) }
 
 					<DataTable
@@ -762,6 +799,6 @@ export function ReviewScreen() {
 					}
 				} }
 			/>
-		</div>
+		</Page>
 	);
 }

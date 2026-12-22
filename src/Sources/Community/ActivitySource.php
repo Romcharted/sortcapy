@@ -103,7 +103,7 @@ class ActivitySource extends Source {
 	 * Description.
 	 */
 	public function description(): string {
-		return __( 'Sorts new BuddyPress activity updates and replies as they are posted: legitimate ones are published, spam is marked as spam, aggressive ones are hidden until you review them on SortCapy > Review (BuddyPress has no moderation queue: Activity > Spam lists them as "Held for review"). When the model cannot be reached, the activity is published, as without SortCapy, and classified again in the background.', 'sortcapy' );
+		return __( 'Sorts new BuddyPress activity updates and replies as they are posted: legitimate ones are published, spam is marked as spam, aggressive ones are hidden until you review them on SortCapy > To review (BuddyPress has no moderation queue: Activity > Spam lists them as "Held for review"). When the model cannot be reached, the activity is published, as without SortCapy, and classified again in the background.', 'sortcapy' );
 	}
 
 	/**
@@ -291,7 +291,7 @@ class ActivitySource extends Source {
 	/**
 	 * The action recorded for a target: an activity hidden until a review is
 	 * recorded as Source::REVIEW (Source API 1.7), so that it is listed on
-	 * SortCapy > Review whatever the confidence; BuddyPress has no queue of
+	 * SortCapy > To review whatever the confidence; BuddyPress has no queue of
 	 * its own where a moderator would look for it.
 	 *
 	 * @param string $target approve, hold or spam.

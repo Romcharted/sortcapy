@@ -20,6 +20,7 @@ import {
 	type NetworkSettings,
 } from '@/api/network';
 import type { KeyTestResult, ProviderId } from '@/api/settings';
+import { LoadError, Loading } from '@/components/Page';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -74,6 +75,8 @@ export function NetworkKeyTab() {
 	} | null >( null );
 	const [ result, setResult ] = useState< KeyTestResult | null >( null );
 
+	const [ version, setVersion ] = useState( 0 );
+
 	useEffect( () => {
 		let cancelled = false;
 		fetchNetworkSettings()
@@ -99,25 +102,27 @@ export function NetworkKeyTab() {
 		return () => {
 			cancelled = true;
 		};
-	}, [] );
+	}, [ version ] );
 
 	if ( loadError ) {
 		return (
-			<Alert variant="destructive" className="sc:max-w-2xl">
-				<CircleAlert aria-hidden="true" />
-				<AlertDescription>{ loadError }</AlertDescription>
-			</Alert>
+			<LoadError
+				title={ __( 'The shared key could not be loaded', 'sortcapy' ) }
+				message={ loadError }
+				onRetry={ () => {
+					setLoadError( null );
+					setVersion( ( v ) => v + 1 );
+				} }
+			/>
 		);
 	}
 	if ( ! settings || ! form ) {
 		return (
-			<p className="sc:flex sc:items-center sc:gap-2 sc:text-muted-foreground">
-				<Loader2
-					aria-hidden="true"
-					className="sc:size-4 sc:animate-spin"
-				/>
-				{ __( 'Loading the network key…', 'sortcapy' ) }
-			</p>
+			<Loading
+				label={ __( 'Loading the shared key…', 'sortcapy' ) }
+				rows={ 1 }
+				className="sc:h-64"
+			/>
 		);
 	}
 

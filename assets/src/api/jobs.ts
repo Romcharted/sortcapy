@@ -43,7 +43,7 @@ export interface Job {
 	error_message: string | null;
 	/** No progress for two minutes while not waiting: the queue may not run. */
 	stalled: boolean;
-	/** A super admin started it from Network Admin > SortCapy > Bulk. */
+	/** A super admin started it from Network Admin > SortCapy > Existing content. */
 	from_network?: boolean;
 	eta_seconds: number | null;
 	created_at: string;
@@ -58,6 +58,8 @@ export interface BulkSource {
 }
 
 export interface JobsResponse {
+	/** Whether a provider is connected: nothing can be estimated without one. */
+	has_key: boolean;
 	jobs: Job[];
 	sources: BulkSource[];
 	/** Unit price, USD per million input tokens. */

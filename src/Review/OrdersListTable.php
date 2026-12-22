@@ -24,7 +24,7 @@ use WC_Order;
  *   `manage_edit-shop_order_columns` and `manage_shop_order_posts_custom_column`.
  *
  * Only the column: the orders list is WooCommerce's own table, with its own
- * filters and bulk actions; risky orders are reviewed on SortCapy > Review.
+ * filters and bulk actions; risky orders are reviewed on SortCapy > To review.
  */
 final class OrdersListTable extends ListTable {
 

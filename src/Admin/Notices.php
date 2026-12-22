@@ -78,7 +78,7 @@ final class Notices {
 	public const DISMISSED_META = 'sortcapy_setup_notice_dismissed';
 
 	/**
-	 * "Finish setting up SortCapy" on the Plugins screen and the Dashboard,
+	 * "Finish setting up SortCapy" on the Plugins screen and the WordPress Dashboard,
 	 * for managers, until the assistant is finished or skipped. Never on the
 	 * SortCapy screens, which show the assistant itself.
 	 */

@@ -1,6 +1,6 @@
 <?php
 /**
- * REST endpoints of the Quality screen.
+ * REST endpoints of the Accuracy screen.
  *
  * @package SortCapy
  */

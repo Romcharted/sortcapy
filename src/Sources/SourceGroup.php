@@ -13,7 +13,7 @@ use SortCapy\Sources\Custom\CustomSource;
 use SortCapy\Sources\Forms\FormSource;
 
 /**
- * SortCapy > Sources lists the Sources in four groups, anti-spam
+ * SortCapy > Integrations lists the Sources in four groups, anti-spam
  * first: contact forms, comments and reviews, registrations and
  * communities, then everything else under "More sources". A Source of
  * another plugin that extends FormSource joins the forms; any other one
