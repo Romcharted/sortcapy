@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
 	flexRender,
 	getCoreRowModel,
@@ -11,8 +11,10 @@ import {
 	useReactTable,
 	type Column,
 	type ColumnDef,
+	type Header,
 	type OnChangeFn,
 	type PaginationState,
+	type RowData,
 	type RowSelectionState,
 	type SortingState,
 	type Updater,
@@ -39,6 +41,19 @@ import {
 	TableRow,
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+
+declare module '@tanstack/react-table' {
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- The interface being extended declares both parameters.
+	interface ColumnMeta< TData extends RowData, TValue > {
+		/** Numbers go to the right, with digits of equal width. */
+		align?: 'right';
+		/**
+		 * Name of the column on a narrow screen, where each row is a card.
+		 * Defaults to the header when it is text; '' shows none.
+		 */
+		label?: string;
+	}
+}
 
 export interface DataTableProps< TData > {
 	/** Column definitions (TanStack Table). */
@@ -71,8 +86,6 @@ export interface DataTableProps< TData > {
 	pageSizeOptions?: number[];
 	initialPageSize?: number;
 	emptyMessage?: string;
-	/** Shows the pager under the table (off for a few fixed rows). */
-	showPagination?: boolean;
 	className?: string;
 }
 
@@ -84,7 +97,11 @@ function resolve< T >( updater: Updater< T >, previous: T ): T {
 
 /**
  * Generic table built on TanStack Table, following shadcn/ui's "data table"
- * pattern: sorting, pagination, global filter and row selection. Sorting and
+ * pattern: sorting, pagination, global filter and row selection. A column
+ * with a value and a text header sorts by itself; the pager appears from two
+ * pages on. Below 640 px each row becomes a card, so no button hides behind
+ * a horizontal scroll. The roles are written out: browsers drop those of a
+ * table whose cells are laid out as blocks. Sorting and
  * pagination work uncontrolled by default and can be controlled (with
  * `manualSorting` / `manualPagination`) for server-side data later.
  * @param root0
@@ -105,7 +122,6 @@ function resolve< T >( updater: Updater< T >, previous: T ): T {
  * @param root0.rowCount
  * @param root0.initialPageSize
  * @param root0.emptyMessage
- * @param root0.showPagination
  * @param root0.className
  */
 export function DataTable< TData >( {
@@ -126,7 +142,6 @@ export function DataTable< TData >( {
 	rowCount,
 	initialPageSize = 10,
 	emptyMessage,
-	showPagination = true,
 	className,
 }: DataTableProps< TData > ) {
 	const [ localSorting, setLocalSorting ] = useState< SortingState >( [] );
@@ -227,84 +242,78 @@ export function DataTable< TData >( {
 				/>
 			) }
 
-			<div className="sc:overflow-hidden sc:rounded-md sc:border">
-				<Table aria-label={ label }>
-					<TableHeader>
-						{ table.getHeaderGroups().map( ( headerGroup ) => (
-							<TableRow key={ headerGroup.id }>
-								{ headerGroup.headers.map( ( header ) => {
-									const sorted = header.column.getIsSorted();
-									let ariaSort:
-										| 'ascending'
-										| 'descending'
-										| 'none'
-										| undefined;
-									if ( header.column.getCanSort() ) {
-										ariaSort = 'none';
-										if ( sorted === 'asc' ) {
-											ariaSort = 'ascending';
-										} else if ( sorted === 'desc' ) {
-											ariaSort = 'descending';
-										}
-									}
-									return (
-										<TableHead
-											key={ header.id }
-											aria-sort={ ariaSort }
-										>
-											{ header.isPlaceholder
-												? null
-												: flexRender(
-														header.column.columnDef
-															.header,
-														header.getContext()
-													) }
-										</TableHead>
-									);
-								} ) }
-							</TableRow>
-						) ) }
-					</TableHeader>
-					<TableBody>
-						{ rows.length > 0 ? (
-							rows.map( ( row ) => (
-								<TableRow
-									key={ row.id }
-									data-state={
-										row.getIsSelected()
-											? 'selected'
-											: undefined
-									}
+			<Table role="table" aria-label={ label }>
+				<TableHeader role="rowgroup" className="sc:max-sm:sr-only">
+					{ table.getHeaderGroups().map( ( headerGroup ) => (
+						<TableRow key={ headerGroup.id } role="row">
+							{ headerGroup.headers.map( ( header ) => (
+								<TableHead
+									key={ header.id }
+									role="columnheader"
+									aria-sort={ ariaSort( header.column ) }
+									className={ cn(
+										header.column.columnDef.meta?.align ===
+											'right' && 'sc:text-right'
+									) }
 								>
-									{ row.getVisibleCells().map( ( cell ) => (
-										<TableCell key={ cell.id }>
-											{ flexRender(
-												cell.column.columnDef.cell,
-												cell.getContext()
-											) }
-										</TableCell>
-									) ) }
-								</TableRow>
-							) )
-						) : (
-							<TableRow>
-								<TableCell
-									colSpan={ allColumns.length }
-									className="sc:h-24 sc:text-center"
-								>
-									{ emptyMessage ??
-										__( 'No results.', 'sortcapy' ) }
-								</TableCell>
+									{ headerContent( header ) }
+								</TableHead>
+							) ) }
+						</TableRow>
+					) ) }
+				</TableHeader>
+				<TableBody role="rowgroup" className="sc:max-sm:block">
+					{ rows.length > 0 ? (
+						rows.map( ( row ) => (
+							<TableRow
+								key={ row.id }
+								role="row"
+								className="sc:max-sm:block sc:max-sm:py-2"
+								data-state={
+									row.getIsSelected() ? 'selected' : undefined
+								}
+							>
+								{ row.getVisibleCells().map( ( cell ) => (
+									<TableCell
+										key={ cell.id }
+										role="cell"
+										data-label={ columnLabel(
+											cell.column
+										) }
+										className={ cn(
+											'sc:max-sm:flex sc:max-sm:h-auto sc:max-sm:flex-wrap sc:max-sm:items-center sc:max-sm:justify-between sc:max-sm:gap-x-3 sc:max-sm:py-1.5 sc:max-sm:whitespace-normal sc:max-sm:before:text-xs sc:max-sm:before:text-muted-foreground sc:max-sm:before:content-[attr(data-label)] sc:max-sm:data-[label=""]:before:hidden',
+											cell.column.columnDef.meta
+												?.align === 'right' &&
+												'sc:text-right sc:tabular-nums'
+										) }
+									>
+										{ flexRender(
+											cell.column.columnDef.cell,
+											cell.getContext()
+										) }
+									</TableCell>
+								) ) }
 							</TableRow>
-						) }
-					</TableBody>
-				</Table>
-			</div>
+						) )
+					) : (
+						<TableRow role="row" className="sc:max-sm:block">
+							<TableCell
+								role="cell"
+								colSpan={ allColumns.length }
+								className="sc:h-24 sc:text-center sc:whitespace-normal sc:text-muted-foreground sc:max-sm:block sc:max-sm:h-auto sc:max-sm:py-6"
+							>
+								{ emptyMessage ??
+									__( 'No results.', 'sortcapy' ) }
+							</TableCell>
+						</TableRow>
+					) }
+				</TableBody>
+			</Table>
 
-			{ showPagination && (
-				<div className="sc:flex sc:items-center sc:justify-between sc:gap-2 sc:text-muted-foreground">
+			{ ( pageCount > 1 || selectedCount > 0 ) && (
+				<div className="sc:flex sc:flex-wrap sc:items-center sc:justify-between sc:gap-2 sc:text-muted-foreground">
 					<div className="sc:text-sm">
-						{ enableRowSelection &&
+						{ selectedCount > 0 &&
 							sprintf(
 								/* translators: 1: number of selected rows, 2: number of rows. */
 								__(
@@ -315,32 +324,36 @@ export function DataTable< TData >( {
 								totalCount
 							) }
 					</div>
-					<div className="sc:flex sc:items-center sc:gap-2">
-						<span className="sc:text-sm" aria-live="polite">
-							{ sprintf(
-								/* translators: 1: current page, 2: number of pages. */
-								__( 'Page %1$d of %2$d', 'sortcapy' ),
-								pagination.pageIndex + 1,
-								pageCount
-							) }
-						</span>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={ () => table.previousPage() }
-							disabled={ ! table.getCanPreviousPage() }
-						>
-							{ __( 'Previous', 'sortcapy' ) }
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={ () => table.nextPage() }
-							disabled={ ! table.getCanNextPage() }
-						>
-							{ __( 'Next', 'sortcapy' ) }
-						</Button>
-					</div>
+					{ pageCount > 1 && (
+						<div className="sc:flex sc:items-center sc:gap-2">
+							<span className="sc:text-sm" aria-live="polite">
+								{ sprintf(
+									/* translators: 1: current page, 2: number of pages. */
+									__( 'Page %1$d of %2$d', 'sortcapy' ),
+									pagination.pageIndex + 1,
+									pageCount
+								) }
+							</span>
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={ () => table.previousPage() }
+								disabled={ ! table.getCanPreviousPage() }
+							>
+								{ __( 'Previous', 'sortcapy' ) }
+							</Button>
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={ () => table.nextPage() }
+								disabled={ ! table.getCanNextPage() }
+							>
+								{ __( 'Next', 'sortcapy' ) }
+							</Button>
+						</div>
+					) }
 				</div>
 			) }
 		</div>
@@ -348,17 +361,73 @@ export function DataTable< TData >( {
 }
 
 /**
+ * Value of aria-sort, only on the columns that sort.
+ *
+ * @param column Column.
+ */
+function ariaSort< TData >(
+	column: Column< TData, unknown >
+): 'ascending' | 'descending' | 'none' | undefined {
+	if ( ! column.getCanSort() ) {
+		return undefined;
+	}
+	const sorted = column.getIsSorted();
+	if ( sorted === false ) {
+		return 'none';
+	}
+	return sorted === 'asc' ? 'ascending' : 'descending';
+}
+
+/**
+ * Header of a column: a text header sorts when its column can.
+ *
+ * @param header Header.
+ */
+function headerContent< TData >( header: Header< TData, unknown > ): ReactNode {
+	if ( header.isPlaceholder ) {
+		return null;
+	}
+	const { header: content, meta } = header.column.columnDef;
+	if ( typeof content === 'string' && header.column.getCanSort() ) {
+		return (
+			<DataTableColumnHeader
+				column={ header.column }
+				title={ content }
+				className={ cn(
+					meta?.align === 'right' &&
+						'sc:-mr-2.5 sc:ml-0 sc:flex-row-reverse'
+				) }
+			/>
+		);
+	}
+	return flexRender( content, header.getContext() );
+}
+
+/**
+ * Name of a column on a narrow screen.
+ *
+ * @param column Column.
+ */
+function columnLabel< TData >( column: Column< TData, unknown > ): string {
+	const { meta, header } = column.columnDef;
+	return meta?.label ?? ( typeof header === 'string' ? header : '' );
+}
+
+/**
  * Sortable column header: a button that cycles ascending → descending → none.
  * @param root0
  * @param root0.column
  * @param root0.title
+ * @param root0.className
  */
 export function DataTableColumnHeader< TData, TValue >( {
 	column,
 	title,
+	className,
 }: {
 	column: Column< TData, TValue >;
 	title: string;
+	className?: string;
 } ) {
 	if ( ! column.getCanSort() ) {
 		return <span>{ title }</span>;
@@ -372,9 +441,10 @@ export function DataTableColumnHeader< TData, TValue >( {
 	}
 	return (
 		<Button
+			type="button"
 			variant="ghost"
 			size="sm"
-			className="sc:-ml-3 sc:h-8"
+			className={ cn( 'sc:-ml-2.5 sc:h-8 sc:text-xs', className ) }
 			onClick={ column.getToggleSortingHandler() }
 		>
 			{ title }
@@ -388,6 +458,7 @@ function selectionColumn< TData >(): ColumnDef< TData > {
 		id: 'select',
 		enableSorting: false,
 		enableGlobalFilter: false,
+		meta: { label: '' },
 		header: ( { table } ) => (
 			<Checkbox
 				checked={

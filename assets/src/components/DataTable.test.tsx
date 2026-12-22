@@ -79,6 +79,33 @@ describe( 'DataTable', () => {
 		expect( firstCellTexts() ).toEqual( [ 'Banana', 'Apple', 'Cherry' ] );
 	} );
 
+	it( 'shows no pager for one page and no count while nothing is selected', () => {
+		renderTable( { enableRowSelection: true } );
+		expect( screen.queryByRole( 'button', { name: 'Next' } ) ).toBeNull();
+		expect( screen.queryByText( /selected/ ) ).toBeNull();
+	} );
+
+	it( 'sorts on a text header, and names each cell for narrow screens', async () => {
+		renderTable( {
+			columns: [
+				{ accessorKey: 'name', header: 'Name', meta: { label: '' } },
+				{
+					accessorKey: 'stock',
+					header: 'Stock',
+					meta: { align: 'right' },
+				},
+			],
+		} );
+		const [ name, stock ] = within( bodyRows()[ 0 ]! ).getAllByRole(
+			'cell'
+		);
+		expect( name ).toHaveAttribute( 'data-label', '' );
+		expect( stock ).toHaveAttribute( 'data-label', 'Stock' );
+
+		await userEvent.click( screen.getByRole( 'button', { name: /Name/ } ) );
+		expect( firstCellTexts() ).toEqual( [ 'Apple', 'Banana', 'Cherry' ] );
+	} );
+
 	it( 'sorts ascending, then descending, then back to the original order', async () => {
 		const user = userEvent.setup();
 		renderTable();

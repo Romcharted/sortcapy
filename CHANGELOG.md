@@ -135,6 +135,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Tables**: opaque background, tinted header, larger rows, sorting on every column with a value, numbers aligned to the right, a pager only from two pages on. On a phone each row is a card.
 - **Default model**: Jev 1.16 replaces Jev 1.14 on OpenRouter, TypeSafe and Vercel AI Gateway for new sites; Cloudflare keeps Jev 1.14. The default thresholds do not change: they were calibrated on Jev 1.14, and the shadow model compares both versions on a site's own traffic.
 - **Default model**: a site already in use keeps its model. Schema 10 stores Jev 1.14 for a site, or a network key, that had a key and no saved model (a key in `wp-config.php`, or saved with WP-CLI), instead of letting it switch on update. A network provider is now always saved with its model.
 - **Images and attachments**: model facts revised against the providers' documentation: Jev on Cloudflare declares images (a beta, not sent), Jev on Vercel AI Gateway no longer does (Vercel's Decision guide answers 400 to an image). Jev reads images only as a TypeSafe beta "not ready for production": SortCapy does not send them.

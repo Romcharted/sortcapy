@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { Slot } from 'radix-ui';
 
 const buttonVariants = cva(
-	'sc:inline-flex sc:shrink-0 sc:items-center sc:justify-center sc:gap-2 sc:rounded-md sc:text-sm sc:font-medium sc:whitespace-nowrap sc:transition-all sc:outline-none sc:focus-visible:border-ring sc:focus-visible:ring-[3px] sc:focus-visible:ring-ring/50 sc:disabled:pointer-events-none sc:disabled:opacity-50 sc:aria-invalid:border-destructive sc:aria-invalid:ring-destructive/20 sc:dark:aria-invalid:ring-destructive/40 sc:[&_svg]:pointer-events-none sc:[&_svg]:shrink-0 sc:[&_svg:not([class*=size-])]:size-4',
+	'sc:inline-flex sc:no-underline sc:shrink-0 sc:items-center sc:justify-center sc:gap-2 sc:rounded-md sc:text-sm sc:font-medium sc:whitespace-nowrap sc:transition-all sc:outline-none sc:focus-visible:border-ring sc:focus-visible:ring-[3px] sc:focus-visible:ring-ring/50 sc:disabled:pointer-events-none sc:disabled:opacity-50 sc:aria-invalid:border-destructive sc:aria-invalid:ring-destructive/20 sc:dark:aria-invalid:ring-destructive/40 sc:[&_svg]:pointer-events-none sc:[&_svg]:shrink-0 sc:[&_svg:not([class*=size-])]:size-4',
 	{
 		variants: {
 			variant: {
@@ -13,7 +13,7 @@ const buttonVariants = cva(
 				destructive:
 					'sc:bg-destructive sc:text-white sc:hover:bg-destructive/90 sc:focus-visible:ring-destructive/20 sc:dark:bg-destructive/60 sc:dark:focus-visible:ring-destructive/40',
 				outline:
-					'sc:border sc:bg-background sc:shadow-xs sc:hover:bg-accent sc:hover:text-accent-foreground sc:dark:border-input sc:dark:bg-input/30 sc:dark:hover:bg-input/50',
+					'sc:border sc:bg-background sc:text-foreground sc:shadow-xs sc:hover:bg-accent sc:hover:text-accent-foreground sc:dark:border-input sc:dark:bg-input/30 sc:dark:hover:bg-input/50',
 				secondary:
 					'sc:bg-secondary sc:text-secondary-foreground sc:hover:bg-secondary/80',
 				ghost: 'sc:hover:bg-accent sc:hover:text-accent-foreground sc:dark:hover:bg-accent/50',

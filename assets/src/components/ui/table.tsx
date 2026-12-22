@@ -3,11 +3,12 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
+// SortCapy: the container is a card of its own, never see-through on wp-admin's grey.
 function Table( { className, ...props }: React.ComponentProps< 'table' > ) {
 	return (
 		<div
 			data-slot="table-container"
-			className="sc:relative sc:w-full sc:overflow-x-auto"
+			className="sc:relative sc:w-full sc:overflow-x-auto sc:rounded-lg sc:border sc:bg-card"
 		>
 			<table
 				data-slot="table"
@@ -28,7 +29,10 @@ function TableHeader( {
 	return (
 		<thead
 			data-slot="table-header"
-			className={ cn( 'sc:[&_tr]:border-b', className ) }
+			className={ cn(
+				'sc:bg-muted sc:[&_tr]:border-b sc:[&_tr]:hover:bg-transparent',
+				className
+			) }
 			{ ...props }
 		/>
 	);
@@ -78,7 +82,7 @@ function TableHead( { className, ...props }: React.ComponentProps< 'th' > ) {
 		<th
 			data-slot="table-head"
 			className={ cn(
-				'sc:h-10 sc:px-2 sc:text-left sc:align-middle sc:font-medium sc:whitespace-nowrap sc:text-foreground sc:[&:has([role=checkbox])]:pr-0 sc:[&>[role=checkbox]]:translate-y-[2px]',
+				'sc:h-10 sc:px-3.5 sc:text-left sc:align-middle sc:text-xs sc:font-medium sc:whitespace-nowrap sc:text-muted-foreground sc:[&:has([role=checkbox])]:pr-0 sc:[&>[role=checkbox]]:translate-y-[2px]',
 				className
 			) }
 			{ ...props }
@@ -91,7 +95,7 @@ function TableCell( { className, ...props }: React.ComponentProps< 'td' > ) {
 		<td
 			data-slot="table-cell"
 			className={ cn(
-				'sc:p-2 sc:align-middle sc:whitespace-nowrap sc:[&:has([role=checkbox])]:pr-0 sc:[&>[role=checkbox]]:translate-y-[2px]',
+				'sc:h-11 sc:px-3.5 sc:py-2 sc:align-middle sc:whitespace-nowrap sc:[&:has([role=checkbox])]:pr-0 sc:[&>[role=checkbox]]:translate-y-[2px]',
 				className
 			) }
 			{ ...props }

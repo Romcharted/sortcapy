@@ -287,7 +287,7 @@ export function ModelPicker( {
 						)
 					}
 					getRowId={ ( item ) => item.id }
-					showPagination={ false }
+					initialPageSize={ 50 }
 				/>
 			</RadioGroup>
 			{ model && showNotes && (
