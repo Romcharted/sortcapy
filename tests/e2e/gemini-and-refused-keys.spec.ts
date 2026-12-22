@@ -117,6 +117,9 @@ test.describe( 'Gemini Decision 1 and refused keys', () => {
 		const root = page.locator( '#sortcapy-root' );
 		await root.getByLabel( 'API key', { exact: true } ).fill( VALID_KEY );
 
+		await root
+			.getByRole( 'button', { name: 'Compare all models' } )
+			.click();
 		const models = root.getByRole( 'table', {
 			name: 'Models available on OpenRouter',
 		} );
@@ -148,6 +151,12 @@ test.describe( 'Gemini Decision 1 and refused keys', () => {
 			'Not served with zero data retention.'
 		);
 
+		await root
+			.getByRole( 'button', { name: /^Privacy at the provider/ } )
+			.click();
+		await root
+			.getByRole( 'button', { name: /^Price used for estimates/ } )
+			.click();
 		const zdr = root.getByRole( 'switch', {
 			name: 'Zero data retention only',
 		} );
@@ -174,7 +183,7 @@ test.describe( 'Gemini Decision 1 and refused keys', () => {
 			root.getByTestId( 'sortcapy-test-result' )
 		).toContainText( 'Answered by google/gemini-decision-1-20261111' );
 
-		await root.getByRole( 'button', { name: 'Save settings' } ).click();
+		await root.getByRole( 'button', { name: 'Save', exact: true } ).click();
 		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
 		const saved = await requestUtils.rest< SettingsResponse >( {
 			path: '/sortcapy/v1/settings',
@@ -204,6 +213,9 @@ test.describe( 'Gemini Decision 1 and refused keys', () => {
 		).toContainText(
 			'never for a site used in the EEA, Switzerland or the United Kingdom'
 		);
+		await root
+			.getByRole( 'button', { name: 'Compare all models' } )
+			.click();
 		const models = root.getByRole( 'table', {
 			name: 'Models available on Google AI Studio',
 		} );
@@ -219,7 +231,7 @@ test.describe( 'Gemini Decision 1 and refused keys', () => {
 		).toContainText( 'Answered by gemini-decision-1' );
 		await screenshot( page, '03-google-ai-studio' );
 
-		await root.getByRole( 'button', { name: 'Save settings' } ).click();
+		await root.getByRole( 'button', { name: 'Save', exact: true } ).click();
 		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
 		expect( await page.content() ).not.toContain( GOOGLE_KEY );
 		const saved = await requestUtils.rest< SettingsResponse >( {
@@ -311,8 +323,9 @@ test.describe( 'Gemini Decision 1 and refused keys', () => {
 
 		// Saving a key resumes the calls at once.
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
+		await root.getByRole( 'button', { name: 'Change…' } ).click();
 		await root.getByLabel( 'Replace the API key' ).fill( VALID_KEY );
-		await root.getByRole( 'button', { name: 'Save settings' } ).click();
+		await root.getByRole( 'button', { name: 'Save', exact: true } ).click();
 		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
 		await expect(
 			root.getByTestId( 'sortcapy-breaker-alert' )

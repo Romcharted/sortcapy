@@ -22,7 +22,7 @@ use DateTimeZone;
  * resource and no tracking. Every value is escaped where it is written.
  *
  * @phpstan-import-type Figures from WeeklyFigures
- * @phpstan-type Links array{site_name: string, site_url: string, review_url: string, dashboard_url: string, settings_url: string, unsubscribe_url: string|null, logo_src: string}
+ * @phpstan-type Links array{site_name: string, site_url: string, review_url: string, dashboard_url: string, settings_url: string, manage_url: string, unsubscribe_url: string|null, logo_src: string}
  * @phpstan-type Problem array{severity: 'critical'|'recommended', text: string}
  */
 final class DigestRenderer {
@@ -307,7 +307,7 @@ final class DigestRenderer {
 			esc_html__( 'You get this e-mail because you are on the list of the SortCapy weekly summary of %s.', 'sortcapy' ),
 			sprintf( '<a href="%s" style="color:%s;">%s</a>', esc_url( $links['site_url'] ), esc_attr( Palette::color( 'muted-foreground' ) ), esc_html( $links['site_name'] ) )
 		);
-		$footer_links = sprintf( '<a href="%s" style="color:%s;">%s</a>', esc_url( $links['settings_url'] ), esc_attr( $primary ), esc_html__( 'Manage the weekly summary', 'sortcapy' ) );
+		$footer_links = sprintf( '<a href="%s" style="color:%s;">%s</a>', esc_url( $links['manage_url'] ), esc_attr( $primary ), esc_html__( 'Manage the weekly summary', 'sortcapy' ) );
 		if ( null !== $links['unsubscribe_url'] ) {
 			$footer_links .= ' &middot; ' . sprintf( '<a href="%s" style="color:%s;">%s</a>', esc_url( $links['unsubscribe_url'] ), esc_attr( $primary ), esc_html__( 'Unsubscribe', 'sortcapy' ) );
 		}
@@ -593,7 +593,7 @@ final class DigestRenderer {
 			__( 'You get this e-mail because you are on the list of the SortCapy weekly summary of %s.', 'sortcapy' ),
 			$links['site_name']
 		);
-		$lines[] = __( 'Manage the weekly summary', 'sortcapy' ) . ': ' . $links['settings_url'];
+		$lines[] = __( 'Manage the weekly summary', 'sortcapy' ) . ': ' . $links['manage_url'];
 		if ( null !== $links['unsubscribe_url'] ) {
 			$lines[] = __( 'Unsubscribe', 'sortcapy' ) . ': ' . $links['unsubscribe_url'];
 		}

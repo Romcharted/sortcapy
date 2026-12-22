@@ -190,31 +190,33 @@ test.describe( 'WordPress AI connector', () => {
 		page,
 	} ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
-		const card = page.getByTestId( 'sortcapy-connector' );
+		const root = page.locator( '#sortcapy-root' );
+		const card = root.getByTestId( 'sortcapy-connector' );
 
+		await root
+			.getByRole( 'radio', { name: /WordPress AI connector/ } )
+			.click();
 		await expect( card ).toContainText(
 			'Billed by OpenAI on your account. SortCapy counts the tokens but cannot show a price.'
 		);
 		await expect( card ).toContainText(
 			'Each item SortCapy sorts goes to OpenAI'
 		);
-		await shots( page, card, '01-connector-offer' );
+		await root.getByRole( 'button', { name: 'Save', exact: true } ).click();
 
-		await card
-			.getByRole( 'button', { name: 'Use the WordPress AI connector' } )
-			.click();
-
-		await expect( card.getByText( 'In use' ) ).toBeVisible();
+		const status = root.getByTestId( 'sortcapy-connection-status' );
+		await expect( status ).toContainText( 'In use' );
+		await expect( status ).toContainText( 'OpenAI' );
 		const alone = card.getByRole( 'checkbox', {
 			name: 'Let the connector act on its own',
 		} );
 		await expect( alone ).not.toBeChecked();
 		await shots( page, card, '02-connector-in-use' );
 
-		await card
-			.getByRole( 'button', { name: 'Test the connector' } )
-			.click();
-		await expect( card ).toContainText( 'gpt-4.1-mini' );
+		await root.getByRole( 'button', { name: 'Test connection' } ).click();
+		await expect(
+			root.getByTestId( 'sortcapy-test-result' )
+		).toContainText( 'gpt-4.1-mini' );
 	} );
 
 	test( 'a spam comment only becomes a suggestion until the connector may act alone', async ( {

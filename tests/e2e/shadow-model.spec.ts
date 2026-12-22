@@ -147,38 +147,32 @@ test.describe( 'The shadow model', () => {
 			data: { api_key: VALID_KEY },
 		} );
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
-		const card = page.getByTestId( 'sortcapy-shadow-card' );
+		const root = page.locator( '#sortcapy-root' );
+		await root.getByRole( 'button', { name: /^Shadow model/ } ).click();
+		const card = root.getByTestId( 'sortcapy-shadow-card' );
 
 		await card
 			.getByRole( 'switch', { name: 'Compare with a shadow model' } )
 			.click();
-		const models = card.getByRole( 'table', {
-			name: 'Possible shadow models at OpenRouter',
-		} );
-		await expect(
-			models
-				.locator( 'tr', {
-					has: page.getByText( 'typesafe/jev-1.16', { exact: true } ),
-				} )
-				.getByRole( 'radio' )
-		).toBeDisabled();
-		await models
-			.locator( 'tr', {
-				has: page.getByText( 'google/gemini-decision-1' ),
-			} )
-			.getByRole( 'radio' )
+		await card
+			.getByRole( 'combobox', { name: 'Model to compare' } )
 			.click();
+		await expect(
+			root.getByRole( 'option', { name: 'Jev 1.16 (the active model)' } )
+		).toBeDisabled();
+		await root.getByRole( 'option', { name: 'Gemini Decision 1' } ).click();
 
 		await expect( card.getByTestId( 'sortcapy-shadow-zdr' ) ).toContainText(
 			'it also applies to the active model’s calls'
 		);
 		await expect(
-			card.getByRole( 'button', { name: 'Save the shadow model' } )
+			root.getByRole( 'button', { name: 'Save', exact: true } )
 		).toBeDisabled();
+		await root
+			.getByRole( 'button', { name: /^Privacy at the provider/ } )
+			.click();
 		await expect(
-			page
-				.locator( '#sortcapy-root' )
-				.getByRole( 'switch', { name: 'Zero data retention only' } )
+			root.getByRole( 'switch', { name: 'Zero data retention only' } )
 		).toBeChecked();
 		await card.scrollIntoViewIfNeeded();
 		await screenshot( page, '02-shadow-zdr-refused' );
@@ -203,17 +197,16 @@ test.describe( 'The shadow model', () => {
 
 		// The setting: Gemini Decision 1 at Google AI Studio, its own key.
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
-		const card = page.getByTestId( 'sortcapy-shadow-card' );
+		const root = page.locator( '#sortcapy-root' );
+		await root.getByRole( 'button', { name: /^Shadow model/ } ).click();
+		const card = root.getByTestId( 'sortcapy-shadow-card' );
 		await card
 			.getByRole( 'switch', { name: 'Compare with a shadow model' } )
 			.click();
 		await card
 			.getByRole( 'combobox', { name: 'Provider of the shadow model' } )
 			.click();
-		await page
-			.locator( '#sortcapy-root' )
-			.getByRole( 'option', { name: 'Google AI Studio' } )
-			.click();
+		await root.getByRole( 'option', { name: 'Google AI Studio' } ).click();
 		await card
 			.getByLabel( 'API key for Google AI Studio' )
 			.fill( GOOGLE_KEY );
@@ -223,10 +216,8 @@ test.describe( 'The shadow model', () => {
 		).toContainText(
 			'Active model: Jev 1.16, $0.042 per million input tokens. Shadow model: Gemini Decision 1, $0.10.'
 		);
-		await card
-			.getByRole( 'button', { name: 'Save the shadow model' } )
-			.click();
-		await expect( card.getByText( 'Shadow model saved.' ) ).toBeVisible();
+		await root.getByRole( 'button', { name: 'Save', exact: true } ).click();
+		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
 		expect( await page.content() ).not.toContain( GOOGLE_KEY );
 		let settings = await requestUtils.rest< SettingsResponse >( {
 			path: '/sortcapy/v1/settings',
@@ -281,7 +272,6 @@ test.describe( 'The shadow model', () => {
 
 		// The comparison.
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-quality' );
-		const root = page.locator( '#sortcapy-root' );
 		const comparison = root.getByTestId( 'sortcapy-shadow-comparison' );
 		await expect(
 			comparison.getByTestId( 'sortcapy-agreement' )

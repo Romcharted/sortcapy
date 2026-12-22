@@ -92,6 +92,7 @@ final class WeeklySummary {
 			'review_url'      => admin_url( 'admin.php?page=' . Menu::REVIEW_SLUG ),
 			'dashboard_url'   => admin_url( 'admin.php?page=' . Menu::SLUG ),
 			'settings_url'    => admin_url( 'admin.php?page=' . Menu::SETTINGS_SLUG ),
+			'manage_url'      => admin_url( 'admin.php?page=' . Menu::SETTINGS_SLUG . '&section=email' ),
 			'unsubscribe_url' => $listed ? $this->unsubscribe->url( (int) $user->ID ) : null,
 			'logo_src'        => $embed ? 'cid:' . self::LOGO_CID : self::logo_data_uri(),
 		);

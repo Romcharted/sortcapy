@@ -161,7 +161,7 @@ describe( 'ModelPicker', () => {
 		).toBeNull();
 	} );
 
-	it( 'sorts the models by input price, highest first', async () => {
+	it( 'sorts the models by price, highest first', async () => {
 		const user = userEvent.setup();
 		render(
 			<ModelPicker
@@ -173,7 +173,7 @@ describe( 'ModelPicker', () => {
 
 		// Numbers sort from the highest first (TanStack Table's default).
 		await user.click(
-			screen.getByRole( 'button', { name: /Input, per 1M tokens/ } )
+			screen.getByRole( 'button', { name: /Price per 1M tokens/ } )
 		);
 		const rows = screen.getAllByRole( 'row' ).slice( 1 );
 		expect( within( rows[ 0 ]! ).getByText( '$0.10' ) ).toBeInTheDocument();

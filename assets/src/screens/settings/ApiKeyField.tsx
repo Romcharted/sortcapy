@@ -169,7 +169,7 @@ export function ApiKeyField( {
 				autoCapitalize="off"
 				autoCorrect="off"
 				aria-describedby={ helpId }
-				className="sc:max-w-md"
+				className="sc:max-w-md sc:max-sm:h-11"
 				data-testid="sortcapy-key-input"
 			/>
 			<div
@@ -185,7 +185,7 @@ export function ApiKeyField( {
 						href={ provider.key_url }
 						target="_blank"
 						rel="noopener noreferrer"
-						className="sc:inline-flex sc:items-center sc:gap-1 sc:text-primary sc:underline sc:underline-offset-4"
+						className="sc:inline-flex sc:min-h-6 sc:items-center sc:gap-1 sc:text-primary sc:underline sc:underline-offset-4"
 					>
 						{ sprintf(
 							/* translators: %s: provider name. */
@@ -228,8 +228,10 @@ export function ApiKeyField( {
 						onOpenChange={ setConfirmOpen }
 					>
 						<Button
+							type="button"
 							variant="ghost"
 							size="sm"
+							className="sc:max-sm:h-11"
 							disabled={ busy }
 							onClick={ () => setConfirmOpen( true ) }
 						>

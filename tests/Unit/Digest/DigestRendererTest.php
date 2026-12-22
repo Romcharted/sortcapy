@@ -109,6 +109,7 @@ final class DigestRendererTest extends TestCase {
 			'review_url'      => 'https://example.org/wp-admin/admin.php?page=sortcapy-review',
 			'dashboard_url'   => 'https://example.org/wp-admin/admin.php?page=sortcapy',
 			'settings_url'    => 'https://example.org/wp-admin/admin.php?page=sortcapy-settings',
+			'manage_url'      => 'https://example.org/wp-admin/admin.php?page=sortcapy-settings&section=email',
 			'unsubscribe_url' => 'https://example.org/wp-admin/admin-post.php?action=sortcapy_digest_unsubscribe&user=3&token=abc',
 			'logo_src'        => 'cid:sortcapy-logo',
 		);
@@ -148,6 +149,8 @@ final class DigestRendererTest extends TestCase {
 		$this->assertStringContainsString( 'page=sortcapy-review', $html );
 		$this->assertStringContainsString( 'Open the review queue', $html );
 		$this->assertStringContainsString( 'action=sortcapy_digest_unsubscribe&amp;user=3&amp;token=abc', $html );
+		// The setting has its own section on the settings page.
+		$this->assertStringContainsString( 'page=sortcapy-settings&amp;section=email', $html );
 	}
 
 	public function test_the_plain_text_part_says_the_same(): void {
@@ -170,6 +173,7 @@ final class DigestRendererTest extends TestCase {
 		$this->assertStringContainsString( '- Comments <script>alert(1)</script>: 1,000 decisions, 980 automatic, 5 for a person', $text );
 		$this->assertStringContainsString( 'And 2 more Sources, on the Overview.', $text );
 		$this->assertStringContainsString( "Needs your attention\n- OpenRouter refused the SortCapy API key", $text );
+		$this->assertStringContainsString( 'Manage the weekly summary: https://example.org/wp-admin/admin.php?page=sortcapy-settings&section=email', $text );
 		$this->assertStringContainsString( 'Unsubscribe: https://example.org/wp-admin/admin-post.php?action=sortcapy_digest_unsubscribe&user=3&token=abc', $text );
 		$this->assertStringNotContainsString( '<', str_replace( '<script>alert(1)</script>', '', $text ) );
 	}

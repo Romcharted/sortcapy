@@ -54,7 +54,7 @@ function hasZeroDataRetentionRouting( provider: ProviderInfo ): boolean {
  *
  * @param model Selected model.
  */
-function familyNote( model: ModelInfo ): string {
+export function familyNote( model: ModelInfo ): string {
 	switch ( model.family ) {
 		case 'clef':
 			return __(
@@ -95,11 +95,9 @@ function familyNote( model: ModelInfo ): string {
  * @param root0.provider
  * @param root0.value
  * @param root0.onChange
- * @param root0.idPrefix   Prefix of the element ids (two pickers on one screen).
- * @param root0.label      Label of the group.
- * @param root0.tableLabel Accessible name of the table.
- * @param root0.disabled   Model that cannot be chosen (the active one, for the shadow model).
- * @param root0.showNotes  Whether to show what SortCapy sends and the family note.
+ * @param root0.idPrefix  Prefix of the element ids (two pickers on one screen).
+ * @param root0.label     Label of the group.
+ * @param root0.showNotes Whether to show what SortCapy sends and the family note.
  */
 export function ModelPicker( {
 	provider,
@@ -107,8 +105,6 @@ export function ModelPicker( {
 	onChange,
 	idPrefix = 'sortcapy-model',
 	label,
-	tableLabel,
-	disabled,
 	showNotes = true,
 }: {
 	provider: ProviderInfo;
@@ -116,8 +112,6 @@ export function ModelPicker( {
 	onChange: ( model: string ) => void;
 	idPrefix?: string;
 	label?: string;
-	tableLabel?: string;
-	disabled?: string;
 	showNotes?: boolean;
 } ) {
 	const model =
@@ -139,7 +133,6 @@ export function ModelPicker( {
 							<RadioGroupItem
 								id={ id }
 								value={ item.id }
-								disabled={ item.id === disabled }
 								className="sc:mt-0.5"
 							/>
 							<div className="sc:flex sc:flex-col sc:gap-1">
@@ -157,14 +150,6 @@ export function ModelPicker( {
 								<code className="sc:text-xs sc:text-muted-foreground">
 									{ item.id }
 								</code>
-								{ item.id === disabled && (
-									<span className="sc:text-xs sc:text-muted-foreground">
-										{ __(
-											'The active model.',
-											'sortcapy'
-										) }
-									</span>
-								) }
 								{ routing && ! item.zero_data_retention && (
 									<span className="sc:text-xs sc:text-muted-foreground">
 										{ __(
@@ -179,27 +164,28 @@ export function ModelPicker( {
 				},
 			},
 			{
-				id: 'input',
+				id: 'price',
 				accessorKey: 'list_price',
 				header: ( { column } ) => (
 					<DataTableColumnHeader
 						column={ column }
-						title={ __( 'Input, per 1M tokens', 'sortcapy' ) }
+						title={ __( 'Price per 1M tokens', 'sortcapy' ) }
 					/>
 				),
 				cell: ( { row } ) => (
-					<span className="sc:font-medium sc:tabular-nums">
-						{ formatPricePerMillion( row.original.list_price ) }
-					</span>
-				),
-			},
-			{
-				id: 'output',
-				accessorKey: 'output_price',
-				header: __( 'Output, per 1M tokens', 'sortcapy' ),
-				cell: ( { row } ) => (
-					<span className="sc:tabular-nums">
-						{ formatPricePerMillion( row.original.output_price ) }
+					<span className="sc:flex sc:flex-col sc:tabular-nums">
+						<span className="sc:font-medium">
+							{ formatPricePerMillion( row.original.list_price ) }
+						</span>
+						<span className="sc:text-xs sc:text-muted-foreground">
+							{ sprintf(
+								/* translators: %s: price in USD, or "Free". */
+								__( 'Output: %s', 'sortcapy' ),
+								formatPricePerMillion(
+									row.original.output_price
+								)
+							) }
+						</span>
 					</span>
 				),
 			},
@@ -257,7 +243,7 @@ export function ModelPicker( {
 				),
 			},
 		],
-		[ provider.default_model, routing, idPrefix, disabled ]
+		[ provider.default_model, routing, idPrefix ]
 	);
 
 	return (
@@ -278,14 +264,11 @@ export function ModelPicker( {
 				<DataTable
 					columns={ columns }
 					data={ provider.models }
-					label={
-						tableLabel ??
-						sprintf(
-							/* translators: %s: provider name. */
-							__( 'Models available on %s', 'sortcapy' ),
-							provider.label
-						)
-					}
+					label={ sprintf(
+						/* translators: %s: provider name. */
+						__( 'Models available on %s', 'sortcapy' ),
+						provider.label
+					) }
 					getRowId={ ( item ) => item.id }
 					initialPageSize={ 50 }
 				/>
@@ -298,7 +281,7 @@ export function ModelPicker( {
 					{ sprintf(
 						/* translators: 1: model name, 2: number of characters. */
 						__(
-							'SortCapy sends %1$s at most %2$s characters of text per object, and text only for now. Prices are the provider’s list prices; you can change the price used for estimates below.',
+							'SortCapy sends %1$s at most %2$s characters of text per object. Prices are the provider’s list prices; you can change the price used for estimates below.',
 							'sortcapy'
 						),
 						model.label,

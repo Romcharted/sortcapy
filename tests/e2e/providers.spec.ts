@@ -95,6 +95,9 @@ test.describe( 'Cloudflare and model limits', () => {
 		await expect(
 			root.getByTestId( 'sortcapy-key-cloudflare-hint' )
 		).toContainText( 'Account › Workers AI › Read' );
+		await root
+			.getByRole( 'button', { name: /^Privacy at the provider/ } )
+			.click();
 		await expect(
 			root.getByRole( 'switch', {
 				name: 'Keep content out of gateway logs',
@@ -109,13 +112,16 @@ test.describe( 'Cloudflare and model limits', () => {
 			)
 		).toBeVisible();
 		await expect(
-			root.getByRole( 'button', { name: 'Save settings' } )
+			root.getByRole( 'button', { name: 'Save', exact: true } )
 		).toBeDisabled();
 
 		await account.fill( ACCOUNT );
 		await root.getByLabel( 'API key', { exact: true } ).fill( TOKEN );
 
 		// The models side by side, with their prices.
+		await root
+			.getByRole( 'button', { name: 'Compare all models' } )
+			.click();
 		const models = root.getByRole( 'table', {
 			name: 'Models available on Cloudflare',
 		} );
@@ -140,6 +146,9 @@ test.describe( 'Cloudflare and model limits', () => {
 		await expect(
 			root.getByText( /Cloudflare publishes Clef without a version/ )
 		).toBeVisible();
+		await root
+			.getByRole( 'button', { name: /^Price used for estimates/ } )
+			.click();
 		await expect(
 			root.getByLabel(
 				'Price of Clef Flash per million input tokens (USD)'
@@ -147,7 +156,7 @@ test.describe( 'Cloudflare and model limits', () => {
 		).toHaveValue( '0.038' );
 		await screenshot( page, '01-cloudflare-settings' );
 
-		await root.getByRole( 'button', { name: 'Save settings' } ).click();
+		await root.getByRole( 'button', { name: 'Save', exact: true } ).click();
 		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
 		expect( await page.content() ).not.toContain( TOKEN );
 
