@@ -91,7 +91,11 @@ final class StatsController extends WP_REST_Controller {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function get_item( $request ) {
-		$report = array( 'has_key' => $this->gate->is_configured() ) + $this->stats->report( (int) $request['days'], time() );
+		$days   = (int) $request['days'];
+		$now    = time();
+		$report = array( 'has_key' => $this->gate->is_configured() ) + $this->stats->report( $days, $now );
+
+		$report['previous'] = $this->stats->previous( $days, $now );
 		// What the shadow model spent this month, apart from the decisions'
 		// cost: the Cost tile keeps the real cost alone.
 		$shadow           = $this->shadow->describe();
@@ -226,6 +230,11 @@ final class StatsController extends WP_REST_Controller {
 								'type'                 => 'object',
 								'additionalProperties' => $integer,
 							),
+							'failed'  => array(
+								'description'          => __( 'Part of the decisions of each source that got no answer.', 'sortcapy' ),
+								'type'                 => 'object',
+								'additionalProperties' => $integer,
+							),
 						),
 					),
 				),
@@ -305,6 +314,18 @@ final class StatsController extends WP_REST_Controller {
 							'type'        => array( 'string', 'null' ),
 							'format'      => 'date-time',
 						),
+					),
+				),
+				'previous'    => array(
+					'description' => __( 'The main figures of the period just before, as long. Null when there is no data from its first day.', 'sortcapy' ),
+					'type'        => array( 'object', 'null' ),
+					'properties'  => array(
+						'decisions'    => $integer,
+						'errors'       => $integer,
+						'spam_stopped' => $integer,
+						'cost_nanos'   => $integer,
+						'feedback'     => $integer,
+						'accuracy'     => $share,
 					),
 				),
 			),
