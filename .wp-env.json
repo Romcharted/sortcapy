@@ -17,6 +17,6 @@
 		"SCRIPT_DEBUG": true
 	},
 	"lifecycleScripts": {
-		"afterStart": "wp-env run cli wp eval-file wp-content/plugins/sortcapy/tools/wp-env/after-start.php woocommerce@11.2.2 contact-form-7@6.2.4.1 flamingo@2.6.4 wpforms-lite@2.0.4 fluentform@6.2.17 forminator@1.58.4 ninja-forms@3.16.0 advanced-custom-fields@6.8.11 formidable@7.0 bbpress@2.6.21 buddypress@14.5.4 mcp-adapter@0.7.1 customer-reviews-woocommerce@5.128.0 query-monitor plugin-check"
+		"afterStart": "wp-env run cli wp eval-file wp-content/plugins/sortcapy/tools/wp-env/after-start.php woocommerce@11.4.1 contact-form-7@6.2.6 flamingo@2.7.0 wpforms-lite@2.0.6 fluentform@7.0.1 forminator@1.59.0 ninja-forms@3.16.4 advanced-custom-fields@6.8.13.1 formidable@7.3 bbpress@2.6.25 buddypress@14.5.7 mcp-adapter@0.7.4 customer-reviews-woocommerce@5.133.0 query-monitor plugin-check"
 	}
 }

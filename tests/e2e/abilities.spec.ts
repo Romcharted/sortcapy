@@ -1,6 +1,6 @@
 /**
  * The SortCapy abilities over the Abilities REST API and over MCP,
- * through MCP Adapter 0.7.1 (installed on the wp-env sites only, never shipped
+ * through MCP Adapter 0.7.4 (installed on the wp-env sites only, never shipped
  * with the plugin). No screen: requests only, as an AI agent would send them.
  * The provider answers come from the E2E Jev mock.
  */

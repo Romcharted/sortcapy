@@ -486,7 +486,7 @@ Signed (HMAC-SHA256 over the timestamp and the body, a secret encrypted at rest 
 
 ### Development
 
-`.wp-env.json` and `.wp-env.test.json` pin CF7 6.2.4.1, Flamingo 2.6.4, WPForms Lite 2.0.4 and Fluent Forms 6.2.17 (`after-start.php slug@version`), and the integration bootstrap loads them. `tools/wp-env/sortcapy-dev-mailbox.php` keeps every e-mail of both sites under Tools > Mailbox (dev); PHPUnit keeps its own MockPHPMailer.
+`.wp-env.json` and `.wp-env.test.json` pin the third-party plugins (`after-start.php slug@version`), and the integration bootstrap loads them. The versions named in this file and in [sources.md](sources.md) are those whose code was read; the pinned ones, which may be newer, are those the tests run against. `tools/wp-env/sortcapy-dev-mailbox.php` keeps every e-mail of both sites under Tools > Mailbox (dev); PHPUnit keeps its own MockPHPMailer.
 
 ## Forminator and Ninja Forms
 
@@ -645,7 +645,7 @@ Details, schemas and client setup: [abilities.md](abilities.md).
   - There is no decision row, meta or log. It reuses `DecisionPolicy::status()`, `Source::choice()` and `Source::flags()`.
   - In demo mode, or without a key, it answers an error, never a simulated result.
   - It is the code first written as `sortcapy/classify-text` alongside calibration (reverted when the scope changed), renamed.
-- **MCP Adapter is never shipped.** The wp-env sites install `mcp-adapter@0.7.1` from wordpress.org (`tools/wp-env/after-start.php`), like the other test plugins. The plugin and its Composer and npm manifests do not reference it.
+- **MCP Adapter is never shipped.** The wp-env sites install `mcp-adapter@0.7.4` from wordpress.org (`tools/wp-env/after-start.php`), like the other test plugins. The plugin and its Composer and npm manifests do not reference it.
   - Its default server (`/wp-json/mcp/mcp-adapter-default-server`, or `wp mcp-adapter serve` over STDIO) reaches public abilities through three tools: discover, get info and execute.
   - The ability's own permission is checked on each call.
 

@@ -93,7 +93,8 @@ final class HealthRouteTest extends TestCase {
 		);
 		$this->assertTrue( $data['action_scheduler']['ready'] );
 		$this->assertMatchesRegularExpression( '/^\d+\.\d+\.\d+$/', $data['action_scheduler']['version'] );
-		$this->assertSame( 'sortcapy', $data['action_scheduler']['source'] );
+		// WooCommerce may bundle the same version: the first copy registered then serves both.
+		$this->assertContains( $data['action_scheduler']['source'], array( 'sortcapy', 'woocommerce' ) );
 		$this->assertGreaterThanOrEqual( 1, $data['action_scheduler']['copies'] );
 	}
 

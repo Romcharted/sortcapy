@@ -182,7 +182,7 @@ curl -u 'admin:xxxx xxxx xxxx xxxx xxxx xxxx' -H 'Content-Type: application/json
 
 ## Connecting an agent through MCP Adapter
 
-[MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) (tested with 0.7.1) is the official WordPress plugin that serves abilities over MCP:
+[MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) (tested with 0.7.4) is the official WordPress plugin that serves abilities over MCP:
 
 1. Install and activate it from Plugins > Add New (search for "MCP Adapter").
 2. Its default server, `mcp-adapter-default-server`, exposes three tools that reach every public ability, SortCapy's included:
@@ -271,4 +271,4 @@ Add the same `mcpServers` object to `.cursor/mcp.json` in your project, or to `~
   - the HTTP verbs;
   - the same refusals as `POST /sources/{id}`;
   - that nothing is written by `classify`.
-- End-to-end test: `tests/e2e/abilities.spec.ts`. It covers the REST API, and MCP over HTTP with MCP Adapter 0.7.1, which the wp-env sites install (`.wp-env.json`, `.wp-env.test.json`).
+- End-to-end test: `tests/e2e/abilities.spec.ts`. It covers the REST API, and MCP over HTTP with MCP Adapter 0.7.4, which the wp-env sites install (`.wp-env.json`, `.wp-env.test.json`).

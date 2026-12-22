@@ -91,6 +91,12 @@ tests_add_filter(
 			Forminator_Database_Tables::install_database_tables();
 		}
 		if ( class_exists( 'FrmMigrate' ) ) {
+			// On a fresh database Formidable imports its sample form, which
+			// would define WP_IMPORTING as true for the whole run: Formidable
+			// and bbPress then send no e-mail.
+			if ( ! defined( 'WP_IMPORTING' ) ) {
+				define( 'WP_IMPORTING', false );
+			}
 			( new FrmMigrate() )->upgrade();
 		}
 		if ( class_exists( 'NF_Database_Migrations' ) ) {

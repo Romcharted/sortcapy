@@ -7,7 +7,7 @@
  * - Installs the given wordpress.org plugins and activates them: `slug` for
  *   the latest stable release, `slug@1.2.3` for a pinned version (the form
  *   plugins are pinned, so that the hooks SortCapy uses are tested against
- *   the versions docs/sources.md cites). WP-CLI is used instead of wp-env's "plugins" key because a
+ *   known versions). WP-CLI is used instead of wp-env's "plugins" key because a
  *   zip URL names the plugin folder after the file (woocommerce.latest-stable/).
  * - Activates SortCapy.
  * - Silences WooCommerce's first-run onboarding so wp-admin and the E2E tests
