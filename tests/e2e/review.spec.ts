@@ -486,7 +486,10 @@ test.describe( 'Review', () => {
 		await expect( accuracy ).toContainText( '%' );
 		await expect( accuracy ).toContainText( 'reviewed' );
 		await expect(
-			page.getByRole( 'table', { name: 'Accuracy per source' } )
+			page.getByTestId( 'sortcapy-by-integration' )
+		).toContainText( 'Comments' );
+		await expect(
+			page.getByRole( 'table', { name: 'Items sorted per day' } )
 		).toContainText( 'Comments' );
 		await expect(
 			page.getByRole( 'group', { name: 'Period' } )

@@ -50,6 +50,16 @@ export interface CategoryVolume {
 	auto: number;
 }
 
+/** Main figures of the period just before, as long as the one shown. */
+export interface PreviousPeriod {
+	decisions: number;
+	errors: number;
+	spam_stopped: number;
+	cost_nanos: number;
+	feedback: number;
+	accuracy: number | null;
+}
+
 /** Response of GET /sortcapy/v1/stats (see src/Review/Stats.php). */
 export interface StatsReport {
 	has_key: boolean;
@@ -63,6 +73,8 @@ export interface StatsReport {
 		correct: number;
 		accuracy: number | null;
 	};
+	/** Null when there is no data from its first day: nothing to compare. */
+	previous?: PreviousPeriod | null;
 	/** Spam categories (spam, bot): stopped automatically, held for a human. */
 	spam?: { stopped: number; held: number };
 	/** Messages per Source and category, in the order of the Sources. */
@@ -72,6 +84,8 @@ export interface StatsReport {
 		date: string;
 		total: number;
 		sources: Record< string, number >;
+		/** Part of `sources` that got no answer. */
+		failed?: Record< string, number >;
 	} >;
 	sources: SourceStats[];
 	calibration: CalibrationBand[];

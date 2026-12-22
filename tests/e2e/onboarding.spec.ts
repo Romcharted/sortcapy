@@ -141,11 +141,11 @@ test.describe( 'Setup assistant', () => {
 		await setup
 			.getByRole( 'button', { name: 'Go to the dashboard' } )
 			.click();
-		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
+		await expect( page.getByTestId( 'sortcapy-overview' ) ).toBeVisible();
 
 		// Finished: the assistant does not come back.
 		await page.reload();
-		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
+		await expect( page.getByTestId( 'sortcapy-overview' ) ).toBeVisible();
 		await expect( page.getByTestId( 'sortcapy-setup' ) ).toHaveCount( 0 );
 	} );
 
@@ -219,7 +219,7 @@ test.describe( 'Demo mode', () => {
 		// The dashboard, with sample figures.
 		const banner = page.getByTestId( 'sortcapy-demo-banner' );
 		await expect( banner ).toContainText( 'Demo mode: sample data' );
-		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
+		await expect( page.getByTestId( 'sortcapy-overview' ) ).toBeVisible();
 		await screenshot( page, 'en-08-demo-dashboard' );
 
 		// The review queue: a simulated confirmation.

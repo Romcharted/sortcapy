@@ -447,6 +447,8 @@ export function demoStats( days: number ): StatsReport {
 			date: iso( i * DAY ).slice( 0, 10 ),
 			total: c + f + r,
 			sources: { comments: c, cf7: f, registrations: r },
+			// The only failed call, today.
+			failed: i === 0 ? { comments: 1 } : {},
 		} );
 	}
 	const total = comments + forms + registrations;
@@ -499,6 +501,15 @@ export function demoStats( days: number ): StatsReport {
 			feedback,
 			correct,
 			accuracy: feedback > 0 ? correct / feedback : null,
+		},
+		// A little less of everything the period before.
+		previous: {
+			decisions: Math.round( total * 0.91 ),
+			errors: 0,
+			spam_stopped: Math.round( stopped * 0.87 ),
+			cost_nanos: nanos( Math.round( total * 0.91 ) ),
+			feedback: Math.round( feedback * 0.8 ),
+			accuracy: 0.92,
 		},
 		spam: { stopped, held },
 		by_category: byCategory,

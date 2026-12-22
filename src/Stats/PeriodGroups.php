@@ -39,6 +39,20 @@ final class PeriodGroups {
 	}
 
 	/**
+	 * First local date with data, stored or raw; null when there is none.
+	 */
+	public function oldest(): ?string {
+		$decision = $this->repo->oldest_decision();
+		$dates    = array_filter(
+			array(
+				$this->repo->oldest_day(),
+				null === $decision ? null : $this->days()->date_of_utc( $decision ),
+			)
+		);
+		return array() === $dates ? null : min( $dates );
+	}
+
+	/**
 	 * Groups of the local days $first to $last (both included).
 	 *
 	 * @param string      $first  First local date.

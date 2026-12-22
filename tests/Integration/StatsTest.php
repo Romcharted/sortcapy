@@ -168,6 +168,46 @@ final class StatsTest extends SourceTestCase {
 		$this->assertSame( '2026-10-07T00:00:00+00:00', $report['period']['since'] );
 	}
 
+	public function test_previous_period_has_the_same_figures_one_period_later(): void {
+		$current = $this->report();
+
+		// Thirty days later, the whole period is the one before.
+		$previous = $this->container_get( Stats::class )->previous( 30, self::NOW + 30 * DAY_IN_SECONDS );
+
+		$this->assertSame(
+			array(
+				'decisions'    => $current['totals']['decisions'],
+				'errors'       => $current['totals']['errors'],
+				'spam_stopped' => $current['spam']['stopped'],
+				'cost_nanos'   => $current['totals']['cost_nanos'],
+				'feedback'     => $current['totals']['feedback'],
+				'accuracy'     => $current['totals']['accuracy'],
+			),
+			$previous
+		);
+	}
+
+	public function test_previous_period_ends_where_the_period_starts(): void {
+		// Seen from 6 November: 26 September (the first decision, 40 days
+		// before 5 November) to 16 October. Nothing of November counts.
+		$this->assertSame(
+			array(
+				'decisions'    => 1,
+				'errors'       => 0,
+				'spam_stopped' => 1,
+				'cost_nanos'   => 12000,
+				'feedback'     => 0,
+				'accuracy'     => null,
+			),
+			$this->container_get( Stats::class )->previous( 21, self::NOW + DAY_IN_SECONDS )
+		);
+	}
+
+	public function test_no_previous_period_before_the_first_decision(): void {
+		// The first decision is 40 days old, the period before starts 59 days ago.
+		$this->assertNull( $this->container_get( Stats::class )->previous( 30, self::NOW ) );
+	}
+
 	public function test_spam_stopped_and_messages_by_category(): void {
 		$report = $this->report();
 
@@ -222,6 +262,7 @@ final class StatsTest extends SourceTestCase {
 				'date'    => '2026-11-04',
 				'total'   => 2,
 				'sources' => array( 'comments' => 2 ),
+				'failed'  => array(),
 			),
 			$days[28]
 		);
@@ -233,6 +274,7 @@ final class StatsTest extends SourceTestCase {
 					'comments' => 3,
 					'reviews'  => 1,
 				),
+				'failed'  => array( 'comments' => 1 ),
 			),
 			$days[29]
 		);

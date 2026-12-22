@@ -20,7 +20,8 @@ export type StatsState =
 	| { status: 'success'; report: StatsReport };
 
 /**
- * Loads the dashboard figures for a period, again when it changes.
+ * Loads the figures of the Overview for a period, again when it changes. The
+ * previous figures stay visible while the next load.
  *
  * @param days Number of days, today included.
  */
@@ -37,7 +38,7 @@ export function useStats( days: number ): {
 		let cancelled = false;
 		setState( ( current ) => ( {
 			status: 'loading',
-			report: current.status === 'success' ? current.report : undefined,
+			report: current.status === 'error' ? undefined : current.report,
 		} ) );
 		fetchStats( days )
 			.then( ( report ) => {

@@ -71,7 +71,7 @@ export function App( {
 		screen === 'home' && canManage && onboarding && ! demo
 	);
 
-	let current = <HomeScreen canManage={ canManage } />;
+	let current = <HomeScreen canManage={ canManage } demo={ demo } />;
 	if ( assistant ) {
 		current = <SetupAssistant onClose={ () => setAssistant( false ) } />;
 	} else if ( screen === 'review' ) {

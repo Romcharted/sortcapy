@@ -228,6 +228,40 @@ final class Stats {
 	}
 
 	/**
+	 * The main figures of the period just before the one of report(), as
+	 * long, to compare them. Null when SortCapy has no data from the start of
+	 * that period: a few days compared with a month would mislead.
+	 *
+	 * @param int $days Period of report(), 1 to MAX_DAYS.
+	 * @param int $now  Unix time.
+	 * @return array{decisions: int, errors: int, spam_stopped: int, cost_nanos: int, feedback: int, accuracy: float|null}|null
+	 */
+	public function previous( int $days, int $now ): ?array {
+		$days   = max( 1, min( self::MAX_DAYS, $days ) );
+		$bounds = $this->periods->days();
+		$end    = DayBounds::shift( $bounds->date_of( $now ), 1 - $days );
+		$first  = DayBounds::shift( $end, -$days );
+		$oldest = $this->periods->oldest();
+		if ( null === $oldest || $oldest > $first ) {
+			return null;
+		}
+
+		$groups    = $this->periods->load( $first, DayBounds::shift( $end, -1 ) )['groups'];
+		$by_status = self::sum_by( $groups, 'status' );
+		$accuracy  = $this->stats->accuracy( $bounds->start( $first ), $bounds->start( $end ) );
+		$feedback  = array_sum( array_column( $accuracy, 'feedback' ) );
+
+		return array(
+			'decisions'    => array_sum( $by_status ),
+			'errors'       => $by_status['error'] ?? 0,
+			'spam_stopped' => self::spam( $groups )['stopped'],
+			'cost_nanos'   => array_sum( array_column( $groups, 'cost_nanos' ) ),
+			'feedback'     => $feedback,
+			'accuracy'     => self::ratio( array_sum( array_column( $accuracy, 'correct' ) ), $feedback ),
+		);
+	}
+
+	/**
 	 * Spam stopped over the period: the decisions of a spam category
 	 * (`spam`, or `bot` for the registration Sources) applied
 	 * automatically, and those held for a human (suggested or waiting for
@@ -320,13 +354,14 @@ final class Stats {
 	}
 
 	/**
-	 * One entry per day of the period, empty days included.
+	 * One entry per day of the period, empty days included. `failed` is the
+	 * part of `sources` the model gave no answer for.
 	 *
 	 * @param array[]  $groups Daily groups.
 	 * @param string[] $dates  Every local date of the period.
 	 * @phpstan-param list<Group> $groups
 	 * @phpstan-param list<string> $dates
-	 * @return list<array{date: string, total: int, sources: array<string, int>}>
+	 * @return list<array{date: string, total: int, sources: array<string, int>, failed: array<string, int>}>
 	 */
 	private static function days( array $groups, array $dates ): array {
 		$by_day = array();
@@ -335,6 +370,7 @@ final class Stats {
 				'date'    => $date,
 				'total'   => 0,
 				'sources' => array(),
+				'failed'  => array(),
 			);
 		}
 		foreach ( $groups as $group ) {
@@ -343,9 +379,13 @@ final class Stats {
 			}
 			$by_day[ $group['date'] ]['total']                      += $group['decisions'];
 			$by_day[ $group['date'] ]['sources'][ $group['source'] ] = ( $by_day[ $group['date'] ]['sources'][ $group['source'] ] ?? 0 ) + $group['decisions'];
+			if ( Decision::ERROR === $group['status'] ) {
+				$by_day[ $group['date'] ]['failed'][ $group['source'] ] = ( $by_day[ $group['date'] ]['failed'][ $group['source'] ] ?? 0 ) + $group['decisions'];
+			}
 		}
 		foreach ( $by_day as $date => $day ) {
 			ksort( $by_day[ $date ]['sources'] );
+			ksort( $by_day[ $date ]['failed'] );
 		}
 		return array_values( $by_day );
 	}

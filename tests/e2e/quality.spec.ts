@@ -212,18 +212,6 @@ test.describe( 'Quality', () => {
 		await shot( page, 'en-04-model-versions' );
 	} );
 
-	test( 'the dashboard reads the daily statistics, latency marked ≈', async ( {
-		admin,
-		page,
-	} ) => {
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
-		const latency = page.getByTestId( 'sortcapy-stat-latency' );
-		await expect( latency ).toContainText( '≈' );
-		await latency.getByRole( 'button', { name: /Approximate:/ } ).focus();
-		await expect( page.getByRole( 'tooltip' ) ).toBeVisible();
-		await shot( page, 'en-05-dashboard-latency' );
-	} );
-
 	test( 'the labelled data downloads without any text', async ( {
 		admin,
 		page,
@@ -290,11 +278,5 @@ test.describe( 'Quality', () => {
 			'Exporter les données étiquetées'
 		);
 		await screenshot( page, 'fr-01-quality-page' );
-
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
-		await expect(
-			page.getByTestId( 'sortcapy-stat-latency' )
-		).toContainText( '≈' );
-		await screenshot( page, 'fr-02-dashboard' );
 	} );
 } );

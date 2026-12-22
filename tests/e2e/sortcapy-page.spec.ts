@@ -1,18 +1,20 @@
 /**
- * The SortCapy menu and dashboard: menu entries, statistics, status table,
- * and the dialog animation (on the Integrations screen, now that the dashboard
- * has no demo dialog).
+ * The SortCapy menu and the Overview: menu entries, with and without a key,
+ * the status table of Settings, and the dialog animation (on the Integrations
+ * screen).
  */
 import { test, expect } from './fixtures';
 
-interface Health {
-	plugin_version: string;
-}
+const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 
-test.describe( 'SortCapy dashboard', () => {
+test.describe( 'SortCapy Overview', () => {
 	test.beforeEach( async ( { admin, page } ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
-		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
+		await expect(
+			page
+				.getByTestId( 'sortcapy-overview' )
+				.or( page.getByTestId( 'sortcapy-welcome' ) )
+		).toBeVisible();
 	} );
 
 	test( 'is reachable from its menu entry, with its sub-pages', async ( {
@@ -57,43 +59,77 @@ test.describe( 'SortCapy dashboard', () => {
 		).toBeGreaterThan( 0 );
 	} );
 
-	test( 'shows the version, the statistics and the system status', async ( {
+	test( 'leads to the setup assistant, then shows the figures once there is a key', async ( {
+		admin,
 		page,
 		requestUtils,
 	} ) => {
-		const health = await requestUtils.rest< Health >( {
-			path: '/sortcapy/v1/health',
-		} );
 		const root = page.locator( '#sortcapy-root' );
+		const removeKey = () =>
+			requestUtils.rest( {
+				method: 'DELETE',
+				path: '/sortcapy/v1/settings/key',
+				params: { provider: 'openrouter' },
+			} );
 
-		await expect(
-			root.getByRole( 'heading', { level: 1, name: 'Overview' } )
-		).toBeVisible();
-		await expect( root.getByTestId( 'sortcapy-version' ) ).toHaveText(
-			`Version ${ health.plugin_version }`
-		);
-		await expect(
-			root.getByRole( 'group', { name: 'Period' } )
-		).toBeVisible();
+		await removeKey();
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
 		await expect(
 			root
-				.getByTestId( 'sortcapy-stats-empty' )
-				.or( root.getByTestId( 'sortcapy-stat-decisions' ) )
-		).toBeVisible();
-		await expect( root.getByText( 'Requirements met' ) ).toBeVisible();
+				.getByTestId( 'sortcapy-welcome' )
+				.getByRole( 'link', { name: 'Open the setup assistant' } )
+		).toHaveAttribute( 'href', 'admin.php?page=sortcapy&setup=1' );
 		await expect(
-			root.getByText( 'Action Scheduler ready' )
-		).toBeVisible();
+			root.getByRole( 'group', { name: 'Period' } )
+		).toHaveCount( 0 );
 
-		const table = root.getByRole( 'table', { name: 'System status' } );
-		// "Provider calls" shows whether a refused key paused the calls.
-		await expect( table.locator( 'tbody tr' ) ).toHaveCount( 7 );
-		await expect(
-			table.locator( 'tr', { hasText: 'Provider calls' } )
-		).toContainText( 'Running' );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/settings',
+			data: { provider: 'openrouter', api_key: VALID_KEY },
+		} );
+		try {
+			await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
+			await expect(
+				root.getByRole( 'heading', { level: 1, name: 'Overview' } )
+			).toBeVisible();
+			await expect(
+				root
+					.getByTestId( 'sortcapy-to-review' )
+					.or( root.getByTestId( 'sortcapy-nothing-to-review' ) )
+			).toBeVisible();
+			await expect(
+				root
+					.getByTestId( 'sortcapy-stats-empty' )
+					.or( root.getByTestId( 'sortcapy-stat-decisions' ) )
+			).toBeVisible();
+			await expect(
+				root.getByRole( 'link', { name: 'Full history' } )
+			).toBeVisible();
+			await expect(
+				root.getByTestId( 'sortcapy-not-protected' )
+			).toBeVisible();
+			// All is well: not a word about the system.
+			await expect(
+				root.getByTestId( 'sortcapy-health-notice' )
+			).toHaveCount( 0 );
+
+			await root.getByRole( 'button', { name: '7 days' } ).click();
+			await expect( page ).toHaveURL( /[?&]days=7(&|$)/ );
+			await page.reload();
+			await expect(
+				root.getByRole( 'button', { name: '7 days' } )
+			).toHaveAttribute( 'aria-pressed', 'true' );
+		} finally {
+			await removeKey();
+		}
 	} );
 
-	test( 'sorts the status table', async ( { page } ) => {
+	test( 'sorts the status table of Settings', async ( { admin, page } ) => {
+		await admin.visitAdminPage(
+			'admin.php',
+			'page=sortcapy-settings&section=system'
+		);
 		const table = page.getByRole( 'table', { name: 'System status' } );
 		const header = table.getByRole( 'columnheader', { name: 'Name' } );
 		const firstName = table
