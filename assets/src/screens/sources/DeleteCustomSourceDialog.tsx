@@ -55,7 +55,7 @@ export function DeleteCustomSourceDialog( {
 			setError(
 				errorMessage(
 					failure,
-					__( 'The source could not be deleted.', 'sortcapy' )
+					__( 'The integration could not be deleted.', 'sortcapy' )
 				)
 			);
 			setBusy( false );
@@ -78,14 +78,14 @@ export function DeleteCustomSourceDialog( {
 				<DialogHeader>
 					<DialogTitle>
 						{ sprintf(
-							/* translators: %s: source name. */
+							/* translators: %s: name of an integration. */
 							__( 'Delete %s?', 'sortcapy' ),
 							source.label
 						) }
 					</DialogTitle>
 					<DialogDescription>
 						{ sprintf(
-							/* translators: %s: source identifier. */
+							/* translators: %s: identifier of an integration. */
 							__(
 								'Its settings and the items it received are deleted, and code or automations that still send items to %s get an error. Its decisions stay in the statistics until the end of the retention period. This cannot be undone.',
 								'sortcapy'
@@ -123,7 +123,7 @@ export function DeleteCustomSourceDialog( {
 								aria-hidden="true"
 							/>
 						) }
-						{ __( 'Delete the source', 'sortcapy' ) }
+						{ __( 'Delete the integration', 'sortcapy' ) }
 					</Button>
 				</DialogFooter>
 			</DialogContent>

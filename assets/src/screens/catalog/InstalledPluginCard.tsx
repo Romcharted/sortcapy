@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/card';
 import { errorMessage } from '@/lib/errors';
 import { stateLabel } from './EntryCard';
-import { SOURCES_URL } from './links';
+import { integrationUrl } from './links';
 
 /**
  * An installed plugin that adds Sources: its Sources and what each one
@@ -135,7 +135,7 @@ export function InstalledPluginCard( {
 				{ item.state === 'inactive' && (
 					<p className="sc:m-0 sc:text-sm sc:text-muted-foreground">
 						{ __(
-							'Its sources appear once the plugin is active.',
+							'Its integrations appear once the plugin is active.',
 							'sortcapy'
 						) }
 					</p>
@@ -143,7 +143,7 @@ export function InstalledPluginCard( {
 				{ item.sources.length > 0 && (
 					<div className="sc:flex sc:flex-col sc:gap-1.5">
 						<p className="sc:m-0 sc:text-sm sc:font-medium">
-							{ __( 'Sources it adds', 'sortcapy' ) }
+							{ __( 'Integrations it adds', 'sortcapy' ) }
 						</p>
 						<ul className="sc:m-0 sc:flex sc:flex-col sc:gap-1.5 sc:ps-0">
 							{ item.sources.map( ( source ) => (
@@ -153,7 +153,7 @@ export function InstalledPluginCard( {
 									data-testid={ `sortcapy-installed-source-${ source.id }` }
 								>
 									<a
-										href={ SOURCES_URL }
+										href={ integrationUrl( source.id ) }
 										className="sc:font-medium sc:text-primary sc:underline sc:underline-offset-4"
 									>
 										{ source.label }
@@ -190,7 +190,7 @@ export function InstalledPluginCard( {
 					item.rejected.length === 0 && (
 						<p className="sc:m-0 sc:text-sm sc:text-muted-foreground">
 							{ __(
-								'It declares SortCapy as a requirement but added no source on this site.',
+								'It declares SortCapy as a requirement but added no integration on this site.',
 								'sortcapy'
 							) }
 						</p>
@@ -231,7 +231,7 @@ export function InstalledPluginCard( {
 						<CircleAlert aria-hidden="true" />
 						<AlertTitle>
 							{ __(
-								'SortCapy could not load some of its sources',
+								'SortCapy could not load some of its integrations',
 								'sortcapy'
 							) }
 						</AlertTitle>

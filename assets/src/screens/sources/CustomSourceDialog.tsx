@@ -32,7 +32,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { errorMessage } from '@/lib/errors';
-import { slugify } from './CategoryEditor';
+import { slugify } from './slugify';
 
 /** Limits of src/Sources/Custom/Definition.php. */
 export const NAME_MAX = 60;
@@ -55,7 +55,7 @@ export function customId( name: string ): string {
 /**
  * Creates a custom Source, or changes the name, description and
  * instructions of one. Its categories, e-mails, webhook and
- * labels are set in the Configure dialog, like any Source's.
+ * labels are set on its page, like any Source's.
  *
  * @param props         Props.
  * @param props.source  Source being changed; null to create one.
@@ -112,7 +112,7 @@ export function CustomSourceDialog( {
 			setError(
 				errorMessage(
 					failure,
-					__( 'The source could not be saved.', 'sortcapy' )
+					__( 'The integration could not be saved.', 'sortcapy' )
 				)
 			);
 		} finally {
@@ -147,15 +147,15 @@ export function CustomSourceDialog( {
 						<DialogTitle>
 							{ source
 								? sprintf(
-										/* translators: %s: source name. */
+										/* translators: %s: name of an integration. */
 										__( 'Edit %s', 'sortcapy' ),
 										source.label
 									)
-								: __( 'New custom source', 'sortcapy' ) }
+								: __( 'New custom integration', 'sortcapy' ) }
 						</DialogTitle>
 						<DialogDescription>
 							{ __(
-								'A custom source sorts any text your code, a form or an automation tool sends it. Name it and say what to decide; you set its categories, e-mails, webhook and labels next.',
+								'It sorts any text your code, a form or an automation tool sends it. Name it and say what to decide: its categories come next.',
 								'sortcapy'
 							) }
 						</DialogDescription>
@@ -180,7 +180,7 @@ export function CustomSourceDialog( {
 						>
 							{ source
 								? sprintf(
-										/* translators: %s: source identifier. */
+										/* translators: %s: identifier of an integration. */
 										__(
 											'Identifier: %s (it never changes: your code and automations use it).',
 											'sortcapy'
@@ -188,7 +188,7 @@ export function CustomSourceDialog( {
 										id
 									)
 								: sprintf(
-										/* translators: %s: source identifier. */
+										/* translators: %s: identifier of an integration. */
 										__(
 											'Identifier: %s (used by your code and automations; a number is added if it is taken).',
 											'sortcapy'

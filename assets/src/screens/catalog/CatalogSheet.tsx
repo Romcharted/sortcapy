@@ -1,8 +1,8 @@
 /**
  * External dependencies
  */
-import { ArrowLeft, Info, Search } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { Info, Search } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
 
 /**
  * WordPress dependencies
@@ -12,34 +12,33 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import {
-	fetchCatalog,
-	type CatalogEntry,
-	type CatalogPermissions,
-	type CatalogResponse,
+import type {
+	CatalogEntry,
+	CatalogPermissions,
+	CatalogResponse,
 } from '@/api/catalog';
 import { WithIllustration } from '@/components/brand/Illustration';
-import { LoadError, Loading, Page } from '@/components/Page';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { LoadError, Loading } from '@/components/Page';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { errorMessage } from '@/lib/errors';
-import { EntryCard } from './catalog/EntryCard';
-import { InstalledPluginCard } from './catalog/InstalledPluginCard';
+import {
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from '@/components/ui/sheet';
+import type { CatalogState } from '@/hooks/useCatalog';
+import { EntryCard } from './EntryCard';
+import { InstalledPluginCard } from './InstalledPluginCard';
 import {
 	CATALOG_GUIDE_URL,
-	CUSTOM_SOURCES_URL,
 	ExternalAnchor,
 	SOURCE_GUIDE_URL,
-	SOURCES_URL,
 	SUBMIT_URL,
-} from './catalog/links';
-
-type CatalogState =
-	| { status: 'loading' }
-	| { status: 'error'; message: string }
-	| { status: 'success'; data: CatalogResponse };
+} from './links';
 
 /**
  * Whether an entry matches every word of a search, in its name, slug,
@@ -79,100 +78,101 @@ export function permissionNote(
 	}
 	if ( ! permissions.file_mods_allowed ) {
 		return __(
-			'Plugin installation is turned off on this site (DISALLOW_FILE_MODS). Add a source plugin the way your site is deployed.',
+			'Plugin installation is turned off on this site (DISALLOW_FILE_MODS). Add a plugin the way your site is deployed.',
 			'sortcapy'
 		);
 	}
 	if ( permissions.multisite ) {
 		return __(
-			'Only a network administrator can install plugins on this network. Ask yours to install the source you need.',
+			'Only a network administrator can install plugins on this network. Ask yours to install the plugin you need.',
 			'sortcapy'
 		);
 	}
 	return __(
-		'Your account cannot install plugins. Ask an administrator to install the source you need.',
+		'Your account cannot install plugins. Ask an administrator to install the plugin you need.',
 		'sortcapy'
 	);
 }
 
 /**
- * SortCapy > Catalog: Source plugins by other developers, from
- * WordPress.org. The page contacts nothing by itself: the list ships with
- * SortCapy, and WordPress downloads a plugin only when the user clicks
- * Install (wordpress.org guidelines 7, 8 and 11; docs/catalog.md).
+ * Integrations by other developers, on the side of the list. SortCapy
+ * contacts nothing by itself: the list ships with it, and WordPress downloads
+ * a plugin only when the user clicks Install (wordpress.org guidelines 7, 8
+ * and 11; docs/catalog.md).
+ *
+ * @param props           Props.
+ * @param props.state     Catalog.
+ * @param props.onReload  Loads it again after an error.
+ * @param props.onChanged Called after an install or an activation.
+ * @param props.onClose   Called when the panel closes.
+ * @param props.onCreate  Creates a custom integration instead.
  */
-export function CatalogScreen() {
-	const [ state, setState ] = useState< CatalogState >( {
-		status: 'loading',
-	} );
-
-	const reload = useCallback( async () => {
-		try {
-			const data = await fetchCatalog();
-			setState( { status: 'success', data } );
-		} catch ( error: unknown ) {
-			setState( {
-				status: 'error',
-				message: errorMessage(
-					error,
-					__( 'The catalog could not be loaded.', 'sortcapy' )
-				),
-			} );
-		}
-	}, [] );
-
-	useEffect( () => {
-		void reload();
-	}, [ reload ] );
-
+export function CatalogSheet( {
+	state,
+	onReload,
+	onChanged,
+	onClose,
+	onCreate,
+}: {
+	state: CatalogState;
+	onReload: () => Promise< void >;
+	onChanged: () => Promise< void >;
+	onClose: () => void;
+	onCreate: () => void;
+} ) {
 	return (
-		<Page
-			title={ __( 'Catalog', 'sortcapy' ) }
-			description={ __(
-				'Integrations made by other developers, published on WordPress.org. Installing one is your choice: nothing is installed or activated for you.',
-				'sortcapy'
-			) }
-			actions={
-				<Button asChild variant="outline" size="sm">
-					<a href={ SOURCES_URL }>
-						<ArrowLeft aria-hidden="true" />
-						{ __( 'Back to Integrations', 'sortcapy' ) }
-					</a>
-				</Button>
-			}
-		>
-			{ state.status === 'loading' && (
-				<Loading
-					label={ __( 'Loading the catalog…', 'sortcapy' ) }
-					rows={ 2 }
-				/>
-			) }
-			{ state.status === 'error' && (
-				<LoadError
-					title={ __(
-						'The catalog could not be loaded',
-						'sortcapy'
-					) }
-					message={ state.message }
-					onRetry={ () => {
-						setState( { status: 'loading' } );
-						void reload();
-					} }
-				/>
-			) }
-			{ state.status === 'success' && (
-				<CatalogContent data={ state.data } reload={ reload } />
-			) }
-		</Page>
+		<Sheet open onOpenChange={ ( open ) => ! open && onClose() }>
+			<SheetContent
+				className="sc:sm:max-w-xl"
+				data-testid="sortcapy-catalog"
+			>
+				<SheetHeader>
+					<SheetTitle>
+						{ __( 'Plugins by other developers', 'sortcapy' ) }
+					</SheetTitle>
+					<SheetDescription>
+						{ __(
+							'They add integrations to SortCapy and come from WordPress.org. Nothing is installed or activated without your click.',
+							'sortcapy'
+						) }
+					</SheetDescription>
+				</SheetHeader>
+				{ state.status === 'loading' && (
+					<Loading
+						label={ __( 'Loading the plugins…', 'sortcapy' ) }
+						rows={ 2 }
+					/>
+				) }
+				{ state.status === 'error' && (
+					<LoadError
+						title={ __(
+							'The plugins could not be loaded',
+							'sortcapy'
+						) }
+						message={ state.message }
+						onRetry={ () => void onReload() }
+					/>
+				) }
+				{ state.status === 'success' && (
+					<CatalogContent
+						data={ state.data }
+						reload={ onChanged }
+						onCreate={ onCreate }
+					/>
+				) }
+			</SheetContent>
+		</Sheet>
 	);
 }
 
 function CatalogContent( {
 	data,
 	reload,
+	onCreate,
 }: {
 	data: CatalogResponse;
 	reload: () => Promise< void >;
+	onCreate: () => void;
 } ) {
 	const [ query, setQuery ] = useState( '' );
 	const searchId = useId();
@@ -194,7 +194,7 @@ function CatalogContent( {
 						id="sortcapy-catalog-installed"
 						className="sc:m-0 sc:text-base sc:font-semibold sc:text-foreground"
 					>
-						{ __( 'Installed source plugins', 'sortcapy' ) }
+						{ __( 'Installed', 'sortcapy' ) }
 					</h2>
 					<ul className="sc:m-0 sc:flex sc:flex-col sc:gap-4">
 						{ data.installed.map( ( item ) => (
@@ -223,7 +223,7 @@ function CatalogContent( {
 				</h2>
 
 				{ data.entries.length === 0 ? (
-					<EmptyCatalog builtIn={ data.built_in } />
+					<EmptyCatalog onCreate={ onCreate } />
 				) : (
 					<>
 						{ note && (
@@ -234,7 +234,7 @@ function CatalogContent( {
 						) }
 						<div className="sc:flex sc:max-w-md sc:flex-col sc:gap-1.5">
 							<Label htmlFor={ searchId }>
-								{ __( 'Search the catalog', 'sortcapy' ) }
+								{ __( 'Search a plugin', 'sortcapy' ) }
 							</Label>
 							<div className="sc:relative">
 								<Search
@@ -278,7 +278,7 @@ function CatalogContent( {
 								data-testid="sortcapy-catalog-no-match"
 							>
 								{ __(
-									'No source plugin matches this search.',
+									'No plugin matches this search.',
 									'sortcapy'
 								) }
 							</p>
@@ -297,7 +297,7 @@ function CatalogContent( {
 							</ul>
 						) }
 						<p className="sc:m-0 sc:text-sm sc:text-muted-foreground">
-							{ __( 'Wrote a source?', 'sortcapy' ) }{ ' ' }
+							{ __( 'Wrote an integration?', 'sortcapy' ) }{ ' ' }
 							<ExternalAnchor href={ CATALOG_GUIDE_URL }>
 								{ __( 'How to get it listed', 'sortcapy' ) }
 							</ExternalAnchor>
@@ -310,81 +310,49 @@ function CatalogContent( {
 }
 
 /**
- * The catalog has no entry yet (the case at launch): say so, and point to
- * what already works.
+ * The catalog has no entry yet (the case at launch): say so, and offer what
+ * already works.
  *
- * @param root0         Props.
- * @param root0.builtIn Number of Sources SortCapy comes with.
+ * @param props          Props.
+ * @param props.onCreate Creates a custom integration.
  */
-function EmptyCatalog( { builtIn }: { builtIn: number } ) {
+function EmptyCatalog( { onCreate }: { onCreate: () => void } ) {
 	return (
 		<WithIllustration name="welcome">
-			<Alert data-testid="sortcapy-catalog-empty">
-				<Info aria-hidden="true" />
-				<AlertTitle>
-					{ __( 'No source plugin is listed yet', 'sortcapy' ) }
-				</AlertTitle>
-				<AlertDescription>
-					<p>
-						{ __(
-							'This catalog will list plugins by other developers that add sources to SortCapy. None is published yet. In the meantime:',
-							'sortcapy'
-						) }
-					</p>
-					<ul className="sc:m-0 sc:flex sc:list-disc sc:flex-col sc:gap-1 sc:ps-4">
-						<li>
-							<a
-								href={ SOURCES_URL }
-								className="sc:font-medium sc:text-primary sc:underline sc:underline-offset-4"
-							>
-								{ sprintf(
-									/* translators: %d: number of sources. */
-									_n(
-										'SortCapy comes with %d source: turn it on',
-										'SortCapy comes with %d sources: turn them on',
-										builtIn,
-										'sortcapy'
-									),
-									builtIn
-								) }
-							</a>
-						</li>
-						<li>
-							<a
-								href={ CUSTOM_SOURCES_URL }
-								className="sc:font-medium sc:text-primary sc:underline sc:underline-offset-4"
-							>
-								{ __(
-									'Create a custom source for any text your code or an automation tool sends',
-									'sortcapy'
-								) }
-							</a>
-						</li>
-						<li>
-							<ExternalAnchor
-								href={ SOURCE_GUIDE_URL }
-								testId="sortcapy-catalog-guide"
-							>
-								{ __(
-									'Write your own source plugin',
-									'sortcapy'
-								) }
-							</ExternalAnchor>
-						</li>
-						<li>
-							<ExternalAnchor
-								href={ SUBMIT_URL }
-								testId="sortcapy-catalog-submit"
-							>
-								{ __(
-									'Submit your source to the catalog',
-									'sortcapy'
-								) }
-							</ExternalAnchor>
-						</li>
-					</ul>
-				</AlertDescription>
-			</Alert>
+			<div
+				className="sc:flex sc:flex-col sc:items-start sc:gap-3 sc:text-sm"
+				data-testid="sortcapy-catalog-empty"
+			>
+				<p className="sc:m-0">
+					{ __(
+						'No plugin is listed yet. A custom integration already sorts any text your code or an automation tool sends.',
+						'sortcapy'
+					) }
+				</p>
+				<Button
+					type="button"
+					size="sm"
+					variant="outline"
+					className="sc:max-sm:h-11"
+					onClick={ onCreate }
+				>
+					{ __( 'Create a custom integration', 'sortcapy' ) }
+				</Button>
+				<p className="sc:m-0 sc:flex sc:flex-wrap sc:gap-x-4 sc:gap-y-1">
+					<ExternalAnchor
+						href={ SOURCE_GUIDE_URL }
+						testId="sortcapy-catalog-guide"
+					>
+						{ __( 'Write your own plugin', 'sortcapy' ) }
+					</ExternalAnchor>
+					<ExternalAnchor
+						href={ SUBMIT_URL }
+						testId="sortcapy-catalog-submit"
+					>
+						{ __( 'Submit yours', 'sortcapy' ) }
+					</ExternalAnchor>
+				</p>
+			</div>
 		</WithIllustration>
 	);
 }

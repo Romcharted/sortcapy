@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
 import type {
@@ -10,7 +10,7 @@ import type {
 	CatalogResponse,
 	InstalledPlugin,
 } from '@/api/catalog';
-import { matches, permissionNote } from '@/screens/CatalogScreen';
+import { matches, permissionNote } from './CatalogSheet';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
@@ -56,6 +56,12 @@ function catalog(
 	};
 }
 
+/** What the page reads besides the catalog. */
+const OTHERS: Record< string, unknown > = {
+	'/sortcapy/v1/sources': { has_key: true, sources: [], rejected: [] },
+	'/sortcapy/v1/stats': { sources: [] },
+};
+
 /**
  * Answers GET /sortcapy/v1/catalog with the given responses in turn (the
  * last one repeats), and the core plugin routes with a plugin.
@@ -73,34 +79,35 @@ function respond( ...responses: CatalogResponse[] ) {
 				name: 'Acme Forms for SortCapy',
 			} );
 		}
+		if ( ! path.startsWith( '/sortcapy/v1/catalog' ) ) {
+			return Promise.resolve( OTHERS[ path.split( '?' )[ 0 ]! ] );
+		}
 		const response = responses[ Math.min( call, responses.length - 1 ) ];
 		call++;
 		return Promise.resolve( response );
 	} );
 }
 
+beforeEach( () => {
+	window.history.replaceState(
+		null,
+		'',
+		'/?page=sortcapy-sources&add=plugin'
+	);
+} );
+
 afterEach( () => {
 	mockedApiFetch.mockReset();
 } );
 
-describe( 'CatalogScreen', () => {
-	it( 'says honestly that no source plugin is listed yet, and points to what works', async () => {
+describe( 'Plugins by other developers', () => {
+	it( 'says honestly that no plugin is listed yet, and points to what works', async () => {
 		respond( catalog() );
 
-		render( <App screen="catalog" /> );
+		render( <App screen="sources" /> );
 
 		const empty = await screen.findByTestId( 'sortcapy-catalog-empty' );
-		expect(
-			within( empty ).getByText( 'No source plugin is listed yet' )
-		).toBeInTheDocument();
-		expect(
-			within( empty ).getByRole( 'link', {
-				name: 'SortCapy comes with 15 sources: turn them on',
-			} )
-		).toHaveAttribute( 'href', 'admin.php?page=sortcapy-sources' );
-		expect(
-			within( empty ).getByRole( 'link', { name: /custom source/ } )
-		).toHaveAttribute( 'href', 'admin.php?page=sortcapy-sources#custom' );
+		expect( empty ).toHaveTextContent( 'No plugin is listed yet.' );
 		const guide = within( empty ).getByTestId( 'sortcapy-catalog-guide' );
 		expect( guide ).toHaveAttribute(
 			'href',
@@ -117,7 +124,15 @@ describe( 'CatalogScreen', () => {
 		expect(
 			screen.queryByTestId( 'sortcapy-catalog-search' )
 		).not.toBeInTheDocument();
-		expect( mockedApiFetch ).toHaveBeenCalledTimes( 1 );
+
+		await userEvent.click(
+			within( empty ).getByRole( 'button', {
+				name: 'Create a custom integration',
+			} )
+		);
+		expect(
+			await screen.findByTestId( 'sortcapy-custom-source-dialog' )
+		).toBeInTheDocument();
 	} );
 
 	it( 'filters the entries as the user types', async () => {
@@ -138,7 +153,7 @@ describe( 'CatalogScreen', () => {
 		);
 		const user = userEvent.setup();
 
-		render( <App screen="catalog" /> );
+		render( <App screen="sources" /> );
 
 		const search = await screen.findByTestId( 'sortcapy-catalog-search' );
 		expect( screen.getByText( '2 plugins' ) ).toBeInTheDocument();
@@ -175,7 +190,7 @@ describe( 'CatalogScreen', () => {
 		);
 		const user = userEvent.setup();
 
-		render( <App screen="catalog" /> );
+		render( <App screen="sources" /> );
 
 		await user.click(
 			await screen.findByTestId( 'sortcapy-catalog-install' )
@@ -227,11 +242,14 @@ describe( 'CatalogScreen', () => {
 						code: 'folder_exists',
 						message: 'Destination folder already exists.',
 					} )
-				: Promise.resolve( catalog( { entries: [ entry() ] } ) )
+				: Promise.resolve(
+						OTHERS[ String( options?.path ).split( '?' )[ 0 ]! ] ??
+							catalog( { entries: [ entry() ] } )
+					)
 		);
 		const user = userEvent.setup();
 
-		render( <App screen="catalog" /> );
+		render( <App screen="sources" /> );
 		await user.click(
 			await screen.findByTestId( 'sortcapy-catalog-install' )
 		);
@@ -253,7 +271,7 @@ describe( 'CatalogScreen', () => {
 			} )
 		);
 
-		render( <App screen="catalog" /> );
+		render( <App screen="sources" /> );
 
 		expect(
 			await screen.findByTestId( 'sortcapy-catalog-permission' )
@@ -278,7 +296,7 @@ describe( 'CatalogScreen', () => {
 			} )
 		);
 
-		render( <App screen="catalog" /> );
+		render( <App screen="sources" /> );
 
 		expect(
 			await screen.findByTestId( 'sortcapy-catalog-api' )
@@ -309,7 +327,7 @@ describe( 'CatalogScreen', () => {
 			rejected: [
 				{
 					id: 'example_guestbook:Other',
-					reason: 'Another source already uses the identifier "example_guestbook".',
+					reason: 'Another integration already uses the identifier "example_guestbook".',
 				},
 			],
 			dependencies: [
@@ -322,7 +340,7 @@ describe( 'CatalogScreen', () => {
 		};
 		respond( catalog( { installed: [ plugin ] } ) );
 
-		render( <App screen="catalog" /> );
+		render( <App screen="sources" /> );
 
 		const card = await screen.findByTestId(
 			'sortcapy-installed-example-source-for-sortcapy'
@@ -331,11 +349,56 @@ describe( 'CatalogScreen', () => {
 			within( card ).getByText( 'Needs Acme Forms' )
 		).toBeInTheDocument();
 		expect(
+			within( card ).getByRole( 'link', { name: 'Guestbook (example)' } )
+		).toHaveAttribute(
+			'href',
+			'admin.php?page=sortcapy-sources&source=example_guestbook'
+		);
+		expect(
 			within( card ).getByTestId( 'sortcapy-installed-rejected' )
 		).toHaveTextContent( 'already uses the identifier' );
 		expect(
 			within( card ).getByTestId( 'sortcapy-installed-dependencies' )
 		).toHaveTextContent( 'acme-forms (not installed)' );
+	} );
+} );
+
+describe( 'The Add menu', () => {
+	it( 'tells what waits to be activated, and opens the plugins', async () => {
+		window.history.replaceState( null, '', '/?page=sortcapy-sources' );
+		respond(
+			catalog( {
+				installed: [
+					{
+						plugin: 'example/example',
+						name: 'Example',
+						version: '1.0.0',
+						author: '',
+						state: 'inactive',
+						listed: false,
+						sources: [],
+						rejected: [],
+						dependencies: [],
+					},
+				],
+			} )
+		);
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+		await user.click( await screen.findByTestId( 'sortcapy-add' ) );
+		const item = await screen.findByRole( 'menuitem', {
+			name: /Plugin by another developer/,
+		} );
+		await waitFor( () =>
+			expect( item ).toHaveTextContent( '1 installed, to activate' )
+		);
+		expect(
+			screen.getByRole( 'menuitem', { name: /Write your own/ } )
+		).toHaveAttribute( 'target', '_blank' );
+		await user.click( item );
+		expect(
+			await screen.findByTestId( 'sortcapy-installed-example' )
+		).toBeInTheDocument();
 	} );
 } );
 

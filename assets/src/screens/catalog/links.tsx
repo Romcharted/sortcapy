@@ -22,7 +22,14 @@ export const SUBMIT_URL = `${ REPOSITORY }/issues/new?template=source-submission
 
 export const SOURCES_URL = 'admin.php?page=sortcapy-sources';
 
-export const CUSTOM_SOURCES_URL = `${ SOURCES_URL }#custom`;
+/**
+ * The page of an integration.
+ *
+ * @param id Identifier.
+ */
+export function integrationUrl( id: string ): string {
+	return `${ SOURCES_URL }&source=${ encodeURIComponent( id ) }`;
+}
 
 /**
  * A link that opens in a new tab and says so to screen readers. Nothing is

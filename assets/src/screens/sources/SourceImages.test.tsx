@@ -94,23 +94,20 @@ describe( 'Send images', () => {
 			'sortcapy-field-images-reason'
 		);
 		expect(
-			screen.getByRole( 'spinbutton', { name: 'Images per item' } )
-		).toBeDisabled();
-		expect(
-			screen.getByRole( 'combobox', { name: 'Image size' } )
-		).toBeDisabled();
+			screen.getByRole( 'link', { name: 'Change the model' } )
+		).toHaveAttribute( 'href', 'admin.php?page=sortcapy-settings' );
+		expect( screen.queryByRole( 'spinbutton' ) ).toBeNull();
+		expect( screen.queryByRole( 'combobox' ) ).toBeNull();
 	} );
 
-	it( 'shows the cost and enables the details once on', async () => {
+	it( 'shows the cost, and the details only once on', async () => {
 		const onChange = renderFields( imageFields( null ), {
 			images: false,
 		} );
 
 		expect( screen.queryByRole( 'note' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( /579 input tokens/ ) ).toBeInTheDocument();
-		expect(
-			screen.getByRole( 'spinbutton', { name: 'Images per item' } )
-		).toBeDisabled();
+		expect( screen.queryByRole( 'spinbutton' ) ).toBeNull();
 
 		await userEvent.click(
 			screen.getByRole( 'switch', { name: 'Send images to the model' } )
@@ -118,6 +115,11 @@ describe( 'Send images', () => {
 		expect( onChange ).toHaveBeenCalledWith(
 			expect.objectContaining( { images: true } )
 		);
+
+		renderFields( imageFields( null ), { images: true } );
+		expect(
+			screen.getByRole( 'spinbutton', { name: 'Images per item' } )
+		).toBeEnabled();
 	} );
 
 	it( 'leaves other fields alone', () => {

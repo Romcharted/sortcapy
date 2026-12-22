@@ -13,7 +13,6 @@ const pages: [ Screen, string ][] = [
 	[ 'home', 'Overview' ],
 	[ 'review', 'To review' ],
 	[ 'sources', 'Integrations' ],
-	[ 'catalog', 'Catalog' ],
 	[ 'bulk', 'Existing content' ],
 	[ 'quality', 'Accuracy' ],
 	[ 'settings', 'Settings' ],

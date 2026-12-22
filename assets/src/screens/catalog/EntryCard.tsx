@@ -165,7 +165,7 @@ export function EntryCard( {
 							{ sprintf(
 								/* translators: 1: required Source API version, 2: version of this site. */
 								__(
-									'This plugin needs version %1$s of the SortCapy source API; this site has version %2$s. Update SortCapy first.',
+									'This plugin needs version %1$s of the SortCapy integration API; this site has version %2$s. Update SortCapy first.',
 									'sortcapy'
 								),
 								entry.min_api,

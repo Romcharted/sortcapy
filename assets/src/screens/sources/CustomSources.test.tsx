@@ -1,5 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -107,6 +107,12 @@ type Call = {
 function serve( initial: SourcesResponse ) {
 	const calls: Call[] = [];
 	mockedApiFetch.mockImplementation( ( async ( options: Call ) => {
+		if ( options.path === '/sortcapy/v1/catalog' ) {
+			throw new Error( 'Not needed here.' );
+		}
+		if ( options.path?.startsWith( '/sortcapy/v1/stats' ) ) {
+			return { sources: [] };
+		}
 		calls.push( options );
 		if ( ! options.method ) {
 			return initial;
@@ -143,22 +149,38 @@ function serve( initial: SourcesResponse ) {
 	return calls;
 }
 
-describe( 'Custom sources', () => {
+/**
+ * Opens the "⋯" menu of a card and chooses an action.
+ *
+ * @param user   User.
+ * @param name   Name of the integration.
+ * @param action Action.
+ */
+async function choose( user: UserEvent, name: string, action: string ) {
+	await user.click(
+		await screen.findByRole( 'button', {
+			name: `More actions: ${ name }`,
+		} )
+	);
+	await user.click( await screen.findByRole( 'menuitem', { name: action } ) );
+}
+
+describe( 'Custom integrations', () => {
 	beforeEach( () => {
 		mockedApiFetch.mockReset();
+		window.history.replaceState( null, '', '/?page=sortcapy-sources' );
 	} );
 
-	it( 'creates a custom source, then opens its Configure dialog', async () => {
+	it( 'creates one from the Add menu, then opens its page', async () => {
 		const calls = serve( { has_key: true, sources: [], rejected: [] } );
 		const user = userEvent.setup();
 		render( <App screen="sources" /> );
 
-		const group = await screen.findByTestId( 'sortcapy-group-custom' );
-		expect(
-			within( group ).getByText( 'Custom sources' )
-		).toBeInTheDocument();
+		await user.click( await screen.findByTestId( 'sortcapy-add' ) );
 		await user.click(
-			within( group ).getByRole( 'button', { name: 'New custom source' } )
+			await screen.findByRole( 'menuitem', {
+				name: /^Custom integration/,
+			} )
 		);
 
 		const dialog = await screen.findByTestId(
@@ -193,23 +215,39 @@ describe( 'Custom sources', () => {
 			} )
 		);
 		expect(
-			await screen.findByTestId(
-				'sortcapy-source-custom_support_tickets'
-			)
-		).toBeInTheDocument();
-		expect(
-			await screen.findByRole( 'dialog', {
-				name: 'Configure Support tickets',
+			await screen.findByRole( 'heading', {
+				level: 1,
+				name: 'Support tickets',
 			} )
 		).toBeInTheDocument();
-		// The webhook is a Source setting, typed as an address.
+		expect( window.location.search ).toContain(
+			'source=custom_support_tickets'
+		);
+		// The webhook is a setting of the integration, typed as an address.
+		await user.click( screen.getByRole( 'tab', { name: 'Advanced' } ) );
 		expect( screen.getByLabelText( 'Webhook' ) ).toHaveAttribute(
 			'type',
 			'url'
 		);
 	} );
 
-	it( 'renames and deletes a custom source', async () => {
+	it( 'opens the form when the address asks for it', async () => {
+		window.history.replaceState(
+			null,
+			'',
+			'/?page=sortcapy-sources&add=custom'
+		);
+		serve( { has_key: true, sources: [], rejected: [] } );
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+		await screen.findByTestId( 'sortcapy-custom-source-dialog' );
+		await user.keyboard( '{Escape}' );
+		await waitFor( () =>
+			expect( window.location.search ).toBe( '?page=sortcapy-sources' )
+		);
+	} );
+
+	it( 'renames and deletes one', async () => {
 		const calls = serve( {
 			has_key: true,
 			sources: [ custom( 'custom_tickets', 'Tickets' ) ],
@@ -221,13 +259,9 @@ describe( 'Custom sources', () => {
 		const card = await screen.findByTestId(
 			'sortcapy-source-custom_tickets'
 		);
-		expect(
-			within( card ).getByTestId( 'sortcapy-custom-summary' )
-		).toHaveTextContent( 'Sort this support ticket.' );
+		expect( card ).toHaveTextContent( 'Custom' );
 
-		await user.click(
-			within( card ).getByRole( 'button', { name: 'Edit' } )
-		);
+		await choose( user, 'Tickets', 'Edit the name and instructions' );
 		const dialog = await screen.findByTestId(
 			'sortcapy-custom-source-dialog'
 		);
@@ -250,16 +284,14 @@ describe( 'Custom sources', () => {
 			method: 'POST',
 		} );
 
-		await user.click(
-			within( card ).getByRole( 'button', { name: 'Delete' } )
-		);
+		await choose( user, 'Help desk', 'Delete' );
 		const confirm = await screen.findByTestId(
 			'sortcapy-delete-custom-source-dialog'
 		);
 		expect( confirm ).toHaveTextContent( 'This cannot be undone.' );
 		await user.click(
 			within( confirm ).getByRole( 'button', {
-				name: 'Delete the source',
+				name: 'Delete the integration',
 			} )
 		);
 		await waitFor( () =>
@@ -273,7 +305,37 @@ describe( 'Custom sources', () => {
 		} );
 	} );
 
-	it( 'shows how to send items, from PHP, REST and the ability', async () => {
+	it( 'deletes one from its own page, back to the list', async () => {
+		window.history.replaceState(
+			null,
+			'',
+			'/?page=sortcapy-sources&source=custom_tickets'
+		);
+		serve( {
+			has_key: true,
+			sources: [ custom( 'custom_tickets', 'Tickets' ) ],
+			rejected: [],
+		} );
+		const user = userEvent.setup();
+		render( <App screen="sources" /> );
+		await choose( user, 'Tickets', 'Delete' );
+		await user.click(
+			await screen.findByRole( 'button', {
+				name: 'Delete the integration',
+			} )
+		);
+		expect(
+			await screen.findByRole( 'heading', {
+				level: 1,
+				name: 'Integrations',
+			} )
+		).toBeInTheDocument();
+		expect(
+			screen.queryByTestId( 'sortcapy-source-custom_tickets' )
+		).toBeNull();
+	} );
+
+	it( 'shows how to send items, from a tool, REST and PHP', async () => {
 		serve( {
 			has_key: true,
 			sources: [ custom( 'custom_tickets', 'Tickets' ) ],
@@ -282,28 +344,32 @@ describe( 'Custom sources', () => {
 		const user = userEvent.setup();
 		render( <App screen="sources" /> );
 
-		const card = await screen.findByTestId(
-			'sortcapy-source-custom_tickets'
-		);
-		await user.click(
-			within( card ).getByRole( 'button', { name: 'How to send items' } )
-		);
+		await choose( user, 'Tickets', 'How to send items' );
 		const dialog = await screen.findByTestId(
 			'sortcapy-send-items-dialog'
 		);
 		expect(
-			within( dialog ).getByTestId( 'sortcapy-snippet-php' )
-		).toHaveTextContent( "'custom_tickets'" );
+			within( dialog ).getByTestId( 'sortcapy-snippet-ability-url' )
+		).toHaveTextContent(
+			'http://localhost:8888/wp-json/wp-abilities/v1/abilities/sortcapy/submit/run'
+		);
+		expect(
+			within( dialog ).getByTestId( 'sortcapy-snippet-ability' )
+		).toHaveTextContent( '"source": "custom_tickets"' );
+		await user.click(
+			within( dialog ).getByRole( 'tab', { name: 'REST API' } )
+		);
 		expect(
 			within( dialog ).getByTestId( 'sortcapy-snippet-rest' )
 		).toHaveTextContent(
 			'http://localhost:8888/wp-json/sortcapy/v1/sources/custom_tickets/items'
 		);
-		expect(
-			within( dialog ).getByTestId( 'sortcapy-snippet-ability' )
-		).toHaveTextContent(
-			'http://localhost:8888/wp-json/wp-abilities/v1/abilities/sortcapy/submit/run'
+		await user.click(
+			within( dialog ).getByRole( 'tab', { name: 'PHP' } )
 		);
+		expect(
+			within( dialog ).getByTestId( 'sortcapy-snippet-php' )
+		).toHaveTextContent( "'custom_tickets'" );
 		expect(
 			within( dialog ).getByRole( 'link', {
 				name: 'Create an application password',
@@ -315,7 +381,7 @@ describe( 'Custom sources', () => {
 	} );
 } );
 
-describe( 'custom source helpers', () => {
+describe( 'Custom integration helpers', () => {
 	it( 'makes the identifier the server makes', () => {
 		expect( customId( 'Support tickets' ) ).toBe(
 			'custom_support_tickets'
