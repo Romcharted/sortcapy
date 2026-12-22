@@ -14,9 +14,16 @@
  */
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
-import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+	saveIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const FIXTURE =
@@ -98,25 +105,6 @@ async function reset(
 	} );
 }
 
-/**
- * Opens the Configure dialog of a Source, tall enough for a plain screenshot.
- *
- * @param admin Admin utils.
- * @param page  Page.
- * @param id    Source identifier.
- */
-async function openConfigure( admin: Admin, page: Page, id: string ) {
-	await page.setViewportSize( { width: 1440, height: 1600 } );
-	await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-	await page
-		.getByTestId( `sortcapy-source-${ id }` )
-		.getByRole( 'button', { name: /Configure|Configurer/ } )
-		.click();
-	const dialog = page.getByRole( 'dialog' );
-	await expect( dialog ).toBeVisible();
-	return dialog;
-}
-
 async function shot( page: Page, name: string ) {
 	if ( process.env.SORTCAPY_SCREENSHOTS_DIR ) {
 		// Let the open animations finish.
@@ -169,7 +157,7 @@ test.describe( 'WooCommerce and Formidable Forms', () => {
 		}
 	} );
 
-	test( 'the new Sources are listed and the orders one is set up in its dialog', async ( {
+	test( 'the new Sources are listed and the orders one has its own page', async ( {
 		admin,
 		page,
 		requestUtils,
@@ -183,12 +171,12 @@ test.describe( 'WooCommerce and Formidable Forms', () => {
 		}
 		await screenshot( page, 'en-01-sources' );
 
-		const dialog = await openConfigure( admin, page, 'orders' );
+		const root = await openIntegration( admin, page, 'orders', 'advanced' );
 		await expect(
-			dialog.getByText( 'Put risky paid orders on hold' )
+			root.getByText( 'Put risky paid orders on hold' )
 		).toBeVisible();
 		await expect(
-			dialog.getByText( /never cancels or refunds an order/ )
+			root.getByText( /never cancels or refunds an order/ ).first()
 		).toBeVisible();
 		await shot( page, 'en-02-configure-orders' );
 	} );
@@ -301,9 +289,9 @@ test.describe( 'WooCommerce and Formidable Forms', () => {
 			enabled: true,
 			options: { mode: 'assign' },
 		} );
-		const dialog = await openConfigure( admin, page, 'products' );
+		const root = await openIntegration( admin, page, 'products' );
 		await expect(
-			dialog.getByRole( 'checkbox', { name: /Product categories/ } )
+			root.getByRole( 'checkbox', { name: /Product categories/ } )
 		).toBeChecked();
 		await shot( page, 'en-06-configure-products' );
 
@@ -356,24 +344,21 @@ test.describe( 'WooCommerce and Formidable Forms', () => {
 		requestUtils,
 	} ) => {
 		await reset( requestUtils, 'orders', { enabled: true, flags: [] } );
-		const dialog = await openConfigure( admin, page, 'orders' );
-		const labels = dialog.getByTestId( 'sortcapy-flags' );
-		await labels.getByRole( 'button', { name: 'Gift' } ).click();
-		await labels.getByRole( 'button', { name: 'Urgent' } ).click();
-		await expect( labels.getByTestId( 'sortcapy-flag' ) ).toHaveCount( 2 );
-		await expect(
-			labels.getByTestId( 'sortcapy-flags-cost' )
-		).toContainText( '2 labels of 10.' );
-		await labels
-			.getByTestId( 'sortcapy-flag' )
-			.first()
-			.getByRole( 'checkbox', { name: 'Send an e-mail' } )
-			.check();
-		await labels.getByLabel( 'Send to' ).fill( 'shop@example.com' );
-		await labels.scrollIntoViewIfNeeded();
+		const root = await openIntegration( admin, page, 'orders', 'labels' );
+		const label = page.getByTestId( 'sortcapy-label-panel' );
+		await root.getByRole( 'button', { name: 'Gift', exact: true } ).click();
+		await label.getByRole( 'checkbox', { name: 'Send an e-mail' } ).check();
+		await label.getByLabel( 'Send to' ).fill( 'shop@example.com' );
 		await shot( page, 'en-09-configure-labels' );
-		await dialog.getByRole( 'button', { name: 'Save' } ).click();
-		await expect( dialog ).toHaveCount( 0 );
+		await label.getByRole( 'button', { name: 'Done' } ).click();
+		await root
+			.getByRole( 'button', { name: 'Urgent', exact: true } )
+			.click();
+		await label.getByRole( 'button', { name: 'Done' } ).click();
+		await expect(
+			root.getByTestId( 'sortcapy-labels-cost' )
+		).toContainText( '2 labels of 10.' );
+		await saveIntegration( page );
 
 		const saved = await requestUtils.rest< {
 			sources: Array< {
@@ -451,17 +436,16 @@ test.describe( 'WooCommerce and Formidable Forms', () => {
 		).toContainText( 'Produits WooCommerce' );
 		await screenshot( page, 'fr-01-sources' );
 
-		const dialog = await openConfigure( admin, page, 'orders' );
+		const root = await openIntegration( admin, page, 'orders', 'advanced' );
 		await expect(
-			dialog.getByText(
-				'Mettre en attente les commandes payées risquées'
-			)
+			root.getByText( 'Mettre en attente les commandes payées risquées' )
 		).toBeVisible();
 		await shot( page, 'fr-02-configure-orders' );
+		await openIntegration( admin, page, 'orders', 'labels' );
 		await expect(
-			dialog.getByText( 'Étiquettes', { exact: true } )
+			root.getByRole( 'tab', { name: 'Étiquettes', selected: true } )
 		).toBeVisible();
-		await dialog.getByTestId( 'sortcapy-flags' ).scrollIntoViewIfNeeded();
+		await expect( root.getByTestId( 'sortcapy-labels' ) ).toBeVisible();
 		await shot( page, 'fr-04-configure-labels' );
 
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );

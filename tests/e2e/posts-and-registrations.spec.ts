@@ -14,7 +14,14 @@ import { execFileSync } from 'node:child_process';
 import type { Browser } from '@playwright/test';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+	saveIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8889';
@@ -299,7 +306,7 @@ test.describe( 'Posts and registrations sources', () => {
 		}
 	} );
 
-	test( 'the Configure dialog of the posts source shows its fields and terms', async ( {
+	test( 'the page of the posts integration shows its fields and terms', async ( {
 		admin,
 		page,
 		requestUtils,
@@ -324,18 +331,14 @@ test.describe( 'Posts and registrations sources', () => {
 		const card = page.getByTestId( 'sortcapy-source-posts' );
 		await expect( card ).toBeVisible();
 		await screenshot( page, '01-sources' );
-		// A plain screenshot of the open dialog: resizing would replay its
-		// animation.
-		await page.setViewportSize( { width: 1440, height: 1700 } );
-		await card.getByRole( 'button', { name: 'Configure' } ).click();
 
-		const dialog = page.getByRole( 'dialog' );
-		await expect( dialog.getByLabel( 'Content type' ) ).toBeVisible();
+		const root = await openIntegration( admin, page, 'posts' );
+		await expect( root.getByLabel( 'Content type' ) ).toBeVisible();
 		await expect(
-			dialog.getByRole( 'checkbox', { name: /Categories/ } )
+			root.getByRole( 'checkbox', { name: /Categories/ } )
 		).toBeChecked();
 		await expect(
-			dialog.getByTestId( 'sortcapy-derived-categories' )
+			root.getByRole( 'table', { name: 'Categories' } )
 		).toContainText( 'None of these' );
 		if ( process.env.SORTCAPY_SCREENSHOTS_DIR ) {
 			// Let the open animations finish.
@@ -344,9 +347,9 @@ test.describe( 'Posts and registrations sources', () => {
 				path: `${ process.env.SORTCAPY_SCREENSHOTS_DIR }/02-configure-posts.png`,
 			} );
 		}
-		await dialog.getByRole( 'switch', { name: 'Hold for review' } ).click();
-		await dialog.getByRole( 'button', { name: 'Save' } ).click();
-		await expect( dialog ).toHaveCount( 0 );
+		await root.getByRole( 'tab', { name: 'Advanced' } ).click();
+		await root.getByRole( 'switch', { name: 'Hold for review' } ).click();
+		await saveIntegration( page );
 
 		const sources = await requestUtils.rest< {
 			sources: Array< {

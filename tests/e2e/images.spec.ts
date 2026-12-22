@@ -13,7 +13,14 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+	saveIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-2031';
 
@@ -92,24 +99,24 @@ test.describe( 'Images and attachments', () => {
 		admin,
 		page,
 	} ) => {
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		await page
-			.getByTestId( 'sortcapy-source-woocommerce_reviews' )
-			.getByRole( 'button', { name: 'Configure' } )
-			.click();
-		const dialog = page.getByRole( 'dialog' );
-		const toggle = dialog.getByRole( 'switch', {
+		const root = await openIntegration(
+			admin,
+			page,
+			'woocommerce_reviews',
+			'advanced'
+		);
+		const toggle = root.getByRole( 'switch', {
 			name: 'Send images to the model',
 		} );
 		await toggle.scrollIntoViewIfNeeded();
 
 		await expect( toggle ).toBeDisabled();
-		await expect( dialog.getByRole( 'note' ) ).toContainText(
+		await expect( root.getByRole( 'note' ) ).toContainText(
 			'reads images only as a TypeSafe beta, not ready for production'
 		);
 		await expect(
-			dialog.getByRole( 'spinbutton', { name: 'Images per item' } )
-		).toBeDisabled();
+			root.getByRole( 'spinbutton', { name: 'Images per item' } )
+		).toHaveCount( 0 );
 		await screenshot( page, '01-images-greyed-with-jev' );
 	} );
 
@@ -158,29 +165,28 @@ test.describe( 'Images and attachments', () => {
 		} );
 
 		// The owner turns images on, with the cost in view.
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		await page
-			.getByTestId( 'sortcapy-source-woocommerce_reviews' )
-			.getByRole( 'button', { name: 'Configure' } )
-			.click();
-		const dialog = page.getByRole( 'dialog' );
-		const toggle = dialog.getByRole( 'switch', {
+		const root = await openIntegration(
+			admin,
+			page,
+			'woocommerce_reviews',
+			'advanced'
+		);
+		const toggle = root.getByRole( 'switch', {
 			name: 'Send images to the model',
 		} );
 		await toggle.scrollIntoViewIfNeeded();
 		await expect( toggle ).toBeEnabled();
 		// Google's figure (280 tokens at "low"), or the mean measured on this
 		// site once earlier runs left enough decisions with images.
-		await expect( dialog ).toContainText(
+		await expect( root ).toContainText(
 			/Each image adds about [\d,]+ input tokens with Gemini Decision 1/
 		);
 		await toggle.click();
 		await expect(
-			dialog.getByRole( 'spinbutton', { name: 'Images per item' } )
+			root.getByRole( 'spinbutton', { name: 'Images per item' } )
 		).toBeEnabled();
 		await screenshot( page, '03-images-option-on' );
-		await dialog.getByRole( 'button', { name: 'Save' } ).click();
-		await expect( dialog ).toBeHidden();
+		await saveIntegration( page );
 
 		// A visitor's review, approved on its text; its photo arrives after.
 		const ids = lastLine(

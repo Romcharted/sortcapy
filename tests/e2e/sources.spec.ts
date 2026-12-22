@@ -1,15 +1,22 @@
 /**
- * Integrations screen: list, switches, unavailable sources, thresholds and
- * categories dialog. Only fake keys are used. Set SORTCAPY_SCREENSHOTS_DIR to
- * save the screenshots (for example artifacts/screenshots).
+ * Integrations: the list and its switches, missing plugins, and the page of an
+ * integration (categories, sensitivity, unsaved changes). Only fake keys are
+ * used. Set SORTCAPY_SCREENSHOTS_DIR to save the screenshots (for example
+ * artifacts/screenshots).
  */
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	saveIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 
 test.use( screenshotOptions );
 
-test.describe( 'SortCapy sources', () => {
+test.describe( 'SortCapy integrations', () => {
 	test.beforeEach( async ( { requestUtils } ) => {
 		await requestUtils.rest( {
 			method: 'POST',
@@ -29,7 +36,7 @@ test.describe( 'SortCapy sources', () => {
 		}
 	} );
 
-	test( 'lists the sources and turns one on', async ( { admin, page } ) => {
+	test( 'lists them and turns one on', async ( { admin, page } ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
 
 		const root = page.locator( '#sortcapy-root' );
@@ -43,19 +50,13 @@ test.describe( 'SortCapy sources', () => {
 		).toHaveText( 'Integrations' );
 
 		const comments = root.getByTestId( 'sortcapy-source-comments' );
-		await expect(
-			comments.getByText( 'Off', { exact: true } )
-		).toBeVisible();
-		await expect( comments ).toContainText( '85%' );
-		await expect( comments ).toContainText( 'Spam → Mark as spam' );
+		await expect( comments ).toHaveAttribute( 'data-status', 'off' );
 		await expect(
 			root.getByTestId( 'sortcapy-source-woocommerce_reviews' )
-		).toHaveAttribute( 'data-available', 'yes' );
+		).toHaveAttribute( 'data-status', 'off' );
 
 		await comments.getByRole( 'switch' ).click();
-		await expect(
-			comments.getByText( 'On', { exact: true } )
-		).toBeVisible();
+		await expect( comments ).toHaveAttribute( 'data-status', 'on' );
 		await screenshot( page, '01-sources' );
 
 		await page.reload();
@@ -64,35 +65,35 @@ test.describe( 'SortCapy sources', () => {
 		).toBeChecked();
 	} );
 
-	test( 'edits thresholds and categories in a dialog', async ( {
+	test( 'edits categories and sensitivity on its own page', async ( {
 		admin,
 		page,
 		requestUtils,
 	} ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		const comments = page.getByTestId( 'sortcapy-source-comments' );
-		await comments.getByRole( 'button', { name: 'Configure' } ).click();
+		const root = page.locator( '#sortcapy-root' );
+		await root.getByRole( 'link', { name: 'Configure Comments' } ).click();
+		await expect( page ).toHaveURL( /&source=comments/ );
+		await expect(
+			root.getByRole( 'heading', { level: 1, name: 'Comments' } )
+		).toBeFocused();
+		await screenshot( page, '02-integration' );
 
-		const dialog = page.getByRole( 'dialog' );
-		await expect( dialog ).toBeVisible();
+		await root.getByRole( 'button', { name: 'Add a category' } ).click();
+		const panel = page.getByRole( 'dialog' );
 		// Portalled inside the plugin root, so the scoped styles apply.
 		await expect(
 			page.locator(
 				'#sortcapy-root [data-sortcapy-portal] [role="dialog"]'
 			)
 		).toHaveCount( 1 );
-
-		await dialog.getByLabel( 'Act automatically from (%)' ).fill( '90' );
-		await screenshot( page, '02-configure-dialog' );
-		await dialog.getByRole( 'button', { name: 'Add a category' } ).click();
-		const added = dialog.getByTestId( 'sortcapy-category' ).last();
-		await added.getByLabel( 'Name' ).fill( 'Self-promotion' );
-		await added
-			.getByLabel( 'Description sent to the model' )
+		await panel.getByLabel( 'Name' ).fill( 'Self-promotion' );
+		await panel
+			.getByLabel( 'What belongs in it' )
 			.fill( 'The author mainly promotes their own product or site.' );
 
-		// The action Select opens above the dialog.
-		await added.getByRole( 'combobox' ).click();
+		// The action Select opens above the panel.
+		await panel.getByRole( 'combobox' ).click();
 		const listbox = page.getByRole( 'listbox' );
 		await expect( listbox ).toBeVisible();
 		const zIndex = await listbox.evaluate( ( element ) =>
@@ -107,13 +108,30 @@ test.describe( 'SortCapy sources', () => {
 		await page
 			.getByRole( 'option', { name: 'Hold for moderation' } )
 			.click();
+		await panel.getByRole( 'button', { name: 'Done' } ).click();
+		await expect(
+			root.getByRole( 'row', {
+				name: /Self-promotion.*Hold for moderation/,
+			} )
+		).toBeVisible();
 
-		await dialog.getByRole( 'button', { name: 'Save' } ).click();
-		await expect( dialog ).toBeHidden();
-		await expect( comments ).toContainText( '90%' );
-		await expect( comments ).toContainText(
-			'Self-promotion → Hold for moderation'
-		);
+		// Five steps of 1% from the default, with the keyboard.
+		await root.getByRole( 'tab', { name: 'Sensitivity' } ).click();
+		const auto = root.getByRole( 'slider', { name: 'On its own from' } );
+		await expect( auto ).toHaveAttribute( 'aria-valuenow', '85' );
+		for ( let step = 0; step < 5; step++ ) {
+			await auto.press( 'ArrowRight' );
+		}
+		await expect( auto ).toHaveAttribute( 'aria-valuenow', '90' );
+		await expect(
+			root.getByTestId( 'sortcapy-custom-level' )
+		).toBeVisible();
+		await screenshot( page, '03-sensitivity' );
+
+		// Leaving asks first.
+		await root.getByRole( 'link', { name: 'All integrations' } ).click();
+		await page.getByRole( 'button', { name: 'Keep editing' } ).click();
+		await saveIntegration( page );
 
 		const saved = await requestUtils.rest< {
 			sources: Array< {
@@ -131,7 +149,7 @@ test.describe( 'SortCapy sources', () => {
 		).toEqual( [ 'ham', 'spam', 'toxic', 'self_promotion' ] );
 	} );
 
-	test( 'greys out the reviews source while WooCommerce is inactive', async ( {
+	test( 'folds the reviews while WooCommerce is inactive', async ( {
 		admin,
 		page,
 		requestUtils,
@@ -142,21 +160,29 @@ test.describe( 'SortCapy sources', () => {
 			const reviews = page.getByTestId(
 				'sortcapy-source-woocommerce_reviews'
 			);
-			await expect( reviews ).toHaveAttribute( 'data-available', 'no' );
-			await expect(
-				reviews.getByText( 'Unavailable', { exact: true } )
-			).toBeVisible();
+			await page.getByRole( 'button', { name: 'Show them' } ).click();
+			await expect( reviews ).toHaveAttribute( 'data-status', 'missing' );
 			await expect( reviews ).toContainText(
-				'Requires WooCommerce. Install and activate it to use this source.'
+				'Not installed: WooCommerce'
 			);
-			await expect( reviews.getByRole( 'switch' ) ).toBeDisabled();
-			await screenshot( page, '03-reviews-without-woocommerce' );
+			await expect( reviews.getByRole( 'switch' ) ).toHaveCount( 0 );
+			await screenshot( page, '04-reviews-without-woocommerce' );
+
+			await admin.visitAdminPage(
+				'admin.php',
+				'page=sortcapy-sources&source=woocommerce_reviews'
+			);
+			await expect(
+				page.getByTestId( 'sortcapy-integration-missing' )
+			).toContainText(
+				'Requires WooCommerce. Install and activate it to use this integration.'
+			);
 		} finally {
 			await requestUtils.activatePlugin( 'woocommerce' );
 		}
 	} );
 
-	test( 'warns that sources do nothing without a key', async ( {
+	test( 'warns that integrations do nothing without a key', async ( {
 		admin,
 		page,
 		requestUtils,

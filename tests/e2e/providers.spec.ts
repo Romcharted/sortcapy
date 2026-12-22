@@ -10,7 +10,13 @@
  */
 import { execFileSync } from 'node:child_process';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+} from './fixtures';
 
 const TOKEN = 'cf-e2e-valid-token-for-playwright-0001';
 const WRONG_TOKEN = 'cf-e2e-wrong-token-for-playwright-0002';
@@ -220,20 +226,19 @@ test.describe( 'Cloudflare and model limits', () => {
 				api_key: TOKEN,
 			},
 		} );
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		await page
-			.getByTestId( 'sortcapy-source-comments' )
-			.getByRole( 'button', { name: 'Configure' } )
-			.click();
-		const dialog = page.getByRole( 'dialog' );
+		const root = await openIntegration(
+			admin,
+			page,
+			'comments',
+			'advanced'
+		);
 		await expect(
-			dialog.getByRole( 'spinbutton', { name: 'Maximum text length' } )
+			root.getByRole( 'spinbutton', { name: 'Maximum text length' } )
 		).toHaveAttribute( 'max', '58000' );
 		await expect(
-			dialog.getByText( /the selected model reads at most 22,000/ )
+			root.getByText( /the selected model reads at most 22,000/ )
 		).toBeVisible();
 		await screenshot( page, '04-text-limit-per-model' );
-		await dialog.getByRole( 'button', { name: 'Cancel' } ).click();
 	} );
 
 	test( 'WP-CLI lists the models and tests the Cloudflare token', async ( {

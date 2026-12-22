@@ -8,9 +8,16 @@
  */
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
-import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+	saveIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 
@@ -42,25 +49,6 @@ async function resetPosts( requestUtils: RequestUtils, enabled: boolean ) {
 		path: '/sortcapy/v1/sources/posts',
 		data: { enabled },
 	} );
-}
-
-/**
- * Opens the Configure dialog of the posts source, tall enough for a plain
- * screenshot (resizing an open dialog would replay its animation).
- *
- * @param admin Admin utils.
- * @param page  Page.
- */
-async function openConfigure( admin: Admin, page: Page ) {
-	await page.setViewportSize( { width: 1440, height: 2000 } );
-	await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-	await page
-		.getByTestId( 'sortcapy-source-posts' )
-		.getByRole( 'button', { name: /Configure|Configurer/ } )
-		.click();
-	const dialog = page.getByRole( 'dialog' );
-	await expect( dialog ).toBeVisible();
-	return dialog;
 }
 
 async function shot( page: Page, name: string ) {
@@ -126,36 +114,36 @@ test.describe( 'Custom fields and parent then child terms', () => {
 		await resetPosts( requestUtils, false );
 	} );
 
-	test( 'the Configure dialog offers custom fields and the parent then child choice', async ( {
+	test( 'the page of the integration offers custom fields and the parent then child choice', async ( {
 		admin,
 		page,
 		requestUtils,
 	} ) => {
 		await resetPosts( requestUtils, true );
-		const dialog = await openConfigure( admin, page );
+		const root = await openIntegration( admin, page, 'posts', 'advanced' );
 
-		const venue = dialog.getByRole( 'checkbox', {
+		const venue = root.getByRole( 'checkbox', {
 			name: 'Venue (ACF: venue)',
 		} );
 		await expect( venue ).not.toBeChecked();
 		await expect(
-			dialog.getByRole( 'checkbox', { name: /Organiser/ } )
+			root.getByRole( 'checkbox', { name: /Organiser/ } )
 		).toHaveCount( 0 );
 		await expect(
-			dialog.getByText(
+			root.getByText(
 				/classified about 30 seconds after it is published/
 			)
 		).toBeVisible();
 
 		await venue.check();
-		await dialog.getByLabel( 'Term choice' ).click();
+		await root.getByRole( 'tab', { name: 'Categories' } ).click();
+		await root.getByLabel( 'Term choice' ).click();
 		await page
 			.getByRole( 'option', { name: 'Parent term, then its child' } )
 			.click();
 		await shot( page, 'en-01-configure-custom-fields' );
 
-		await dialog.getByRole( 'button', { name: 'Save' } ).click();
-		await expect( dialog ).toHaveCount( 0 );
+		await saveIntegration( page );
 
 		const sources = await requestUtils.rest< {
 			sources: Array< {
@@ -174,12 +162,13 @@ test.describe( 'Custom fields and parent then child terms', () => {
 		).toContain( `Music ${ stamp } › Jazz ${ stamp }` );
 
 		// Unchecking the last field is allowed: nothing has to be sent.
-		const again = await openConfigure( admin, page );
+		await openIntegration( admin, page, 'posts' );
 		await expect(
-			again.getByTestId( 'sortcapy-derived-categories' )
+			root.getByRole( 'table', { name: 'Categories' } )
 		).toContainText( `Music ${ stamp } › Jazz ${ stamp }` );
 		await shot( page, 'en-02-parent-then-child-terms' );
-		const checked = again.getByRole( 'checkbox', {
+		await root.getByRole( 'tab', { name: 'Advanced' } ).click();
+		const checked = root.getByRole( 'checkbox', {
 			name: 'Venue (ACF: venue)',
 		} );
 		await expect( checked ).toBeEnabled();
@@ -281,13 +270,12 @@ test.describe( 'Custom fields and parent then child terms', () => {
 				url: process.env.WP_BASE_URL ?? 'http://localhost:8889',
 			},
 		] );
-		const dialog = await openConfigure( admin, page );
+		const root = await openIntegration( admin, page, 'posts', 'advanced' );
 
+		await expect( root.getByText( 'Champs personnalisés' ) ).toBeVisible();
+		await openIntegration( admin, page, 'posts' );
 		await expect(
-			dialog.getByText( 'Champs personnalisés' )
-		).toBeVisible();
-		await expect(
-			dialog.getByRole( 'combobox', { name: 'Choix du terme' } )
+			root.getByRole( 'combobox', { name: 'Choix du terme' } )
 		).toHaveText( 'Terme parent, puis son enfant' );
 		await shot( page, 'fr-01-configure-custom-fields' );
 	} );

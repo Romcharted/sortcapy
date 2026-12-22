@@ -12,9 +12,15 @@
  */
 import { execFileSync } from 'node:child_process';
 import type { Browser, Page } from '@playwright/test';
-import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const FIXTURE =
@@ -97,18 +103,6 @@ async function visitorPage( browser: Browser, member: boolean ) {
 	return page;
 }
 
-async function openConfigure( admin: Admin, page: Page, id: string ) {
-	await page.setViewportSize( { width: 1440, height: 1600 } );
-	await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-	await page
-		.getByTestId( `sortcapy-source-${ id }` )
-		.getByRole( 'button', { name: /Configure|Configurer/ } )
-		.click();
-	const dialog = page.getByRole( 'dialog' );
-	await expect( dialog ).toBeVisible();
-	return dialog;
-}
-
 async function shot( page: Page, name: string ) {
 	if ( process.env.SORTCAPY_SCREENSHOTS_DIR ) {
 		// Let the open animations finish.
@@ -156,16 +150,17 @@ test.describe( 'bbPress and BuddyPress', () => {
 				page.getByTestId( `sortcapy-source-${ id }` )
 			).toBeVisible();
 		}
-		await expect(
-			page.getByTestId( 'sortcapy-source-activity' )
-		).toContainText( 'the activity is published, as without SortCapy' );
-		await expect(
-			page.getByTestId( 'sortcapy-source-bp_signups' )
-		).toContainText( 'the activation e-mail is sent' );
 		await screenshot( page, 'en-01-sources' );
 
-		const dialog = await openConfigure( admin, page, 'forums' );
-		await expect( dialog.getByText( 'What to check' ) ).toBeVisible();
+		const root = await openIntegration( admin, page, 'activity' );
+		await expect( root ).toContainText(
+			'the activity is published, as without SortCapy'
+		);
+		await openIntegration( admin, page, 'bp_signups' );
+		await expect( root ).toContainText( 'the activation e-mail is sent' );
+
+		await openIntegration( admin, page, 'forums', 'advanced' );
+		await expect( root.getByText( 'What to check' ) ).toBeVisible();
 		await shot( page, 'en-02-configure-forums' );
 	} );
 
@@ -320,8 +315,13 @@ test.describe( 'bbPress and BuddyPress', () => {
 		).toContainText( 'Inscriptions (BuddyPress)' );
 		await screenshot( page, 'fr-01-sources' );
 
-		const dialog = await openConfigure( admin, page, 'activity' );
-		await expect( dialog.getByText( 'Que vérifier' ) ).toBeVisible();
+		const root = await openIntegration(
+			admin,
+			page,
+			'activity',
+			'advanced'
+		);
+		await expect( root.getByText( 'Que vérifier' ) ).toBeVisible();
 		await shot( page, 'fr-02-configure-activity' );
 
 		await page.setViewportSize( { width: 1440, height: 900 } );

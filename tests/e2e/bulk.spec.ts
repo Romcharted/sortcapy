@@ -12,7 +12,14 @@
 import { execFileSync } from 'node:child_process';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+	saveIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const DAY = '2024-02-29';
@@ -217,31 +224,29 @@ test.describe( 'Bulk jobs', () => {
 		page,
 		requestUtils,
 	} ) => {
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		const card = page.getByTestId( 'sortcapy-source-comments' );
-		await card.getByRole( 'button', { name: 'Configure' } ).click();
-		const dialog = page.getByRole( 'dialog' );
-		const field = dialog.getByRole( 'spinbutton', {
+		const root = await openIntegration(
+			admin,
+			page,
+			'comments',
+			'advanced'
+		);
+		const field = root.getByRole( 'spinbutton', {
 			name: 'Maximum text length',
 		} );
 		await expect( field ).toHaveValue( '4000' );
 
-		// Out of range: the browser refuses it before anything is sent (the
-		// server checks the range too, see BulkPackTest).
+		// Out of range: nothing can be sent (the server checks the range too,
+		// see BulkPackTest).
 		await field.fill( '50' );
-		await dialog.getByRole( 'button', { name: 'Save' } ).click();
-		await expect( dialog ).toBeVisible();
-		expect(
-			await field.evaluate(
-				( input ) =>
-					( input as HTMLInputElement ).validity.rangeUnderflow
-			)
-		).toBe( true );
+		const bar = page.getByTestId( 'sortcapy-save-bar' );
+		await expect( bar ).toContainText( '"Maximum text length" goes from' );
+		await expect(
+			bar.getByRole( 'button', { name: 'Save' } )
+		).toBeDisabled();
 
 		await field.fill( '1000' );
 		await screenshot( page, '05-text-length' );
-		await dialog.getByRole( 'button', { name: 'Save' } ).click();
-		await expect( dialog ).toHaveCount( 0 );
+		await saveIntegration( page );
 
 		const sources = await requestUtils.rest< {
 			sources: Array< {
