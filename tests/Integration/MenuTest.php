@@ -40,7 +40,7 @@ final class MenuTest extends SourceTestCase {
 	}
 
 	public function tear_down(): void {
-		unset( $GLOBALS['submenu'], $GLOBALS['plugin_page'] );
+		unset( $GLOBALS['submenu'] );
 		parent::tear_down();
 	}
 
@@ -55,14 +55,6 @@ final class MenuTest extends SourceTestCase {
 		$service->register();
 		$service->hide_catalog();
 		return array_values( $GLOBALS['submenu'][ Menu::SLUG ] );
-	}
-
-	/**
-	 * Makes WordPress believe a page is on screen.
-	 */
-	private function open( string $slug ): void {
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- What wp-admin/admin.php does before the menu is printed.
-		$GLOBALS['plugin_page'] = $slug;
 	}
 
 	/**
@@ -91,13 +83,24 @@ final class MenuTest extends SourceTestCase {
 		);
 	}
 
-	public function test_the_catalog_highlights_integrations(): void {
+	public function test_the_former_catalog_address_leads_to_integrations(): void {
 		$menu = $this->container_get( Menu::class );
+		$menu->register();
+		$hook = get_plugin_page_hookname( Menu::CATALOG_SLUG, Menu::SLUG );
+		$this->assertNotFalse( has_action( 'load-' . $hook, array( $menu, 'redirect_catalog' ) ) );
+		$this->assertFalse( $menu->is_sortcapy_screen( $hook ), 'It loads no script: nothing is printed.' );
 
-		$this->open( Menu::CATALOG_SLUG );
-		$this->assertSame( Menu::SOURCES_SLUG, $menu->highlight_integrations( null ) );
-		$this->open( Menu::SETTINGS_SLUG );
-		$this->assertNull( $menu->highlight_integrations( null ) );
+		// The redirect ends the request: stop it at the address.
+		add_filter(
+			'wp_redirect',
+			static function ( string $location ): string {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Read by the assertion below.
+				throw new \RuntimeException( $location );
+			}
+		);
+		$this->expectException( \RuntimeException::class );
+		$this->expectExceptionMessage( admin_url( 'admin.php?page=sortcapy-sources&add=plugin' ) );
+		$menu->redirect_catalog();
 	}
 
 	public function test_the_number_to_review_follows_the_queue(): void {

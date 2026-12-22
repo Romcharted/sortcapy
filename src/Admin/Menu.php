@@ -20,7 +20,7 @@ use SortCapy\Settings\Settings;
  * Adds the SortCapy menu and renders the React mount point of each screen.
  *
  * Overview (statistics), To review and Accuracy need review_sortcapy;
- * Integrations, its Catalog, Existing content and Settings need
+ * Integrations, Existing content and Settings need
  * manage_sortcapy. The slugs keep the first names of the pages, so saved
  * links still work. A user with neither sees no menu, and
  * WordPress refuses the pages ("Sorry, you are not allowed to access this
@@ -123,16 +123,16 @@ final class Menu {
 			fn () => $this->render( 'sources' )
 		);
 
-		// Source plugins of other developers, from wordpress.org: opened from
-		// Integrations, so it has no menu item (hide_catalog()). Viewing needs
-		// manage_sortcapy; installing is core's install_plugins.
+		// The plugins of other developers are now part of Integrations: the
+		// former page has no menu item (hide_catalog()), and its address leads
+		// there (redirect_catalog()).
 		$catalog = add_submenu_page(
 			self::SLUG,
 			self::page_title( __( 'Catalog', 'sortcapy' ) ),
 			__( 'Catalog', 'sortcapy' ),
 			Capabilities::MANAGE,
 			self::CATALOG_SLUG,
-			fn () => $this->render( 'catalog' )
+			'__return_null'
 		);
 
 		$bulk = add_submenu_page(
@@ -163,7 +163,9 @@ final class Menu {
 		);
 
 		add_action( 'admin_head', array( $this, 'hide_catalog' ) );
-		add_filter( 'submenu_file', array( $this, 'highlight_integrations' ) );
+		if ( is_string( $catalog ) ) {
+			add_action( 'load-' . $catalog, array( $this, 'redirect_catalog' ) );
+		}
 
 		$this->hook_suffixes = array_filter(
 			array(
@@ -171,7 +173,6 @@ final class Menu {
 				'review'   => is_string( $review ) ? $review : '',
 				'quality'  => is_string( $quality ) ? $quality : '',
 				'sources'  => is_string( $sources ) ? $sources : '',
-				'catalog'  => is_string( $catalog ) ? $catalog : '',
 				'bulk'     => is_string( $bulk ) ? $bulk : '',
 				'settings' => is_string( $settings ) ? $settings : '',
 			)
@@ -213,20 +214,19 @@ final class Menu {
 
 	/**
 	 * Takes the Catalog out of the menu once WordPress has checked who may
-	 * open it: its address keeps working.
+	 * open it: its address keeps working (redirect_catalog()).
 	 */
 	public function hide_catalog(): void {
 		remove_submenu_page( self::SLUG, self::CATALOG_SLUG );
 	}
 
 	/**
-	 * Marks Integrations as the current item while the Catalog is open.
-	 *
-	 * @param mixed $file Current sub-menu item.
+	 * Leads the former address of the Catalog to the plugins by other
+	 * developers, on Integrations.
 	 */
-	public function highlight_integrations( mixed $file ): mixed {
-		global $plugin_page;
-		return self::CATALOG_SLUG === $plugin_page ? self::SOURCES_SLUG : $file;
+	public function redirect_catalog(): void {
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SOURCES_SLUG . '&add=plugin' ) );
+		exit;
 	}
 
 	/**
