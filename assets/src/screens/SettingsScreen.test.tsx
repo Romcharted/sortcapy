@@ -933,6 +933,40 @@ describe( 'Data settings', () => {
 		).toHaveTextContent( 'Data settings saved.' );
 	} );
 
+	it( 'keeps what is typed in a card when another card is saved', async () => {
+		const user = userEvent.setup();
+		const saved = settings();
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => settings(),
+			'POST /sortcapy/v1/settings': ( call ) => {
+				Object.assign( saved, {
+					retention: call.data?.retention ?? saved.retention,
+				} );
+				return { ...saved };
+			},
+		} );
+		render( <App screen="settings" /> );
+
+		await user.type( await screen.findByLabelText( 'API key' ), FAKE_KEY );
+		const card = screen.getByTestId( 'sortcapy-data-card' );
+		const decisions = within( card ).getByLabelText( 'Decisions (days)' );
+		await user.clear( decisions );
+		await user.type( decisions, '30' );
+		await user.click( within( card ).getByTestId( 'sortcapy-data-save' ) );
+		await screen.findByTestId( 'sortcapy-data-notice' );
+		expect( screen.getByLabelText( 'API key' ) ).toHaveValue( FAKE_KEY );
+
+		// The other way round: the provider form saved, the days being typed.
+		await user.clear( decisions );
+		await user.type( decisions, '45' );
+		await user.click(
+			screen.getByRole( 'button', { name: 'Save settings' } )
+		);
+		await screen.findByText( 'Settings saved.' );
+		expect( decisions ).toHaveValue( 45 );
+		expect( screen.getByLabelText( 'API key' ) ).toHaveValue( '' );
+	} );
+
 	it( 'locks the demo switch while a key exists', async () => {
 		routeApi( {
 			'GET /sortcapy/v1/settings': () => ( {

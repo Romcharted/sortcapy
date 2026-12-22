@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CircleAlert, CircleCheck, Loader2 } from 'lucide-react';
 
 /**
@@ -39,6 +39,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSettings } from '@/hooks/useSettings';
+import { useSettingsForm } from '@/hooks/useSettingsForm';
 import { errorMessage } from '@/lib/errors';
 import { AccountField } from './settings/AccountField';
 import { ConnectorCard } from './settings/ConnectorCard';
@@ -159,6 +160,17 @@ export function withModel(
 }
 
 /**
+ * The form of new settings, on the provider the person is looking at.
+ *
+ * @param settings Settings from the server.
+ * @param current  Form on screen.
+ */
+function refill( settings: Settings, current?: Form ): Form {
+	const form = formFrom( settings );
+	return current ? { ...form, provider: current.provider } : form;
+}
+
+/**
  * The typed price, if it is a valid one.
  *
  * @param value Typed value.
@@ -251,20 +263,16 @@ function SettingsForm( {
 	settings: Settings;
 	onSaved: ( settings: Settings ) => void;
 } ) {
-	const [ form, setForm ] = useState< Form >( () => formFrom( settings ) );
+	const [ form, setForm ] = useSettingsForm< Form >(
+		settings,
+		refill,
+		isDirty
+	);
 	const [ busy, setBusy ] = useState< 'save' | 'test' | 'remove' | null >(
 		null
 	);
 	const [ notice, setNotice ] = useState< Notice >( null );
 	const [ result, setResult ] = useState< KeyTestResult | null >( null );
-
-	// The server is the source of truth after every mutation.
-	useEffect( () => {
-		setForm( ( current ) => ( {
-			...formFrom( settings ),
-			provider: current.provider,
-		} ) );
-	}, [ settings ] );
 
 	const provider = useMemo(
 		() =>
@@ -324,7 +332,7 @@ function SettingsForm( {
 		}
 		try {
 			const saved = await saveSettings( update );
-			setForm( ( current ) => ( { ...current, apiKey: '' } ) );
+			setForm( ( current ) => refill( saved, current ) );
 			onSaved( saved );
 			setNotice( {
 				kind: 'success',

@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CircleAlert, CircleCheck, Loader2, TriangleAlert } from 'lucide-react';
 
 /**
@@ -41,6 +41,7 @@ import {
 	SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { useSettingsForm } from '@/hooks/useSettingsForm';
 import { errorMessage } from '@/lib/errors';
 import { formatCost, formatPricePerMillion } from '@/lib/format';
 import { ModelPicker } from './ModelPicker';
@@ -90,6 +91,19 @@ export function shadowForm( settings: Settings ): Form {
 		cap: String( shadow.monthly_cap ),
 		apiKey: '',
 	};
+}
+
+/**
+ * Whether a form differs from the saved setting.
+ *
+ * @param form     Form.
+ * @param settings Settings it was filled from.
+ */
+function isEdited( form: Form, settings: Settings ): boolean {
+	const saved = shadowForm( settings );
+	return ( Object.keys( saved ) as Array< keyof Form > ).some(
+		( name ) => form[ name ] !== saved[ name ]
+	);
 }
 
 /**
@@ -235,13 +249,13 @@ export function ShadowModelCard( {
 	settings: Settings;
 	onSaved: ( settings: Settings ) => void;
 } ) {
-	const [ form, setForm ] = useState< Form >( () => shadowForm( settings ) );
+	const [ form, setForm ] = useSettingsForm< Form >(
+		settings,
+		shadowForm,
+		isEdited
+	);
 	const [ busy, setBusy ] = useState( false );
 	const [ notice, setNotice ] = useState< Notice >( null );
-
-	useEffect( () => {
-		setForm( shadowForm( settings ) );
-	}, [ settings ] );
 
 	const providers = settings.providers;
 	const provider: ProviderInfo | undefined = providers.find(
@@ -302,7 +316,9 @@ export function ShadowModelCard( {
 			update.key_provider = form.provider;
 		}
 		try {
-			onSaved( await saveSettings( update ) );
+			const saved = await saveSettings( update );
+			setForm( shadowForm( saved ) );
+			onSaved( saved );
 			setNotice( {
 				kind: 'success',
 				message: __( 'Shadow model saved.', 'sortcapy' ),

@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CircleAlert, CircleCheck, Loader2 } from 'lucide-react';
 
 /**
@@ -26,6 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useSettingsForm } from '@/hooks/useSettingsForm';
 import { errorMessage } from '@/lib/errors';
 import { page } from '@/lib/page';
 
@@ -33,6 +34,7 @@ const MAX_DAYS = 3650;
 
 type Notice = { kind: 'success' | 'error'; message: string } | null;
 type Days = Record< keyof Retention, string >;
+type Form = { days: Days; erase: boolean };
 
 /**
  * A typed number of days, if valid.
@@ -62,6 +64,29 @@ function daysFrom( retention: Retention ): Days {
 	};
 }
 
+function formFrom( settings: Settings ): Form {
+	return {
+		days: daysFrom( settings.retention ),
+		erase: settings.erase_on_uninstall,
+	};
+}
+
+/**
+ * Whether a form differs from the saved settings.
+ *
+ * @param form     Form.
+ * @param settings Settings it was filled from.
+ */
+function isEdited( form: Form, settings: Settings ): boolean {
+	const saved = formFrom( settings );
+	return (
+		form.erase !== saved.erase ||
+		( Object.keys( saved.days ) as Array< keyof Days > ).some(
+			( name ) => form.days[ name ] !== saved.days[ name ]
+		)
+	);
+}
+
 /**
  * The demo mode switch, then what SortCapy keeps and for how long, and what
  * deleting the plugin erases. Saved on their own, apart from the provider
@@ -78,17 +103,13 @@ export function DataSettings( {
 	settings: Settings;
 	onSaved: ( settings: Settings ) => void;
 } ) {
-	const [ days, setDays ] = useState< Days >( () =>
-		daysFrom( settings.retention )
+	const [ { days, erase }, setForm ] = useSettingsForm< Form >(
+		settings,
+		formFrom,
+		isEdited
 	);
-	const [ erase, setErase ] = useState( settings.erase_on_uninstall );
 	const [ busy, setBusy ] = useState< 'data' | 'demo' | null >( null );
 	const [ notice, setNotice ] = useState< Notice >( null );
-
-	useEffect( () => {
-		setDays( daysFrom( settings.retention ) );
-		setErase( settings.erase_on_uninstall );
-	}, [ settings ] );
 
 	const parsed = ( Object.keys( MINIMUM ) as Array< keyof Retention > ).map(
 		( name ) =>
@@ -109,9 +130,12 @@ export function DataSettings( {
 		setNotice( null );
 		const retention = Object.fromEntries( parsed ) as unknown as Retention;
 		try {
-			onSaved(
-				await saveSettings( { retention, erase_on_uninstall: erase } )
-			);
+			const saved = await saveSettings( {
+				retention,
+				erase_on_uninstall: erase,
+			} );
+			setForm( formFrom( saved ) );
+			onSaved( saved );
 			setNotice( {
 				kind: 'success',
 				message: __( 'Data settings saved.', 'sortcapy' ),
@@ -166,9 +190,9 @@ export function DataSettings( {
 				aria-describedby={ `sortcapy-${ name }-help` }
 				onChange={ ( event ) => {
 					const value = event.target.value;
-					setDays( ( current ) => ( {
+					setForm( ( current ) => ( {
 						...current,
-						[ name ]: value,
+						days: { ...current.days, [ name ]: value },
 					} ) );
 				} }
 			/>
@@ -285,7 +309,12 @@ export function DataSettings( {
 						<Switch
 							id="sortcapy-erase"
 							checked={ erase }
-							onCheckedChange={ setErase }
+							onCheckedChange={ ( checked ) =>
+								setForm( ( current ) => ( {
+									...current,
+									erase: checked,
+								} ) )
+							}
 							aria-describedby="sortcapy-erase-help"
 						/>
 						<div className="sc:flex sc:flex-col sc:gap-1">
