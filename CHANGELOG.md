@@ -154,6 +154,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Personal data erasure**: SortCapy's eraser now runs before every other one. WordPress' own eraser made the comments anonymous first, so their decisions and SortCapy meta could no longer be found from the address and stayed on the site.
 - **Network key** (multisite): a site that follows the network key now uses the price and the text limit of the network's model, instead of those of its own saved model.
 - **Settings**: saving one card (provider, shadow model, data) no longer clears what is being typed in the others, such as an API key not saved yet.
+- **Review**: once the last page is empty, the queue goes back to the last page that has items instead of saying that nothing matches.
+- **REST API**: `GET /sortcapy/v1/decisions` accepts the `object_type` of every Source (form entries, orders, activity…), not only comments, posts and accounts.
 - **Shadow model**: SortCapy > Quality: two changes of model in the same second no longer share a React key in the model versions card.
 - **Form Sources**: a site without Contact Form 7 got a fatal error on SortCapy > Sources, the Dashboard and the Review screen: describing the Source listed its forms through `WPCF7_ContactForm`. A form Source now lists no forms while its plugin is missing (Fluent Forms and Ninja Forms no longer query absent tables either).
 - **Real time**: a retry never outlives the request budget. A provider slower than the timeout held a comment 5.4 s for a 3 s budget; a retry now gets what is left of the budget as its timeout, and is skipped below 0.5 s.

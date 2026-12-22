@@ -39,9 +39,9 @@ export interface DecisionItem {
 	id: number;
 	source: string;
 	source_label: string;
-	object_type: 'comment' | 'post' | 'user';
+	object_type: string;
 	object_id: number;
-	context: 'realtime' | 'recheck';
+	context: 'realtime' | 'recheck' | 'bulk' | 'images';
 	label: string | null;
 	label_name: string | null;
 	confidence: number | null;

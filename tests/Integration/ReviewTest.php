@@ -321,6 +321,7 @@ final class ReviewTest extends SourceTestCase {
 		$this->assertSame( 200, $list->get_status() );
 		$this->assertCount( 1, $list->get_data() );
 		$this->assertSame( 404, $this->rest( 'GET', '/decisions/999999' )->get_status() );
+		$this->assertSame( 200, $this->rest( 'GET', '/decisions', array( 'object_type' => 'fluentform' ) )->get_status(), 'The objects of every Source can be filtered.' );
 	}
 
 	public function test_an_editor_without_review_sortcapy_gets_nothing(): void {

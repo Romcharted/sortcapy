@@ -155,6 +155,60 @@ describe( 'ReviewScreen', () => {
 		} );
 	} );
 
+	it( 'goes back a page once the last page is reviewed', async () => {
+		const pages = [
+			Array.from( { length: 20 }, ( _, index ) =>
+				item( { id: 100 + index, object_id: 100 + index } )
+			),
+			[ item( { id: 200, object_id: 200 } ) ],
+		];
+		mockedApiFetch.mockImplementation( ( ( options: {
+			path: string;
+			method?: string;
+		} ) => {
+			if ( options.method === 'POST' ) {
+				pages.pop();
+				return Promise.resolve( {
+					action: 'confirm',
+					done: 1,
+					failed: 0,
+					results: [],
+				} );
+			}
+			const page = Number( /page=(\d+)/.exec( options.path )?.[ 1 ] );
+			return Promise.resolve( {
+				...queue( pages[ page - 1 ] ?? [] ),
+				total: pages.flat().length,
+				total_pages: pages.length,
+			} );
+		} ) as typeof apiFetch );
+		render( <App screen="review" /> );
+		await waitFor( () =>
+			expect(
+				screen.getAllByRole( 'button', { name: /^Confirm/ } )
+			).toHaveLength( 20 )
+		);
+
+		await userEvent.click( screen.getByRole( 'button', { name: /Next/ } ) );
+		await waitFor( () =>
+			expect(
+				screen.getAllByRole( 'button', { name: /^Confirm/ } )
+			).toHaveLength( 1 )
+		);
+		await userEvent.click(
+			screen.getByRole( 'button', { name: /^Confirm/ } )
+		);
+
+		await waitFor( () =>
+			expect(
+				screen.getAllByRole( 'button', { name: /^Confirm/ } )
+			).toHaveLength( 20 )
+		);
+		expect(
+			screen.queryByText( 'No item matches these filters.' )
+		).not.toBeInTheDocument();
+	} );
+
 	it( 'lists the spam blocked with confidence on request', async () => {
 		serve( [
 			item( { id: 21, status: 'auto', label: 'spam', confidence: 0.97 } ),

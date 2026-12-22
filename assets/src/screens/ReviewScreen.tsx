@@ -259,6 +259,22 @@ export function ReviewScreen() {
 		setSelected( [] );
 		setTableKey( ( key ) => key + 1 );
 	}, [ pagination.pageIndex, pagination.pageSize, source, status ] );
+
+	// The last page empties once its items are reviewed: show the one before.
+	const lastPage =
+		state.status === 'success'
+			? Math.max( state.data.total_pages - 1, 0 )
+			: null;
+	useEffect( () => {
+		if ( lastPage !== null ) {
+			setPagination( ( current ) =>
+				current.pageIndex > lastPage
+					? { ...current, pageIndex: lastPage }
+					: current
+			);
+		}
+	}, [ lastPage ] );
+
 	const sources = useMemo< ReviewSource[] >(
 		() => data?.sources ?? [],
 		[ data ]

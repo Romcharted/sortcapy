@@ -294,7 +294,7 @@ final class ReviewController extends WP_REST_Controller {
 				'description' => __( 'Only decisions about this kind of object.', 'sortcapy' ),
 				'type'        => 'string',
 				'default'     => '',
-				'enum'        => array( '', 'comment', 'post', 'user' ),
+				'pattern'     => '^[a-z0-9_]{0,20}$',
 			),
 			'object_id'   => array(
 				'description' => __( 'Only decisions about this object.', 'sortcapy' ),
@@ -394,7 +394,6 @@ final class ReviewController extends WP_REST_Controller {
 				),
 				'object_type'    => array(
 					'type'     => 'string',
-					'enum'     => array( 'comment', 'post', 'user' ),
 					'readonly' => true,
 				),
 				'object_id'      => array(
@@ -403,7 +402,7 @@ final class ReviewController extends WP_REST_Controller {
 				),
 				'context'        => array(
 					'type'     => 'string',
-					'enum'     => array( Decision::CONTEXT_REALTIME, Decision::CONTEXT_RECHECK ),
+					'enum'     => array( Decision::CONTEXT_REALTIME, Decision::CONTEXT_RECHECK, Decision::CONTEXT_BULK, Decision::CONTEXT_IMAGES ),
 					'readonly' => true,
 				),
 				'label'          => array( 'description' => __( 'Category chosen by the model, null when the attempt failed.', 'sortcapy' ) ) + $nullable_string,
