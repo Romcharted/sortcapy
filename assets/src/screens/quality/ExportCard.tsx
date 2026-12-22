@@ -13,6 +13,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { exportUrl } from '@/api/quality';
+import { PeriodField, type Period } from '@/components/PeriodField';
 import { Button } from '@/components/ui/button';
 import {
 	Card,
@@ -23,7 +24,6 @@ import {
 	CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
 	Select,
@@ -52,16 +52,17 @@ export function ExportCard( {
 } ) {
 	const [ format, setFormat ] = useState< 'csv' | 'json' >( 'csv' );
 	const [ source, setSource ] = useState( ALL );
-	const [ since, setSince ] = useState( '' );
-	const [ until, setUntil ] = useState( '' );
+	const [ period, setPeriod ] = useState< Period >( {
+		after: '',
+		before: '',
+	} );
 	const [ all, setAll ] = useState( false );
-	const datesValid = ! since || ! until || since <= until;
 
 	const href = exportUrl( base, {
 		format,
 		source: source === ALL ? '' : source,
-		since,
-		until,
+		since: period.after,
+		until: period.before,
 		all_feedback: all,
 	} );
 
@@ -124,28 +125,12 @@ export function ExportCard( {
 						</SelectContent>
 					</Select>
 				</div>
-				<div className="sc:flex sc:flex-col sc:gap-1.5">
-					<Label htmlFor="sortcapy-export-since">
-						{ __( 'Checked from', 'sortcapy' ) }
-					</Label>
-					<Input
-						id="sortcapy-export-since"
-						type="date"
-						value={ since }
-						onChange={ ( event ) => setSince( event.target.value ) }
-					/>
-				</div>
-				<div className="sc:flex sc:flex-col sc:gap-1.5">
-					<Label htmlFor="sortcapy-export-until">
-						{ __( 'Checked until', 'sortcapy' ) }
-					</Label>
-					<Input
-						id="sortcapy-export-until"
-						type="date"
-						value={ until }
-						onChange={ ( event ) => setUntil( event.target.value ) }
-					/>
-				</div>
+				<PeriodField
+					label={ __( 'Checked', 'sortcapy' ) }
+					value={ period }
+					onChange={ setPeriod }
+					className="sc:min-w-52"
+				/>
 				<div className="sc:flex sc:items-center sc:gap-2 sc:pb-2">
 					<Checkbox
 						id="sortcapy-export-all"
@@ -163,21 +148,12 @@ export function ExportCard( {
 				</div>
 			</CardContent>
 			<CardFooter className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
-				{ datesValid ? (
-					<Button asChild>
-						<a href={ href } data-testid="sortcapy-export-download">
-							<Download aria-hidden="true" />
-							{ __( 'Download', 'sortcapy' ) }
-						</a>
-					</Button>
-				) : (
-					<p className="sc:text-sm sc:text-destructive" role="alert">
-						{ __(
-							'The first date must not be after the second one.',
-							'sortcapy'
-						) }
-					</p>
-				) }
+				<Button asChild>
+					<a href={ href } data-testid="sortcapy-export-download">
+						<Download aria-hidden="true" />
+						{ __( 'Download', 'sortcapy' ) }
+					</a>
+				</Button>
 				<span className="sc:text-sm sc:text-muted-foreground">
 					{ __(
 						'Also from the command line: wp sortcapy export.',

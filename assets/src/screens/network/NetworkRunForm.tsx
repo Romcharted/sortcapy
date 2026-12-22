@@ -25,6 +25,7 @@ import {
 	type NetworkSite,
 } from '@/api/network';
 import { DataTable } from '@/components/DataTable';
+import { PeriodField } from '@/components/PeriodField';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,6 @@ import {
 	CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
 	Select,
@@ -312,7 +312,10 @@ export function NetworkRunForm( {
 								} )
 							}
 						>
-							<SelectTrigger id={ `${ id }-source` }>
+							<SelectTrigger
+								className="sc:w-full"
+								id={ `${ id }-source` }
+							>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -337,7 +340,10 @@ export function NetworkRunForm( {
 								change( { status: value } )
 							}
 						>
-							<SelectTrigger id={ `${ id }-status` }>
+							<SelectTrigger
+								className="sc:w-full"
+								id={ `${ id }-status` }
+							>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -352,32 +358,13 @@ export function NetworkRunForm( {
 							</SelectContent>
 						</Select>
 					</div>
-					<div className="sc:flex sc:flex-col sc:gap-1.5">
-						<Label htmlFor={ `${ id }-after` }>
-							{ __( 'From (optional)', 'sortcapy' ) }
-						</Label>
-						<Input
-							id={ `${ id }-after` }
-							type="date"
-							value={ selection.after }
-							onChange={ ( event ) =>
-								change( { after: event.target.value } )
-							}
-						/>
-					</div>
-					<div className="sc:flex sc:flex-col sc:gap-1.5">
-						<Label htmlFor={ `${ id }-before` }>
-							{ __( 'To (optional)', 'sortcapy' ) }
-						</Label>
-						<Input
-							id={ `${ id }-before` }
-							type="date"
-							value={ selection.before }
-							onChange={ ( event ) =>
-								change( { before: event.target.value } )
-							}
-						/>
-					</div>
+					<PeriodField
+						value={ {
+							after: selection.after,
+							before: selection.before,
+						} }
+						onChange={ change }
+					/>
 					<div className="sc:flex sc:flex-col sc:gap-1.5">
 						<Label htmlFor={ `${ id }-per-request` }>
 							{ __( 'Items per request', 'sortcapy' ) }
@@ -388,7 +375,10 @@ export function NetworkRunForm( {
 								change( { per_request: Number( value ) } )
 							}
 						>
-							<SelectTrigger id={ `${ id }-per-request` }>
+							<SelectTrigger
+								className="sc:w-full"
+								id={ `${ id }-per-request` }
+							>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>

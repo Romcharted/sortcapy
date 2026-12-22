@@ -136,8 +136,23 @@ test.describe( 'Bulk jobs', () => {
 
 		await form.getByRole( 'combobox', { name: 'Source' } ).click();
 		await page.getByRole( 'option', { name: 'Posts' } ).click();
-		await form.getByLabel( 'From (optional)' ).fill( DAY );
-		await form.getByLabel( 'To (optional)' ).fill( DAY );
+		// The first and the last day of the period are the same: DAY.
+		await form.getByRole( 'button', { name: /^Period/ } ).click();
+		const calendar = page.getByRole( 'dialog', { name: 'Period' } );
+		await calendar
+			.getByRole( 'combobox', { name: 'Year' } )
+			.selectOption( '2024' );
+		await calendar
+			.getByRole( 'combobox', { name: 'Month' } )
+			.selectOption( 'February' );
+		const day = calendar.getByRole( 'button', {
+			name: /February 29, 2024/,
+		} );
+		await day.click();
+		await day.click();
+		await expect(
+			form.getByRole( 'button', { name: 'Period: Feb 29, 2024' } )
+		).toBeVisible();
 		await expect(
 			form.getByRole( 'combobox', { name: 'Items per request' } )
 		).toContainText( '5 (recommended)' );

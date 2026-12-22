@@ -268,7 +268,7 @@ final class Menu {
 		?>
 		<div class="wrap sortcapy-wrap">
 			<hr class="wp-header-end" />
-			<div id="sortcapy-root" data-screen="network" data-can-manage="0" data-demo="0" data-onboarding="0">
+			<div id="sortcapy-root" data-screen="network" data-can-manage="0" data-demo="0" data-onboarding="0" data-week-start="<?php echo esc_attr( (string) get_option( 'start_of_week', 1 ) ); ?>">
 				<p class="sortcapy-loading"><?php esc_html_e( 'Loading SortCapy…', 'sortcapy' ); ?></p>
 				<noscript><?php esc_html_e( 'SortCapy needs JavaScript to display this page.', 'sortcapy' ); ?></noscript>
 			</div>
@@ -308,7 +308,7 @@ final class Menu {
 		?>
 		<div class="wrap sortcapy-wrap">
 			<hr class="wp-header-end" />
-			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>" data-can-manage="<?php echo current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>" data-demo="<?php echo $this->settings->demo() ? '1' : '0'; ?>" data-onboarding="<?php echo $this->onboarding->needed() && current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>"<?php echo 'quality' === $screen && current_user_can( Capabilities::MANAGE ) ? ' data-export-url="' . esc_url( LabelledExport::url() ) . '"' : ''; ?> data-billed-by="<?php echo esc_attr( $this->billed_by() ); ?>">
+			<div id="sortcapy-root" data-screen="<?php echo esc_attr( $screen ); ?>" data-week-start="<?php echo esc_attr( (string) get_option( 'start_of_week', 1 ) ); ?>" data-can-manage="<?php echo current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>" data-demo="<?php echo $this->settings->demo() ? '1' : '0'; ?>" data-onboarding="<?php echo $this->onboarding->needed() && current_user_can( Capabilities::MANAGE ) ? '1' : '0'; ?>"<?php echo 'quality' === $screen && current_user_can( Capabilities::MANAGE ) ? ' data-export-url="' . esc_url( LabelledExport::url() ) . '"' : ''; ?> data-billed-by="<?php echo esc_attr( $this->billed_by() ); ?>">
 				<p class="sortcapy-loading"><?php esc_html_e( 'Loading SortCapy…', 'sortcapy' ); ?></p>
 				<noscript><?php esc_html_e( 'SortCapy needs JavaScript to display this page.', 'sortcapy' ); ?></noscript>
 			</div>

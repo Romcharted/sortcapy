@@ -1005,6 +1005,10 @@ The shadcn theme variables (colours, radius, fonts) live in `assets/src/styles/t
 
 Every table uses `DataTable` (`assets/src/components/DataTable.tsx`), built on TanStack Table following shadcn's "data table" pattern: sorting, pagination, global filter and row selection. Sorting and pagination work uncontrolled by default and can be controlled (`manualSorting`, `manualPagination`, `rowCount`) for server-side data. The table sits on an opaque card; a text header sorts when its column has a value; numbers go to the right (`meta.align`); the pager appears from two pages on and the count of selected rows once a row is selected. Below 640 px each row becomes a card, with the name of the column before each value (`meta.label`).
 
+### Dates
+
+Every period is chosen in `components/PeriodField.tsx`: a button that opens four shortcuts and shadcn's Calendar (`react-day-picker`) in range mode. It gives and takes days (`YYYY-MM-DD`, `lib/dates.ts`), never instants: the server reads them in the site's time zone. The week starts on the day set in WordPress (`data-week-start` on the root), and `Intl` names the months in the language of the page, so no date locale is bundled.
+
 ### Pages, loading and errors
 
 `components/Page.tsx` gives every page the same width (1152 px), title, sentence and actions; the header stays while the content loads (`Loading`, grey shapes) or fails (`LoadError`, always with "Try again"). An action that worked says so in a toast (`components/Toaster.tsx`, Radix Toast inside the root), which moves nothing; an error that needs reading stays in the page as an Alert. A dialog or a form with unsaved changes asks before it lets them go (`useDiscardGuard`, `useLeaveWarning`). After a review, the keyboard focus moves to the item that took the place of the last one.

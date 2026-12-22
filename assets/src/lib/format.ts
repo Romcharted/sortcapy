@@ -4,15 +4,9 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 /**
- * Locale of the admin page, for number and date formats.
+ * Internal dependencies
  */
-function locale(): string | undefined {
-	const lang =
-		typeof document !== 'undefined'
-			? document.documentElement.lang
-			: undefined;
-	return lang || undefined;
-}
+import { locale } from './locale';
 
 /**
  * A share between 0 and 1 as a percentage, or a dash when there is no data.
@@ -148,6 +142,18 @@ export function formatDay( day: string ): string {
 		day: 'numeric',
 		month: 'short',
 	} ).format( new Date( year, month - 1, date ) );
+}
+
+/**
+ * A calendar day (YYYY-MM-DD) with its year, read as a local day.
+ *
+ * @param day Date without time.
+ */
+export function formatFullDay( day: string ): string {
+	const [ year = 1970, month = 1, date = 1 ] = day.split( '-' ).map( Number );
+	return new Intl.DateTimeFormat( locale(), { dateStyle: 'medium' } ).format(
+		new Date( year, month - 1, date )
+	);
 }
 
 /**

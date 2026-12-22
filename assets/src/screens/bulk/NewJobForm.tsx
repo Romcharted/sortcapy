@@ -21,6 +21,7 @@ import {
 	type Estimate,
 	type Job,
 } from '@/api/jobs';
+import { PeriodField } from '@/components/PeriodField';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,7 +33,6 @@ import {
 	CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
 	Select,
@@ -171,7 +171,10 @@ export function NewJobForm( {
 								} )
 							}
 						>
-							<SelectTrigger id={ `${ id }-source` }>
+							<SelectTrigger
+								className="sc:w-full"
+								id={ `${ id }-source` }
+							>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -196,7 +199,10 @@ export function NewJobForm( {
 								change( { status: value } )
 							}
 						>
-							<SelectTrigger id={ `${ id }-status` }>
+							<SelectTrigger
+								className="sc:w-full"
+								id={ `${ id }-status` }
+							>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -211,32 +217,13 @@ export function NewJobForm( {
 							</SelectContent>
 						</Select>
 					</div>
-					<div className="sc:flex sc:flex-col sc:gap-1.5">
-						<Label htmlFor={ `${ id }-after` }>
-							{ __( 'From (optional)', 'sortcapy' ) }
-						</Label>
-						<Input
-							id={ `${ id }-after` }
-							type="date"
-							value={ selection.after }
-							onChange={ ( event ) =>
-								change( { after: event.target.value } )
-							}
-						/>
-					</div>
-					<div className="sc:flex sc:flex-col sc:gap-1.5">
-						<Label htmlFor={ `${ id }-before` }>
-							{ __( 'To (optional)', 'sortcapy' ) }
-						</Label>
-						<Input
-							id={ `${ id }-before` }
-							type="date"
-							value={ selection.before }
-							onChange={ ( event ) =>
-								change( { before: event.target.value } )
-							}
-						/>
-					</div>
+					<PeriodField
+						value={ {
+							after: selection.after,
+							before: selection.before,
+						} }
+						onChange={ change }
+					/>
 					<div className="sc:flex sc:flex-col sc:gap-1.5">
 						<Label htmlFor={ `${ id }-per-request` }>
 							{ __( 'Items per request', 'sortcapy' ) }
@@ -248,6 +235,7 @@ export function NewJobForm( {
 							}
 						>
 							<SelectTrigger
+								className="sc:w-full"
 								id={ `${ id }-per-request` }
 								aria-describedby={ `${ id }-per-request-help` }
 							>
