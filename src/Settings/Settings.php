@@ -246,10 +246,7 @@ final class Settings {
 	 * (0.042 $/M = 42).
 	 */
 	public static function nanos_per_token(): float {
-		$stored   = self::stored_option();
-		$provider = self::stored_provider( $stored );
-		$profile  = ( new ProviderProfiles() )->get( $provider );
-		return self::stored_price( $stored, $provider, $profile->model( self::stored_model( $stored, $profile ) ) ) * 1000;
+		return self::current()->price() * 1000;
 	}
 
 	/**
@@ -257,9 +254,17 @@ final class Settings {
 	 * Sources never send more, whatever their "Maximum text length".
 	 */
 	public static function text_limit(): int {
-		$stored  = self::stored_option();
-		$profile = ( new ProviderProfiles() )->get( self::stored_provider( $stored ) );
-		return $profile->model( self::stored_model( $stored, $profile ) )->text_limit;
+		return self::current()->model_profile()->text_limit;
+	}
+
+	/**
+	 * The settings of the current site, for the static readers above: they
+	 * follow the network's provider and model like the rest of the plugin.
+	 */
+	private static function current(): self {
+		$profiles = new ProviderProfiles();
+		$network  = new NetworkKeyStore( $profiles );
+		return new self( $profiles, new ApiKeyStore( new Encryptor(), $profiles, $network ), new WpAiClientProvider(), new NetworkSettings( $profiles, $network ) );
 	}
 
 	/**

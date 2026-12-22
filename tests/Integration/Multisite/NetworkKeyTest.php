@@ -146,6 +146,24 @@ final class NetworkKeyTest extends TestCase {
 		);
 	}
 
+	public function test_a_site_that_follows_the_network_uses_its_model_for_costs_and_text_length(): void {
+		$this->network_key( ProviderId::Vercel );
+		$this->get( NetworkSettings::class )->update( ProviderId::Vercel, 'google/gemini-decision-1' );
+
+		$this->on_site(
+			$this->site,
+			function (): void {
+				$this->assertEqualsWithDelta( 100.0, Settings::nanos_per_token(), 0.0001 );
+				$this->assertSame( 200000, Settings::text_limit() );
+
+				// A key of its own: its own model again.
+				$this->get( ApiKeyStore::class )->save( ProviderId::OpenRouter, self::SITE_KEY );
+				$this->assertEqualsWithDelta( 42.0, Settings::nanos_per_token(), 0.0001 );
+				$this->assertSame( 30000, Settings::text_limit() );
+			}
+		);
+	}
+
 	public function test_a_network_model_outside_zero_data_retention_is_sent_without_it(): void {
 		$this->network_key( ProviderId::OpenRouter );
 		$this->get( NetworkSettings::class )->update( ProviderId::OpenRouter, 'google/gemini-decision-1' );

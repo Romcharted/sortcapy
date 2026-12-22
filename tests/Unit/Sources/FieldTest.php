@@ -181,6 +181,7 @@ final class FieldTest extends TestCase {
 	}
 
 	public function test_a_number_field_accepts_whole_numbers_in_its_range(): void {
+		Functions\when( 'is_multisite' )->justReturn( false );
 		Functions\when( 'number_format_i18n' )->alias( static fn ( $number ): string => number_format( (float) $number ) );
 		Functions\when( 'get_option' )->justReturn( array() );
 		$field = Field::text_length( 2000 );
@@ -208,6 +209,7 @@ final class FieldTest extends TestCase {
 	}
 
 	public function test_the_text_length_never_exceeds_what_the_selected_model_reads(): void {
+		Functions\when( 'is_multisite' )->justReturn( false );
 		$long = SourceSettings::from_array( array( 'options' => array( Field::TEXT_LENGTH => 50000 ) ), new SourceSettings( true, 0.85, 0.6, array() ), array(), array( new Field( Field::TEXT_LENGTH, Field::NUMBER, 'Length', '', 2000, array(), null, 200, 58000 ) ) );
 
 		Functions\when( 'get_option' )->justReturn( array() );

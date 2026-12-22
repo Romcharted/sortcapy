@@ -60,6 +60,7 @@ final class FormsTest extends TestCase {
 		Functions\when( 'number_format_i18n' )->alias( static fn ( $number ) => (string) $number );
 		Functions\when( 'get_bloginfo' )->justReturn( 'Capy & Co' );
 		Functions\when( 'get_locale' )->justReturn( 'fr_FR' );
+		Functions\when( 'is_multisite' )->justReturn( false );
 		Functions\when( 'get_option' )->alias( fn ( $name, $fallback = false ) => $this->options[ $name ] ?? $fallback );
 	}
 
