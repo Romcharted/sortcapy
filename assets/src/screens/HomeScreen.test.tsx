@@ -1,12 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
+import { demoDecisions, demoStats } from '@/api/demo/fixtures';
 import type { Health } from '@/api/health';
+import type { DecisionItem } from '@/api/review';
 import type { StatsReport } from '@/api/stats';
-import { accuracyRows, statusName } from '@/screens/HomeScreen';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
@@ -34,95 +35,112 @@ const health: Health = {
 };
 
 function report( overrides: Partial< StatsReport > = {} ): StatsReport {
+	const base = demoStats( 30 );
 	return {
-		has_key: true,
-		period: {
-			days: 30,
-			since: '2026-10-07T00:00:00+00:00',
-			until: '2026-11-05T12:00:00+00:00',
-		},
+		...base,
 		totals: {
-			decisions: 6,
+			decisions: 11,
 			errors: 1,
-			error_rate: 0.1667,
-			cost_nanos: 58000,
+			error_rate: 0.0909,
+			cost_nanos: 5_700_000,
 			feedback: 5,
 			correct: 3,
 			accuracy: 0.6,
 		},
+		previous: {
+			decisions: 9,
+			errors: 1,
+			spam_stopped: 6,
+			cost_nanos: 5_700_000,
+			feedback: 4,
+			accuracy: 0.58,
+		},
+		spam: { stopped: 4, held: 1 },
+		by_category: [
+			{
+				source: 'comments',
+				source_label: 'Comments',
+				category: 'spam',
+				label: 'Spam',
+				decisions: 5,
+				auto: 4,
+			},
+		],
 		by_status: [
-			{ status: 'auto', count: 3 },
+			{ status: 'auto', count: 8 },
 			{ status: 'error', count: 1 },
-			{ status: 'pending_review', count: 1 },
-			{ status: 'suggested', count: 1 },
 		],
 		by_day: [
 			{ date: '2026-11-04', total: 2, sources: { comments: 2 } },
 			{
 				date: '2026-11-05',
-				total: 4,
-				sources: { comments: 3, reviews: 1 },
+				total: 9,
+				sources: { comments: 6, cf7: 3 },
+				failed: { comments: 1 },
 			},
 		],
-		sources: [
-			{
-				id: 'comments',
-				label: 'Comments',
-				registered: true,
-				decisions: 5,
-				errors: 1,
-				cost_nanos: 48000,
-				feedback: 4,
-				correct: 2,
-				accuracy: 0.5,
-				current_prompt_version: 'abc123def456',
-				versions: [
-					{
-						model: 'typesafe/jev-1.14-20261014',
-						prompt_version: 'abc123def456',
-						current: true,
-						feedback: 3,
-						correct: 2,
-						accuracy: 0.6667,
-					},
-					{
-						model: 'typesafe/jev-1.14-20261014',
-						prompt_version: '0ld0ld0ld0ld',
-						current: false,
-						feedback: 1,
-						correct: 0,
-						accuracy: 0,
-					},
-				],
-			},
-		],
-		calibration: Array.from( { length: 10 }, ( _, band ) => ( {
-			from: band / 10,
-			to: ( band + 1 ) / 10,
-			feedback: band === 9 ? 3 : 0,
-			correct: band === 9 ? 2 : 0,
-			accuracy: band === 9 ? 0.6667 : null,
-			mean_confidence: band === 9 ? 0.9467 : null,
-		} ) ),
-		latency: { p50: 300, p95: 500, samples: 5 },
-		errors: [ { code: 'network', count: 1 } ],
+		sources: base.sources.flatMap( ( source ) => {
+			const [ decisions, errors ] =
+				{ comments: [ 8, 1 ], cf7: [ 3, 0 ] }[ source.id ] ?? [];
+			return decisions === undefined || errors === undefined
+				? []
+				: [ { ...source, decisions, errors } ];
+		} ),
 		queue: { size: 2, oldest: '2026-11-05T10:00:00+00:00' },
 		...overrides,
 	};
 }
 
-function serve( stats: StatsReport | Error ) {
+/** Integrations as the page reads them. */
+const integrations = [
+	{ id: 'comments', label: 'Comments', available: true, enabled: true },
+	{ id: 'wpforms', label: 'WPForms', available: true, enabled: false },
+	{ id: 'gravity', label: 'Gravity Forms', available: false, enabled: false },
+];
+
+interface Answers {
+	stats?: unknown;
+	health?: unknown;
+	items?: DecisionItem[] | Error;
+	sources?: unknown;
+}
+
+function serve( answers: Answers = {} ) {
+	const items = answers.items ?? demoDecisions().slice( 4, 7 );
+	const routes: Record< string, unknown > = {
+		stats: answers.stats ?? report(),
+		health: answers.health ?? health,
+		review:
+			items instanceof Error
+				? items
+				: {
+						items,
+						total: items.length,
+						total_pages: 1,
+						waiting: 2,
+						sources: [],
+					},
+		sources: answers.sources ?? {
+			has_key: true,
+			sources: integrations,
+			rejected: [],
+		},
+	};
 	mockedApiFetch.mockImplementation( ( ( options: { path: string } ) => {
-		if ( options.path === '/sortcapy/v1/health' ) {
-			return Promise.resolve( health );
-		}
-		if ( options.path.startsWith( '/sortcapy/v1/stats' ) ) {
-			return stats instanceof Error
-				? Promise.reject( stats )
-				: Promise.resolve( stats );
-		}
-		return Promise.reject( new Error( `Unexpected ${ options.path }` ) );
+		const route = /^\/sortcapy\/v1\/([a-z]+)/.exec( options.path )?.[ 1 ];
+		const answer = routes[ route ?? '' ];
+		return answer === undefined || answer instanceof Error
+			? Promise.reject(
+					answer ?? new Error( `Unexpected ${ options.path }` )
+				)
+			: Promise.resolve( answer );
 	} ) as typeof apiFetch );
+}
+
+function asked( route: string ): string[] {
+	return mockedApiFetch.mock.calls
+		.map( ( [ options ] ) => options.path ?? '' )
+		.filter( ( path ) => path.startsWith( `/sortcapy/v1/${ route }` ) );
 }
 
 describe( 'HomeScreen', () => {
@@ -130,240 +148,461 @@ describe( 'HomeScreen', () => {
 		mockedApiFetch.mockReset();
 	} );
 
-	it( 'shows the figures, the accuracy per version and the system status', async () => {
-		serve( report() );
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
+	} );
+
+	it( 'starts with what waits for a person', async () => {
+		serve();
+		render( <App /> );
+
+		const banner = await screen.findByTestId( 'sortcapy-to-review' );
+		expect( banner ).toHaveTextContent( '2 items to review' );
+		expect( banner ).toHaveTextContent(
+			/The oldest has been waiting for \d+/
+		);
+		expect(
+			within( banner ).getByRole( 'link', { name: 'Review now' } )
+		).toHaveAttribute( 'href', 'admin.php?page=sortcapy-review' );
+		expect(
+			banner.compareDocumentPosition(
+				screen.getByTestId( 'sortcapy-spam-stopped' )
+			)
+		).toBe( Node.DOCUMENT_POSITION_FOLLOWING );
+	} );
+
+	it( 'says calmly that nothing waits', async () => {
+		serve( { stats: report( { queue: { size: 0, oldest: null } } ) } );
 		render( <App /> );
 
 		expect(
-			screen.getByRole( 'heading', { level: 1, name: 'Overview' } )
-		).toBeInTheDocument();
-		expect(
-			await screen.findByText( 'Version 0.1.0' )
-		).toBeInTheDocument();
+			await screen.findByTestId( 'sortcapy-nothing-to-review' )
+		).toHaveTextContent( 'Nothing to review.' );
+		expect( screen.queryByTestId( 'sortcapy-to-review' ) ).toBeNull();
+	} );
 
-		const accuracy = await screen.findByTestId( 'sortcapy-stat-accuracy' );
-		expect( within( accuracy ).getByText( '60.0%' ) ).toBeInTheDocument();
-		expect(
-			within( accuracy ).getByText( '3 right out of 5 reviewed' )
-		).toBeInTheDocument();
-		expect(
-			within( screen.getByTestId( 'sortcapy-stat-decisions' ) ).getByText(
-				'6'
-			)
-		).toBeInTheDocument();
-		expect(
-			within( screen.getByTestId( 'sortcapy-stat-cost' ) ).getByText(
-				'$0.00006'
-			)
-		).toBeInTheDocument();
-		expect(
-			within( screen.getByTestId( 'sortcapy-stat-latency' ) ).getByText(
-				'300 ms'
-			)
-		).toBeInTheDocument();
-		const queue = screen.getByTestId( 'sortcapy-stat-queue' );
-		expect( within( queue ).getByRole( 'link' ) ).toHaveAttribute(
-			'href',
-			'admin.php?page=sortcapy-review'
+	it( 'compares the figures with the period before', async () => {
+		serve();
+		render( <App /> );
+
+		const change = ( testId: string ) =>
+			within( screen.getByTestId( testId ) ).getByTestId(
+				'sortcapy-change'
+			);
+		const spam = await screen.findByTestId( 'sortcapy-spam-stopped' );
+		expect( spam ).toHaveTextContent( '+ 1 set aside as a precaution' );
+		expect( change( 'sortcapy-spam-stopped' ) ).toHaveAttribute(
+			'title',
+			'−2 compared with the 30 days before'
 		);
 
-		const table = screen.getByRole( 'table', {
-			name: 'Accuracy per source',
-		} );
-		const current = within( table )
-			.getByText( 'abc123def456' )
-			.closest( 'tr' )!;
-		expect( within( current ).getByText( 'Current' ) ).toBeInTheDocument();
-		expect( within( current ).getByText( '66.7%' ) ).toBeInTheDocument();
+		// Failed calls sorted nothing, in both periods.
+		const sorted = screen.getByTestId( 'sortcapy-stat-decisions' );
+		expect( within( sorted ).getByText( '10' ) ).toBeInTheDocument();
+		expect( sorted ).toHaveTextContent( '8 without your help' );
+		expect( sorted ).toHaveTextContent( '1 more got no answer' );
+		expect( change( 'sortcapy-stat-decisions' ) ).toHaveAttribute(
+			'title',
+			'+2 compared with the 30 days before'
+		);
 
+		const accuracy = screen.getByTestId( 'sortcapy-stat-accuracy' );
+		expect( within( accuracy ).getByText( '60%' ) ).toBeInTheDocument();
 		expect(
-			screen.getByRole( 'table', { name: 'Accuracy by confidence' } )
-		).toBeInTheDocument();
+			within( accuracy ).getByRole( 'link', {
+				name: '3 right out of 5 reviewed',
+			} )
+		).toHaveAttribute( 'href', 'admin.php?page=sortcapy-quality' );
+		expect( change( 'sortcapy-stat-accuracy' ) ).toHaveAttribute(
+			'title',
+			'+2 points compared with the 30 days before'
+		);
+
+		const cost = screen.getByTestId( 'sortcapy-stat-cost' );
+		expect( within( cost ).getByText( '< $0.01' ) ).toBeInTheDocument();
+		expect( cost ).toHaveTextContent( '$0.00570 over 30 days' );
+		expect( change( 'sortcapy-stat-cost' ) ).toHaveAttribute(
+			'title',
+			'the same as the 30 days before'
+		);
 		expect(
-			screen.getByRole( 'table', { name: 'Decisions per day' } )
+			screen.getByText(
+				'The last 30 days, compared with the 30 days before.'
+			)
 		).toBeInTheDocument();
-		expect(
-			screen.getByRole( 'table', { name: 'System status' } )
-		).toBeInTheDocument();
-		expect( mockedApiFetch ).toHaveBeenCalledWith( {
-			path: '/sortcapy/v1/stats?days=30',
-		} );
+	} );
+
+	it( 'compares nothing without a complete period before', async () => {
+		serve( { stats: report( { previous: null } ) } );
+		render( <App /> );
+
+		await screen.findByTestId( 'sortcapy-spam-stopped' );
+		expect( screen.queryByTestId( 'sortcapy-change' ) ).toBeNull();
+		expect( screen.getByText( 'The last 30 days.' ) ).toBeInTheDocument();
 	} );
 
 	it( 'shows the shadow model’s spending apart from the real cost', async () => {
-		serve(
-			report( {
+		serve( {
+			stats: report( {
 				shadow: {
 					enabled: true,
 					model_label: 'Gemini Decision 1',
 					spent_nanos: 420_000_000,
 					cap_nanos: 1_000_000_000,
 				},
-			} )
-		);
+			} ),
+		} );
 		render( <App /> );
 
-		const cost = await screen.findByTestId( 'sortcapy-stat-cost' );
-		expect( within( cost ).getByText( '$0.00006' ) ).toBeInTheDocument();
 		expect(
-			within( cost ).getByTestId( 'sortcapy-stat-shadow-cost' )
+			await screen.findByTestId( 'sortcapy-stat-shadow-cost' )
 		).toHaveTextContent(
 			'+ $0.4200 for the shadow model this month (cap $1.00)'
 		);
 	} );
 
-	it( 'starts with the spam stopped, then the messages by category', async () => {
-		serve(
-			report( {
-				spam: { stopped: 1, held: 1 },
-				by_category: [
-					{
-						source: 'cf7',
-						source_label: 'Contact Form 7',
-						category: 'complaint',
-						label: 'Complaint',
-						decisions: 2,
-						auto: 1,
-					},
-					{
-						source: 'comments',
-						source_label: 'Comments',
-						category: 'spam',
-						label: 'Spam',
-						decisions: 2,
-						auto: 1,
-					},
-				],
-			} )
+	it( 'gives no price to the requests a connector bills', async () => {
+		serve( {
+			stats: report( {
+				totals: { ...report().totals, cost_nanos: 0 },
+			} ),
+		} );
+		render( <App billedBy="OpenAI" /> );
+
+		const cost = await screen.findByTestId( 'sortcapy-stat-cost' );
+		expect( within( cost ).getByText( '—' ) ).toBeInTheDocument();
+		expect( cost ).toHaveTextContent(
+			'Connector requests: billed by OpenAI on your account'
 		);
+		expect( within( cost ).queryByTestId( 'sortcapy-change' ) ).toBeNull();
+	} );
+
+	it( 'shows each integration, linked to its history of the period', async () => {
+		serve();
 		render( <App /> );
 
-		const spam = await screen.findByTestId( 'sortcapy-spam-stopped' );
+		const list = await screen.findByTestId( 'sortcapy-by-integration' );
+		const rows = within( list ).getAllByRole( 'listitem' );
+		expect( rows ).toHaveLength( 2 );
+		expect( rows[ 0 ] ).toHaveTextContent( 'Comments7including 5 spam' );
+		expect( rows[ 1 ] ).toHaveTextContent( 'Contact Form 73no spam' );
 		expect(
-			within( spam ).getByText( 'Spam stopped' )
-		).toBeInTheDocument();
-		expect( within( spam ).getByText( '1' ) ).toBeInTheDocument();
-		expect(
-			within( spam ).getByText( '1 more held for review.' )
-		).toBeInTheDocument();
-
-		const table = screen.getByRole( 'table', {
-			name: 'Messages by category',
-		} );
-		const complaint = within( table )
-			.getByText( 'Complaint' )
-			.closest( 'tr' )!;
-		expect(
-			within( complaint ).getByText( 'Contact Form 7' )
-		).toBeInTheDocument();
-
-		// The spam card comes first, then the categories, then the tiles.
-		const testIds = Array.from(
-			document.querySelectorAll( '[data-testid]' ),
-			( element ) => element.getAttribute( 'data-testid' )
-		).filter( ( id ) =>
-			[
-				'sortcapy-spam-stopped',
-				'sortcapy-by-category',
-				'sortcapy-stat-decisions',
-			].includes( id ?? '' )
+			within( list ).getByRole( 'link', { name: 'Comments' } )
+		).toHaveAttribute(
+			'href',
+			'admin.php?page=sortcapy-review&tab=history&source=comments&after=2026-11-04&before=2026-11-05'
 		);
-		expect( testIds ).toEqual( [
-			'sortcapy-spam-stopped',
-			'sortcapy-by-category',
-			'sortcapy-stat-decisions',
+	} );
+
+	it( 'gives the figures of the chart in a table', async () => {
+		serve();
+		render( <App /> );
+
+		const table = await screen.findByRole( 'table', {
+			name: 'Items sorted per day',
+		} );
+		expect(
+			within( table )
+				.getAllByRole( 'row' )
+				.map( ( row ) =>
+					Array.from( row.children, ( cell ) => cell.textContent )
+				)
+		).toEqual( [
+			[ 'Day', 'Total', 'Comments', 'Contact Form 7' ],
+			[ 'Nov 4', '2', '2', '0' ],
+			[ 'Nov 5', '8', '5', '3' ],
 		] );
 	} );
 
-	it( 'shows a demo with spam and categories that add up', async () => {
-		const { demoStats } = await import( '@/api/demo/fixtures' );
-		const demo = demoStats( 30 );
-		const rows = demo.by_category ?? [];
-		const spam = rows.filter(
-			( row ) => row.category === 'spam' || row.category === 'bot'
-		);
+	it( 'reads the chart with the pointer and with the keyboard', async () => {
+		serve();
+		render( <App /> );
 
-		expect( rows.map( ( row ) => row.source )[ 0 ] ).toBe( 'cf7' );
-		expect( demo.spam?.stopped ).toBe(
-			spam.reduce( ( sum, row ) => sum + row.auto, 0 )
+		const chart = await screen.findByRole( 'slider', {
+			name: 'Items sorted per day',
+		} );
+		const days = screen.getAllByTestId( 'sortcapy-day' );
+		expect( screen.queryByTestId( 'sortcapy-day-tooltip' ) ).toBeNull();
+
+		fireEvent.pointerEnter( days[ 0 ]! );
+		expect(
+			screen.getByTestId( 'sortcapy-day-tooltip' )
+		).toHaveTextContent( 'Nov 42 itemsComments: 2' );
+		fireEvent.pointerLeave( chart, { pointerType: 'mouse' } );
+		expect( screen.queryByTestId( 'sortcapy-day-tooltip' ) ).toBeNull();
+
+		fireEvent.focus( chart );
+		expect( chart ).toHaveAttribute(
+			'aria-valuetext',
+			'Nov 5: 8 items, Comments: 5, Contact Form 7: 3'
 		);
-		expect( ( demo.spam?.stopped ?? 0 ) + ( demo.spam?.held ?? 0 ) ).toBe(
-			spam.reduce( ( sum, row ) => sum + row.decisions, 0 )
-		);
-		expect( rows.reduce( ( sum, row ) => sum + row.decisions, 0 ) ).toBe(
-			demo.totals.decisions
-		);
-		expect( rows.map( ( row ) => row.category ) ).toContain( 'complaint' );
+		fireEvent.keyDown( chart, { key: 'ArrowLeft' } );
+		fireEvent.keyDown( chart, { key: 'ArrowLeft' } );
+		expect( chart ).toHaveAttribute( 'aria-valuenow', '1' );
+		expect(
+			screen.getByTestId( 'sortcapy-day-tooltip' )
+		).toHaveTextContent( 'Nov 4' );
+		fireEvent.keyDown( chart, { key: 'Escape' } );
+		expect( screen.queryByTestId( 'sortcapy-day-tooltip' ) ).toBeNull();
 	} );
 
-	it( 'loads another period', async () => {
-		serve( report() );
+	it( 'lists the latest items with their category and result', async () => {
+		serve();
 		render( <App /> );
-		await screen.findByTestId( 'sortcapy-stat-accuracy' );
+
+		const latest = await screen.findByTestId( 'sortcapy-latest' );
+		const items = await within( latest ).findAllByRole( 'listitem' );
+		expect( items ).toHaveLength( 3 );
+		expect( items[ 0 ] ).toHaveTextContent( /CHEAP WATCHES/ );
+		expect( items[ 0 ] ).toHaveTextContent( /SpamMark as spam$/ );
+		expect(
+			within( latest ).getByRole( 'link', { name: 'Full history' } )
+		).toHaveAttribute(
+			'href',
+			'admin.php?page=sortcapy-review&tab=history'
+		);
+		expect( asked( 'review' ) ).toEqual( [
+			'/sortcapy/v1/review?view=history&page=1&per_page=3&status=automatic',
+		] );
+	} );
+
+	it( 'keeps the page when the latest items fail to load', async () => {
+		serve( { items: new Error( 'Down.' ) } );
+		render( <App /> );
+
+		const latest = await screen.findByTestId( 'sortcapy-latest' );
+		expect(
+			await within( latest ).findByRole( 'alert' )
+		).toHaveTextContent( 'The latest items could not be loaded.Down.' );
+		expect(
+			screen.getByTestId( 'sortcapy-stat-decisions' )
+		).toBeInTheDocument();
+
+		serve();
+		await userEvent.click(
+			within( latest ).getByRole( 'button', { name: 'Try again' } )
+		);
+		expect(
+			await within( latest ).findAllByRole( 'listitem' )
+		).toHaveLength( 3 );
+	} );
+
+	it( 'lists the integrations found on the site and turned off', async () => {
+		serve();
+		render( <App /> );
+
+		const panel = await screen.findByTestId( 'sortcapy-not-protected' );
+		expect(
+			await within( panel ).findByRole( 'link', {
+				name: 'Turn on WPForms',
+			} )
+		).toHaveAttribute(
+			'href',
+			'admin.php?page=sortcapy-sources&source=wpforms'
+		);
+		expect( within( panel ).getAllByRole( 'listitem' ) ).toHaveLength( 1 );
+		expect( within( panel ).queryByText( /See all/ ) ).toBeNull();
+	} );
+
+	it( 'says when every integration of the site is on', async () => {
+		serve( {
+			sources: {
+				has_key: true,
+				sources: integrations.slice( 0, 1 ),
+				rejected: [],
+			},
+		} );
+		render( <App /> );
+
+		expect(
+			await screen.findByText(
+				'Everything SortCapy can sort on this site is turned on.'
+			)
+		).toBeInTheDocument();
+	} );
+
+	it( 'leaves out of the demo the integrations it shows at work', async () => {
+		serve( {
+			sources: {
+				has_key: false,
+				sources: integrations.map( ( source ) => ( {
+					...source,
+					enabled: false,
+				} ) ),
+				rejected: [],
+			},
+		} );
+		render( <App demo /> );
+
+		const panel = await screen.findByTestId( 'sortcapy-not-protected' );
+		expect(
+			await within( panel ).findByText( 'WPForms' )
+		).toBeInTheDocument();
+		expect( within( panel ).queryByText( 'Comments' ) ).toBeNull();
+	} );
+
+	it( 'speaks of the system only when something is wrong', async () => {
+		serve();
+		const { unmount } = render( <App /> );
+		await screen.findByTestId( 'sortcapy-overview' );
+		await vi.waitFor( () => expect( asked( 'health' ) ).toHaveLength( 1 ) );
+		expect( screen.queryByTestId( 'sortcapy-health-notice' ) ).toBeNull();
+		expect( screen.queryByText( /System status/ ) ).toBeNull();
+		unmount();
+
+		serve( {
+			health: {
+				...health,
+				breaker: {
+					open: true,
+					until: 1793880000,
+					until_label: '14:05',
+					reason: 'auth',
+					provider: 'OpenRouter',
+					key_refused: true,
+				},
+			},
+		} );
+		render( <App /> );
+		const notice = await screen.findByTestId( 'sortcapy-health-notice' );
+		expect( notice ).toHaveTextContent( 'OpenRouter refused the API key' );
+		expect( notice ).not.toHaveTextContent( 'PHP version' );
+		expect(
+			within( notice ).getByRole( 'link', {
+				name: 'See the system status',
+			} )
+		).toHaveAttribute(
+			'href',
+			'admin.php?page=sortcapy-settings&section=system'
+		);
+	} );
+
+	it( 'loads another period and keeps it in the address', async () => {
+		serve();
+		render( <App /> );
+		await screen.findByTestId( 'sortcapy-overview' );
+		expect( asked( 'stats' ) ).toEqual( [ '/sortcapy/v1/stats?days=30' ] );
 
 		await userEvent.click(
 			screen.getByRole( 'button', { name: '7 days' } )
 		);
 
-		expect( mockedApiFetch ).toHaveBeenCalledWith( {
-			path: '/sortcapy/v1/stats?days=7',
-		} );
+		expect( asked( 'stats' ).at( -1 ) ).toBe( '/sortcapy/v1/stats?days=7' );
 		expect(
 			screen.getByRole( 'button', { name: '7 days' } )
 		).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( window.location.search ).toBe( '?days=7' );
 	} );
 
-	it( 'welcomes a site without a key and has an empty state', async () => {
-		serve(
-			report( {
-				has_key: false,
-				totals: { ...report().totals, decisions: 0 },
-				queue: { size: 0, oldest: null },
-			} )
+	it( 'opens the period of the address, 30 days when it is unknown', async () => {
+		serve();
+		window.history.replaceState( null, '', '/?days=90' );
+		const { unmount } = render( <App /> );
+		await screen.findByTestId( 'sortcapy-overview' );
+		unmount();
+		window.history.replaceState( null, '', '/?days=12' );
+		render( <App /> );
+		await screen.findByTestId( 'sortcapy-overview' );
+
+		expect( asked( 'stats' ) ).toEqual( [
+			'/sortcapy/v1/stats?days=90',
+			'/sortcapy/v1/stats?days=30',
+		] );
+	} );
+
+	it( 'keeps the figures in place while periods change quickly', async () => {
+		serve();
+		render( <App /> );
+		await screen.findByTestId( 'sortcapy-overview' );
+
+		mockedApiFetch.mockImplementation(
+			( () => new Promise( () => {} ) ) as unknown as typeof apiFetch
 		);
+		for ( const name of [ '7 days', '90 days' ] ) {
+			await userEvent.click( screen.getByRole( 'button', { name } ) );
+		}
+
+		expect( screen.getByTestId( 'sortcapy-overview' ) ).toHaveAttribute(
+			'aria-busy',
+			'true'
+		);
+		expect( screen.queryByTestId( 'sortcapy-loading' ) ).toBeNull();
+	} );
+
+	it( 'shows only the way to the setup assistant without a key', async () => {
+		serve( { stats: report( { has_key: false } ) } );
 		render( <App /> );
 
 		const welcome = await screen.findByTestId( 'sortcapy-welcome' );
 		expect(
-			within( welcome ).getByRole( 'link', { name: 'Open the settings' } )
-		).toHaveAttribute( 'href', 'admin.php?page=sortcapy-settings' );
-		expect(
-			screen.getByText( 'No decisions in this period' )
-		).toBeInTheDocument();
+			within( welcome ).getByRole( 'link', {
+				name: 'Open the setup assistant',
+			} )
+		).toHaveAttribute( 'href', 'admin.php?page=sortcapy&setup=1' );
+		expect( screen.queryByRole( 'group', { name: 'Period' } ) ).toBeNull();
+		expect( screen.queryByTestId( 'sortcapy-overview' ) ).toBeNull();
+		expect( asked( '' ) ).toEqual( [ '/sortcapy/v1/stats?days=30' ] );
 	} );
 
-	it( 'does not ask for the system status without manage_sortcapy', async () => {
-		serve( report( { has_key: false } ) );
+	it( 'asks a reviewer nothing they cannot do', async () => {
+		serve();
+		const { unmount } = render( <App canManage={ false } /> );
+		await screen.findByTestId( 'sortcapy-latest' );
+		expect( screen.queryByTestId( 'sortcapy-not-protected' ) ).toBeNull();
+		expect( asked( 'health' ) ).toEqual( [] );
+		expect( asked( 'sources' ) ).toEqual( [] );
+		unmount();
+
+		serve( { stats: report( { has_key: false } ) } );
 		render( <App canManage={ false } /> );
-
 		const welcome = await screen.findByTestId( 'sortcapy-welcome' );
+		expect( welcome ).toHaveTextContent( 'ask an administrator' );
 		expect( within( welcome ).queryByRole( 'link' ) ).toBeNull();
-		expect(
-			screen.queryByRole( 'table', { name: 'System status' } )
-		).toBeNull();
-		expect( mockedApiFetch ).not.toHaveBeenCalledWith( {
-			path: '/sortcapy/v1/health',
-		} );
 	} );
 
-	it( 'reports a loading error', async () => {
-		mockedApiFetch.mockImplementation( ( ( options: { path: string } ) =>
-			options.path.startsWith( '/sortcapy/v1/stats' )
-				? Promise.reject( { message: 'Sorry, you are not allowed.' } )
-				: Promise.resolve( health ) ) as typeof apiFetch );
+	it( 'has an empty state that still shows what to protect', async () => {
+		serve( {
+			stats: report( {
+				totals: { ...report().totals, decisions: 0, errors: 0 },
+			} ),
+			items: [],
+		} );
 		render( <App /> );
+
+		expect(
+			await screen.findByTestId( 'sortcapy-stats-empty' )
+		).toHaveTextContent( 'Nothing sorted in the last 30 days' );
+		expect( screen.queryByTestId( 'sortcapy-stat-cost' ) ).toBeNull();
+		expect(
+			await screen.findByText(
+				'What SortCapy sorts on its own will be listed here.'
+			)
+		).toBeInTheDocument();
+		expect( await screen.findByText( 'WPForms' ) ).toBeInTheDocument();
+	} );
+
+	it( 'keeps the title and the period while loading and after an error', async () => {
+		serve( { stats: new Error( 'Sorry, you are not allowed.' ) } );
+		render( <App /> );
+		expect( screen.getByTestId( 'sortcapy-loading' ) ).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'group', { name: 'Period' } )
+		).toBeInTheDocument();
 
 		expect(
 			await screen.findByText( 'Sorry, you are not allowed.' )
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole( 'button', { name: 'Try again' } )
+			screen.getByRole( 'heading', { level: 1, name: 'Overview' } )
 		).toBeInTheDocument();
-	} );
+		expect( screen.queryByTestId( 'sortcapy-stats-empty' ) ).toBeNull();
 
-	it( 'flattens accuracy and names statuses', () => {
-		expect( accuracyRows( report() ) ).toHaveLength( 2 );
-		expect( statusName( 'pending_review' ) ).toBe( 'Held for review' );
-		expect( statusName( 'custom' ) ).toBe( 'custom' );
+		serve();
+		await userEvent.click(
+			screen.getByRole( 'button', { name: 'Try again' } )
+		);
+		expect(
+			await screen.findByTestId( 'sortcapy-overview' )
+		).toBeInTheDocument();
 	} );
 } );
