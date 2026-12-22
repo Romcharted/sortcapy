@@ -14,7 +14,13 @@
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	saveIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const SALES = 'sales@example.org';
@@ -136,19 +142,22 @@ test.describe( 'Contact Form 7 messages', () => {
 		page,
 	} ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		const card = page.getByTestId( 'sortcapy-source-cf7' );
-		await expect( card ).toContainText( 'Contact Form 7' );
-		await card.getByRole( 'button', { name: 'Configure' } ).click();
+		await page
+			.getByRole( 'link', { name: 'Configure Contact Form 7' } )
+			.click();
+		await page
+			.getByRole( 'button', { name: 'Edit Quote request' } )
+			.click();
 
-		const dialog = page.getByRole( 'dialog' );
-		const quote = dialog.getByTestId( 'sortcapy-category' ).first();
-		await expect( quote.getByLabel( 'Name' ) ).toHaveValue(
+		const panel = page.getByRole( 'dialog' );
+		await expect( panel.getByLabel( 'Name' ) ).toHaveValue(
 			'Quote request'
 		);
-		await quote.getByLabel( 'Send to' ).fill( SALES );
+		await panel.getByLabel( 'Send to' ).fill( SALES );
+		await panel.getByRole( 'button', { name: 'Done' } ).click();
+		await expect( page.getByRole( 'cell', { name: SALES } ) ).toBeVisible();
 		await screenshot( page, 'sources-cf7-routing' );
-		await dialog.getByRole( 'button', { name: 'Save' } ).click();
-		await expect( dialog ).toHaveCount( 0 );
+		await saveIntegration( page );
 
 		const answer = await send(
 			page,

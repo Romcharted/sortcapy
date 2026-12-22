@@ -54,7 +54,10 @@ export function useSources(): {
 						status: 'error',
 						message: errorMessage(
 							error,
-							__( 'The sources could not be loaded.', 'sortcapy' )
+							__(
+								'The integrations could not be loaded.',
+								'sortcapy'
+							)
 						),
 					} );
 				}

@@ -15,6 +15,7 @@ import type { OptionValue, SourceField } from '@/api/sources';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
 	Select,
 	SelectContent,
@@ -25,6 +26,12 @@ import {
 import { Switch } from '@/components/ui/switch';
 
 export type Options = Record< string, OptionValue >;
+
+/** Where the model is chosen. */
+const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
+
+/** The choice that stands for every other one (FormSource::ALL_FORMS). */
+export const EVERY = 'all';
 
 /**
  * The "Send images" group every Source with images gets
@@ -63,6 +70,18 @@ export function choicesFor( field: SourceField, options: Options ) {
 	}
 	return field.choices.filter(
 		( choice ) => ! choice.parents || choice.parents.includes( parent )
+	);
+}
+
+/**
+ * Whether a list is "all of them, or only these".
+ *
+ * @param field Field.
+ */
+export function hasEvery( field: SourceField ) {
+	return (
+		field.type === 'multiselect' &&
+		field.choices.some( ( choice ) => choice.value === EVERY )
 	);
 }
 
@@ -124,18 +143,22 @@ export function changeOption(
 /**
  * The Source's own settings (Source API 1.2), rendered from their
  * description: a Select, a list of checkboxes, a Switch or a number Input.
+ * How many images, and how large, only shows once images are sent.
  *
  * @param props          Props.
- * @param props.fields   Fields declared by the Source.
+ * @param props.fields   Fields to show.
+ * @param props.all      Every field of the Source, when some are shown elsewhere: a change may reset the ones that depend on it.
  * @param props.options  Current values.
  * @param props.onChange Called with the new values.
  */
 export function SourceFields( {
 	fields,
+	all = fields,
 	options,
 	onChange,
 }: {
 	fields: SourceField[];
+	all?: SourceField[];
 	options: Options;
 	onChange: ( options: Options ) => void;
 } ) {
@@ -143,7 +166,7 @@ export function SourceFields( {
 		return null;
 	}
 	const set = ( id: string, value: OptionValue ) =>
-		onChange( changeOption( fields, options, id, value ) );
+		onChange( changeOption( all, options, id, value ) );
 
 	return (
 		<div
@@ -154,6 +177,9 @@ export function SourceFields( {
 				const id = `sortcapy-field-${ field.id }`;
 				const value = options[ field.id ] ?? field.default;
 				const disabled = isDisabled( field, options );
+				if ( disabled && IMAGE_DETAILS.includes( field.id ) ) {
+					return null;
+				}
 				const help = (
 					<p
 						id={ `${ id }-help` }
@@ -175,7 +201,15 @@ export function SourceFields( {
 									aria-hidden="true"
 									className="sc:mt-px sc:size-3.5 sc:shrink-0"
 								/>
-								{ field.disabled_reason }
+								<span>
+									{ field.disabled_reason }{ ' ' }
+									<a
+										href={ SETTINGS_URL }
+										className="sc:font-medium sc:text-primary sc:underline sc:underline-offset-4"
+									>
+										{ __( 'Change the model', 'sortcapy' ) }
+									</a>
+								</span>
 							</p>
 						) : null;
 					return (
@@ -251,7 +285,7 @@ export function SourceFields( {
 									);
 								} }
 								aria-describedby={ `${ id }-help` }
-								className="sc:w-full sc:sm:w-40"
+								className="sc:w-full sc:max-sm:h-11 sc:sm:w-40"
 							/>
 							{ help }
 						</div>
@@ -291,6 +325,18 @@ export function SourceFields( {
 
 				const choices = choicesFor( field, options );
 
+				if ( hasEvery( field ) ) {
+					return (
+						<EveryOrSome
+							key={ field.id }
+							id={ id }
+							field={ field }
+							selected={ Array.isArray( value ) ? value : [] }
+							onChange={ ( next ) => set( field.id, next ) }
+						/>
+					);
+				}
+
 				if ( field.type === 'multiselect' ) {
 					const selected = Array.isArray( value ) ? value : [];
 					return (
@@ -299,7 +345,7 @@ export function SourceFields( {
 							className="sc:flex sc:flex-col sc:gap-2"
 							aria-describedby={ `${ id }-help` }
 						>
-							<legend className="sc:mb-1 sc:text-sm sc:font-medium">
+							<legend className="sc:mb-1 sc:p-0 sc:text-sm sc:font-medium">
 								{ field.label }
 							</legend>
 							{ choices.length === 0 && (
@@ -394,5 +440,126 @@ export function SourceFields( {
 				);
 			} ) }
 		</div>
+	);
+}
+
+/**
+ * "All of them" or "Only these", then the list.
+ *
+ * @param props          Props.
+ * @param props.id       Identifier of the field.
+ * @param props.field    Field with an "all" choice.
+ * @param props.selected Current values.
+ * @param props.onChange Called with the new values.
+ */
+function EveryOrSome( {
+	id,
+	field,
+	selected,
+	onChange,
+}: {
+	id: string;
+	field: SourceField;
+	selected: string[];
+	onChange: ( values: string[] ) => void;
+} ) {
+	const every = selected.includes( EVERY );
+	const choices = field.choices.filter(
+		( choice ) => choice.value !== EVERY
+	);
+	return (
+		<fieldset
+			className="sc:flex sc:flex-col sc:gap-2"
+			aria-describedby={ `${ id }-help` }
+		>
+			<legend className="sc:mb-1 sc:p-0 sc:text-sm sc:font-medium">
+				{ field.label }
+			</legend>
+			<RadioGroup
+				id={ id }
+				aria-label={ field.label }
+				value={ every ? 'all' : 'some' }
+				onValueChange={ ( value ) =>
+					onChange( value === 'all' ? [ EVERY ] : [] )
+				}
+			>
+				<div className="sc:flex sc:min-h-6 sc:items-center sc:gap-2">
+					<RadioGroupItem id={ `${ id }-every` } value="all" />
+					<Label
+						htmlFor={ `${ id }-every` }
+						className="sc:font-normal"
+					>
+						{
+							field.choices.find(
+								( choice ) => choice.value === EVERY
+							)?.label
+						}
+					</Label>
+				</div>
+				<div className="sc:flex sc:min-h-6 sc:items-center sc:gap-2">
+					<RadioGroupItem
+						id={ `${ id }-some` }
+						value="some"
+						disabled={ choices.length === 0 }
+					/>
+					<Label
+						htmlFor={ `${ id }-some` }
+						className="sc:font-normal"
+					>
+						{ choices.length === 0
+							? __( 'Only these: none exists yet', 'sortcapy' )
+							: __( 'Only these:', 'sortcapy' ) }
+					</Label>
+				</div>
+			</RadioGroup>
+			{ ! every && (
+				<div className="sc:grid sc:gap-2 sc:pl-6 sc:sm:grid-cols-2">
+					{ choices.map( ( choice ) => {
+						const choiceId = `${ id }-${ choice.value }`;
+						return (
+							<div
+								key={ choice.value }
+								className="sc:flex sc:min-h-6 sc:items-center sc:gap-2"
+							>
+								<Checkbox
+									id={ choiceId }
+									checked={ selected.includes(
+										choice.value
+									) }
+									onCheckedChange={ ( state ) =>
+										onChange(
+											state === true
+												? [ ...selected, choice.value ]
+												: selected.filter(
+														( item ) =>
+															item !==
+															choice.value
+													)
+										)
+									}
+								/>
+								<Label
+									htmlFor={ choiceId }
+									className="sc:font-normal"
+								>
+									{ choice.label }
+								</Label>
+							</div>
+						);
+					} ) }
+				</div>
+			) }
+			{ ! every && selected.length === 0 && (
+				<p className="sc:m-0 sc:pl-6 sc:text-xs sc:text-destructive">
+					{ __( 'Choose at least one.', 'sortcapy' ) }
+				</p>
+			) }
+			<p
+				id={ `${ id }-help` }
+				className="sc:m-0 sc:text-xs sc:text-muted-foreground"
+			>
+				{ field.description }
+			</p>
+		</fieldset>
 	);
 }

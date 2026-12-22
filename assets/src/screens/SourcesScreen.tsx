@@ -1,8 +1,8 @@
 /**
  * External dependencies
  */
-import { CircleAlert, KeyRound, Plus, Store } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
+import { CircleAlert, KeyRound } from 'lucide-react';
 
 /**
  * WordPress dependencies
@@ -12,124 +12,220 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { WithIllustration } from '@/components/brand/Illustration';
-import type { SourceGroup, SourceInfo, SourcesResponse } from '@/api/sources';
+import type { SourceInfo, SourcesResponse } from '@/api/sources';
 import { LoadError, Loading, Page } from '@/components/Page';
-import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/Toaster';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useCatalog } from '@/hooks/useCatalog';
 import { useSources } from '@/hooks/useSources';
+import { setUrlParams, urlParam } from '@/lib/url';
+import { CatalogSheet } from './catalog/CatalogSheet';
+import { AddMenu } from './sources/AddMenu';
 import { CustomSourceDialog } from './sources/CustomSourceDialog';
-import { SourceCard } from './sources/SourceCard';
+import { IntegrationList } from './sources/IntegrationList';
+import { BackLink, IntegrationPage } from './sources/IntegrationPage';
+import { useRoute } from './sources/useRoute';
 
-export const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
+const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
 
-export const CATALOG_URL = 'admin.php?page=sortcapy-catalog';
-
+/**
+ * SortCapy > Integrations: the list, or the page of the integration named in
+ * the address (`&source=cf7&tab=labels`). `&add=plugin` opens the plugins by
+ * other developers (the former Catalog page leads there), `&add=custom` the
+ * form of a custom integration.
+ */
 export function SourcesScreen() {
+	const route = useRoute();
+	const toast = useToast();
 	const { state, reload, replace, add, remove } = useSources();
+	const catalog = useCatalog();
+	const [ adding, setAdding ] = useState( () => urlParam( 'add' ) );
+	const last = useRef( '' );
+	if ( route.id ) {
+		last.current = route.id;
+	}
 
-	return (
-		<Page
-			title={ __( 'Integrations', 'sortcapy' ) }
-			description={ __(
-				'Where SortCapy sorts what arrives on your site: forms, comments, registrations, orders. Each one has its own categories and actions.',
-				'sortcapy'
-			) }
-			actions={
-				<Button
-					asChild
-					variant="outline"
-					size="sm"
-					data-testid="sortcapy-catalog-link"
-				>
-					<a href={ CATALOG_URL }>
-						<Store aria-hidden="true" />
-						{ __( 'Plugins by other developers', 'sortcapy' ) }
-					</a>
-				</Button>
-			}
-		>
-			{ state.status === 'loading' && (
-				<Loading
-					label={ __( 'Loading the integrations…', 'sortcapy' ) }
-				/>
-			) }
-			{ state.status === 'error' && (
-				<LoadError
-					title={ __(
-						'The integrations could not be loaded',
-						'sortcapy'
+	const data = state.status === 'success' ? state.data : null;
+	const source = data?.sources.find( ( item ) => item.id === route.id );
+	const canInstall =
+		catalog.state.status === 'success' &&
+		catalog.state.data.permissions.can_install;
+
+	const stopAdding = () => {
+		setAdding( '' );
+		setUrlParams( { add: '' } );
+	};
+	const deleted = ( id: string ) => {
+		if ( route.id ) {
+			// Nothing left to save.
+			route.blocker.current = null;
+			route.open( '' );
+		}
+		remove( id );
+		toast( { title: __( 'Integration deleted', 'sortcapy' ) } );
+	};
+
+	if ( source ) {
+		return (
+			<IntegrationPage
+				key={ source.id }
+				source={ source }
+				tab={ route.tab }
+				moved={ route.moved }
+				canInstall={ canInstall }
+				blocker={ route.blocker }
+				onTab={ route.setTab }
+				onBack={ () => route.open( '' ) }
+				onChange={ replace }
+				onDeleted={ deleted }
+			/>
+		);
+	}
+
+	const failed = state.status === 'error' && (
+		<LoadError
+			title={ __( 'The integrations could not be loaded', 'sortcapy' ) }
+			message={ state.message }
+			onRetry={ reload }
+		/>
+	);
+	const loading = state.status === 'loading' && (
+		<Loading label={ __( 'Loading the integrations…', 'sortcapy' ) } />
+	);
+
+	if ( route.id ) {
+		return (
+			<div className="sc:flex sc:flex-col">
+				<BackLink onBack={ () => route.open( '' ) } />
+				<Page title={ __( 'Integration', 'sortcapy' ) }>
+					{ loading }
+					{ failed }
+					{ data && (
+						<Alert data-testid="sortcapy-integration-unknown">
+							<CircleAlert aria-hidden="true" />
+							<AlertTitle>
+								{ __(
+									'This integration does not exist',
+									'sortcapy'
+								) }
+							</AlertTitle>
+							<AlertDescription>
+								{ __(
+									'It was deleted, or the plugin that adds it is not active.',
+									'sortcapy'
+								) }
+							</AlertDescription>
+						</Alert>
 					) }
-					message={ state.message }
-					onRetry={ reload }
-				/>
-			) }
-			{ state.status === 'success' && (
-				<SourcesContent
-					data={ state.data }
-					replace={ replace }
-					add={ add }
-					remove={ remove }
-				/>
-			) }
-		</Page>
-	);
-}
-
-function SourcesContent( {
-	data,
-	replace,
-	add,
-	remove,
-}: {
-	data: SourcesResponse;
-	replace: ( source: SourceInfo ) => void;
-	add: ( source: SourceInfo ) => void;
-	remove: ( id: string ) => void;
-} ) {
-	const [ creating, setCreating ] = useState( false );
-	// A custom Source just created opens its Configure dialog.
-	const [ created, setCreated ] = useState< string | null >( null );
-	useGroupAnchor();
-	const customs = data.sources.filter(
-		( source ) => source.group === 'custom'
-	);
+				</Page>
+			</div>
+		);
+	}
 
 	return (
 		<>
-			{ ! data.has_key && (
-				<WithIllustration name="api-error">
-					<Alert data-testid="sortcapy-sources-no-key">
-						<KeyRound aria-hidden="true" />
-						<AlertTitle>
-							{ __( 'No API key yet', 'sortcapy' ) }
-						</AlertTitle>
-						<AlertDescription>
-							<p>
-								{ __(
-									'Sources do nothing until an API key is saved: WordPress keeps moderating as usual.',
-									'sortcapy'
-								) }{ ' ' }
-								<a
-									href={ SETTINGS_URL }
-									className="sc:font-medium sc:underline"
-								>
-									{ __(
-										'Add a key in Settings',
-										'sortcapy'
-									) }
-								</a>
-							</p>
-						</AlertDescription>
-					</Alert>
-				</WithIllustration>
+			<Page
+				title={ __( 'Integrations', 'sortcapy' ) }
+				description={ __(
+					'Where SortCapy sorts what arrives on your site: forms, comments, registrations, orders.',
+					'sortcapy'
+				) }
+				actions={
+					<AddMenu
+						catalog={
+							catalog.state.status === 'success'
+								? catalog.state.data
+								: null
+						}
+						onCustom={ () => setAdding( 'custom' ) }
+						onPlugin={ () => setAdding( 'plugin' ) }
+					/>
+				}
+			>
+				{ loading }
+				{ failed }
+				{ data && (
+					<>
+						<Notices data={ data } />
+						<IntegrationList
+							sources={ data.sources }
+							canInstall={ canInstall }
+							focus={ route.moved ? last.current : '' }
+							onOpen={ route.open }
+							onCreate={ () => setAdding( 'custom' ) }
+							onChange={ replace }
+							onDeleted={ deleted }
+						/>
+					</>
+				) }
+			</Page>
+			{ adding === 'custom' && (
+				<CustomSourceDialog
+					source={ null }
+					onClose={ stopAdding }
+					onSaved={ ( created: SourceInfo ) => {
+						add( created );
+						setAdding( '' );
+						route.open( created.id );
+					} }
+				/>
 			) }
+			{ adding === 'plugin' && (
+				<CatalogSheet
+					state={ catalog.state }
+					onReload={ catalog.reload }
+					onChanged={ async () => {
+						await catalog.reload();
+						// A plugin just activated adds its integrations.
+						reload();
+					} }
+					onClose={ stopAdding }
+					onCreate={ () => setAdding( 'custom' ) }
+				/>
+			) }
+		</>
+	);
+}
 
+/**
+ * What prevents the integrations from working, above the list.
+ *
+ * @param props      Props.
+ * @param props.data Answer of the server.
+ */
+function Notices( { data }: { data: SourcesResponse } ) {
+	return (
+		<>
+			{ ! data.has_key && (
+				<Alert data-testid="sortcapy-sources-no-key">
+					<KeyRound aria-hidden="true" />
+					<AlertTitle>
+						{ __( 'No API key yet', 'sortcapy' ) }
+					</AlertTitle>
+					<AlertDescription>
+						<p>
+							{ __(
+								'Integrations do nothing until an API key is saved: WordPress keeps moderating as usual.',
+								'sortcapy'
+							) }{ ' ' }
+							<a
+								href={ SETTINGS_URL }
+								className="sc:font-medium sc:underline"
+							>
+								{ __( 'Add a key in Settings', 'sortcapy' ) }
+							</a>
+						</p>
+					</AlertDescription>
+				</Alert>
+			) }
 			{ data.rejected.length > 0 && (
 				<Alert variant="destructive">
 					<CircleAlert aria-hidden="true" />
 					<AlertTitle>
-						{ __( 'Some sources could not be loaded', 'sortcapy' ) }
+						{ __(
+							'Some integrations could not be loaded',
+							'sortcapy'
+						) }
 					</AlertTitle>
 					<AlertDescription>
 						<ul className="sc:list-disc sc:ps-4">
@@ -140,156 +236,6 @@ function SourcesContent( {
 					</AlertDescription>
 				</Alert>
 			) }
-
-			{ groupSources(
-				data.sources.filter( ( source ) => source.group !== 'custom' )
-			).map( ( { group, sources } ) => (
-				<section
-					key={ group }
-					id={ group }
-					aria-labelledby={ `sortcapy-group-${ group }` }
-					className="sc:flex sc:scroll-mt-12 sc:flex-col sc:gap-3"
-					data-testid={ `sortcapy-group-${ group }` }
-				>
-					<h2
-						id={ `sortcapy-group-${ group }` }
-						tabIndex={ -1 }
-						className="sc:m-0 sc:text-base sc:font-semibold sc:text-foreground"
-					>
-						{ groupTitle( group ) }
-					</h2>
-					<ul
-						className="sc:m-0 sc:flex sc:flex-col sc:gap-4"
-						aria-label={ groupTitle( group ) }
-					>
-						{ sources.map( ( source ) => (
-							<li key={ source.id } className="sc:m-0">
-								<SourceCard
-									source={ source }
-									onChange={ replace }
-								/>
-							</li>
-						) ) }
-					</ul>
-				</section>
-			) ) }
-
-			<section
-				id="custom"
-				aria-labelledby="sortcapy-group-custom"
-				className="sc:flex sc:scroll-mt-12 sc:flex-col sc:gap-3"
-				data-testid="sortcapy-group-custom"
-			>
-				<div className="sc:flex sc:flex-wrap sc:items-center sc:justify-between sc:gap-2">
-					<h2
-						id="sortcapy-group-custom"
-						tabIndex={ -1 }
-						className="sc:m-0 sc:text-base sc:font-semibold sc:text-foreground"
-					>
-						{ groupTitle( 'custom' ) }
-					</h2>
-					<Button
-						type="button"
-						size="sm"
-						onClick={ () => setCreating( true ) }
-						data-testid="sortcapy-new-custom-source"
-					>
-						<Plus aria-hidden="true" />
-						{ __( 'New custom source', 'sortcapy' ) }
-					</Button>
-				</div>
-				<p className="sc:m-0 sc:text-sm sc:text-muted-foreground">
-					{ __(
-						'Sort any text your code, a form or an automation tool (Zapier, Make, n8n) sends: support tickets, chat messages, reviews from another site. You name the categories, the e-mails, the webhook and the labels.',
-						'sortcapy'
-					) }
-				</p>
-				{ customs.length > 0 && (
-					<ul
-						className="sc:m-0 sc:flex sc:flex-col sc:gap-4"
-						aria-label={ groupTitle( 'custom' ) }
-					>
-						{ customs.map( ( source ) => (
-							<li key={ source.id } className="sc:m-0">
-								<SourceCard
-									source={ source }
-									onChange={ replace }
-									onDelete={ remove }
-									configureOnMount={ created === source.id }
-								/>
-							</li>
-						) ) }
-					</ul>
-				) }
-			</section>
-
-			{ creating && (
-				<CustomSourceDialog
-					source={ null }
-					onClose={ () => setCreating( false ) }
-					onSaved={ ( source ) => {
-						add( source );
-						setCreated( source.id );
-						setCreating( false );
-					} }
-				/>
-			) }
 		</>
 	);
-}
-
-/** Display order of the groups: anti-spam first. */
-export const GROUPS: SourceGroup[] = [
-	'forms',
-	'comments',
-	'community',
-	'more',
-];
-
-export function groupTitle( group: SourceGroup ): string {
-	const titles: Record< SourceGroup, string > = {
-		forms: __( 'Contact forms', 'sortcapy' ),
-		comments: __( 'Comments and reviews', 'sortcapy' ),
-		community: __( 'Registrations and communities', 'sortcapy' ),
-		more: __( 'More sources', 'sortcapy' ),
-		custom: __( 'Custom sources', 'sortcapy' ),
-	};
-	return titles[ group ];
-}
-
-/**
- * The Sources by group, in the order of the groups then of the API
- * (registration order); empty groups are left out.
- * @param sources
- */
-export function groupSources(
-	sources: SourceInfo[]
-): Array< { group: SourceGroup; sources: SourceInfo[] } > {
-	return GROUPS.map( ( group ) => ( {
-		group,
-		sources: sources.filter(
-			( source ) =>
-				( GROUPS.includes( source.group as SourceGroup )
-					? source.group
-					: 'more' ) === group
-		),
-	} ) ).filter( ( item ) => item.sources.length > 0 );
-}
-
-/**
- * Scrolls to the group named in the URL (#forms, #comments…) once the
- * Sources are on the page: the browser looks for it before they load.
- */
-function useGroupAnchor() {
-	useEffect( () => {
-		const hash = window.location.hash.replace( /^#/, '' );
-		if ( ! [ ...GROUPS, 'custom' ].includes( hash ) ) {
-			return;
-		}
-		const section = document.getElementById( hash );
-		section?.scrollIntoView( { block: 'start' } );
-		document
-			.getElementById( `sortcapy-group-${ hash }` )
-			?.focus( { preventScroll: true } );
-	}, [] );
 }

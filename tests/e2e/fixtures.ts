@@ -1,8 +1,12 @@
 /**
  * Shared E2E fixtures: every test fails if the browser logs an error.
  */
-import type { Page } from '@playwright/test';
-import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Locator, Page } from '@playwright/test';
+import {
+	test as base,
+	expect,
+	type Admin,
+} from '@wordpress/e2e-test-utils-playwright';
 
 export const test = base.extend< { consoleErrors: string[] } >( {
 	consoleErrors: [
@@ -34,6 +38,43 @@ export const test = base.extend< { consoleErrors: string[] } >( {
 } );
 
 export { expect };
+
+/**
+ * Opens a tab of an integration's own page, by its address: the names of the
+ * tabs change with the language.
+ *
+ * @param admin Admin utils.
+ * @param page  Page.
+ * @param id    Source identifier.
+ * @param tab   Tab.
+ */
+export async function openIntegration(
+	admin: Admin,
+	page: Page,
+	id: string,
+	tab: 'categories' | 'sensitivity' | 'labels' | 'advanced' = 'categories'
+): Promise< Locator > {
+	// Tall enough for a plain screenshot.
+	await page.setViewportSize( { width: 1440, height: 1600 } );
+	await admin.visitAdminPage(
+		'admin.php',
+		`page=sortcapy-sources&source=${ id }&tab=${ tab }`
+	);
+	const root = page.locator( '#sortcapy-root' );
+	await expect( root.getByRole( 'tabpanel' ) ).toBeVisible();
+	return root;
+}
+
+/**
+ * Saves the changes of an integration, and waits until they are.
+ *
+ * @param page Page.
+ */
+export async function saveIntegration( page: Page ) {
+	const bar = page.getByTestId( 'sortcapy-save-bar' );
+	await bar.getByRole( 'button', { name: 'Save' } ).click();
+	await expect( bar ).toHaveCount( 0 );
+}
 
 /**
  * Saves a screenshot of the whole page when SORTCAPY_SCREENSHOTS_DIR is set.

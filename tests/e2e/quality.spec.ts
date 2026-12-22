@@ -12,7 +12,13 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const FIXTURE = 'wp-content/plugins/sortcapy/tests/e2e/fixtures/quality.php';
@@ -170,18 +176,15 @@ test.describe( 'Quality', () => {
 		admin,
 		page,
 	} ) => {
-		await page.setViewportSize( { width: 1440, height: 1600 } );
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		await page
-			.getByTestId( 'sortcapy-source-comments' )
-			.getByRole( 'button', { name: 'Configure' } )
-			.click();
+		await openIntegration( admin, page, 'comments', 'sensitivity' );
 		const thresholds = page.getByTestId( 'sortcapy-category-thresholds' );
 		await expect( thresholds ).toHaveAttribute( 'open', '' );
-		await expect( thresholds.getByLabel( 'Spam (%)' ) ).toHaveValue( '70' );
-		await expect( thresholds.getByLabel( 'Legitimate (%)' ) ).toHaveValue(
-			''
-		);
+		await expect(
+			thresholds.getByLabel( 'Spam', { exact: true } )
+		).toHaveValue( '70' );
+		await expect(
+			thresholds.getByLabel( 'Legitimate', { exact: true } )
+		).toHaveValue( '' );
 		await thresholds.scrollIntoViewIfNeeded();
 		await shot( page, 'en-03-configure-category-threshold' );
 	} );

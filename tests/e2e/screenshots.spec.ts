@@ -10,6 +10,7 @@ import {
 	expect as baseExpect,
 	screenshot,
 	screenshotOptions,
+	openIntegration,
 } from './fixtures';
 
 // wp-env on Windows serves pages from a slow 9p mount: allow 30 s per check.
@@ -67,7 +68,7 @@ test.describe( 'Screenshot tour', () => {
 		await screenshot( page, 'dashboard' );
 	} );
 
-	test( 'sources, one greyed out', async ( {
+	test( 'integrations, one without its plugin', async ( {
 		admin,
 		page,
 		requestUtils,
@@ -75,37 +76,23 @@ test.describe( 'Screenshot tour', () => {
 		await requestUtils.deactivatePlugin( 'woocommerce' );
 		try {
 			await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-			const reviews = page.getByTestId(
-				'sortcapy-source-woocommerce_reviews'
-			);
-			await expect( reviews ).toHaveAttribute( 'data-available', 'no' );
+			await page.getByRole( 'button', { name: 'Show them' } ).waitFor();
+			await expect(
+				page.getByTestId( 'sortcapy-source-woocommerce_reviews' )
+			).toHaveCount( 0 );
 			await screenshot( page, 'sources' );
 		} finally {
 			await requestUtils.activatePlugin( 'woocommerce' );
 		}
 	} );
 
-	test( 'configure dialog with an open select', async ( { admin, page } ) => {
-		// A plain screenshot: resizing the window would close the Select.
-		await page.setViewportSize( { width: 1440, height: 1500 } );
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		await page
-			.getByTestId( 'sortcapy-source-comments' )
-			.getByRole( 'button', { name: 'Configure' } )
-			.click();
-		const dialog = page.getByRole( 'dialog' );
-		await expect( dialog ).toBeVisible();
-		await dialog
-			.getByTestId( 'sortcapy-category' )
-			.nth( 1 )
-			.getByRole( 'combobox' )
-			.click();
-		await expect( page.getByRole( 'listbox' ) ).toBeVisible();
-		// Let the open animations finish.
-		await page.waitForTimeout( 400 );
-		await page.screenshot( {
-			path: `${ process.env.SORTCAPY_SCREENSHOTS_DIR }/source-settings.png`,
-		} );
+	test( 'the page of an integration', async ( { admin, page } ) => {
+		const root = await openIntegration( admin, page, 'comments' );
+		await expect(
+			root.getByRole( 'table', { name: 'Categories' } )
+		).toBeVisible();
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await screenshot( page, 'source-settings' );
 	} );
 
 	test( 'settings, key saved and tested', async ( { admin, page } ) => {

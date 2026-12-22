@@ -13,7 +13,13 @@
 import { execFileSync } from 'node:child_process';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+} from './fixtures';
 
 const VALID_KEY = 'sk-e2e-valid-key-for-playwright-0001';
 const SALES = 'sales@example.org';
@@ -237,14 +243,15 @@ test.describe( 'Forminator and Ninja Forms messages', () => {
 		admin,
 		page,
 	} ) => {
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		const card = page.getByTestId( 'sortcapy-source-ninja_forms' );
-		await card.getByRole( 'button', { name: 'Configure' } ).click();
-		const dialog = page.getByRole( 'dialog' );
+		const root = await openIntegration(
+			admin,
+			page,
+			'ninja_forms',
+			'advanced'
+		);
 		await expect(
-			dialog.getByLabel( 'When a message is spam' )
+			root.getByLabel( 'When a message is spam' )
 		).toContainText( 'Refuse it with a neutral message' );
 		await screenshot( page, 'sources-ninja-forms-spam-mode' );
-		await dialog.getByRole( 'button', { name: 'Cancel' } ).click();
 	} );
 } );

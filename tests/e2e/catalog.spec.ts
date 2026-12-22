@@ -1,5 +1,6 @@
 /**
- * SortCapy > Catalog. The shipped catalog is empty; the
+ * SortCapy > Integrations > Add > Plugin by another developer. The shipped
+ * catalog is empty; the
  * sortcapy_e2e_catalog cookie of tests/e2e/fixtures/sortcapy-e2e-catalog.php
  * adds entries through the public filter. Installing is intercepted (no
  * download from WordPress.org during the tests); activating the example
@@ -12,8 +13,9 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect, screenshotOptions } from './fixtures';
 
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8889';
-const CATALOG = '/wp-admin/admin.php?page=sortcapy-catalog';
 const SOURCES = '/wp-admin/admin.php?page=sortcapy-sources';
+const CATALOG = `${ SOURCES }&add=plugin`;
+const FORMER = '/wp-admin/admin.php?page=sortcapy-catalog';
 const EXAMPLE = 'example-source-for-sortcapy';
 
 /**
@@ -73,7 +75,7 @@ async function shots(
 
 test.use( screenshotOptions );
 
-test.describe( 'Source catalog', () => {
+test.describe( 'Plugins by other developers', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.deactivatePlugin( EXAMPLE );
 	} );
@@ -87,29 +89,26 @@ test.describe( 'Source catalog', () => {
 	} ) => {
 		await cookies( page, '' );
 		await page.goto( SOURCES );
-		const link = page.getByTestId( 'sortcapy-catalog-link' );
-		await expect( link ).toHaveAttribute(
-			'href',
-			'admin.php?page=sortcapy-catalog'
-		);
-		await shots( page, '01-sources-catalog-link', '', async () => {
-			await page.goto( SOURCES );
-			return page.locator( '#sortcapy-root header' );
-		} );
-
-		await link.click();
-		await expect( page ).toHaveURL( /page=sortcapy-catalog/ );
+		await page.getByTestId( 'sortcapy-add' ).click();
+		await page
+			.getByRole( 'menuitem', { name: /^Plugin by another developer/ } )
+			.click();
 		const empty = page.getByTestId( 'sortcapy-catalog-empty' );
-		await expect( empty ).toContainText( 'No source plugin is listed yet' );
-		await expect(
-			empty.getByRole( 'link', {
-				name: /SortCapy comes with \d+ sources/,
-			} )
-		).toBeVisible();
+		await expect( empty ).toContainText( 'No plugin is listed yet' );
 		await expect(
 			page.getByTestId( 'sortcapy-catalog-search' )
 		).toHaveCount( 0 );
-		// No menu item of its own: Integrations stays the current one.
+		await empty
+			.getByRole( 'button', { name: 'Create a custom integration' } )
+			.click();
+		await expect(
+			page.getByTestId( 'sortcapy-custom-source-dialog' )
+		).toBeVisible();
+
+		// The page the catalog had leads here, without a menu item.
+		await page.goto( FORMER );
+		await expect( page ).toHaveURL( /page=sortcapy-sources&add=plugin/ );
+		await expect( empty ).toBeVisible();
 		const menu = page.locator( '#toplevel_page_sortcapy .wp-submenu a' );
 		expect( await menu.allTextContents() ).not.toContain( 'Catalog' );
 		await expect(
@@ -118,7 +117,7 @@ test.describe( 'Source catalog', () => {
 
 		await shots( page, '02-catalog-empty', '', async () => {
 			await page.goto( CATALOG );
-			return page.locator( '#sortcapy-root' );
+			return page.getByTestId( 'sortcapy-catalog' );
 		} );
 	} );
 
@@ -140,7 +139,7 @@ test.describe( 'Source catalog', () => {
 		await shots( page, '03-catalog-search', 'entries', async () => {
 			await page.goto( CATALOG );
 			await page.getByTestId( 'sortcapy-catalog-search' ).fill( 'forms' );
-			return page.locator( '#sortcapy-root' );
+			return page.getByTestId( 'sortcapy-catalog' );
 		} );
 		await search.fill( '' );
 
@@ -189,7 +188,7 @@ test.describe( 'Source catalog', () => {
 
 		await shots( page, '04-catalog-entries', 'entries', async () => {
 			await page.goto( CATALOG );
-			return page.locator( '#sortcapy-root' );
+			return page.getByTestId( 'sortcapy-catalog' );
 		} );
 
 		// Activate: the example Source plugin is installed and inactive.
@@ -216,12 +215,10 @@ test.describe( 'Source catalog', () => {
 			return page.getByTestId( 'sortcapy-catalog-installed' );
 		} );
 
-		// Its Source now appears on SortCapy > Integrations, under "More sources".
+		// Its Source now appears on SortCapy > Integrations.
 		await page.goto( SOURCES );
 		await expect(
-			page
-				.getByTestId( 'sortcapy-group-more' )
-				.getByTestId( 'sortcapy-source-example_guestbook' )
+			page.getByTestId( 'sortcapy-source-example_guestbook' )
 		).toBeVisible();
 	} );
 

@@ -225,7 +225,7 @@ final class CustomSource extends Source {
 				self::HOURLY_CAP,
 				Field::NUMBER,
 				__( 'Items per hour', 'sortcapy' ),
-				__( 'Most items this source accepts in one hour; the next ones are refused until the hour is over. Protects your AI credit if a password used to send items leaks.', 'sortcapy' ),
+				__( 'Most items this integration accepts in one hour; the next ones are refused until the hour is over. Protects your AI credit if a password used to send items leaks.', 'sortcapy' ),
 				self::DEFAULT_HOURLY_CAP,
 				array(),
 				null,

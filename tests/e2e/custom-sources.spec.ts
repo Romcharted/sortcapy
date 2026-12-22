@@ -87,7 +87,7 @@ async function shots(
 
 test.use( screenshotOptions );
 
-test.describe( 'Custom sources', () => {
+test.describe( 'Custom integrations', () => {
 	test.describe.configure( { mode: 'serial', timeout: 120_000 } );
 
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -103,16 +103,13 @@ test.describe( 'Custom sources', () => {
 		await deleteCustomSources( requestUtils );
 	} );
 
-	test( 'an admin creates a custom source and turns it on', async ( {
+	test( 'an admin creates a custom integration and turns it on', async ( {
 		page,
 	} ) => {
 		await page.goto( SOURCES );
-		const group = page.getByTestId( 'sortcapy-group-custom' );
-		await expect(
-			group.getByRole( 'heading', { name: 'Custom sources' } )
-		).toBeVisible();
-		await group
-			.getByRole( 'button', { name: 'New custom source' } )
+		await page.getByTestId( 'sortcapy-add' ).click();
+		await page
+			.getByRole( 'menuitem', { name: /^Custom integration/ } )
 			.click();
 
 		const dialog = page.getByTestId( 'sortcapy-custom-source-dialog' );
@@ -130,32 +127,35 @@ test.describe( 'Custom sources', () => {
 			.getByRole( 'button', { name: 'Create and configure' } )
 			.click();
 
-		// The Configure dialog opens: a webhook field for the whole source.
-		const configure = page.getByRole( 'dialog', {
-			name: 'Configure Support tickets',
-		} );
-		await expect( configure ).toBeVisible();
-		await expect( configure.getByLabel( 'Webhook' ) ).toHaveAttribute(
+		// Its page opens, with a webhook for the whole integration.
+		await expect(
+			page.getByRole( 'heading', { level: 1, name: 'Support tickets' } )
+		).toBeVisible();
+		await expect( page ).toHaveURL( new RegExp( `source=${ ID }` ) );
+		await expect(
+			page.getByRole( 'row', { name: /Important.*Accept/ } )
+		).toBeVisible();
+		await page.getByRole( 'tab', { name: 'Advanced' } ).click();
+		await expect( page.getByLabel( 'Webhook' ) ).toHaveAttribute(
 			'type',
 			'url'
 		);
-		await configure.getByRole( 'button', { name: 'Cancel' } ).click();
+		const sorting = page.getByRole( 'switch', { name: 'Sort new items' } );
+		await sorting.click();
+		await expect( sorting ).toBeChecked();
 
-		const card = page.getByTestId( `sortcapy-source-${ ID }` );
-		await expect( card ).toContainText( 'Important → Accept' );
-		await card.getByRole( 'switch' ).click();
-		await expect( card.getByText( 'On', { exact: true } ) ).toBeVisible();
+		await page.goto( SOURCES );
+		await expect(
+			page.getByTestId( `sortcapy-source-${ ID }` )
+		).toHaveAttribute( 'data-status', 'on' );
 
-		await shots( page, '01-sources', async () =>
-			page.getByTestId( 'sortcapy-group-custom' )
-		);
+		const root = page.locator( '#sortcapy-root' );
+		await shots( page, '01-sources', async () => {
+			await page.getByTestId( `sortcapy-source-${ ID }` ).waitFor();
+			return root;
+		} );
 		await shots( page, '02-new-source', async () => {
-			await page
-				.getByTestId( 'sortcapy-group-custom' )
-				.getByRole( 'button', {
-					name: /New custom source|Nouvelle source/,
-				} )
-				.click();
+			await page.goto( `${ SOURCES }&add=custom` );
 			const created = page.getByTestId( 'sortcapy-custom-source-dialog' );
 			await created
 				.locator( '#sortcapy-custom-name' )
@@ -166,19 +166,16 @@ test.describe( 'Custom sources', () => {
 			return created;
 		} );
 		await shots( page, '03-configure', async () => {
-			await page
-				.getByTestId( `sortcapy-source-${ ID }` )
-				.getByRole( 'button', { name: /Configure|Configurer/ } )
-				.click();
-			return page.getByRole( 'dialog' );
+			await page.goto( `${ SOURCES }&source=${ ID }` );
+			await page.getByRole( 'tabpanel' ).waitFor();
+			return root;
 		} );
 		await shots( page, '04-how-to-send', async () => {
 			await page
 				.getByTestId( `sortcapy-source-${ ID }` )
-				.getByRole( 'button', {
-					name: /How to send items|Comment envoyer/,
-				} )
+				.locator( 'button[aria-haspopup="menu"]' )
 				.click();
+			await page.getByRole( 'menuitem' ).first().click();
 			return page.getByTestId( 'sortcapy-send-items-dialog' );
 		} );
 	} );
@@ -253,18 +250,19 @@ test.describe( 'Custom sources', () => {
 		await expect( page.getByText( 'zap-42' ).first() ).toBeVisible();
 	} );
 
-	test( 'a custom source is deleted after a confirmation', async ( {
+	test( 'a custom integration is deleted after a confirmation', async ( {
 		page,
 	} ) => {
 		await page.goto( SOURCES );
 		const card = page.getByTestId( `sortcapy-source-${ ID }` );
-		await card.getByRole( 'button', { name: 'Delete' } ).click();
+		await card.getByRole( 'button', { name: /^More actions/ } ).click();
+		await page.getByRole( 'menuitem', { name: 'Delete' } ).click();
 		const confirm = page.getByTestId(
 			'sortcapy-delete-custom-source-dialog'
 		);
 		await expect( confirm ).toContainText( 'This cannot be undone.' );
 		await confirm
-			.getByRole( 'button', { name: 'Delete the source' } )
+			.getByRole( 'button', { name: 'Delete the integration' } )
 			.click();
 		await expect( card ).toHaveCount( 0 );
 

@@ -162,8 +162,8 @@ test.describe( 'Dialog animation', () => {
 
 	test( 'plays the open animation', async ( { admin, page } ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-		const comments = page.getByTestId( 'sortcapy-source-comments' );
-		await expect( comments ).toBeVisible();
+		const add = page.getByTestId( 'sortcapy-add' );
+		await expect( add ).toBeVisible();
 
 		await page.evaluate( () => {
 			const events: Array< {
@@ -191,7 +191,10 @@ test.describe( 'Dialog animation', () => {
 			}
 		} );
 
-		await comments.getByRole( 'button', { name: 'Configure' } ).click();
+		await add.click();
+		await page
+			.getByRole( 'menuitem', { name: /^Custom integration/ } )
+			.click();
 		const dialog = page.getByRole( 'dialog' );
 
 		// tw-animate-css "enter" keyframes, unprefixed and unscoped, run on

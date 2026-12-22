@@ -22,6 +22,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+const TRIGGER = 'sc:cursor-pointer sc:bg-transparent sc:px-3';
 
 /** Where a user creates an application password. */
 export const APPLICATION_PASSWORDS_URL =
@@ -171,46 +174,84 @@ export function SendItemsDialog( {
 					</DialogTitle>
 					<DialogDescription>
 						{ __(
-							"Each item is classified into this source's categories; the answer gives the category, the confidence, the action to take (accept, reject or review) and what SortCapy did. E-mail addresses and phone numbers are masked first, names are not: leave them out, or mask them in PHP with the sortcapy/custom/masked_text filter. The source must be on.",
+							'The answer gives the category, the confidence and what to do: accept, reject or review. The integration must be on.',
 							'sortcapy'
 						) }
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="sc:flex sc:min-w-0 sc:flex-col sc:gap-5">
-					<Snippet
-						id="sortcapy-snippet-php"
-						title={ __(
-							'From PHP (a theme or a plugin)',
+				<Tabs defaultValue="ability" className="sc:min-w-0 sc:gap-4">
+					<TabsList className="sc:max-sm:w-full sc:max-sm:group-data-[orientation=horizontal]/tabs:h-11">
+						<TabsTrigger value="ability" className={ TRIGGER }>
+							{ __( 'Zapier, Make, n8n', 'sortcapy' ) }
+						</TabsTrigger>
+						<TabsTrigger value="rest" className={ TRIGGER }>
+							{ __( 'REST API', 'sortcapy' ) }
+						</TabsTrigger>
+						<TabsTrigger value="php" className={ TRIGGER }>
+							{ __( 'PHP', 'sortcapy' ) }
+						</TabsTrigger>
+					</TabsList>
+					<TabsContent
+						value="ability"
+						className="sc:flex sc:min-w-0 sc:flex-col sc:gap-4"
+					>
+						<Snippet
+							id="sortcapy-snippet-ability-url"
+							title={ __( 'Address (POST)', 'sortcapy' ) }
+							help={ __(
+								'Sign in with an application password (Basic Auth). An AI agent can call the same ability, sortcapy/submit.',
+								'sortcapy'
+							) }
+							code={ code.abilityUrl }
+						/>
+						<Snippet
+							id="sortcapy-snippet-ability"
+							title={ __( 'Body (JSON)', 'sortcapy' ) }
+							help={ __(
+								'Replace the text and the reference with the fields of your tool.',
+								'sortcapy'
+							) }
+							code={ code.ability }
+						/>
+					</TabsContent>
+					<TabsContent value="rest" className="sc:min-w-0">
+						<Snippet
+							id="sortcapy-snippet-rest"
+							title={ __( 'Command', 'sortcapy' ) }
+							help={ __(
+								'"async" answers 202 with the item number; GET the same address followed by /{item number} for the result. A user reads only the results of the items it sent.',
+								'sortcapy'
+							) }
+							code={ code.rest }
+						/>
+					</TabsContent>
+					<TabsContent value="php" className="sc:min-w-0">
+						<Snippet
+							id="sortcapy-snippet-php"
+							title={ __( 'In a theme or a plugin', 'sortcapy' ) }
+							help={ __(
+								'Call it on init or later. "sync" answers within 3 seconds; "async" answers at once and the decision reaches the webhook.',
+								'sortcapy'
+							) }
+							code={ code.php }
+						/>
+					</TabsContent>
+				</Tabs>
+
+				<div className="sc:flex sc:flex-col sc:gap-1 sc:text-xs sc:text-muted-foreground">
+					<p className="sc:m-0">
+						{ __(
+							'Use the application password of a dedicated user with the "SortCapy integration" role, who may send items and nothing else.',
 							'sortcapy'
 						) }
-						help={ __(
-							'Call it on init or later. "sync" answers within 3 seconds; "async" answers at once and the decision reaches the webhook.',
+					</p>
+					<p className="sc:m-0">
+						{ __(
+							'E-mail addresses and phone numbers are masked before anything is sent to the model, names are not: leave them out, or mask them in PHP with the sortcapy/custom/masked_text filter.',
 							'sortcapy'
 						) }
-						code={ code.php }
-					/>
-					<Snippet
-						id="sortcapy-snippet-rest"
-						title={ __( 'Through the REST API', 'sortcapy' ) }
-						help={ __(
-							'Sign in with an application password of a dedicated user with the "SortCapy integration" role, who may send items and nothing else (an administrator works too). "async" answers 202 with the item number; GET the same address followed by /{item number} for the result. Such a user reads only the results of the items it sent.',
-							'sortcapy'
-						) }
-						code={ code.rest }
-					/>
-					<Snippet
-						id="sortcapy-snippet-ability"
-						title={ __(
-							'From Zapier, Make, n8n or an AI agent',
-							'sortcapy'
-						) }
-						help={ `${ __(
-							'POST this body to the sortcapy/submit ability, with the same application password:',
-							'sortcapy'
-						) } ${ code.abilityUrl }` }
-						code={ code.ability }
-					/>
+					</p>
 				</div>
 
 				<DialogFooter className="sc:sm:justify-between">

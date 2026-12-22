@@ -16,9 +16,16 @@
  */
 import { execFileSync } from 'node:child_process';
 import type { BrowserContext, Page } from '@playwright/test';
-import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-import { test, expect, screenshot, screenshotOptions } from './fixtures';
+import {
+	test,
+	expect,
+	screenshot,
+	screenshotOptions,
+	openIntegration,
+	saveIntegration,
+} from './fixtures';
 
 const SITE = process.env.WP_BASE_URL ?? 'http://localhost:8889';
 const VALID_KEY = 'sk-e2e-valid-key-for-positioning-0017';
@@ -102,18 +109,6 @@ async function shot( page: Page, name: string ) {
 			path: `${ process.env.SORTCAPY_SCREENSHOTS_DIR }/${ name }.png`,
 		} );
 	}
-}
-
-async function openConfigure( admin: Admin, page: Page, id: string ) {
-	await page.setViewportSize( { width: 1440, height: 1600 } );
-	await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-	await page
-		.getByTestId( `sortcapy-source-${ id }` )
-		.getByRole( 'button', { name: /Configure|Configurer/ } )
-		.click();
-	const dialog = page.getByRole( 'dialog' );
-	await expect( dialog ).toBeVisible();
-	return dialog;
 }
 
 test.use( screenshotOptions );
@@ -229,18 +224,18 @@ test.describe( 'Anti-spam and form sorting', () => {
 			await screenshot( page, `${ locale }-06-setup-done` );
 		}
 
-		// Protect: Comments opens the Sources at the comments group.
+		// Protect: Comments opens the integrations of that kind.
 		await page.getByRole( 'button', { name: 'Protect: Comments' } ).click();
 		await expect( page ).toHaveURL( /page=sortcapy-sources#comments$/ );
-		const heading = page.getByRole( 'heading', {
-			level: 2,
-			name: 'Comments and reviews',
-		} );
-		await expect( heading ).toBeFocused();
-		await expect( heading ).toBeInViewport();
+		await expect(
+			page.getByTestId( 'sortcapy-source-comments' )
+		).toBeVisible();
+		await expect( page.getByTestId( 'sortcapy-source-cf7' ) ).toHaveCount(
+			0
+		);
 	} );
 
-	test( 'SortCapy > Integrations lists contact forms first and the rest under More sources', async ( {
+	test( 'SortCapy > Integrations shows one kind at a time from an anchor', async ( {
 		admin,
 		context,
 		page,
@@ -249,50 +244,28 @@ test.describe( 'Anti-spam and form sorting', () => {
 		for ( const locale of [ 'en', 'fr' ] ) {
 			await ( locale === 'fr' ? french : english )( context );
 			await admin.visitAdminPage( 'admin.php', 'page=sortcapy-sources' );
-			await expect(
-				page.getByTestId( 'sortcapy-source-cf7' )
-			).toBeVisible();
-			const titles = await page
-				.locator( '[data-testid^="sortcapy-group-"] > h2' )
-				.allTextContents();
-			expect( titles ).toEqual(
-				locale === 'fr'
-					? [
-							'Formulaires de contact',
-							'Commentaires et avis',
-							'Inscriptions et communautés',
-							'Autres sources',
-						]
-					: [
-							'Contact forms',
-							'Comments and reviews',
-							'Registrations and communities',
-							'More sources',
-						]
-			);
-			await expect(
-				page
-					.getByTestId( 'sortcapy-group-forms' )
-					.getByTestId( 'sortcapy-source-cf7' )
-			).toBeVisible();
-			await expect(
-				page
-					.getByTestId( 'sortcapy-group-more' )
-					.getByTestId( 'sortcapy-source-posts' )
-			).toBeVisible();
+			for ( const id of [ 'cf7', 'comments', 'posts' ] ) {
+				await expect(
+					page.getByTestId( `sortcapy-source-${ id }` )
+				).toBeVisible();
+			}
 			await shot( page, `${ locale }-01-sources` );
 		}
 		await english( context );
 
-		// Loading the page on an anchor goes to its group (from another page:
-		// the same address with a new anchor would not load it again).
+		// From another page: the same address with a new anchor would not
+		// load it again.
 		await page.goto( 'about:blank' );
 		await page.goto(
 			`${ SITE }/wp-admin/admin.php?page=sortcapy-sources#forms`
 		);
+		await expect( page.getByTestId( 'sortcapy-source-cf7' ) ).toBeVisible();
+		await expect( page.getByTestId( 'sortcapy-source-posts' ) ).toHaveCount(
+			0
+		);
 		await expect(
-			page.getByRole( 'heading', { level: 2, name: 'Contact forms' } )
-		).toBeFocused();
+			page.getByTestId( 'sortcapy-integrations-kind' )
+		).toContainText( 'Forms' );
 	} );
 
 	test( 'a form gets Complaint, and Urgent in one click reaches its address once', async ( {
@@ -312,36 +285,40 @@ test.describe( 'Anti-spam and form sorting', () => {
 		} );
 		const admins = wp( 'option', 'get', 'admin_email' );
 
-		const dialog = await openConfigure( admin, page, 'cf7' );
+		const root = await openIntegration( admin, page, 'cf7' );
 		await expect(
-			dialog.locator( 'input[value="Complaint"]' )
+			root.getByRole( 'button', { name: 'Edit Complaint' } )
 		).toBeVisible();
 		await shot( page, 'en-02-configure-form' );
 
-		const labels = dialog.getByTestId( 'sortcapy-flags' );
-		await labels.getByRole( 'button', { name: 'Urgent' } ).click();
-		await expect( labels.getByTestId( 'sortcapy-flag' ) ).toHaveCount( 1 );
-		await labels
+		await root.getByRole( 'tab', { name: 'Labels' } ).click();
+		await root
+			.getByRole( 'button', { name: 'Urgent', exact: true } )
+			.click();
+		const label = page.getByTestId( 'sortcapy-label-panel' );
+		await label
 			.getByRole( 'checkbox', {
 				name: 'Also send the notification to its addresses',
 			} )
 			.check();
 		// The site's address is already a recipient: it must get one copy.
-		await labels
+		await label
 			.getByLabel( 'Send to' )
 			.fill( `${ BOSS }, ${ admins.toUpperCase() }` );
-		await labels.scrollIntoViewIfNeeded();
 		await shot( page, 'en-03-form-labels' );
-		await dialog.getByRole( 'button', { name: 'Save' } ).click();
-		await expect( dialog ).toHaveCount( 0 );
+		await label.getByRole( 'button', { name: 'Done' } ).click();
+		await expect(
+			root.getByRole( 'button', { name: 'Edit Urgent' } )
+		).toBeVisible();
+		await saveIntegration( page );
 
 		await french( context );
-		const fr = await openConfigure( admin, page, 'cf7' );
+		await openIntegration( admin, page, 'cf7' );
 		// Saved from an English screen, a default name still follows the language.
 		await expect(
-			fr.locator( 'input[value="Réclamation"]' )
+			root.getByText( 'Réclamation', { exact: true } )
 		).toBeVisible();
-		await fr.getByTestId( 'sortcapy-flags' ).scrollIntoViewIfNeeded();
+		await openIntegration( admin, page, 'cf7', 'labels' );
 		await shot( page, 'fr-03-form-labels' );
 		await english( context );
 
