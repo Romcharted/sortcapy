@@ -20,10 +20,11 @@ export type QueueState =
 	| { status: 'success'; data: ReviewQueue };
 
 /**
- * Loads one page of the review queue, again whenever the query changes or
- * reload() is called. The previous page stays visible while the next loads.
+ * Loads one page of the review queue or of the history, again whenever the
+ * query changes or reload() is called. The previous page stays visible
+ * while the next loads.
  *
- * @param query Page, size and filters.
+ * @param query Page, size, filters and order.
  */
 export function useReviewQueue( query: QueueQuery ): {
 	state: QueueState;
@@ -33,7 +34,8 @@ export function useReviewQueue( query: QueueQuery ): {
 		status: 'loading',
 	} );
 	const [ version, setVersion ] = useState( 0 );
-	const { page, per_page: perPage, source, status } = query;
+	// A plain object: its text is what tells two queries apart.
+	const key = JSON.stringify( query );
 
 	useEffect( () => {
 		let cancelled = false;
@@ -41,7 +43,7 @@ export function useReviewQueue( query: QueueQuery ): {
 			status: 'loading',
 			data: current.data,
 		} ) );
-		fetchQueue( { page, per_page: perPage, source, status } )
+		fetchQueue( JSON.parse( key ) as QueueQuery )
 			.then( ( data ) => {
 				if ( ! cancelled ) {
 					setState( { status: 'success', data } );
@@ -53,10 +55,7 @@ export function useReviewQueue( query: QueueQuery ): {
 						status: 'error',
 						message: errorMessage(
 							error,
-							__(
-								'The review queue could not be loaded.',
-								'sortcapy'
-							)
+							__( 'The items could not be loaded.', 'sortcapy' )
 						),
 						data: current.data,
 					} ) );
@@ -65,7 +64,7 @@ export function useReviewQueue( query: QueueQuery ): {
 		return () => {
 			cancelled = true;
 		};
-	}, [ page, perPage, source, status, version ] );
+	}, [ key, version ] );
 
 	const reload = useCallback( () => setVersion( ( v ) => v + 1 ), [] );
 

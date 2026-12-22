@@ -132,7 +132,7 @@ test.describe( 'Screenshot tour', () => {
 		// Either the queue (comments held by earlier tests) or Capy's empty state.
 		await expect(
 			root
-				.getByRole( 'table', { name: 'Review queue' } )
+				.getByRole( 'list', { name: 'Items to review' } )
 				.or( root.getByTestId( 'sortcapy-review-empty' ) )
 		).toBeVisible();
 		await expect( root ).not.toContainText( 'Loading' );

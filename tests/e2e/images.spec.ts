@@ -225,30 +225,9 @@ test.describe( 'Images and attachments', () => {
 		} );
 
 		// The review queue says the decision read one image, never shows it.
-		const queue = page.waitForResponse(
-			( response ) =>
-				response.url().includes( 'sortcapy%2Fv1%2Freview' ) ||
-				response.url().includes( 'sortcapy/v1/review' )
-		);
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
-		await queue;
-		// Once loaded, an empty queue offers a shortcut instead of the filters
-		// (see forms-forminator-ninja.spec.ts).
-		await expect( page.getByLabel( 'Loading…' ) ).toHaveCount( 0 );
-		const shortcut = page.getByRole( 'button', {
-			name: 'See the spam blocked with confidence',
-		} );
-		const reason = page.locator( '#sortcapy-review-status' );
-		if ( await shortcut.isVisible() ) {
-			await shortcut.click();
-		} else {
-			await reason.click();
-			await page
-				.getByRole( 'option', { name: 'Blocked as spam' } )
-				.click();
-		}
-		await expect( reason ).toContainText( 'Blocked as spam' );
-		await page.locator( '#sortcapy-review-source' ).click();
+		await page.getByRole( 'tab', { name: 'Blocked spam' } ).click();
+		await page.getByTestId( 'sortcapy-review-source' ).click();
 		await page
 			.getByRole( 'option', { name: 'WooCommerce product reviews' } )
 			.click();

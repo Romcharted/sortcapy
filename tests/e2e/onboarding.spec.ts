@@ -226,7 +226,7 @@ test.describe( 'Demo mode', () => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
 		await expect( banner ).toBeVisible();
 		const row = page
-			.locator( 'tr' )
+			.getByRole( 'listitem' )
 			.filter( { hasText: 'Does tip 4 also work' } );
 		await expect( row ).toBeVisible();
 		await screenshot( page, 'en-09-demo-review' );

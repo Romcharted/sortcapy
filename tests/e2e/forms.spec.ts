@@ -195,7 +195,7 @@ test.describe( 'Contact Form 7 messages', () => {
 
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
 		const row = page
-			.getByRole( 'row' )
+			.getByRole( 'listitem' )
 			.filter( { hasText: 'E2E contact' } )
 			.first();
 		await expect( row ).toBeVisible();

@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { setUrlParams, urlParam } from '@/lib/url';
 import { errorMessage } from '@/lib/errors';
 import { formatCost, formatNumber } from '@/lib/format';
 import { NetworkBulkTab } from '@/screens/network/NetworkBulkTab';
@@ -88,8 +89,7 @@ type Tab = ( typeof TABS )[ number ];
  * The tab named in the address (`&tab=key`), so a link or a reload opens it.
  */
 function initialTab(): Tab {
-	const tab = new URLSearchParams( window.location.search ).get( 'tab' );
-	return TABS.find( ( item ) => item === tab ) ?? 'sites';
+	return TABS.find( ( item ) => item === urlParam( 'tab' ) ) ?? 'sites';
 }
 
 /**
@@ -116,9 +116,7 @@ export function NetworkScreen() {
 						return;
 					}
 					setTab( next );
-					const url = new URL( window.location.href );
-					url.searchParams.set( 'tab', next );
-					window.history.replaceState( null, '', url.toString() );
+					setUrlParams( { tab: next } );
 				} }
 			>
 				<TabsList>

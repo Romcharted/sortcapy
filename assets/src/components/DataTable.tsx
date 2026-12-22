@@ -29,6 +29,7 @@ import { __, sprintf } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { Pager } from '@/components/Pager';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -86,6 +87,8 @@ export interface DataTableProps< TData > {
 	pageSizeOptions?: number[];
 	initialPageSize?: number;
 	emptyMessage?: string;
+	/** Class of every row. */
+	rowClassName?: string;
 	className?: string;
 }
 
@@ -122,6 +125,7 @@ function resolve< T >( updater: Updater< T >, previous: T ): T {
  * @param root0.rowCount
  * @param root0.initialPageSize
  * @param root0.emptyMessage
+ * @param root0.rowClassName
  * @param root0.className
  */
 export function DataTable< TData >( {
@@ -142,6 +146,7 @@ export function DataTable< TData >( {
 	rowCount,
 	initialPageSize = 10,
 	emptyMessage,
+	rowClassName,
 	className,
 }: DataTableProps< TData > ) {
 	const [ localSorting, setLocalSorting ] = useState< SortingState >( [] );
@@ -268,7 +273,10 @@ export function DataTable< TData >( {
 							<TableRow
 								key={ row.id }
 								role="row"
-								className="sc:max-sm:block sc:max-sm:py-2"
+								className={ cn(
+									'sc:max-sm:block sc:max-sm:py-2',
+									rowClassName
+								) }
 								data-state={
 									row.getIsSelected() ? 'selected' : undefined
 								}
@@ -325,34 +333,12 @@ export function DataTable< TData >( {
 							) }
 					</div>
 					{ pageCount > 1 && (
-						<div className="sc:flex sc:items-center sc:gap-2">
-							<span className="sc:text-sm" aria-live="polite">
-								{ sprintf(
-									/* translators: 1: current page, 2: number of pages. */
-									__( 'Page %1$d of %2$d', 'sortcapy' ),
-									pagination.pageIndex + 1,
-									pageCount
-								) }
-							</span>
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								onClick={ () => table.previousPage() }
-								disabled={ ! table.getCanPreviousPage() }
-							>
-								{ __( 'Previous', 'sortcapy' ) }
-							</Button>
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								onClick={ () => table.nextPage() }
-								disabled={ ! table.getCanNextPage() }
-							>
-								{ __( 'Next', 'sortcapy' ) }
-							</Button>
-						</div>
+						<Pager
+							page={ pagination.pageIndex + 1 }
+							pages={ pageCount }
+							onPrevious={ () => table.previousPage() }
+							onNext={ () => table.nextPage() }
+						/>
 					) }
 				</div>
 			) }

@@ -14,6 +14,7 @@ import {
 	demoJob,
 	demoJobs,
 	demoQueue,
+	demoReviewSources,
 	demoStats,
 } from './fixtures';
 import {
@@ -62,16 +63,7 @@ export function createDemoMiddleware(): APIFetchMiddleware {
 			/^stats$/,
 			( query ) => demoStats( Number( query.get( 'days' ) ?? 30 ) ),
 		],
-		[
-			'GET',
-			/^review$/,
-			( query ) =>
-				demoQueue(
-					store.decisions,
-					query.get( 'status' ) ?? '',
-					query.get( 'source' ) ?? ''
-				),
-		],
+		[ 'GET', /^review$/, ( query ) => demoQueue( store.decisions, query ) ],
 		[ 'POST', /^review$/, ( _query, data ) => reviewDemo( store, data ) ],
 		[
 			'GET',
@@ -176,11 +168,24 @@ function reviewDemo(
 			} );
 			continue;
 		}
-		decision.reviewed_at = new Date().toISOString().slice( 0, 19 ) + 'Z';
-		if ( action === 'correct' && label ) {
-			decision.label = label;
-			decision.label_name = label;
+		if ( action === 'reclassify' ) {
+			results.push( {
+				id,
+				ok: true,
+				code: null,
+				message: null,
+				applied: null,
+			} );
+			continue;
 		}
+		decision.reviewed_at = new Date().toISOString().slice( 0, 19 ) + 'Z';
+		decision.reviewer = { name: '', you: true };
+		decision.answer = action === 'correct' ? label : decision.label;
+		decision.answer_name =
+			demoReviewSources()
+				.find( ( source ) => source.id === decision.source )
+				?.categories.find( ( entry ) => entry.id === decision.answer )
+				?.label ?? decision.answer;
 		results.push( {
 			id,
 			ok: true,

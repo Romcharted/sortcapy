@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **History**: a third tab on SortCapy > To review with the latest decision about every item, automatic ones included, filtered by integration, category, result and period.
 - **History**: `GET /sortcapy/v1/review` takes `view=history`, `label`, `order` (with `least_sure`), `after` and `before`, and returns `waiting`, `action_label`, `reviewer` and `answer`; `GET /sortcapy/v1/decisions` takes `after` and `before`.
 - **Jev 1.16**: on OpenRouter (`typesafe/jev-1.16`), TypeSafe (`jev-1.16.0`) and Vercel AI Gateway (`typesafe-ai/jev-1.16.0`), next to Jev 1.14 and 1.13, at the same standard price ($0.042 per million input tokens; TypeSafe halves it until 2026-12-31) and with the same limits. Cloudflare does not serve it.
 - **Gemini Decision 2**: on OpenRouter and Vercel AI Gateway (`google/gemini-decision-2`) and on Google AI Studio (`gemini-decision-2`), next to Gemini Decision 1, at the same price and with the same inputs. Both gateways serve it with zero data retention, so that option can stay on.
@@ -139,6 +140,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Admin pages renamed and reordered**: Overview, To review, Integrations, Existing content, Accuracy, Settings (their addresses do not change). The Catalog opens from Integrations. The number of items waiting shows next to "To review".
 - **Tables**: opaque background, tinted header, larger rows, sorting on every column with a value, numbers aligned to the right, a pager only from two pages on. On a phone each row is a card.
 - **Every page** has the same width and keeps its title while it loads; every loading error offers "Try again". A finished action shows a short message at the bottom of the screen instead of a block above the table, and the bulk actions take the place of the filters, so nothing moves.
+- **To review** is a list with one main button per item: the suggested category. The other categories open in a menu that says what each one does, and "Why?" opens a panel with the text, the confidence against the thresholds and who checked it. J, K and Enter work from the keyboard.
+- **Blocked spam** has its own tab, with a "Not spam" button on each item.
 - **Dates** are chosen in one Period field with a calendar and shortcuts, in place of two browser date inputs (Existing content, the network's Existing content, the labelled data export).
 - **Demo mode** banner on one line.
 - **Default model**: Jev 1.16 replaces Jev 1.14 on OpenRouter, TypeSafe and Vercel AI Gateway for new sites; Cloudflare keeps Jev 1.14. The default thresholds do not change: they were calibrated on Jev 1.14, and the shadow model compares both versions on a site's own traffic.

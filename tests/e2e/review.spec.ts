@@ -300,20 +300,18 @@ test.describe( 'Review', () => {
 		);
 
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
-		const table = page.getByRole( 'table', { name: 'Review queue' } );
-		const row = table.locator( 'tr', { hasText: marker } );
-		await expect( row ).toContainText( 'Legitimate' );
-		await expect( row ).toContainText( 'Low confidence' );
+		const row = page
+			.getByRole( 'list', { name: 'Items to review' } )
+			.getByRole( 'listitem' )
+			.filter( { hasText: marker } );
+		await expect( row ).toContainText( 'Suggestion: Legitimate' );
 		await screenshot( page, '03-review-page' );
 
-		await row.getByRole( 'button', { name: /^Correct/ } ).click();
-		const dialog = page.getByRole( 'dialog', {
-			name: 'Correct the category',
-		} );
-		await expect( dialog ).toBeVisible();
-		await dialog.getByRole( 'radio', { name: /Aggressive/ } ).click();
-		await screenshot( page, '04-review-correct-dialog' );
-		await dialog.getByRole( 'button', { name: 'Apply' } ).click();
+		await row.getByRole( 'button', { name: /^Other category/ } ).click();
+		const choice = page.getByRole( 'menuitem', { name: /Aggressive/ } );
+		await expect( choice ).toContainText( 'Hold for moderation' );
+		await screenshot( page, '04-review-other-category' );
+		await choice.click();
 
 		await expect( page.getByTestId( 'sortcapy-toast' ) ).toContainText(
 			'1 label corrected.'
@@ -332,7 +330,60 @@ test.describe( 'Review', () => {
 		] );
 	} );
 
-	test( 'the correction dialog is a styled portal inside #sortcapy-root', async ( {
+	test( 'an accepted suggestion is found in the history, with its reason', async ( {
+		admin,
+		browser,
+		page,
+		requestUtils,
+	} ) => {
+		const { comment, marker } = await held(
+			browser,
+			requestUtils,
+			'Do you ship to Switzerland?'
+		);
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
+		const row = page.getByRole( 'listitem' ).filter( { hasText: marker } );
+		await expect( row ).toBeVisible();
+
+		// J reaches the item, Enter accepts its suggestion.
+		for ( let step = 0; step < 20; step++ ) {
+			await page.keyboard.press( 'j' );
+			if (
+				await row.evaluate(
+					( element ) =>
+						element.ownerDocument.activeElement === element
+				)
+			) {
+				break;
+			}
+		}
+		await expect( row ).toBeFocused();
+		await page.keyboard.press( 'Enter' );
+		await expect( page.getByTestId( 'sortcapy-toast' ) ).toContainText(
+			'1 label confirmed.'
+		);
+		await expect( row ).toHaveCount( 0 );
+		expect( await statusOf( requestUtils, comment.id ) ).toBe( 'approved' );
+
+		await page.getByRole( 'tab', { name: 'History' } ).click();
+		const line = page
+			.getByRole( 'table', { name: 'History' } )
+			.getByRole( 'row' )
+			.filter( { hasText: marker } );
+		await expect( line ).toContainText( 'Checked by you' );
+		await screenshot( page, '05-review-history' );
+		await line.getByRole( 'button' ).click();
+		const panel = page.getByRole( 'dialog' );
+		await expect( panel ).toContainText( 'SortCapy chose “Legitimate”' );
+		await expect( panel.getByTestId( 'sortcapy-why-scale' ) ).toBeVisible();
+		await screenshot( page, '06-review-why' );
+
+		// The address keeps the tab.
+		await page.reload();
+		await expect( line ).toBeVisible();
+	} );
+
+	test( 'the menu and the side panel are styled portals inside #sortcapy-root', async ( {
 		admin,
 		browser,
 		page,
@@ -345,37 +396,26 @@ test.describe( 'Review', () => {
 		);
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
 		await page
-			.getByRole( 'table', { name: 'Review queue' } )
-			.locator( 'tr', { hasText: marker } )
-			.getByRole( 'button', { name: /^Correct/ } )
+			.getByRole( 'listitem' )
+			.filter( { hasText: marker } )
+			.getByRole( 'button', { name: /^More actions/ } )
 			.click();
 
-		const dialog = page.getByRole( 'dialog', {
-			name: 'Correct the category',
-		} );
-		await expect( dialog ).toBeVisible();
-		expect(
-			await dialog.evaluate(
-				( element ) => element.closest( '#sortcapy-root' ) !== null
-			)
-		).toBe( true );
-		await expect( page.locator( 'body > [role="dialog"]' ) ).toHaveCount(
-			0
-		);
-
-		// The radius and padding follow the design tokens (rounded-lg is
-		// --radius, p-6 is six --density units): measured, not hard-coded.
-		const styles = await dialog.evaluate( ( element ) => {
+		// The radius and padding follow the design tokens (rounded-md is
+		// --radius minus 2 px, p-6 is six --density units): measured, not
+		// hard-coded.
+		const read = ( element: Element ) => {
 			const computed = getComputedStyle( element );
 			const probe = document.createElement( 'div' );
 			probe.style.cssText =
-				'position:absolute;visibility:hidden;width:var(--radius);height:calc(var(--density) * 6)';
+				'position:absolute;visibility:hidden;width:calc(var(--radius) - 2px);height:calc(var(--density) * 6)';
 			element.closest( '#sortcapy-root' )?.appendChild( probe );
 			const tokens = getComputedStyle( probe );
 			const expected = { radius: tokens.width, padding: tokens.height };
 			probe.remove();
 			return {
 				expected,
+				inside: element.closest( '#sortcapy-root' ) !== null,
 				position: computed.position,
 				backgroundColor: computed.backgroundColor,
 				borderRadius: computed.borderTopLeftRadius,
@@ -384,21 +424,39 @@ test.describe( 'Review', () => {
 				paddingTop: computed.paddingTop,
 				zIndex: computed.zIndex,
 			};
-		} );
-		expect( styles ).toMatchObject( {
-			position: 'fixed',
-			borderRadius: styles.expected.radius,
+		};
+
+		const menu = page.locator( '#sortcapy-root' ).getByRole( 'menu' );
+		await expect( menu ).toBeVisible();
+		const menuStyles = await menu.evaluate( read );
+		expect( menuStyles ).toMatchObject( {
+			inside: true,
+			borderRadius: menuStyles.expected.radius,
 			borderStyle: 'solid',
+			zIndex: '100002',
+		} );
+		expect( menuStyles.borderRadius ).not.toBe( '0px' );
+		expect( menuStyles.backgroundColor ).not.toBe( 'rgba(0, 0, 0, 0)' );
+		expect( menuStyles.boxShadow ).not.toBe( 'none' );
+
+		await page.getByRole( 'menuitem', { name: 'Why?' } ).click();
+		const panel = page.getByRole( 'dialog' );
+		await expect( panel ).toBeVisible();
+		await expect( page.locator( 'body > [role="dialog"]' ) ).toHaveCount(
+			0
+		);
+		const panelStyles = await panel.evaluate( read );
+		expect( panelStyles ).toMatchObject( {
+			inside: true,
+			position: 'fixed',
 			zIndex: '100001',
 		} );
-		expect( styles.borderRadius ).not.toBe( '0px' );
 		// Layout rounds the probe's height to 1/64 px: compare as numbers.
-		expect( parseFloat( styles.paddingTop ) ).toBeCloseTo(
-			parseFloat( styles.expected.padding ),
+		expect( parseFloat( panelStyles.paddingTop ) ).toBeCloseTo(
+			parseFloat( panelStyles.expected.padding ),
 			1
 		);
-		expect( styles.backgroundColor ).not.toBe( 'rgba(0, 0, 0, 0)' );
-		expect( styles.boxShadow ).not.toBe( 'none' );
+		expect( panelStyles.backgroundColor ).not.toBe( 'rgba(0, 0, 0, 0)' );
 		// The overlay covers the admin bar.
 		expect(
 			await page.evaluate( () =>
@@ -406,10 +464,10 @@ test.describe( 'Review', () => {
 					.elementFromPoint( 400, 10 )
 					?.getAttribute( 'data-slot' )
 			)
-		).toBe( 'dialog-overlay' );
+		).toBe( 'sheet-overlay' );
 
-		await dialog.getByRole( 'button', { name: 'Cancel' } ).click();
-		await expect( dialog ).toBeHidden();
+		await panel.getByRole( 'button', { name: 'Close' } ).click();
+		await expect( panel ).toBeHidden();
 	} );
 
 	test( 'the dashboard counts reviews and measures accuracy', async ( {

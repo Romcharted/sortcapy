@@ -183,38 +183,17 @@ test.describe( 'Forminator and Ninja Forms messages', () => {
 		expect( answer ).not.toMatch( /spam/i );
 		expect( mailbox() ).toHaveLength( before );
 
-		const queue = page.waitForResponse(
-			( response ) =>
-				response.url().includes( 'sortcapy%2Fv1%2Freview' ) ||
-				response.url().includes( 'sortcapy/v1/review' )
-		);
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-review' );
-		await queue;
-		// While it loads, the page shows the filters; once loaded, an empty
-		// queue offers a shortcut instead.
-		await expect( page.getByLabel( 'Loading…' ) ).toHaveCount( 0 );
-		const shortcut = page.getByRole( 'button', {
-			name: 'See the spam blocked with confidence',
-		} );
-		const status = page.locator( '#sortcapy-review-status' );
-		if ( await shortcut.isVisible() ) {
-			await shortcut.click();
-		} else {
-			await status.click();
-			await page
-				.getByRole( 'option', { name: 'Blocked as spam' } )
-				.click();
-		}
-		await expect( status ).toContainText( 'Blocked as spam' );
+		await page.getByRole( 'tab', { name: 'Blocked spam' } ).click();
 		// Other specs leave blocked comments: show Forminator's only.
-		await page.locator( '#sortcapy-review-source' ).click();
+		await page.getByTestId( 'sortcapy-review-source' ).click();
 		await page.getByRole( 'option', { name: 'Forminator' } ).click();
 		await expect(
-			page.getByRole( 'row' ).filter( { hasText: 'Comments ·' } )
+			page.getByRole( 'listitem' ).filter( { hasText: 'Comments ·' } )
 		).toHaveCount( 0 );
 		await expect( page.getByRole( 'listbox' ) ).toHaveCount( 0 );
 		const row = page
-			.getByRole( 'row' )
+			.getByRole( 'listitem' )
 			.filter( { hasText: 'E2E Forminator' } )
 			.first();
 		await expect( row ).toBeVisible();

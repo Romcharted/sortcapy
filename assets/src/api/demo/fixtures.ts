@@ -7,7 +7,12 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import type { Estimate, Job, JobsResponse } from '@/api/jobs';
-import type { DecisionItem, ReviewQueue, ReviewSource } from '@/api/review';
+import type {
+	DecisionItem,
+	ReviewCategory,
+	ReviewQueue,
+	ReviewSource,
+} from '@/api/review';
 import type { StatsReport } from '@/api/stats';
 
 /**
@@ -26,72 +31,113 @@ function iso( offsetMs: number ): string {
 	return new Date( NOW - offsetMs ).toISOString().slice( 0, 19 ) + 'Z';
 }
 
+/** Thresholds of the demo: every waiting item is below the first one. */
+const REVIEW_FLOOR = 0.75;
+const AUTO_THRESHOLD = 0.85;
+
+function reviewCategory(
+	id: string,
+	label: string,
+	description: string,
+	action: string,
+	actionLabel: string
+): ReviewCategory {
+	return {
+		id,
+		label,
+		description,
+		action,
+		action_label: actionLabel,
+		auto_threshold: AUTO_THRESHOLD,
+	};
+}
+
 export function demoReviewSources(): ReviewSource[] {
 	return [
 		{
 			id: 'comments',
 			label: __( 'Comments', 'sortcapy' ),
+			review_floor: REVIEW_FLOOR,
 			categories: [
-				{
-					id: 'genuine',
-					label: __( 'Genuine', 'sortcapy' ),
-					action: 'approve',
-					action_label: __( 'Approve', 'sortcapy' ),
-				},
-				{
-					id: 'spam',
-					label: __( 'Spam', 'sortcapy' ),
-					action: 'spam',
-					action_label: __( 'Mark as spam', 'sortcapy' ),
-				},
-				{
-					id: 'question',
-					label: __( 'Question', 'sortcapy' ),
-					action: 'hold',
-					action_label: __( 'Hold for moderation', 'sortcapy' ),
-				},
+				reviewCategory(
+					'genuine',
+					__( 'Genuine', 'sortcapy' ),
+					__(
+						'A real person who takes part in the discussion.',
+						'sortcapy'
+					),
+					'approve',
+					__( 'Approve', 'sortcapy' )
+				),
+				reviewCategory(
+					'spam',
+					__( 'Spam', 'sortcapy' ),
+					__(
+						'Unsolicited advertising, unrelated links, scams.',
+						'sortcapy'
+					),
+					'spam',
+					__( 'Mark as spam', 'sortcapy' )
+				),
+				reviewCategory(
+					'question',
+					__( 'Question', 'sortcapy' ),
+					__( 'A reader who expects an answer.', 'sortcapy' ),
+					'hold',
+					__( 'Hold for moderation', 'sortcapy' )
+				),
 			],
 		},
 		{
 			id: 'cf7',
 			label: __( 'Contact Form 7', 'sortcapy' ),
+			review_floor: REVIEW_FLOOR,
 			categories: [
-				{
-					id: 'sales',
-					label: __( 'Sales', 'sortcapy' ),
-					action: 'deliver',
-					action_label: __( 'Deliver', 'sortcapy' ),
-				},
-				{
-					id: 'support',
-					label: __( 'Support', 'sortcapy' ),
-					action: 'deliver',
-					action_label: __( 'Deliver', 'sortcapy' ),
-				},
-				{
-					id: 'spam',
-					label: __( 'Spam', 'sortcapy' ),
-					action: 'spam',
-					action_label: __( 'Mark as spam', 'sortcapy' ),
-				},
+				reviewCategory(
+					'sales',
+					__( 'Sales', 'sortcapy' ),
+					__( 'A request for a quote or a price.', 'sortcapy' ),
+					'deliver',
+					__( 'Deliver', 'sortcapy' )
+				),
+				reviewCategory(
+					'support',
+					__( 'Support', 'sortcapy' ),
+					__( 'A customer who needs help.', 'sortcapy' ),
+					'deliver',
+					__( 'Deliver', 'sortcapy' )
+				),
+				reviewCategory(
+					'spam',
+					__( 'Spam', 'sortcapy' ),
+					__(
+						'Unsolicited advertising, unrelated links, scams.',
+						'sortcapy'
+					),
+					'spam',
+					__( 'Mark as spam', 'sortcapy' )
+				),
 			],
 		},
 		{
 			id: 'registrations',
 			label: __( 'Registrations', 'sortcapy' ),
+			review_floor: REVIEW_FLOOR,
 			categories: [
-				{
-					id: 'genuine',
-					label: __( 'Genuine', 'sortcapy' ),
-					action: 'approve',
-					action_label: __( 'Approve', 'sortcapy' ),
-				},
-				{
-					id: 'bot',
-					label: __( 'Bot', 'sortcapy' ),
-					action: 'block',
-					action_label: __( 'Block', 'sortcapy' ),
-				},
+				reviewCategory(
+					'genuine',
+					__( 'Genuine', 'sortcapy' ),
+					__( 'A real person who opens an account.', 'sortcapy' ),
+					'approve',
+					__( 'Approve', 'sortcapy' )
+				),
+				reviewCategory(
+					'bot',
+					__( 'Bot', 'sortcapy' ),
+					__( 'An account opened by a script.', 'sortcapy' ),
+					'block',
+					__( 'Block', 'sortcapy' )
+				),
 			],
 		},
 	];
@@ -125,7 +171,7 @@ function item(
 	};
 }
 
-/** Decisions waiting for a human, then those blocked with confidence. */
+/** Decisions waiting for a human, blocked spam, then what was sorted before. */
 export function demoDecisions(): DecisionItem[] {
 	const comments = __( 'Comments', 'sortcapy' );
 	const forms = __( 'Contact Form 7', 'sortcapy' );
@@ -207,6 +253,7 @@ export function demoDecisions(): DecisionItem[] {
 			confidence: 0.99,
 			status: 'auto',
 			applied_action: 'spam',
+			action_label: __( 'Mark as spam', 'sortcapy' ),
 			object: {
 				title: __( 'Ten tips for a greener garden', 'sortcapy' ),
 				excerpt: __(
@@ -218,36 +265,125 @@ export function demoDecisions(): DecisionItem[] {
 				state: __( 'Spam', 'sortcapy' ),
 			},
 		} ),
+		item( 6, {
+			source: 'cf7',
+			source_label: forms,
+			object_type: 'post',
+			label: 'support',
+			label_name: __( 'Support', 'sortcapy' ),
+			confidence: 0.93,
+			status: 'auto',
+			applied_action: 'deliver',
+			action_label: __( 'Deliver', 'sortcapy' ),
+			object: {
+				title: __( 'Contact form', 'sortcapy' ),
+				excerpt: __(
+					'My order arrived with a broken pot. Can you replace it?',
+					'sortcapy'
+				),
+				author: '[provided]',
+				url: '#demo',
+				state: __( 'Inbox', 'sortcapy' ),
+			},
+		} ),
+		item( 7, {
+			source: 'comments',
+			source_label: comments,
+			label: 'genuine',
+			label_name: __( 'Genuine', 'sortcapy' ),
+			confidence: 0.97,
+			status: 'auto',
+			applied_action: 'approve',
+			action_label: __( 'Approve', 'sortcapy' ),
+			object: {
+				title: __( 'Ten tips for a greener garden', 'sortcapy' ),
+				excerpt: __(
+					'Tip 7 saved my tomatoes this summer, thank you!',
+					'sortcapy'
+				),
+				author: 'Noor (demo)',
+				url: '#demo',
+				state: __( 'Approved', 'sortcapy' ),
+			},
+		} ),
+		item( 8, {
+			source: 'comments',
+			source_label: comments,
+			label: 'spam',
+			label_name: __( 'Spam', 'sortcapy' ),
+			confidence: 0.62,
+			reviewed_at: iso( 6 * 60 * 60 * 1000 ),
+			reviewed_by: 1,
+			reviewer: { name: '', you: true },
+			answer: 'genuine',
+			answer_name: __( 'Genuine', 'sortcapy' ),
+			object: {
+				title: __( 'Ten tips for a greener garden', 'sortcapy' ),
+				excerpt: __(
+					'I wrote about compost on my own blog too, see example.org/compost',
+					'sortcapy'
+				),
+				author: 'Alex (demo)',
+				url: '#demo',
+				state: __( 'Approved', 'sortcapy' ),
+			},
+		} ),
 	];
 }
 
 /**
- * Response of GET /review for the demo store.
- * @param items
- * @param status
- * @param source
+ * Response of GET /review for the demo store, with the same filters as the
+ * server.
+ *
+ * @param items Decisions of the store.
+ * @param query Parameters of the request.
  */
 export function demoQueue(
 	items: DecisionItem[],
-	status: string,
-	source: string
+	query: URLSearchParams
 ): ReviewQueue {
-	const shown = items.filter( ( entry ) => {
-		if ( source && entry.source !== source ) {
-			return false;
+	const param = ( name: string ) => query.get( name ) ?? '';
+	const waiting = ( entry: DecisionItem ) =>
+		! entry.reviewed_at &&
+		( entry.status === 'pending_review' || entry.status === 'error' );
+	const history = param( 'view' ) === 'history';
+	const matches: Record< string, ( entry: DecisionItem ) => boolean > = {
+		'': ( entry ) => history || waiting( entry ),
+		queue: waiting,
+		pending_review: ( entry ) =>
+			waiting( entry ) && entry.status === 'pending_review',
+		error: ( entry ) => waiting( entry ) && entry.status === 'error',
+		blocked: ( entry ) =>
+			! entry.reviewed_at &&
+			entry.status === 'auto' &&
+			entry.applied_action === 'spam',
+		automatic: ( entry ) => ! entry.reviewed_at && ! waiting( entry ),
+		reviewed: ( entry ) => Boolean( entry.reviewed_at ),
+	};
+	const day = ( entry: DecisionItem ) => entry.created_at.slice( 0, 10 );
+	const shown = items.filter(
+		( entry ) =>
+			( ! param( 'source' ) || entry.source === param( 'source' ) ) &&
+			( ! param( 'label' ) || entry.label === param( 'label' ) ) &&
+			( ! param( 'after' ) || day( entry ) >= param( 'after' ) ) &&
+			( ! param( 'before' ) || day( entry ) <= param( 'before' ) ) &&
+			( matches[ param( 'status' ) ]?.( entry ) ?? false )
+	);
+	const age = ( a: DecisionItem, b: DecisionItem ) =>
+		a.created_at.localeCompare( b.created_at );
+	shown.sort( ( a, b ) => {
+		if ( param( 'order' ) === 'least_sure' ) {
+			return ( a.confidence ?? 0 ) - ( b.confidence ?? 0 );
 		}
-		if ( status === 'blocked' ) {
-			return entry.status === 'auto' && entry.applied_action === 'spam';
-		}
-		if ( status === 'error' ) {
-			return entry.status === 'error';
-		}
-		return entry.status === 'pending_review' && ! entry.reviewed_at;
+		return history || param( 'order' ) === 'desc'
+			? age( b, a )
+			: age( a, b );
 	} );
 	return {
 		items: shown,
 		total: shown.length,
 		total_pages: 1,
+		waiting: items.filter( waiting ).length,
 		sources: demoReviewSources(),
 	};
 }
