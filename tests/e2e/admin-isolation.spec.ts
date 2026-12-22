@@ -102,7 +102,11 @@ test.describe( 'wp-admin isolation', () => {
 			'admin.php',
 			'page=sortcapy&sortcapy-e2e-notice=1'
 		);
-		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
+		await expect(
+			page
+				.getByTestId( 'sortcapy-overview' )
+				.or( page.getByTestId( 'sortcapy-welcome' ) )
+		).toBeVisible();
 
 		// The notice is placed by WordPress before the plugin root.
 		const notice = page.locator( ELEMENTS.notice );

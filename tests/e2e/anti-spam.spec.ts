@@ -152,7 +152,7 @@ test.describe( 'Anti-spam and form sorting', () => {
 		await resetSite( requestUtils, 'skipped' );
 	} );
 
-	test( 'the demo Dashboard starts with the spam stopped and the categories', async ( {
+	test( 'the demo Dashboard shows the spam stopped and each integration', async ( {
 		admin,
 		context,
 		page,
@@ -173,17 +173,9 @@ test.describe( 'Anti-spam and form sorting', () => {
 					locale === 'fr' ? 'Spam bloqué' : 'Spam stopped'
 				);
 				await expect( spam ).toContainText( /\d/ );
-				const table = page.getByRole( 'table', {
-					name:
-						locale === 'fr'
-							? 'Messages par catégorie'
-							: 'Messages by category',
-				} );
 				await expect(
-					table.getByText(
-						locale === 'fr' ? 'Réclamation' : 'Complaint'
-					)
-				).toBeVisible();
+					page.getByTestId( 'sortcapy-by-integration' )
+				).toContainText( 'Contact Form 7' );
 				await shot( page, `${ locale }-05-demo-dashboard` );
 			}
 		} finally {
@@ -412,7 +404,7 @@ test.describe( 'Anti-spam and form sorting', () => {
 			expect( count ).toBeGreaterThanOrEqual( 1 );
 			await expect(
 				page
-					.getByTestId( 'sortcapy-by-category' )
+					.getByTestId( 'sortcapy-by-integration' )
 					.getByText( 'Contact Form 7' )
 					.first()
 			).toBeVisible();

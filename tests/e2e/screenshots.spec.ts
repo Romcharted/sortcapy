@@ -56,19 +56,14 @@ test.describe( 'Screenshot tour', () => {
 
 	test( 'dashboard', async ( { admin, page } ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
-		// Wait for the health data, not just the empty table.
-		await expect( page.getByTestId( 'sortcapy-version' ) ).toBeVisible();
-		await expect(
-			page
-				.locator( '#sortcapy-root' )
-				.getByRole( 'table', { name: 'System status' } )
-		).not.toContainText( 'Loading' );
 		const root = page.locator( '#sortcapy-root' );
 		await expect(
 			root
 				.getByTestId( 'sortcapy-stat-decisions' )
 				.or( root.getByTestId( 'sortcapy-stats-empty' ) )
 		).toBeVisible();
+		// The two panels that load on their own.
+		await expect( root.getByRole( 'status' ) ).toHaveCount( 0 );
 		await screenshot( page, 'dashboard' );
 	} );
 
