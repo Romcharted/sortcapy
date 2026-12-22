@@ -8,8 +8,8 @@ SortCapy's strings are in English, with the text domain `sortcapy`. The plugin s
 | --- | --- | --- |
 | `sortcapy.pot` | `npm run i18n:pot` (`wp i18n make-pot`, PHP sources and `build/index.js`) | translators |
 | `sortcapy-fr_FR.po` | `npm run i18n:update` (`wp i18n update-po`), then a translator | `i18n:compile` |
-| `sortcapy-fr_FR.mo`, `sortcapy-fr_FR.l10n.php` | `npm run i18n:compile` | PHP strings (WordPress prefers `.l10n.php` since 6.5) |
-| `sortcapy-fr_FR-dfbff627e6c248bcb3b61d7d06da9ca9.json` | `npm run i18n:compile` (`make-json --no-purge`) | strings of the admin app: the hash is the md5 of `build/index.js`, the path `wp_set_script_translations()` looks up |
+| `sortcapy-fr_FR.mo`, `sortcapy-fr_FR.l10n.php` | `npm run i18n:compile` | PHP strings (WordPress prefers `.l10n.php` since 6.5); WP-CLI 3 leaves the strings only scripts use out of them |
+| `sortcapy-fr_FR-dfbff627e6c248bcb3b61d7d06da9ca9.json` | `npm run i18n:compile` (`make-json`, WP-CLI 3 or later) | strings of the admin app: the hash is the md5 of `build/index.js`, the path `wp_set_script_translations()` looks up |
 
 WordPress loads the PHP translations just in time from the plugin's `Domain Path` (`/languages`): no `load_plugin_textdomain()` call is needed since WordPress 6.7.
 
@@ -28,8 +28,10 @@ To see the French admin on the dev site, install WordPress' own language pack (`
 | English | French | Note |
 | --- | --- | --- |
 | Source | Source | the concept of the Source API keeps its name |
+| Overview, To review, Integrations, Existing content, Accuracy, Settings | Vue d’ensemble, À vérifier, Intégrations, Contenu existant, Fiabilité, Réglages | menu entries |
 | Review / review queue | Revue / file de revue | |
-| Bulk / bulk job | En masse / traitement en masse, tâche | menu entry: « En masse » |
+| accuracy | fiabilité | |
+| Bulk / bulk job | En masse / traitement en masse, tâche | |
 | Settings, Dashboard, Plugins, Posts | Réglages, Tableau de bord, Extensions, Articles | WordPress' own words |
 | spam | indésirable | as in WordPress' Comments screen |
 | decision, category, confidence | décision, catégorie, confiance | |

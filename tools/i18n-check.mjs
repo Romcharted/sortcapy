@@ -92,7 +92,10 @@ for ( const file of poFiles ) {
 
 	// Compiled files must hold the same strings as the .po (compared by
 	// count: file dates are meaningless after a git checkout).
-	const translated = po.entries.length;
+	// WP-CLI 3 leaves the strings only scripts use out of the PHP files.
+	const translated = po.entries.filter( ( entry ) =>
+		entry.references.some( ( ref ) => ! /\.js(:\d+)?$/.test( ref ) )
+	).length;
 	const scripts = pot.entries.filter( ( entry ) =>
 		entry.references.some( ( ref ) => ref.startsWith( 'build/index.js' ) )
 	).length;
@@ -109,7 +112,7 @@ for ( const file of poFiles ) {
 		const count = readFileSync( mo ).readUInt32LE( 8 ) - 1;
 		if ( count !== translated ) {
 			problems.push(
-				`${ mo } has ${ count } strings, ${ file } ${ translated }: run npm run i18n:compile.`
+				`${ mo } has ${ count } strings, the PHP code uses ${ translated }: run npm run i18n:compile.`
 			);
 		}
 	}

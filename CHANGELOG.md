@@ -165,6 +165,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Existing content asks for a provider when no key is set, instead of showing a form that fails.
 - Network Admin: the list of runs shows the real state of each run, not "Stopped".
 - After a review, the keyboard focus moves to the next item instead of being lost.
+- `npm run i18n:compile` works with WP-CLI 3.
 - **Personal data erasure**: SortCapy's eraser now runs before every other one. WordPress' own eraser made the comments anonymous first, so their decisions and SortCapy meta could no longer be found from the address and stayed on the site.
 - **Network key** (multisite): a site that follows the network key now uses the price and the text limit of the network's model, instead of those of its own saved model.
 - **Settings**: saving one card (provider, shadow model, data) no longer clears what is being typed in the others, such as an API key not saved yet.
