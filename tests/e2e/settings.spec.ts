@@ -1,5 +1,6 @@
 /**
- * Settings screen: provider, key, model, privacy and connection test.
+ * Settings screen: its sections and save bar, provider, key, model, privacy
+ * and connection test.
  *
  * Every provider response comes from the mu-plugin
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php: no request leaves the test
@@ -85,9 +86,14 @@ test.describe( 'SortCapy settings', () => {
 		const input = root.getByLabel( 'API key', { exact: true } );
 		await expect( input ).toHaveAttribute( 'type', 'password' );
 		await input.fill( VALID_KEY );
-		await root.getByRole( 'button', { name: 'Save settings' } ).click();
+		await root.getByRole( 'button', { name: 'Save', exact: true } ).click();
 
 		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
+		// The saved connection is one line; changing it opens the form again.
+		await expect(
+			root.getByTestId( 'sortcapy-connection-status' )
+		).toContainText( 'Key saved' );
+		await root.getByRole( 'button', { name: 'Change…' } ).click();
 		const fingerprint = root.getByTestId( 'sortcapy-key-fingerprint' );
 		await expect( fingerprint ).toHaveText( /fingerprint [0-9a-f]{8}$/ );
 		await expect( root.getByLabel( 'Replace the API key' ) ).toHaveValue(
@@ -107,11 +113,11 @@ test.describe( 'SortCapy settings', () => {
 		// A reload shows the saved state, still without the key.
 		await page.reload();
 		await expect(
-			root.getByTestId( 'sortcapy-key-fingerprint' )
-		).toBeVisible();
-		await expect( root.getByLabel( 'Replace the API key' ) ).toHaveValue(
-			''
-		);
+			root.getByTestId( 'sortcapy-connection-status' )
+		).toContainText( settings.key.fingerprint ?? 'missing' );
+		await expect(
+			root.getByRole( 'button', { name: 'Save', exact: true } )
+		).toHaveCount( 0 );
 
 		await root.getByRole( 'button', { name: 'Test connection' } ).click();
 		const result = root.getByTestId( 'sortcapy-test-result' );
@@ -119,6 +125,9 @@ test.describe( 'SortCapy settings', () => {
 		await expect( result ).toContainText(
 			'Answered by typesafe/jev-1.16-20261216'
 		);
+		await expect(
+			root.getByTestId( 'sortcapy-connection-status' )
+		).toContainText( 'Connected' );
 		await screenshot( page, '02-key-saved-and-tested' );
 	} );
 
@@ -173,6 +182,9 @@ test.describe( 'SortCapy settings', () => {
 		await expect(
 			root.getByTestId( 'sortcapy-key-fingerprint' )
 		).toBeVisible();
+		await root
+			.getByRole( 'button', { name: /^Privacy at the provider/ } )
+			.click();
 		await expect(
 			root.getByRole( 'switch', { name: 'Disallow prompt training' } )
 		).toBeChecked();
@@ -191,6 +203,9 @@ test.describe( 'SortCapy settings', () => {
 	} ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
 		const root = page.locator( '#sortcapy-root' );
+		await root
+			.getByRole( 'button', { name: 'Compare all models' } )
+			.click();
 		const models = root.getByRole( 'table', {
 			name: 'Models available on OpenRouter',
 		} );
@@ -214,7 +229,7 @@ test.describe( 'SortCapy settings', () => {
 			models.getByRole( 'radio', { name: /^Jev 1\.14/ } )
 		).toBeChecked();
 		await page.keyboard.up( 'ArrowDown' );
-		await root.getByRole( 'button', { name: 'Save settings' } ).click();
+		await root.getByRole( 'button', { name: 'Save', exact: true } ).click();
 		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
 
 		const settings = await requestUtils.rest< { model: string } >( {
@@ -236,6 +251,7 @@ test.describe( 'SortCapy settings', () => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
 		const root = page.locator( '#sortcapy-root' );
 
+		await root.getByRole( 'button', { name: 'Change…' } ).click();
 		await root.getByRole( 'button', { name: 'Remove key' } ).click();
 		const dialog = page.getByTestId( 'sortcapy-remove-key-dialog' );
 		await expect( dialog ).toBeVisible();
@@ -249,6 +265,115 @@ test.describe( 'SortCapy settings', () => {
 		await expect( root.getByText( 'Key removed.' ) ).toBeVisible();
 		await expect(
 			root.getByLabel( 'API key', { exact: true } )
+		).toBeFocused();
+	} );
+
+	test( 'one section at a time, kept in the address', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
+		const root = page.locator( '#sortcapy-root' );
+		const nav = root.getByRole( 'navigation', {
+			name: 'Settings sections',
+		} );
+		await expect(
+			root.getByTestId( 'sortcapy-connection-status' )
 		).toBeVisible();
+
+		await nav.getByRole( 'link', { name: 'System' } ).click();
+		await expect( page ).toHaveURL( /&section=system$/ );
+		await expect( root.getByTestId( 'sortcapy-version' ) ).toHaveText(
+			/^SortCapy \d+\.\d+/
+		);
+		await expect(
+			root.getByRole( 'link', { name: 'Run the setup assistant again' } )
+		).toHaveAttribute( 'href', 'admin.php?page=sortcapy&setup=1' );
+		await expect(
+			root.getByTestId( 'sortcapy-connection-status' )
+		).toBeHidden();
+
+		await page.reload();
+		await expect(
+			nav.getByRole( 'link', { name: 'System' } )
+		).toHaveAttribute( 'aria-current', 'page' );
+
+		// A link to a field of the page, from before it had sections.
+		await page.goto( 'about:blank' );
+		await page.goto(
+			new URL(
+				'/wp-admin/admin.php?page=sortcapy-settings#sortcapy-digest-enabled',
+				process.env.WP_BASE_URL ?? 'http://localhost:8889'
+			).toString()
+		);
+		await expect(
+			root.getByRole( 'switch', { name: 'Send the weekly summary' } )
+		).toBeInViewport();
+	} );
+
+	test( 'one bar saves the changes of every section', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/settings',
+			data: { retention: { decision_days: 90 } },
+		} );
+		await admin.visitAdminPage(
+			'admin.php',
+			'page=sortcapy-settings&section=data'
+		);
+		const root = page.locator( '#sortcapy-root' );
+		const nav = root.getByRole( 'navigation', {
+			name: 'Settings sections',
+		} );
+		const bar = root.getByTestId( 'sortcapy-save-bar' );
+
+		await root.getByRole( 'combobox', { name: 'History' } ).click();
+		await root.getByRole( 'option', { name: '30 days' } ).click();
+		await expect( bar ).toContainText( '1 unsaved change' );
+
+		await nav.getByRole( 'link', { name: 'Connection' } ).click();
+		await root
+			.getByRole( 'button', { name: /^Privacy at the provider/ } )
+			.click();
+		await root
+			.getByRole( 'switch', { name: 'Deny data collection' } )
+			.click();
+		await expect( bar ).toContainText( '2 unsaved changes' );
+		await expect( bar ).toContainText( 'Connection, Data and privacy' );
+		await screenshot( page, '05-save-bar' );
+
+		await bar.getByRole( 'button', { name: 'Save' } ).click();
+		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
+		await expect( bar ).toHaveCount( 0 );
+		const saved = await requestUtils.rest< {
+			retention: { decision_days: number };
+			privacy: { openrouter_deny_data_collection: boolean };
+		} >( { path: '/sortcapy/v1/settings' } );
+		expect( saved.retention.decision_days ).toBe( 30 );
+		expect( saved.privacy.openrouter_deny_data_collection ).toBe( false );
+
+		// Discarding asks first, then goes back to what is saved.
+		await nav.getByRole( 'link', { name: 'Data and privacy' } ).click();
+		await root.getByRole( 'combobox', { name: 'History' } ).click();
+		await root.getByRole( 'option', { name: '1 year' } ).click();
+		await bar.getByRole( 'button', { name: 'Discard' } ).click();
+		await page
+			.getByTestId( 'sortcapy-discard' )
+			.getByRole( 'button', { name: 'Discard changes' } )
+			.click();
+		await expect( bar ).toHaveCount( 0 );
+		await expect(
+			root.getByRole( 'combobox', { name: 'History' } )
+		).toHaveText( '30 days' );
+
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/settings',
+			data: { retention: { decision_days: 90 } },
+		} );
 	} );
 } );

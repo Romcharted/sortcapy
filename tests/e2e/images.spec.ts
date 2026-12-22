@@ -118,10 +118,11 @@ test.describe( 'Images and attachments', () => {
 		page,
 	} ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
-		const table = page
-			.locator( '#sortcapy-root' )
-			.getByRole( 'table' )
-			.first();
+		const root = page.locator( '#sortcapy-root' );
+		await root
+			.getByRole( 'button', { name: 'Compare all models' } )
+			.click();
+		const table = root.getByRole( 'table' ).first();
 		const row = ( id: string ) =>
 			table.locator( 'tr', {
 				has: page.getByText( id, { exact: true } ),

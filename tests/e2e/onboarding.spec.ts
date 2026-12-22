@@ -240,7 +240,10 @@ test.describe( 'Demo mode', () => {
 		await screenshot( page, 'en-10-demo-bulk' );
 
 		// Sources and Settings stay real, and say so.
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
+		await admin.visitAdminPage(
+			'admin.php',
+			'page=sortcapy-settings&section=system'
+		);
 		await expect( banner ).toBeVisible();
 		await expect(
 			page.getByRole( 'switch', { name: 'Show sample data' } )
@@ -286,7 +289,10 @@ test.describe( 'Demo mode', () => {
 			path: '/sortcapy/v1/settings',
 			data: { api_key: VALID_KEY },
 		} );
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
+		await admin.visitAdminPage(
+			'admin.php',
+			'page=sortcapy-settings&section=system'
+		);
 		await expect(
 			page.getByRole( 'switch', { name: 'Show sample data' } )
 		).toBeDisabled();

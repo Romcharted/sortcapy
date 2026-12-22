@@ -117,8 +117,8 @@ test.describe( 'Screenshot tour', () => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
 		const root = page.locator( '#sortcapy-root' );
 		await expect(
-			root.getByTestId( 'sortcapy-key-fingerprint' )
-		).toBeVisible();
+			root.getByTestId( 'sortcapy-connection-status' )
+		).toContainText( 'Key saved' );
 		await root.getByRole( 'button', { name: 'Test connection' } ).click();
 		await expect(
 			root.getByTestId( 'sortcapy-test-result' )

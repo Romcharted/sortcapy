@@ -147,7 +147,11 @@ test.describe( 'Weekly summary e-mail', () => {
 		page,
 		requestUtils,
 	} ) => {
-		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
+		await admin.visitAdminPage(
+			'admin.php',
+			'page=sortcapy-settings&section=email'
+		);
+		const root = page.locator( '#sortcapy-root' );
 		const card = await openCard( page );
 
 		// Off by default; turning it on puts me on the list.
@@ -162,12 +166,8 @@ test.describe( 'Weekly summary e-mail', () => {
 
 		await card.getByRole( 'combobox', { name: 'Day' } ).click();
 		await page.getByRole( 'option', { name: 'Tuesday' } ).click();
-		await card
-			.getByRole( 'button', { name: 'Save the weekly summary' } )
-			.click();
-		await expect( card.getByTestId( 'sortcapy-digest-notice' ) ).toHaveText(
-			'Weekly summary saved.'
-		);
+		await root.getByRole( 'button', { name: 'Save', exact: true } ).click();
+		await expect( root.getByText( 'Settings saved.' ) ).toBeVisible();
 		await expect(
 			card.getByTestId( 'sortcapy-digest-status' )
 		).toContainText( 'Next summary:' );
@@ -210,9 +210,7 @@ test.describe( 'Weekly summary e-mail', () => {
 
 		// A test to me only, read in the dev mailbox.
 		await card.getByRole( 'button', { name: 'Send me a test' } ).click();
-		await expect(
-			card.getByTestId( 'sortcapy-digest-notice' )
-		).toContainText( 'Test e-mail sent to' );
+		await expect( root.getByText( /^Test e-mail sent to/ ) ).toBeVisible();
 		const mails = mailbox();
 		expect( mails ).toHaveLength( 1 );
 		const [ sent ] = mails as [ Mail ];
