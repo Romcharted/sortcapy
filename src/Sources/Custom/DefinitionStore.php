@@ -74,7 +74,7 @@ final class DefinitionStore {
 		$all = $this->all();
 		if ( count( $all ) >= self::MAX ) {
 			/* translators: %d: maximum number of custom sources. */
-			throw new InvalidArgumentException( sprintf( __( 'A site has at most %d custom sources.', 'sortcapy' ), self::MAX ) );
+			throw new InvalidArgumentException( sprintf( __( 'A site has at most %d custom integrations.', 'sortcapy' ), self::MAX ) );
 		}
 		$taken = array_merge( $taken, array_keys( $all ) );
 
@@ -85,7 +85,7 @@ final class DefinitionStore {
 		$definition = Definition::from_array( $data );
 		if ( in_array( $definition->id, $taken, true ) ) {
 			/* translators: %s: source identifier. */
-			throw new InvalidArgumentException( sprintf( __( 'Another source already uses the identifier "%s".', 'sortcapy' ), $definition->id ) );
+			throw new InvalidArgumentException( sprintf( __( 'Another integration already uses the identifier "%s".', 'sortcapy' ), $definition->id ) );
 		}
 
 		$all[ $definition->id ] = $definition;

@@ -58,7 +58,7 @@ final class Requirement {
 	public function message(): string {
 		return sprintf(
 			/* translators: %s: plugin name, e.g. WooCommerce. */
-			__( 'Requires %s. Install and activate it to use this source.', 'sortcapy' ),
+			__( 'Requires %s. Install and activate it to use this integration.', 'sortcapy' ),
 			$this->label
 		);
 	}

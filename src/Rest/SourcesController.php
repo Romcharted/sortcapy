@@ -297,7 +297,7 @@ final class SourcesController extends WP_REST_Controller {
 	 * 404 for an unknown Source.
 	 */
 	private function not_found(): WP_Error {
-		return new WP_Error( 'sortcapy_source_not_found', __( 'This source does not exist.', 'sortcapy' ), array( 'status' => 404 ) );
+		return new WP_Error( 'sortcapy_source_not_found', __( 'This integration does not exist.', 'sortcapy' ), array( 'status' => 404 ) );
 	}
 
 	/**

@@ -67,13 +67,13 @@ final class Definition {
 	public static function from_array( array $data, ?self $base = null ): self {
 		$id = null === $base ? ( is_string( $data['id'] ?? null ) ? trim( $data['id'] ) : '' ) : $base->id;
 		if ( 1 !== preg_match( self::ID_PATTERN, $id ) ) {
-			throw new InvalidArgumentException( __( 'A custom source identifier starts with "custom_", followed by 1 to 25 lowercase letters, digits or underscores.', 'sortcapy' ) );
+			throw new InvalidArgumentException( __( 'A custom integration identifier starts with "custom_", followed by 1 to 25 lowercase letters, digits or underscores.', 'sortcapy' ) );
 		}
 
 		$name = self::text( $data, 'name', $base->name ?? '', false );
 		if ( '' === $name || mb_strlen( $name ) > self::NAME_MAX ) {
 			/* translators: %d: maximum length. */
-			throw new InvalidArgumentException( sprintf( __( 'Give the source a name of 1 to %d characters.', 'sortcapy' ), self::NAME_MAX ) );
+			throw new InvalidArgumentException( sprintf( __( 'Give the integration a name of 1 to %d characters.', 'sortcapy' ), self::NAME_MAX ) );
 		}
 
 		$description = self::text( $data, 'description', $base->description ?? '', false );

@@ -306,11 +306,11 @@ final class SourceSettings {
 			throw new InvalidArgumentException( __( 'Labels are a list.', 'sortcapy' ) );
 		}
 		if ( array() !== $value && array() === $actions ) {
-			throw new InvalidArgumentException( __( 'This source does not take labels.', 'sortcapy' ) );
+			throw new InvalidArgumentException( __( 'This integration does not take labels.', 'sortcapy' ) );
 		}
 		if ( count( $value ) > self::MAX_FLAGS ) {
 			/* translators: %d: maximum number of labels. */
-			throw new InvalidArgumentException( sprintf( __( 'A source has at most %d labels.', 'sortcapy' ), self::MAX_FLAGS ) );
+			throw new InvalidArgumentException( sprintf( __( 'An integration has at most %d labels.', 'sortcapy' ), self::MAX_FLAGS ) );
 		}
 
 		$flags = array();
@@ -354,7 +354,7 @@ final class SourceSettings {
 			foreach ( is_array( $item['actions'] ?? null ) ? $item['actions'] : array() as $action ) {
 				if ( ! is_string( $action ) || ! isset( $actions[ $action ] ) ) {
 					/* translators: %s: action identifier. */
-					throw new InvalidArgumentException( sprintf( __( 'Unknown action "%s" for this source.', 'sortcapy' ), is_string( $action ) ? $action : '' ) );
+					throw new InvalidArgumentException( sprintf( __( 'Unknown action "%s" for this integration.', 'sortcapy' ), is_string( $action ) ? $action : '' ) );
 				}
 				$chosen[ $action ] = true;
 			}
@@ -452,7 +452,7 @@ final class SourceSettings {
 			throw new InvalidArgumentException(
 				sprintf(
 					/* translators: 1: minimum number of categories, 2: maximum number. */
-					__( 'A source needs between %1$d and %2$d categories.', 'sortcapy' ),
+					__( 'An integration needs between %1$d and %2$d categories.', 'sortcapy' ),
 					self::MIN_CATEGORIES,
 					self::MAX_CATEGORIES
 				)
@@ -487,7 +487,7 @@ final class SourceSettings {
 			}
 			if ( ! isset( $outcomes[ $action ] ) ) {
 				/* translators: %s: action identifier. */
-				throw new InvalidArgumentException( sprintf( __( 'Unknown action "%s" for this source.', 'sortcapy' ), $action ) );
+				throw new InvalidArgumentException( sprintf( __( 'Unknown action "%s" for this integration.', 'sortcapy' ), $action ) );
 			}
 
 			// Category fields are optional strings (an address, a URL): only

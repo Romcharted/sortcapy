@@ -70,7 +70,7 @@ final class Registry {
 				$id . ':' . get_class( $source ),
 				sprintf(
 					/* translators: %s: source identifier. */
-					__( 'Another source already uses the identifier "%s".', 'sortcapy' ),
+					__( 'Another integration already uses the identifier "%s".', 'sortcapy' ),
 					$id
 				),
 				$source
