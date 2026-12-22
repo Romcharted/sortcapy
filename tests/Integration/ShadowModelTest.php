@@ -272,12 +272,12 @@ final class ShadowModelTest extends SourceTestCase {
 		$shadow = $settings->shadow();
 		$this->assertTrue( $shadow->enabled );
 		$this->assertSame( 'openrouter', $shadow->provider?->value );
-		$this->assertSame( 'typesafe/jev-1.14', $shadow->model );
+		$this->assertSame( 'typesafe/jev-1.16', $shadow->model );
 		$this->assertSame( 25, $shadow->sample_rate );
 		$this->assertSame( 3.5, $shadow->monthly_cap );
 
 		$settings->switch_to_shadow();
-		$this->assertSame( 'typesafe/jev-1.14', $settings->model( $settings->provider() ), 'Going back is one more switch.' );
+		$this->assertSame( 'typesafe/jev-1.16', $settings->model( $settings->provider() ), 'Going back is one more switch.' );
 	}
 
 	/**
@@ -385,7 +385,7 @@ final class ShadowModelTest extends SourceTestCase {
 		do_action( 'rest_api_init', $server );
 		$data = $server->dispatch( new \WP_REST_Request( 'GET', '/sortcapy/v1/shadow-comparison' ) )->get_data();
 
-		$this->assertSame( 'typesafe/jev-1.14', $data['active']['model'] );
+		$this->assertSame( 'typesafe/jev-1.16', $data['active']['model'] );
 		$this->assertCount( 1, $data['comparisons'] );
 		$compared = $data['comparisons'][0];
 		$this->assertTrue( $compared['current'] );

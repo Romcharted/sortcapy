@@ -432,7 +432,7 @@ function SettingsForm( {
 					<CardTitle>{ __( 'Provider', 'sortcapy' ) }</CardTitle>
 					<CardDescription>
 						{ __(
-							'Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision 1 is available on OpenRouter, Vercel and Google AI Studio. Compare the models and their prices below.',
+							'Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision models are available on OpenRouter, Vercel and Google AI Studio. Compare the models and their prices below.',
 							'sortcapy'
 						) }
 					</CardDescription>

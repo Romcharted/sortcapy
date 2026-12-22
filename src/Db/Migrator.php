@@ -9,10 +9,15 @@ declare(strict_types=1);
 
 namespace SortCapy\Db;
 
+use SortCapy\Settings\ModelPin;
+
 /**
  * Brings the tables to the current schema version. The activation hook does
  * not run on plugin updates (since WordPress 3.1), so the check also runs on
  * every plugins_loaded: one autoloaded option read when nothing is to do.
+ *
+ * A step may also adjust stored settings (ModelPin): a fresh site never runs
+ * the steps, only a site that was already in use does.
  *
  * Steps are numbered and run in order; the stored version only moves forward
  * after a step succeeds, so a failed step is retried on the next request.
@@ -28,7 +33,7 @@ final class Migrator {
 	/**
 	 * Schema version this code expects.
 	 */
-	public const VERSION = 9;
+	public const VERSION = 10;
 
 	/**
 	 * A lock older than this is considered abandoned (fatal error mid-step).
@@ -38,9 +43,10 @@ final class Migrator {
 	/**
 	 * Builds the migrator.
 	 *
-	 * @param Schema $schema Table definitions.
+	 * @param Schema   $schema Table definitions.
+	 * @param ModelPin $pin    Keeps the model of a site already in use.
 	 */
-	public function __construct( private Schema $schema ) {
+	public function __construct( private Schema $schema, private ModelPin $pin ) {
 	}
 
 	/**
@@ -106,17 +112,22 @@ final class Migrator {
 	 */
 	public function steps(): array {
 		return array(
-			1 => fn (): bool => $this->create_tables( $this->schema->version_1() ),
-			2 => fn (): bool => $this->create_tables( $this->schema->version_2() ) && $this->has_column( Schema::decisions_table(), 'reviewed_by' ),
-			3 => fn (): bool => $this->create_tables( $this->schema->version_3() ) && $this->table_exists( Schema::jobs_table() ) && $this->has_column( Schema::decisions_table(), 'job_id' ),
-			4 => fn (): bool => $this->create_tables( $this->schema->version_4() ) && $this->has_column( Schema::jobs_table(), 'per_request' ),
+			1  => fn (): bool => $this->create_tables( $this->schema->version_1() ),
+			2  => fn (): bool => $this->create_tables( $this->schema->version_2() ) && $this->has_column( Schema::decisions_table(), 'reviewed_by' ),
+			3  => fn (): bool => $this->create_tables( $this->schema->version_3() ) && $this->table_exists( Schema::jobs_table() ) && $this->has_column( Schema::decisions_table(), 'job_id' ),
+			4  => fn (): bool => $this->create_tables( $this->schema->version_4() ) && $this->has_column( Schema::jobs_table(), 'per_request' ),
 			// Creating the table is instant; filling it from the existing
 			// decisions happens later, in the background (DailyRollup).
-			5 => fn (): bool => $this->create_tables( $this->schema->version_5() ) && $this->has_column( Schema::stats_daily_table(), 'label' ),
-			6 => fn (): bool => $this->create_tables( $this->schema->version_6() ) && $this->table_exists( Schema::items_table() ) && $this->table_exists( Schema::item_meta_table() ),
-			7 => fn (): bool => $this->create_tables( $this->schema->version_7() ) && $this->has_column( Schema::items_table(), 'submitted_by' ),
-			8 => fn (): bool => $this->create_tables( $this->schema->version_8() ) && $this->table_exists( Schema::shadow_table() ),
-			9 => fn (): bool => $this->create_tables( $this->schema->version_9() ) && $this->has_column( Schema::decisions_table(), 'images_sent' ) && $this->has_column( Schema::shadow_table(), 'images_sent' ),
+			5  => fn (): bool => $this->create_tables( $this->schema->version_5() ) && $this->has_column( Schema::stats_daily_table(), 'label' ),
+			6  => fn (): bool => $this->create_tables( $this->schema->version_6() ) && $this->table_exists( Schema::items_table() ) && $this->table_exists( Schema::item_meta_table() ),
+			7  => fn (): bool => $this->create_tables( $this->schema->version_7() ) && $this->has_column( Schema::items_table(), 'submitted_by' ),
+			8  => fn (): bool => $this->create_tables( $this->schema->version_8() ) && $this->table_exists( Schema::shadow_table() ),
+			9  => fn (): bool => $this->create_tables( $this->schema->version_9() ) && $this->has_column( Schema::decisions_table(), 'images_sent' ) && $this->has_column( Schema::shadow_table(), 'images_sent' ),
+			// No table: Jev 1.16 became the default model.
+			10 => function (): bool {
+				$this->pin->keep_jev_1_14();
+				return true;
+			},
 		);
 	}
 

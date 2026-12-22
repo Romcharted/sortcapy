@@ -58,6 +58,12 @@ final class ImagesTest extends TestCase {
 	 */
 	public static function catalogue(): array {
 		return array(
+			'Jev 1.16 on TypeSafe: beta'            => array( ProviderId::TypeSafe, 'jev-1.16.0', false, ImageSupport::REASON_BETA ),
+			'Jev 1.16 on OpenRouter: beta'          => array( ProviderId::OpenRouter, 'typesafe/jev-1.16', false, ImageSupport::REASON_BETA ),
+			'Jev 1.16 on Vercel: undocumented'      => array( ProviderId::Vercel, 'typesafe-ai/jev-1.16.0', false, ImageSupport::REASON_UNDOCUMENTED ),
+			'Gemini 2 on Vercel: undocumented'      => array( ProviderId::Vercel, 'google/gemini-decision-2', false, ImageSupport::REASON_UNDOCUMENTED ),
+			'Gemini 2 on OpenRouter: sent'          => array( ProviderId::OpenRouter, 'google/gemini-decision-2', true, null ),
+			'Gemini 2 on Google AI Studio: sent'    => array( ProviderId::Google, 'gemini-decision-2', true, null ),
 			'Jev on TypeSafe: beta'                 => array( ProviderId::TypeSafe, 'jev-1.14.0', false, ImageSupport::REASON_BETA ),
 			'Jev on OpenRouter: beta'               => array( ProviderId::OpenRouter, 'typesafe/jev-1.14', false, ImageSupport::REASON_BETA ),
 			'Jev 1.13 on OpenRouter: beta'          => array( ProviderId::OpenRouter, 'typesafe/jev-1.13', false, ImageSupport::REASON_BETA ),

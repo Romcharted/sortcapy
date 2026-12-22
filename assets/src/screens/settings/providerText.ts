@@ -16,7 +16,7 @@ export function providerDescription( id: ProviderId ): string {
 	switch ( id ) {
 		case 'openrouter':
 			return __(
-				'Jev or Gemini Decision 1 with one OpenRouter key, no waitlist. Billed to your OpenRouter credit.',
+				'Jev or Gemini Decision with one OpenRouter key, no waitlist. Billed to your OpenRouter credit.',
 				'sortcapy'
 			);
 		case 'typesafe':
@@ -26,7 +26,7 @@ export function providerDescription( id: ProviderId ): string {
 			);
 		case 'vercel':
 			return __(
-				'Jev or Gemini Decision 1 through Vercel AI Gateway, with the gateway credit of your Vercel team.',
+				'Jev or Gemini Decision through Vercel AI Gateway, with the gateway credit of your Vercel team.',
 				'sortcapy'
 			);
 		case 'cloudflare':
@@ -36,7 +36,7 @@ export function providerDescription( id: ProviderId ): string {
 			);
 		case 'google':
 			return __(
-				'Gemini Decision 1 directly from Google, with a Gemini API key. Use a project with billing turned on.',
+				'Gemini Decision directly from Google, with a Gemini API key. Use a project with billing turned on.',
 				'sortcapy'
 			);
 	}

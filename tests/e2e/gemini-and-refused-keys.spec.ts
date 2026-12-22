@@ -68,7 +68,7 @@ async function reset( requestUtils: RequestUtils ) {
 		path: '/sortcapy/v1/settings',
 		data: {
 			provider: 'openrouter',
-			model: 'typesafe/jev-1.14',
+			model: 'typesafe/jev-1.16',
 			privacy: { openrouter_zdr: true },
 		},
 	} );
@@ -135,10 +135,18 @@ test.describe( 'Gemini Decision 1 and refused keys', () => {
 			).toBeVisible();
 		}
 		const jev = models.locator( 'tr', {
-			has: page.getByText( 'typesafe/jev-1.14', { exact: true } ),
+			has: page.getByText( 'typesafe/jev-1.16', { exact: true } ),
 		} );
 		await expect( jev ).toContainText( '$0.042' );
 		await expect( jev ).toContainText( 'Recommended' );
+		// Gemini Decision 2 runs on Vertex AI too: inside the ZDR routing.
+		const second = models.locator( 'tr', {
+			has: page.getByText( 'google/gemini-decision-2' ),
+		} );
+		await expect( second ).toContainText( '$0.10' );
+		await expect( second ).not.toContainText(
+			'Not served with zero data retention.'
+		);
 
 		const zdr = root.getByRole( 'switch', {
 			name: 'Zero data retention only',
@@ -199,8 +207,10 @@ test.describe( 'Gemini Decision 1 and refused keys', () => {
 		const models = root.getByRole( 'table', {
 			name: 'Models available on Google AI Studio',
 		} );
-		await expect( models.getByRole( 'radio' ) ).toHaveCount( 1 );
-		await expect( models.getByRole( 'radio' ) ).toBeChecked();
+		await expect( models.getByRole( 'radio' ) ).toHaveCount( 2 );
+		await expect(
+			models.getByRole( 'radio', { name: /^Gemini Decision 1/ } )
+		).toBeChecked();
 
 		await root.getByLabel( 'API key', { exact: true } ).fill( GOOGLE_KEY );
 		await root.getByRole( 'button', { name: 'Test connection' } ).click();

@@ -24,12 +24,17 @@ namespace SortCapy\Jev;
 final class ProviderProfiles {
 
 	/**
-	 * Jev's list price, USD per million input tokens (output is free).
+	 * Jev's list price, USD per million input tokens (output is free), the
+	 * same for every version. TypeSafe halves the price of Jev 1.16 until
+	 * 2026-12-31 (https://docs.typesafe.ai/models): the standard price is kept
+	 * here, so that estimates and caps stay right once the offer ends.
 	 */
 	public const JEV_PRICE = 0.042;
 
 	/**
 	 * Jev's context: 32k tokens per question (the state plus that question).
+	 * OpenRouter's catalogue says 262,144: TypeSafe's long-context mode, opt-in
+	 * through a header SortCapy does not send.
 	 */
 	public const JEV_CONTEXT = 32000;
 
@@ -63,19 +68,19 @@ final class ProviderProfiles {
 	public const CLEF_FLASH_IMAGE_BYTES = 70 * 1024;
 
 	/**
-	 * Gemini Decision 1's list price, USD per million input tokens, at Google
+	 * Gemini Decision's list price (1 and 2), USD per million input tokens, at Google
 	 * (paid tier), OpenRouter and Vercel alike (output is free).
 	 */
 	public const GEMINI_DECISION_PRICE = 0.10;
 
 	/**
-	 * Gemini Decision 1's context: 262,144 tokens for the input and every
+	 * Gemini Decision's context (1 and 2): 262,144 tokens for the input and every
 	 * question together.
 	 */
 	public const GEMINI_DECISION_CONTEXT = 262144;
 
 	/**
-	 * Characters of text Gemini Decision 1 reads in every language (about one
+	 * Characters of text Gemini Decision reads in every language (about one
 	 * token per character in Chinese and Japanese), with room for the
 	 * questions.
 	 */
@@ -153,7 +158,7 @@ final class ProviderProfiles {
 	}
 
 	/**
-	 * Gemini Decision 1's images on OpenRouter (`image_url` parts in the
+	 * Gemini Decision's images on OpenRouter (`image_url` parts in the
 	 * state array) or at Google (`image` blocks), at Google's `low`
 	 * resolution: about 280 tokens each.
 	 *
@@ -208,17 +213,43 @@ final class ProviderProfiles {
 	}
 
 	/**
-	 * Gemini Decision 1 on a TypeSafe-compatible gateway (OpenRouter,
-	 * Vercel): same body as Jev, served by Google AI Studio, so outside the
-	 * gateways' zero data retention routing.
+	 * A Gemini Decision model on a TypeSafe-compatible gateway (OpenRouter,
+	 * Vercel): same body as Jev. Both gateways serve Gemini Decision 1 from
+	 * Google AI Studio only, outside their zero data retention routing, and
+	 * Gemini Decision 2 from Vertex AI too, inside it.
 	 *
-	 * @param string       $id     Identifier at this provider.
-	 * @param InputType[]  $inputs Kinds of input the gateway forwards besides text.
-	 * @param ImageSupport $images What SortCapy sends in images.
+	 * @param string       $id                  Identifier at this provider.
+	 * @param string       $label               Display name.
+	 * @param InputType[]  $inputs              Kinds of input the gateway forwards besides text.
+	 * @param ImageSupport $images              What SortCapy sends in images.
+	 * @param bool         $zero_data_retention Whether the gateway serves it under zero data retention.
 	 * @phpstan-param list<InputType> $inputs
 	 */
-	private static function gemini_decision( string $id, array $inputs, ImageSupport $images ): Model {
-		return new Model( $id, 'Gemini Decision 1', ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, inputs: $inputs, images: $images );
+	private static function gemini_decision( string $id, string $label, array $inputs, ImageSupport $images, bool $zero_data_retention ): Model {
+		return new Model( $id, $label, ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, inputs: $inputs, zero_data_retention: $zero_data_retention, images: $images );
+	}
+
+	/**
+	 * A Gemini Decision model at Google (Decisions API).
+	 *
+	 * @param string $id    Identifier.
+	 * @param string $label Display name.
+	 */
+	private static function google_gemini_decision( string $id, string $label ): Model {
+		return new Model( $id, $label, ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, null, null, RequestShape::GoogleDecisions, array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ), images: self::gemini_images( ImageEncoding::GoogleBlocks ) );
+	}
+
+	/**
+	 * A Jev model on Vercel AI Gateway. Vercel's Decision guide: "Models that
+	 * only accept text, such as typesafe-ai/jev, return a 400 error for
+	 * requests with images", although its catalogue lists images for the
+	 * pinned versions. Text only.
+	 *
+	 * @param string $id    Identifier.
+	 * @param string $label Display name.
+	 */
+	private static function vercel_jev( string $id, string $label ): Model {
+		return new Model( $id, $label, ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, zero_data_retention: true, images: ImageSupport::none( ImageSupport::REASON_UNDOCUMENTED ) );
 	}
 
 	/**
@@ -234,10 +265,12 @@ final class ProviderProfiles {
 				'OpenRouter',
 				'https://openrouter.ai/api',
 				array(
+					self::jev( 'typesafe/jev-1.16', 'Jev 1.16' ),
 					self::jev( 'typesafe/jev-1.14', 'Jev 1.14' ),
 					self::jev( 'typesafe/jev-1.13', 'Jev 1.13' ),
-					// https://openrouter.ai/google/gemini-decision-1: text, images, audio, video, files.
-					self::gemini_decision( 'google/gemini-decision-1', array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ), self::gemini_images( ImageEncoding::StateParts ) ),
+					// https://openrouter.ai/google/gemini-decision-2 and -1: text, images, audio, video, files.
+					self::gemini_decision( 'google/gemini-decision-2', 'Gemini Decision 2', array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ), self::gemini_images( ImageEncoding::StateParts ), true ),
+					self::gemini_decision( 'google/gemini-decision-1', 'Gemini Decision 1', array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ), self::gemini_images( ImageEncoding::StateParts ), false ),
 				),
 				'SORTCAPY_OPENROUTER_API_KEY',
 				'https://openrouter.ai/settings/keys',
@@ -248,7 +281,7 @@ final class ProviderProfiles {
 				ProviderId::TypeSafe,
 				'TypeSafe',
 				'https://api.typesafe.ai',
-				array( self::jev( 'jev-1.14.0', 'Jev 1.14' ), self::jev( 'jev-1.13.0', 'Jev 1.13' ) ),
+				array( self::jev( 'jev-1.16.0', 'Jev 1.16' ), self::jev( 'jev-1.14.0', 'Jev 1.14' ), self::jev( 'jev-1.13.0', 'Jev 1.13' ) ),
 				'SORTCAPY_TYPESAFE_API_KEY',
 				'https://console.typesafe.ai/keys',
 				'https://typesafe.ai/legal/privacy-policy'
@@ -258,15 +291,13 @@ final class ProviderProfiles {
 				'Vercel AI Gateway',
 				'https://ai-gateway.vercel.sh/typesafe',
 				array(
-					// Vercel's Decision guide: "Models that only accept text,
-					// such as typesafe-ai/jev, return a 400 error for requests
-					// with images", although its catalogue lists images for
-					// the pinned versions. Text only.
-					new Model( 'typesafe-ai/jev-1.14.0', 'Jev 1.14', ModelFamily::Jev, self::JEV_CONTEXT, self::JEV_PRICE, self::JEV_TEXT_LIMIT, zero_data_retention: true, images: ImageSupport::none( ImageSupport::REASON_UNDOCUMENTED ) ),
+					self::vercel_jev( 'typesafe-ai/jev-1.16.0', 'Jev 1.16' ),
+					self::vercel_jev( 'typesafe-ai/jev-1.14.0', 'Jev 1.14' ),
 					// The TypeSafe-compatible API forwards text and images
 					// (https://vercel.com/changelog/gemini-decision-1-now-available-on-ai-gateway),
 					// but no page shows how an image is written there: text only.
-					self::gemini_decision( 'google/gemini-decision-1', array( InputType::Image ), ImageSupport::none( ImageSupport::REASON_UNDOCUMENTED ) ),
+					self::gemini_decision( 'google/gemini-decision-2', 'Gemini Decision 2', array( InputType::Image ), ImageSupport::none( ImageSupport::REASON_UNDOCUMENTED ), true ),
+					self::gemini_decision( 'google/gemini-decision-1', 'Gemini Decision 1', array( InputType::Image ), ImageSupport::none( ImageSupport::REASON_UNDOCUMENTED ), false ),
 				),
 				'SORTCAPY_VERCEL_API_KEY',
 				'https://vercel.com/docs/ai-gateway/authentication-and-byok',
@@ -277,6 +308,7 @@ final class ProviderProfiles {
 				'Cloudflare',
 				self::CLOUDFLARE_BASE,
 				array(
+					// Cloudflare does not serve Jev 1.16 (checked on 2026-12-22).
 					// Third-party model on the universal endpoint: body wrapped in
 					// `input`. Cloudflare documents images in `input.assets` as a
 					// beta "not recommended for production"
@@ -303,7 +335,8 @@ final class ProviderProfiles {
 					// https://aistudio.google.com/docs/models/gemini-decision-1:
 					// Google publishes no dated version; the model that answered
 					// is recorded with every decision, as for Clef.
-					new Model( 'gemini-decision-1', 'Gemini Decision 1', ModelFamily::GeminiDecision, self::GEMINI_DECISION_CONTEXT, self::GEMINI_DECISION_PRICE, self::GEMINI_DECISION_TEXT_LIMIT, null, null, RequestShape::GoogleDecisions, array( InputType::Image, InputType::Audio, InputType::Video, InputType::Pdf ), images: self::gemini_images( ImageEncoding::GoogleBlocks ) ),
+					self::google_gemini_decision( 'gemini-decision-1', 'Gemini Decision 1' ),
+					self::google_gemini_decision( 'gemini-decision-2', 'Gemini Decision 2' ),
 				),
 				'SORTCAPY_GOOGLE_API_KEY',
 				'https://aistudio.google.com/apikey',

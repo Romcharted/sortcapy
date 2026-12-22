@@ -34,6 +34,13 @@ final class ModelHistory {
 	public const MAX = 50;
 
 	/**
+	 * Whether changes are being ignored (without_recording()).
+	 *
+	 * @var bool
+	 */
+	private bool $silent = false;
+
+	/**
 	 * Builds the service.
 	 *
 	 * @param Settings $settings Settings (reads a selection from the option).
@@ -51,6 +58,9 @@ final class ModelHistory {
 	 * @param mixed $value    New option value.
 	 */
 	public function on_change( mixed $previous, mixed $value ): void {
+		if ( $this->silent ) {
+			return;
+		}
 		$before = $this->settings->selection_of( is_array( $previous ) ? $previous : array() );
 		$after  = $this->settings->selection_of( is_array( $value ) ? $value : array() );
 		if ( $before === $after ) {
@@ -73,6 +83,21 @@ final class ModelHistory {
 			'user_id' => get_current_user_id(),
 		);
 		update_option( self::OPTION, array_slice( $entries, -self::MAX ), false );
+	}
+
+	/**
+	 * Runs a write that keeps the model in use and only stores its name: not
+	 * a change of selection.
+	 *
+	 * @param callable(): void $write Write.
+	 */
+	public function without_recording( callable $write ): void {
+		$this->silent = true;
+		try {
+			$write();
+		} finally {
+			$this->silent = false;
+		}
 	}
 
 	/**

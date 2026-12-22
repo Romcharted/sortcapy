@@ -116,7 +116,7 @@ final class SettingsRouteTest extends TestCase {
 		$data = $this->request( 'GET', '/settings' )->get_data();
 
 		$this->assertSame( 'openrouter', $data['provider'] );
-		$this->assertSame( 'typesafe/jev-1.14', $data['model'] );
+		$this->assertSame( 'typesafe/jev-1.16', $data['model'] );
 		$this->assertFalse( $data['key']['has_key'] );
 		$this->assertSame( 'none', $data['key']['source'] );
 		$this->assertSame( 'SORTCAPY_OPENROUTER_API_KEY', $data['key']['constant_name'] );
@@ -255,7 +255,7 @@ final class SettingsRouteTest extends TestCase {
 		$openrouter = array_column( $providers['openrouter']['models'], null, 'id' );
 		$gemini     = $openrouter['google/gemini-decision-1'];
 
-		$this->assertSame( array( 'typesafe/jev-1.14', 'typesafe/jev-1.13', 'google/gemini-decision-1' ), array_keys( $openrouter ) );
+		$this->assertSame( array( 'typesafe/jev-1.16', 'typesafe/jev-1.14', 'typesafe/jev-1.13', 'google/gemini-decision-2', 'google/gemini-decision-1' ), array_keys( $openrouter ) );
 		$this->assertSame( 'gemini_decision', $gemini['family'] );
 		$this->assertSame( 0.1, $gemini['list_price'] );
 		$this->assertSame( 0.1, $gemini['price'] );
@@ -263,12 +263,13 @@ final class SettingsRouteTest extends TestCase {
 		$this->assertSame( 262144, $gemini['context_tokens'] );
 		$this->assertSame( array( 'text', 'image', 'audio', 'video', 'pdf' ), $gemini['inputs'] );
 		$this->assertFalse( $gemini['zero_data_retention'] );
-		$this->assertTrue( $openrouter['typesafe/jev-1.14']['zero_data_retention'] );
+		$this->assertTrue( $openrouter['typesafe/jev-1.16']['zero_data_retention'], 'The default model works with the default privacy options.' );
+		$this->assertTrue( $openrouter['google/gemini-decision-2']['zero_data_retention'] );
 		$this->assertSame( array( 'text', 'image' ), array_column( $providers['vercel']['models'], null, 'id' )['google/gemini-decision-1']['inputs'] );
 
 		$google = $providers['google'];
 		$this->assertSame( 'SORTCAPY_GOOGLE_API_KEY', $google['key']['constant_name'] );
-		$this->assertSame( array( 'gemini-decision-1' ), array_column( $google['models'], 'id' ) );
+		$this->assertSame( array( 'gemini-decision-1', 'gemini-decision-2' ), array_column( $google['models'], 'id' ) );
 		$this->assertFalse( $google['account']['required'] );
 	}
 
@@ -281,7 +282,7 @@ final class SettingsRouteTest extends TestCase {
 		$this->assertSame( 400, $response->get_status(), 'OpenRouter routes Gemini only outside its ZDR list.' );
 		$this->assertSame( 'sortcapy_invalid_settings', $response->get_data()['code'] );
 		$this->assertStringContainsString( 'Zero data retention only', $response->get_data()['message'] );
-		$this->assertSame( 'typesafe/jev-1.14', $this->request( 'GET', '/settings' )->get_data()['model'], 'Nothing was written.' );
+		$this->assertSame( 'typesafe/jev-1.16', $this->request( 'GET', '/settings' )->get_data()['model'], 'Nothing was written.' );
 
 		$data = $this->request(
 			'POST',
@@ -311,6 +312,14 @@ final class SettingsRouteTest extends TestCase {
 			)
 		);
 		$this->assertSame( 400, $response->get_status(), 'Vercel\'s ZDR option follows the same rule.' );
+	}
+
+	public function test_gemini_decision_2_is_saved_with_zero_data_retention_on(): void {
+		$data = $this->request( 'POST', '/settings', array( 'model' => 'google/gemini-decision-2' ) )->get_data();
+
+		$this->assertSame( 'google/gemini-decision-2', $data['model'] );
+		$this->assertTrue( $data['privacy']['openrouter_zdr'] );
+		$this->assertSame( 0.1, $data['price'] );
 	}
 
 	public function test_the_shadow_model_is_off_by_default_with_ten_percent_and_one_dollar(): void {
@@ -389,7 +398,7 @@ final class SettingsRouteTest extends TestCase {
 				'shadow' => array(
 					'enabled'  => true,
 					'provider' => 'openrouter',
-					'model'    => 'typesafe/jev-1.14',
+					'model'    => 'typesafe/jev-1.16',
 				),
 			)
 		);
@@ -428,7 +437,7 @@ final class SettingsRouteTest extends TestCase {
 		$data = $this->request( 'POST', '/settings/switch-model' )->get_data();
 
 		$this->assertSame( 'typesafe/jev-1.13', $data['model'] );
-		$this->assertSame( 'typesafe/jev-1.14', $data['shadow']['model'] );
+		$this->assertSame( 'typesafe/jev-1.16', $data['shadow']['model'] );
 		$this->assertTrue( $data['shadow']['enabled'] );
 	}
 

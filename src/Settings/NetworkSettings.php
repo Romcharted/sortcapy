@@ -179,6 +179,8 @@ final class NetworkSettings {
 			}
 			$models[ $provider->value ] = $model;
 		}
+		// Saved with the provider: a new default never changes it later.
+		$models[ $provider->value ] ??= $profile->default_model();
 
 		$accounts = isset( $stored['accounts'] ) && is_array( $stored['accounts'] ) ? $stored['accounts'] : array();
 		if ( null !== $account_id ) {
@@ -200,6 +202,24 @@ final class NetworkSettings {
 				'accounts' => $accounts,
 			)
 		);
+	}
+
+	/**
+	 * Stores models for a network that has a key but never stored the model
+	 * of its provider, so that it does not follow a new default.
+	 *
+	 * @param array<string, string> $models Model per provider.
+	 */
+	public function pin_models( array $models ): void {
+		$provider = $this->provider();
+		$stored   = $this->stored();
+		$own      = isset( $stored['models'] ) && is_array( $stored['models'] ) ? $stored['models'] : array();
+		if ( null === $provider || isset( $own[ $provider->value ] ) ) {
+			return;
+		}
+		$stored['provider'] = $provider->value;
+		$stored['models']   = $own + $models;
+		update_site_option( self::OPTION, $stored );
 	}
 
 	/**

@@ -29,7 +29,11 @@ async function resetSite( requestUtils: RequestUtils, onboarding: string ) {
 	await requestUtils.rest( {
 		method: 'POST',
 		path: '/sortcapy/v1/settings',
-		data: { provider: 'openrouter', demo: false },
+		data: {
+			provider: 'openrouter',
+			model: 'typesafe/jev-1.16',
+			demo: false,
+		},
 	} );
 	await requestUtils.rest( {
 		method: 'POST',
@@ -127,7 +131,7 @@ test.describe( 'Setup assistant', () => {
 			setup.getByTestId( 'sortcapy-setup-cost' )
 		).toContainText( 'per month' );
 		await expect( setup.getByText( /one item per request/ ) ).toBeVisible();
-		await expect( setup.getByText( /typesafe\/jev-1\.14/ ) ).toBeVisible();
+		await expect( setup.getByText( /typesafe\/jev-1\.16/ ) ).toBeVisible();
 		await screenshot( page, 'en-05-monthly-cost' );
 		await setup.getByTestId( 'sortcapy-setup-next' ).focus();
 		await page.keyboard.press( 'Enter' );

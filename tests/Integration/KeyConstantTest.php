@@ -10,10 +10,13 @@ declare(strict_types=1);
 namespace SortCapy\Tests\Integration;
 
 use SortCapy\Capabilities;
+use SortCapy\Db\Migrator;
+use SortCapy\Installer;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Plugin;
 use SortCapy\Settings\ApiKeyStore;
 use SortCapy\Settings\InvalidKeyException;
+use SortCapy\Settings\Settings;
 use WP_REST_Request;
 use WP_REST_Server;
 use Yoast\WPTestUtils\WPIntegration\TestCase;
@@ -59,6 +62,15 @@ final class KeyConstantTest extends TestCase {
 
 		$this->expectException( InvalidKeyException::class );
 		$store->save( ProviderId::TypeSafe, 'sk-another-key-4444' );
+	}
+
+	public function test_the_update_keeps_the_model_of_a_key_defined_in_wp_config(): void {
+		delete_option( Settings::OPTION );
+		update_option( Migrator::OPTION, 9 );
+
+		Plugin::instance()->container()->get( Installer::class )->maybe_install();
+
+		$this->assertSame( 'jev-1.14.0', Plugin::instance()->container()->get( Settings::class )->model( ProviderId::TypeSafe ) );
 	}
 
 	public function test_rest_refuses_to_store_a_key_defined_in_wp_config(): void {

@@ -64,7 +64,7 @@ test.describe( 'Cloudflare and model limits', () => {
 		await requestUtils.rest( {
 			method: 'POST',
 			path: '/sortcapy/v1/settings',
-			data: { provider: 'openrouter', model: 'typesafe/jev-1.14' },
+			data: { provider: 'openrouter', model: 'typesafe/jev-1.16' },
 		} );
 	} );
 
@@ -77,7 +77,7 @@ test.describe( 'Cloudflare and model limits', () => {
 		await requestUtils.rest( {
 			method: 'POST',
 			path: '/sortcapy/v1/settings',
-			data: { provider: 'openrouter', model: 'typesafe/jev-1.14' },
+			data: { provider: 'openrouter', model: 'typesafe/jev-1.16' },
 		} );
 	} );
 
@@ -271,7 +271,7 @@ test.describe( 'Cloudflare and model limits', () => {
 		expect( output ).not.toContain( TOKEN );
 
 		expect( wp( 'sortcapy', 'provider', 'use', 'openrouter' ) ).toContain(
-			'SortCapy now uses OpenRouter with typesafe/jev-1.14.'
+			'SortCapy now uses OpenRouter with typesafe/jev-1.16.'
 		);
 	} );
 } );

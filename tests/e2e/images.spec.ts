@@ -54,7 +54,7 @@ async function reset( requestUtils: RequestUtils ) {
 		path: '/sortcapy/v1/settings',
 		data: {
 			provider: 'openrouter',
-			model: 'typesafe/jev-1.14',
+			model: 'typesafe/jev-1.16',
 			privacy: { openrouter_zdr: true },
 		},
 	} );

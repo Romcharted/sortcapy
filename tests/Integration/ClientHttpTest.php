@@ -128,7 +128,7 @@ final class ClientHttpTest extends TestCase {
 
 		$this->assertSame(
 			array(
-				'model'     => 'typesafe/jev-1.14',
+				'model'     => 'typesafe/jev-1.16',
 				'state'     => 'Hello',
 				'questions' => array(
 					'is_test' => array(
@@ -211,7 +211,7 @@ final class ClientHttpTest extends TestCase {
 		$this->call( null, ProviderId::Vercel );
 
 		$this->assertSame( 'https://ai-gateway.vercel.sh/typesafe/v1/systemone', $this->http->requests[0]['url'] );
-		$this->assertSame( 'typesafe-ai/jev-1.14.0', $this->http->sent_body()['model'] );
+		$this->assertSame( 'typesafe-ai/jev-1.16.0', $this->http->sent_body()['model'] );
 		$this->assertSame( array( 'gateway' => array( 'disallowPromptTraining' => true ) ), $this->http->sent_body()['providerOptions'] );
 	}
 

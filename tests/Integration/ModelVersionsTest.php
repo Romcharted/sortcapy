@@ -64,7 +64,10 @@ final class ModelVersionsTest extends SourceTestCase {
 			$this->decision( self::OLD, $now - $day * DAY_IN_SECONDS + 60, 'suggested', 500, 12000 );
 		}
 
-		// The owner switches to Jev 1.13, ten days ago.
+		// Jev 1.14 was selected; the owner switches to Jev 1.13, ten days ago.
+		$this->container_get( ModelHistory::class )->without_recording(
+			fn () => $this->container_get( Settings::class )->update( ProviderId::OpenRouter, 'typesafe/jev-1.14' )
+		);
 		$this->clock->time = (float) ( $now - 10 * DAY_IN_SECONDS );
 		$this->container_get( Settings::class )->update( ProviderId::OpenRouter, 'typesafe/jev-1.13' );
 		$this->clock->time = (float) $now;

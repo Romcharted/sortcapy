@@ -65,10 +65,11 @@ final class ConnectionTest extends TestCase {
 		$this->assertSame( 'https://api.typesafe.ai/v1/systemone', $endpoint( ProviderId::TypeSafe ) );
 		$this->assertSame( 'https://ai-gateway.vercel.sh/typesafe/v1/systemone', $endpoint( ProviderId::Vercel ) );
 
-		$this->assertSame( 'typesafe/jev-1.14', $profiles->get( ProviderId::OpenRouter )->default_model() );
-		$this->assertSame( 'jev-1.14.0', $profiles->get( ProviderId::TypeSafe )->default_model() );
-		$this->assertSame( 'typesafe-ai/jev-1.14.0', $profiles->get( ProviderId::Vercel )->default_model() );
-		$this->assertSame( 'typesafe/jev-1.14.0', $profiles->get( ProviderId::Cloudflare )->default_model() );
+		$this->assertSame( 'typesafe/jev-1.16', $profiles->get( ProviderId::OpenRouter )->default_model() );
+		$this->assertSame( 'jev-1.16.0', $profiles->get( ProviderId::TypeSafe )->default_model() );
+		$this->assertSame( 'typesafe-ai/jev-1.16.0', $profiles->get( ProviderId::Vercel )->default_model() );
+		$this->assertSame( 'typesafe/jev-1.14.0', $profiles->get( ProviderId::Cloudflare )->default_model(), 'Cloudflare does not serve Jev 1.16.' );
+		$this->assertSame( 'gemini-decision-1', $profiles->get( ProviderId::Google )->default_model() );
 
 		foreach ( $profiles->all() as $profile ) {
 			foreach ( $profile->models as $model ) {
@@ -165,7 +166,7 @@ final class ConnectionTest extends TestCase {
 		$this->assertSame( 'clef-flash', $cloudflare->payload( $cloudflare->model( '@cf/cloudflare/clef-flash' ), 'Hello', $questions, $privacy )['model'] );
 		$this->assertSame(
 			array(
-				'model'     => 'typesafe/jev-1.14',
+				'model'     => 'typesafe/jev-1.16',
 				'state'     => 'Hello',
 				'questions' => $questions,
 				'provider'  => array(
@@ -221,16 +222,45 @@ final class ConnectionTest extends TestCase {
 		);
 	}
 
-	public function test_gemini_decision_is_offered_on_openrouter_vercel_and_google(): void {
+	public function test_every_jev_version_has_the_same_price_limits_and_zero_data_retention(): void {
 		$profiles = new ProviderProfiles();
-		$expected = array(
-			ProviderId::OpenRouter->value => array( 'google/gemini-decision-1', array( 'text', 'image', 'audio', 'video', 'pdf' ) ),
-			ProviderId::Vercel->value     => array( 'google/gemini-decision-1', array( 'text', 'image' ) ),
-			ProviderId::Google->value     => array( 'gemini-decision-1', array( 'text', 'image', 'audio', 'video', 'pdf' ) ),
+		$versions = array(
+			ProviderId::OpenRouter->value => array( 'typesafe/jev-1.16', 'typesafe/jev-1.14', 'typesafe/jev-1.13' ),
+			ProviderId::TypeSafe->value   => array( 'jev-1.16.0', 'jev-1.14.0', 'jev-1.13.0' ),
+			ProviderId::Vercel->value     => array( 'typesafe-ai/jev-1.16.0', 'typesafe-ai/jev-1.14.0' ),
 		);
 
-		foreach ( $expected as $provider => list( $id, $inputs ) ) {
-			$profile = $profiles->get( ProviderId::from( $provider ) );
+		foreach ( $versions as $provider => $ids ) {
+			foreach ( $ids as $id ) {
+				$profile = $profiles->get( ProviderId::from( $provider ) );
+				$this->assertTrue( $profile->supports_model( $id ), $id );
+				$model = $profile->model( $id );
+				$this->assertSame( ModelFamily::Jev, $model->family, $id );
+				$this->assertSame( 0.042, $model->price, $id . ': the standard price, not a launch offer.' );
+				$this->assertSame( 32000, $model->context_tokens, $id );
+				$this->assertSame( 30000, $model->text_limit, $id );
+				$this->assertTrue( $model->zero_data_retention, $id );
+			}
+		}
+	}
+
+	public function test_gemini_decision_is_offered_on_openrouter_vercel_and_google(): void {
+		$profiles = new ProviderProfiles();
+		$all      = array( 'text', 'image', 'audio', 'video', 'pdf' );
+		// Provider, model, inputs, zero data retention (Gemini Decision 2 is
+		// served by Vertex AI too, inside the gateways' ZDR routing).
+		$expected = array(
+			array( ProviderId::OpenRouter, 'google/gemini-decision-1', $all, false ),
+			array( ProviderId::OpenRouter, 'google/gemini-decision-2', $all, true ),
+			array( ProviderId::Vercel, 'google/gemini-decision-1', array( 'text', 'image' ), false ),
+			array( ProviderId::Vercel, 'google/gemini-decision-2', array( 'text', 'image' ), true ),
+			array( ProviderId::Google, 'gemini-decision-1', $all, false ),
+			array( ProviderId::Google, 'gemini-decision-2', $all, false ),
+		);
+
+		foreach ( $expected as list( $provider_id, $id, $inputs, $zdr ) ) {
+			$provider = $provider_id->value . ' ' . $id;
+			$profile  = $profiles->get( $provider_id );
 			$this->assertTrue( $profile->supports_model( $id ), $provider );
 			$model = $profile->model( $id );
 			$this->assertSame( ModelFamily::GeminiDecision, $model->family, $provider );
@@ -238,7 +268,7 @@ final class ConnectionTest extends TestCase {
 			$this->assertSame( 0.0, $model->output_price, $provider );
 			$this->assertSame( 262144, $model->context_tokens, $provider );
 			$this->assertSame( $inputs, $model->to_array()['inputs'], $provider );
-			$this->assertFalse( $model->zero_data_retention, $provider . ': served by Google AI Studio, outside the ZDR routing.' );
+			$this->assertSame( $zdr, $model->zero_data_retention, $provider );
 		}
 
 		$this->assertNotSame( 'google/gemini-decision-1', $profiles->get( ProviderId::OpenRouter )->default_model(), 'Jev stays the default.' );

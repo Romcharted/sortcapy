@@ -2,40 +2,40 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-22T11:10:07+00:00\n"
 "Project-Id-Version: SortCapy – Smart Anti-Spam & Form Sorting 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/sortcapy\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-16T17:35:13+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sortcapy\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: sortcapy.php
+#: sortcapy.php:3
 msgid "SortCapy – Smart Anti-Spam & Form Sorting"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: sortcapy.php
+#: sortcapy.php:4
 msgid "https://github.com/Romcharted/sortcapy"
 msgstr ""
 
 #. Description of the plugin
-#: sortcapy.php
+#: sortcapy.php:5
 msgid "Smart anti-spam for contact forms and comments that also sorts each message and routes it to the right person."
 msgstr ""
 
 #. Author of the plugin
-#: sortcapy.php
+#: sortcapy.php:9
 msgid "Romain Sonnet"
 msgstr ""
 
 #. Author URI of the plugin
-#: sortcapy.php
+#: sortcapy.php:10
 msgid "https://github.com/Romcharted"
 msgstr ""
 
@@ -158,12 +158,12 @@ msgid "With a source: the labels the model set, with their probability."
 msgstr ""
 
 #: src/Abilities/Classify.php:352
-#: src/Rest/ReviewController.php:427
+#: src/Rest/ReviewController.php:426
 msgid "Model version that answered."
 msgstr ""
 
 #: src/Abilities/Classify.php:358
-#: src/Rest/ReviewController.php:441
+#: src/Rest/ReviewController.php:440
 msgid "Cost of the call in billionths of a US dollar."
 msgstr ""
 
@@ -224,7 +224,7 @@ msgstr ""
 #: src/Admin/Menu.php:193
 #: src/Admin/SiteHealth.php:247
 #: src/Admin/SiteHealth.php:321
-#: src/Privacy/Eraser.php:52
+#: src/Privacy/Eraser.php:55
 #: src/Privacy/Exporter.php:45
 #: src/Privacy/PolicyText.php:61
 #: src/Review/ListTable.php:113
@@ -928,7 +928,7 @@ msgstr ""
 #: src/Digest/DigestRenderer.php:200
 #: build/index.js:57
 #: build/index.js:122
-#, php-format,js-format
+#, js-format,php-format
 msgid "%1$s – %2$s"
 msgstr ""
 
@@ -1317,7 +1317,6 @@ msgstr ""
 msgid "%s refused the images of this item (too large, or a size or type it does not take). SortCapy sent the text alone."
 msgstr ""
 
-#. translators: %s: provider name, e.g. Cloudflare.
 #: src/Jev/JevException.php:110
 #, php-format
 msgid "No %s account ID is set."
@@ -1413,16 +1412,16 @@ msgstr ""
 msgid "Only a started run can be paused or resumed."
 msgstr ""
 
-#: src/Multisite/NetworkBulk.php:570
+#: src/Multisite/NetworkBulk.php:572
 msgid "This network run does not exist."
 msgstr ""
 
-#: src/Multisite/SiteRun.php:148
-#: src/Multisite/SiteRun.php:194
+#: src/Multisite/SiteRun.php:149
+#: src/Multisite/SiteRun.php:195
 msgid "This site is in demo mode."
 msgstr ""
 
-#: src/Privacy/Eraser.php:96
+#: src/Privacy/Eraser.php:100
 msgid "SortCapy kept the reviews and bulk jobs of this account without its name: they help calibrate the thresholds and hold no text."
 msgstr ""
 
@@ -1948,35 +1947,35 @@ msgstr ""
 msgid "Decision identifier."
 msgstr ""
 
-#: src/Rest/ReviewController.php:409
+#: src/Rest/ReviewController.php:408
 msgid "Category chosen by the model, null when the attempt failed."
 msgstr ""
 
-#: src/Rest/ReviewController.php:432
+#: src/Rest/ReviewController.php:431
 msgid "Hash of the questions sent."
 msgstr ""
 
-#: src/Rest/ReviewController.php:460
+#: src/Rest/ReviewController.php:459
 msgid "Whether the current user may review this item."
 msgstr ""
 
-#: src/Rest/ReviewController.php:465
+#: src/Rest/ReviewController.php:464
 msgid "What the item is, when the current user may review it; null otherwise or when it was deleted."
 msgstr ""
 
-#: src/Rest/ReviewController.php:477
+#: src/Rest/ReviewController.php:476
 msgid "Human signals about this decision (single decision only)."
 msgstr ""
 
-#: src/Rest/ReviewController.php:517
+#: src/Rest/ReviewController.php:516
 msgid "GET: decisions waiting for a human, oldest first."
 msgstr ""
 
-#: src/Rest/ReviewController.php:524
+#: src/Rest/ReviewController.php:523
 msgid "GET: every source and the categories a reviewer can choose."
 msgstr ""
 
-#: src/Rest/ReviewController.php:547
+#: src/Rest/ReviewController.php:546
 msgid "POST: the action applied."
 msgstr ""
 
@@ -1991,7 +1990,7 @@ msgid "The WordPress AI connector uses the key saved in Settings > Connectors: S
 msgstr ""
 
 #: src/Rest/SettingsController.php:226
-#: src/Settings/Settings.php:475
+#: src/Settings/Settings.php:496
 msgid "The demo mode is only available while no API key is set. Delete the key first, or keep using SortCapy with real results."
 msgstr ""
 
@@ -2433,63 +2432,63 @@ msgstr ""
 
 #: src/Settings/NetworkSettings.php:130
 #: src/Settings/NetworkSettings.php:178
-#: src/Settings/Settings.php:289
-#: src/Settings/Settings.php:346
-#: src/Settings/Settings.php:512
+#: src/Settings/Settings.php:294
+#: src/Settings/Settings.php:367
+#: src/Settings/Settings.php:533
 msgid "This model is not available for the selected provider."
 msgstr ""
 
 #: src/Settings/NetworkSettings.php:147
-#: src/Settings/NetworkSettings.php:189
-#: src/Settings/Settings.php:537
-#: src/Settings/Settings.php:687
+#: src/Settings/NetworkSettings.php:191
+#: src/Settings/Settings.php:558
+#: src/Settings/Settings.php:708
 msgid "The account ID is the 32 characters (0-9, a-f) shown in the Cloudflare dashboard."
 msgstr ""
 
-#: src/Settings/Settings.php:296
+#: src/Settings/Settings.php:301
 msgid "The price must be a number between 0 and 100 dollars per million tokens."
 msgstr ""
 
-#: src/Settings/Settings.php:349
+#: src/Settings/Settings.php:370
 msgid "The shadow model is compared with the active model: choose another model, or the same model at another provider."
 msgstr ""
 
-#: src/Settings/Settings.php:372
+#: src/Settings/Settings.php:393
 msgid "No shadow model is set."
 msgstr ""
 
-#: src/Settings/Settings.php:604
-#: src/Settings/Settings.php:640
+#: src/Settings/Settings.php:625
+#: src/Settings/Settings.php:661
 #: build/index.js:74
 #: build/index.js:154
 msgid "Zero data retention only"
 msgstr ""
 
-#: src/Settings/Settings.php:605
-#: src/Settings/Settings.php:641
+#: src/Settings/Settings.php:626
+#: src/Settings/Settings.php:662
 #: build/index.js:74
 #: build/index.js:154
 msgid "Zero data retention"
 msgstr ""
 
 #. translators: 1: model name, 2: provider name, 3: privacy option name.
-#: src/Settings/Settings.php:614
+#: src/Settings/Settings.php:635
 #, php-format
 msgid "%2$s does not serve %1$s with zero data retention, so every request would fail. Turn off \"%3$s\" to use it, or choose another model."
 msgstr ""
 
 #. translators: 1: model name, 2: provider name, 3: privacy option name.
-#: src/Settings/Settings.php:653
+#: src/Settings/Settings.php:674
 #, php-format
 msgid "%1$s is not served with zero data retention on %2$s, so every shadow request would fail. Turn off \"%3$s\" in Privacy (it also applies to the active model's calls), or choose another provider for the shadow model."
 msgstr ""
 
-#: src/Settings/Settings.php:673
+#: src/Settings/Settings.php:694
 msgid "This provider does not use an account ID."
 msgstr ""
 
 #. translators: %s: PHP constant name.
-#: src/Settings/Settings.php:679
+#: src/Settings/Settings.php:700
 #, php-format
 msgid "This account ID is defined in wp-config.php (%s). Change it there."
 msgstr ""
@@ -3700,7 +3699,6 @@ msgstr ""
 msgid "Put on hold until someone checks it on SortCapy > Review."
 msgstr ""
 
-#. translators: %s: who asked, e.g. the fraud risk, the label "Urgent".
 #: src/Sources/WooCommerce/OrdersSource.php:462
 #, php-format
 msgid "Put on hold, as asked by %s."
@@ -5410,7 +5408,15 @@ msgid "Google calibrated Gemini Decision 1 on its own data; SortCapy’s default
 msgstr ""
 
 #: build/index.js:71
+msgid "Google calibrated Gemini Decision on its own data; SortCapy’s default thresholds were tuned on Jev, so check the review queue after switching, from Gemini Decision 1 too. The model that answered is recorded with every decision."
+msgstr ""
+
+#: build/index.js:71
 msgid "Versions are pinned: answers do not change behind your back when a new Jev release ships."
+msgstr ""
+
+#: build/index.js:71
+msgid "Versions are pinned: answers do not change behind your back when a new Jev release ships. SortCapy’s default thresholds were tuned on Jev 1.14: check the review queue, or compare both versions with the shadow model."
 msgstr ""
 
 #: build/index.js:71
@@ -5530,7 +5536,7 @@ msgid "Provider data policy"
 msgstr ""
 
 #: build/index.js:75
-msgid "Jev or Gemini Decision 1 with one OpenRouter key, no waitlist. Billed to your OpenRouter credit."
+msgid "Jev or Gemini Decision with one OpenRouter key, no waitlist. Billed to your OpenRouter credit."
 msgstr ""
 
 #: build/index.js:75
@@ -5538,7 +5544,7 @@ msgid "Direct access from TypeSafe, the makers of Jev. Sign-ups may be limited."
 msgstr ""
 
 #: build/index.js:75
-msgid "Jev or Gemini Decision 1 through Vercel AI Gateway, with the gateway credit of your Vercel team."
+msgid "Jev or Gemini Decision through Vercel AI Gateway, with the gateway credit of your Vercel team."
 msgstr ""
 
 #: build/index.js:75
@@ -5546,7 +5552,7 @@ msgid "Jev, or Cloudflare’s own Clef models, with a Cloudflare API token and y
 msgstr ""
 
 #: build/index.js:75
-msgid "Gemini Decision 1 directly from Google, with a Gemini API key. Use a project with billing turned on."
+msgid "Gemini Decision directly from Google, with a Gemini API key. Use a project with billing turned on."
 msgstr ""
 
 #: build/index.js:75
@@ -6553,7 +6559,7 @@ msgid "The demo shows sample data and simulated results, without a key and witho
 msgstr ""
 
 #: build/index.js:132
-msgid "Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision 1 is available on OpenRouter, Vercel and Google AI Studio. OpenRouter is the quickest to start with: no waiting list, one key."
+msgid "Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision models are available on OpenRouter, Vercel and Google AI Studio. OpenRouter is the quickest to start with: no waiting list, one key."
 msgstr ""
 
 #: build/index.js:132
@@ -7346,7 +7352,7 @@ msgid "Choose the AI provider that powers SortCapy’s spam checks and sorting. 
 msgstr ""
 
 #: build/index.js:172
-msgid "Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision 1 is available on OpenRouter, Vercel and Google AI Studio. Compare the models and their prices below."
+msgid "Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision models are available on OpenRouter, Vercel and Google AI Studio. Compare the models and their prices below."
 msgstr ""
 
 #: build/index.js:172

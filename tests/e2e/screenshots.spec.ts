@@ -44,7 +44,7 @@ test.describe( 'Screenshot tour', () => {
 			path: '/sortcapy/v1/settings',
 			data: {
 				provider: 'openrouter',
-				model: 'typesafe/jev-1.14',
+				model: 'typesafe/jev-1.16',
 				api_key: VALID_KEY,
 			},
 		} );

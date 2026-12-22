@@ -62,11 +62,23 @@ function familyNote( model: ModelInfo ): string {
 				'sortcapy'
 			);
 		case 'gemini_decision':
+			if ( ! model.id.endsWith( 'gemini-decision-1' ) ) {
+				return __(
+					'Google calibrated Gemini Decision on its own data; SortCapy’s default thresholds were tuned on Jev, so check the review queue after switching, from Gemini Decision 1 too. The model that answered is recorded with every decision.',
+					'sortcapy'
+				);
+			}
 			return __(
 				'Google calibrated Gemini Decision 1 on its own data; SortCapy’s default thresholds were tuned on Jev, so check the review queue after switching. Its yes/no probabilities stay between 0.01 and 0.99. The model that answered is recorded with every decision.',
 				'sortcapy'
 			);
 		default:
+			if ( model.family === 'jev' && ! /jev-1\.1[34]/.test( model.id ) ) {
+				return __(
+					'Versions are pinned: answers do not change behind your back when a new Jev release ships. SortCapy’s default thresholds were tuned on Jev 1.14: check the review queue, or compare both versions with the shadow model.',
+					'sortcapy'
+				);
+			}
 			return __(
 				'Versions are pinned: answers do not change behind your back when a new Jev release ships.',
 				'sortcapy'

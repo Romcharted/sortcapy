@@ -328,6 +328,22 @@ final class Settings {
 	}
 
 	/**
+	 * Stores models for the providers without one, so that a site that uses
+	 * them does not follow a new default. A stored model is never changed.
+	 *
+	 * @param array<string, string> $models Model per provider.
+	 */
+	public function pin_models( array $models ): void {
+		$stored = $this->stored();
+		$own    = isset( $stored['models'] ) && is_array( $stored['models'] ) ? $stored['models'] : array();
+		if ( array() === array_diff_key( $models, $own ) ) {
+			return;
+		}
+		$stored['models'] = $own + $models;
+		update_option( self::OPTION, $stored, true );
+	}
+
+	/**
 	 * The shadow model setting.
 	 */
 	public function shadow(): ShadowSettings {

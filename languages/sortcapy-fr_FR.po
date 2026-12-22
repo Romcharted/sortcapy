@@ -3068,6 +3068,10 @@ msgid "The key could not be removed."
 msgstr "La clé n’a pas pu être supprimée."
 
 #: build/index.js:71
+msgid "Versions are pinned: answers do not change behind your back when a new Jev release ships. SortCapy’s default thresholds were tuned on Jev 1.14: check the review queue, or compare both versions with the shadow model."
+msgstr "Les versions sont épinglées : les réponses ne changent pas dans votre dos à la sortie d’une nouvelle version de Jev. Les seuils par défaut de SortCapy ont été réglés sur Jev 1.14 : vérifiez la file de revue, ou comparez les deux versions avec le modèle ombre."
+
+#: build/index.js:174
 msgid "Versions are pinned: answers do not change behind your back when a new Jev release ships."
 msgstr "Les versions sont épinglées : les réponses ne changent pas dans votre dos à la sortie d’une nouvelle version de Jev."
 
@@ -5878,6 +5882,10 @@ msgid "PDF"
 msgstr "PDF"
 
 #: build/index.js:71
+msgid "Google calibrated Gemini Decision on its own data; SortCapy’s default thresholds were tuned on Jev, so check the review queue after switching, from Gemini Decision 1 too. The model that answered is recorded with every decision."
+msgstr "Google a calibré Gemini Decision sur ses propres données ; les seuils par défaut de SortCapy ont été réglés sur Jev, vérifiez donc la file de revue après le changement, même en venant de Gemini Decision 1. Le modèle qui a répondu est enregistré avec chaque décision."
+
+#: build/index.js:71
 msgid "Google calibrated Gemini Decision 1 on its own data; SortCapy’s default thresholds were tuned on Jev, so check the review queue after switching. Its yes/no probabilities stay between 0.01 and 0.99. The model that answered is recorded with every decision."
 msgstr "Google a calibré Gemini Decision 1 sur ses propres données ; les seuils par défaut de SortCapy ont été réglés sur Jev, vérifiez donc la file de revue après le changement. Ses probabilités oui/non restent entre 0,01 et 0,99. Le modèle qui a répondu est enregistré avec chaque décision."
 
@@ -5942,16 +5950,16 @@ msgid "Off for %1$s: %2$s serves it from Google AI Studio, outside its zero data
 msgstr "Désactivé pour %1$s : %2$s le sert depuis Google AI Studio, hors de son routage sans rétention de données, et chaque requête échouerait. Google n’entraîne pas ses modèles sur ces requêtes et les conserve un temps limité pour détecter les abus. Choisissez un modèle Jev pour le réactiver."
 
 #: build/index.js:75
-msgid "Jev or Gemini Decision 1 with one OpenRouter key, no waitlist. Billed to your OpenRouter credit."
-msgstr "Jev ou Gemini Decision 1 avec une seule clé OpenRouter, sans liste d’attente. Facturé sur votre crédit OpenRouter."
+msgid "Jev or Gemini Decision with one OpenRouter key, no waitlist. Billed to your OpenRouter credit."
+msgstr "Jev ou Gemini Decision avec une seule clé OpenRouter, sans liste d’attente. Facturé sur votre crédit OpenRouter."
 
 #: build/index.js:75
-msgid "Jev or Gemini Decision 1 through Vercel AI Gateway, with the gateway credit of your Vercel team."
-msgstr "Jev ou Gemini Decision 1 via Vercel AI Gateway, avec le crédit de passerelle de votre équipe Vercel."
+msgid "Jev or Gemini Decision through Vercel AI Gateway, with the gateway credit of your Vercel team."
+msgstr "Jev ou Gemini Decision via Vercel AI Gateway, avec le crédit de passerelle de votre équipe Vercel."
 
 #: build/index.js:75
-msgid "Gemini Decision 1 directly from Google, with a Gemini API key. Use a project with billing turned on."
-msgstr "Gemini Decision 1 directement chez Google, avec une clé d’API Gemini. Utilisez un projet dont la facturation est activée."
+msgid "Gemini Decision directly from Google, with a Gemini API key. Use a project with billing turned on."
+msgstr "Gemini Decision directement chez Google, avec une clé d’API Gemini. Utilisez un projet dont la facturation est activée."
 
 #: build/index.js:132
 msgid "Sign in to Google AI Studio with a Google account."
@@ -5996,8 +6004,8 @@ msgid "Spam checks and sorting are paused until %s so that visitors do not wait 
 msgstr "La détection des indésirables et le tri sont suspendus jusqu’à %s pour que les visiteurs n’attendent pas une requête refusée ; en attendant, les nouveaux éléments attendent la modération. Vérifiez la clé, le crédit et les permissions, puis enregistrez : l’enregistrement relance aussitôt les requêtes."
 
 #: build/index.js:172
-msgid "Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision 1 is available on OpenRouter, Vercel and Google AI Studio. Compare the models and their prices below."
-msgstr "Jev est disponible chez quatre fournisseurs au même prix ; Cloudflare propose aussi ses propres modèles Clef, et Gemini Decision 1 de Google est disponible chez OpenRouter, Vercel et Google AI Studio. Comparez les modèles et leurs prix ci-dessous."
+msgid "Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision models are available on OpenRouter, Vercel and Google AI Studio. Compare the models and their prices below."
+msgstr "Jev est disponible chez quatre fournisseurs au même prix ; Cloudflare propose aussi ses propres modèles Clef, et les modèles Gemini Decision de Google sont disponibles chez OpenRouter, Vercel et Google AI Studio. Comparez les modèles et leurs prix ci-dessous."
 
 #. translators: 1: model name, 2: provider name.
 #: build/index.js:174
@@ -6018,8 +6026,8 @@ msgid "Provider calls paused"
 msgstr "Appels au fournisseur suspendus"
 
 #: build/index.js:132
-msgid "Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision 1 is available on OpenRouter, Vercel and Google AI Studio. OpenRouter is the quickest to start with: no waiting list, one key."
-msgstr "Jev est disponible chez quatre fournisseurs au même prix ; Cloudflare propose aussi ses propres modèles Clef, et Gemini Decision 1 de Google est disponible chez OpenRouter, Vercel et Google AI Studio. OpenRouter est le plus rapide pour commencer : pas de liste d’attente, une seule clé."
+msgid "Jev is available from four providers at the same price; Cloudflare also offers its own Clef models, and Google’s Gemini Decision models are available on OpenRouter, Vercel and Google AI Studio. OpenRouter is the quickest to start with: no waiting list, one key."
+msgstr "Jev est disponible chez quatre fournisseurs au même prix ; Cloudflare propose aussi ses propres modèles Clef, et les modèles Gemini Decision de Google sont disponibles chez OpenRouter, Vercel et Google AI Studio. OpenRouter est le plus rapide pour commencer : pas de liste d’attente, une seule clé."
 
 #. translators: %d: number of rows.
 #: src/Cli/PurgeCommand.php:79

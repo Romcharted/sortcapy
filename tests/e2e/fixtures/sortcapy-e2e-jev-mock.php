@@ -403,11 +403,17 @@ add_filter(
 			);
 		}
 
+		// OpenRouter names the dated snapshot that answered.
+		$snapshots = array(
+			'typesafe/jev-1.16'        => '-20261216',
+			'google/gemini-decision-2' => '-20261215',
+			'google/gemini-decision-1' => '-20261111',
+		);
+
 		return $respond(
 			200,
 			array(
-				// OpenRouter names the dated snapshot that answered.
-				'model'   => 'openrouter.ai' === $host ? $model . ( str_contains( $model, 'gemini' ) ? '-20261111' : '-20261014' ) : $model,
+				'model'   => 'openrouter.ai' === $host ? $model . ( $snapshots[ $model ] ?? '-20261014' ) : $model,
 				'answers' => $answers,
 				// Billed by length, like the real model: the bulk estimate
 				// has something to measure (0.042 USD per million tokens).

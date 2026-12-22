@@ -32,12 +32,18 @@ test.describe( 'SortCapy settings', () => {
 				params: { provider },
 			} );
 		}
+		// The default models, whatever this site stored before.
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sortcapy/v1/settings',
+			data: { provider: 'vercel', model: 'typesafe-ai/jev-1.16.0' },
+		} );
 		await requestUtils.rest( {
 			method: 'POST',
 			path: '/sortcapy/v1/settings',
 			data: {
 				provider: 'openrouter',
-				model: 'typesafe/jev-1.14',
+				model: 'typesafe/jev-1.16',
 				privacy: {
 					openrouter_zdr: true,
 					openrouter_deny_data_collection: true,
@@ -111,7 +117,7 @@ test.describe( 'SortCapy settings', () => {
 		const result = root.getByTestId( 'sortcapy-test-result' );
 		await expect( result ).toContainText( 'Connected to the model' );
 		await expect( result ).toContainText(
-			'Answered by typesafe/jev-1.14-20261014'
+			'Answered by typesafe/jev-1.16-20261216'
 		);
 		await screenshot( page, '02-key-saved-and-tested' );
 	} );
@@ -174,7 +180,7 @@ test.describe( 'SortCapy settings', () => {
 		await root.getByRole( 'button', { name: 'Test connection' } ).click();
 		await expect(
 			root.getByTestId( 'sortcapy-test-result' )
-		).toContainText( 'Answered by typesafe-ai/jev-1.14.0' );
+		).toContainText( 'Answered by typesafe-ai/jev-1.16.0' );
 		await screenshot( page, '04-key-in-wp-config' );
 	} );
 
@@ -190,11 +196,13 @@ test.describe( 'SortCapy settings', () => {
 		} );
 
 		await expect( models.locator( 'tbody code' ) ).toHaveText( [
+			'typesafe/jev-1.16',
 			'typesafe/jev-1.14',
 			'typesafe/jev-1.13',
+			'google/gemini-decision-2',
 			'google/gemini-decision-1',
 		] );
-		const current = models.getByRole( 'radio', { name: /^Jev 1\.14/ } );
+		const current = models.getByRole( 'radio', { name: /^Jev 1\.16/ } );
 		await expect( current ).toBeChecked();
 
 		// A radio group: the arrow keys move the choice, as in any form. The
@@ -203,7 +211,7 @@ test.describe( 'SortCapy settings', () => {
 		await current.click();
 		await page.keyboard.down( 'ArrowDown' );
 		await expect(
-			models.getByRole( 'radio', { name: /^Jev 1\.13/ } )
+			models.getByRole( 'radio', { name: /^Jev 1\.14/ } )
 		).toBeChecked();
 		await page.keyboard.up( 'ArrowDown' );
 		await root.getByRole( 'button', { name: 'Save settings' } ).click();
@@ -212,7 +220,7 @@ test.describe( 'SortCapy settings', () => {
 		const settings = await requestUtils.rest< { model: string } >( {
 			path: '/sortcapy/v1/settings',
 		} );
-		expect( settings.model ).toBe( 'typesafe/jev-1.13' );
+		expect( settings.model ).toBe( 'typesafe/jev-1.14' );
 	} );
 
 	test( 'removes a saved key after confirmation', async ( {

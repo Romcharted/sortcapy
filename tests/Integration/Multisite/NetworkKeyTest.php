@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace SortCapy\Tests\Integration\Multisite;
 
+use SortCapy\Db\Migrator;
 use SortCapy\Installer;
 use SortCapy\Jev\ProviderId;
 use SortCapy\Plugin;
@@ -141,7 +142,55 @@ final class NetworkKeyTest extends TestCase {
 				// A key of its own: its own provider and model again.
 				$this->get( ApiKeyStore::class )->save( ProviderId::OpenRouter, self::SITE_KEY );
 				$this->assertSame( ProviderId::OpenRouter, $settings->provider() );
-				$this->assertSame( 'typesafe/jev-1.14', $settings->model( ProviderId::OpenRouter ) );
+				$this->assertSame( 'typesafe/jev-1.16', $settings->model( ProviderId::OpenRouter ) );
+			}
+		);
+	}
+
+	public function test_the_update_keeps_the_model_of_a_network_key_saved_without_one(): void {
+		$this->network_key( ProviderId::OpenRouter );
+		// As an earlier version saved it with WP-CLI: no model.
+		update_site_option(
+			NetworkSettings::OPTION,
+			array(
+				'provider' => 'openrouter',
+				'models'   => array(),
+				'accounts' => array(),
+			)
+		);
+
+		$this->update_site_from_schema_9();
+
+		$this->assertSame( 'typesafe/jev-1.14', $this->get( NetworkSettings::class )->model( ProviderId::OpenRouter ) );
+		$this->on_site(
+			$this->site,
+			fn () => $this->assertSame( 'typesafe/jev-1.14', $this->get( Settings::class )->connection()->model )
+		);
+	}
+
+	public function test_a_network_provider_saved_since_keeps_the_model_it_was_saved_with(): void {
+		$this->network_key( ProviderId::OpenRouter );
+		$this->get( NetworkSettings::class )->update( ProviderId::OpenRouter );
+
+		// A site nobody visited since the update migrates only now.
+		$this->update_site_from_schema_9();
+
+		$this->assertSame( 'typesafe/jev-1.16', $this->get( NetworkSettings::class )->model( ProviderId::OpenRouter ) );
+	}
+
+	public function test_the_update_writes_nothing_for_a_network_without_a_key(): void {
+		$this->update_site_from_schema_9();
+
+		$this->assertFalse( get_site_option( NetworkSettings::OPTION ) );
+	}
+
+	private function update_site_from_schema_9(): void {
+		$this->on_site(
+			$this->site,
+			function (): void {
+				update_option( Migrator::OPTION, 9 );
+				$this->get( Installer::class )->maybe_install();
+				$this->assertSame( Migrator::VERSION, (int) get_option( Migrator::OPTION ) );
 			}
 		);
 	}

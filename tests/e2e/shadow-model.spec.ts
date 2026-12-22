@@ -92,7 +92,7 @@ async function reset( requestUtils: RequestUtils ) {
 		path: '/sortcapy/v1/settings',
 		data: {
 			provider: 'openrouter',
-			model: 'typesafe/jev-1.14',
+			model: 'typesafe/jev-1.16',
 			privacy: { openrouter_zdr: true },
 			shadow: { enabled: false, sample_rate: 10, monthly_cap: 1 },
 		},
@@ -158,7 +158,7 @@ test.describe( 'The shadow model', () => {
 		await expect(
 			models
 				.locator( 'tr', {
-					has: page.getByText( 'typesafe/jev-1.14', { exact: true } ),
+					has: page.getByText( 'typesafe/jev-1.16', { exact: true } ),
 				} )
 				.getByRole( 'radio' )
 		).toBeDisabled();
@@ -221,7 +221,7 @@ test.describe( 'The shadow model', () => {
 		await expect(
 			card.getByTestId( 'sortcapy-shadow-prices' )
 		).toContainText(
-			'Active model: Jev 1.14, $0.042 per million input tokens. Shadow model: Gemini Decision 1, $0.10.'
+			'Active model: Jev 1.16, $0.042 per million input tokens. Shadow model: Gemini Decision 1, $0.10.'
 		);
 		await card
 			.getByRole( 'button', { name: 'Save the shadow model' } )
@@ -316,7 +316,7 @@ test.describe( 'The shadow model', () => {
 			.click();
 		const dialog = root.getByTestId( 'sortcapy-switch-model' );
 		await expect( dialog ).toContainText(
-			'Jev 1.14 $0.042, Gemini Decision 1 $0.10'
+			'Jev 1.16 $0.042, Gemini Decision 1 $0.10'
 		);
 		await expect( dialog ).toContainText(
 			'The thresholds stay as they are'
@@ -336,7 +336,7 @@ test.describe( 'The shadow model', () => {
 		expect( settings.shadow ).toMatchObject( {
 			enabled: true,
 			provider: 'openrouter',
-			model: 'typesafe/jev-1.14',
+			model: 'typesafe/jev-1.16',
 		} );
 		await elementShot(
 			root.getByTestId( 'sortcapy-shadow-comparison-card' ),

@@ -88,6 +88,50 @@ describe( 'ModelPicker', () => {
 		await user.keyboard( '{/ArrowDown}' );
 	} );
 
+	it( 'says which versions the default thresholds were tuned on', () => {
+		const versions = provider();
+		versions.models = [
+			model( 'typesafe/jev-1.16', 'Jev 1.16' ),
+			model( 'typesafe/jev-1.14', 'Jev 1.14' ),
+			model( 'google/gemini-decision-2', 'Gemini Decision 2', {
+				family: 'gemini_decision',
+			} ),
+			model( 'google/gemini-decision-1', 'Gemini Decision 1', {
+				family: 'gemini_decision',
+			} ),
+		];
+		const picker = ( value: string ) => (
+			<ModelPicker
+				provider={ versions }
+				value={ value }
+				onChange={ vi.fn() }
+			/>
+		);
+
+		const { rerender } = render( picker( 'typesafe/jev-1.16' ) );
+		expect(
+			screen.getByText( /thresholds were tuned on Jev 1\.14/ )
+		).toBeInTheDocument();
+
+		rerender( picker( 'typesafe/jev-1.14' ) );
+		expect(
+			screen.queryByText( /thresholds were tuned/ )
+		).not.toBeInTheDocument();
+
+		// Only Gemini Decision 1 keeps its probabilities within bounds.
+		rerender( picker( 'google/gemini-decision-1' ) );
+		expect(
+			screen.getByText( /between 0\.01 and 0\.99/ )
+		).toBeInTheDocument();
+		rerender( picker( 'google/gemini-decision-2' ) );
+		expect(
+			screen.queryByText( /between 0\.01 and 0\.99/ )
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByText( /from Gemini Decision 1 too/ )
+		).toBeInTheDocument();
+	} );
+
 	it( 'flags a model outside the zero data retention routing on gateways only', () => {
 		const { rerender } = render(
 			<ModelPicker
