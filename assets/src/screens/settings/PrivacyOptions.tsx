@@ -48,8 +48,8 @@ export function zeroDataRetentionOption(
 	return null;
 }
 
-function optionsFor( provider: ProviderInfo ): Option[] {
-	if ( provider.id === 'openrouter' ) {
+function optionsFor( provider: ProviderId ): Option[] {
+	if ( provider === 'openrouter' ) {
 		return [
 			{
 				name: 'openrouter_zdr',
@@ -69,7 +69,7 @@ function optionsFor( provider: ProviderInfo ): Option[] {
 			},
 		];
 	}
-	if ( provider.id === 'vercel' ) {
+	if ( provider === 'vercel' ) {
 		return [
 			{
 				name: 'vercel_disallow_prompt_training',
@@ -89,7 +89,7 @@ function optionsFor( provider: ProviderInfo ): Option[] {
 			},
 		];
 	}
-	if ( provider.id === 'cloudflare' ) {
+	if ( provider === 'cloudflare' ) {
 		return [
 			{
 				name: 'cloudflare_skip_payload_logs',
@@ -104,6 +104,17 @@ function optionsFor( provider: ProviderInfo ): Option[] {
 	return [];
 }
 
+/**
+ * Names of the options a provider has.
+ *
+ * @param provider Provider.
+ */
+export function privacyOptionNames(
+	provider: ProviderId
+): Array< keyof Privacy > {
+	return optionsFor( provider ).map( ( option ) => option.name );
+}
+
 export function PrivacyOptions( {
 	provider,
 	model,
@@ -116,7 +127,7 @@ export function PrivacyOptions( {
 	value: Privacy;
 	onChange: ( name: keyof Privacy, enabled: boolean ) => void;
 } ) {
-	const options = optionsFor( provider );
+	const options = optionsFor( provider.id );
 	const outsideZdr = model !== undefined && ! model.zero_data_retention;
 
 	if ( provider.id === 'google' ) {
@@ -213,7 +224,7 @@ export function PrivacyOptions( {
 				href={ provider.privacy_url }
 				target="_blank"
 				rel="noopener noreferrer"
-				className="sc:w-fit sc:text-sm sc:text-primary sc:underline sc:underline-offset-4"
+				className="sc:inline-flex sc:min-h-6 sc:w-fit sc:items-center sc:text-sm sc:text-primary sc:max-sm:min-h-11 sc:underline sc:underline-offset-4"
 			>
 				{ __( 'Provider data policy', 'sortcapy' ) }
 			</a>

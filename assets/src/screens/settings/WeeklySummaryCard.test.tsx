@@ -1,26 +1,17 @@
-import { render as renderBare, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DigestPreview, DigestSettings } from '@/api/digest';
 import {
-	digestDirty,
+	digestChanges,
 	digestForm,
 	lastSendText,
 	WeeklySummaryCard,
 } from '@/screens/settings/WeeklySummaryCard';
 
-import { PortalContainer } from '@/components/PortalContainer';
-
-/**
- * Renders inside the portal root, as the admin page does.
- *
- * @param ui Element.
- */
-function render( ui: React.ReactElement ) {
-	return renderBare( <PortalContainer>{ ui }</PortalContainer> );
-}
+import { renderInPage } from '@/test/page';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
@@ -98,21 +89,20 @@ function routes(
 }
 
 describe( 'helpers', () => {
-	it( 'sees a change of state, day or recipients, in any order', () => {
+	it( 'counts the changes, whatever the order of the recipients', () => {
 		const saved = digest( { enabled: true, recipients: [ 1, 2 ] } );
-		expect( digestDirty( digestForm( saved ), saved ) ).toBe( false );
+		const form = digestForm( saved );
+		expect( digestChanges( form, saved ) ).toBe( 0 );
 		expect(
-			digestDirty(
-				{ ...digestForm( saved ), recipients: [ 2, 1 ] },
+			digestChanges( { ...form, recipients: [ 2, 1 ] }, saved )
+		).toBe( 0 );
+		expect( digestChanges( { ...form, day: 3 }, saved ) ).toBe( 1 );
+		expect(
+			digestChanges(
+				{ enabled: false, day: 3, recipients: [ 1 ] },
 				saved
 			)
-		).toBe( false );
-		expect( digestDirty( { ...digestForm( saved ), day: 3 }, saved ) ).toBe(
-			true
-		);
-		expect(
-			digestDirty( { ...digestForm( saved ), recipients: [ 1 ] }, saved )
-		).toBe( true );
+		).toBe( 3 );
 	} );
 
 	it( 'describes the last send', () => {
@@ -147,15 +137,14 @@ describe( 'WeeklySummaryCard', () => {
 	it( 'turns the summary on with yourself, then saves the day and the people', async () => {
 		const user = userEvent.setup();
 		routes( digest() );
-		render( <WeeklySummaryCard /> );
+		renderInPage( <WeeklySummaryCard />, 'email' );
 
 		const toggle = await screen.findByRole( 'switch', {
 			name: 'Send the weekly summary',
 		} );
-		const save = screen.getByRole( 'button', {
-			name: 'Save the weekly summary',
-		} );
-		expect( save ).toBeDisabled();
+		expect(
+			screen.queryByRole( 'button', { name: 'Save' } )
+		).not.toBeInTheDocument();
 
 		await user.click( toggle );
 		expect(
@@ -166,7 +155,7 @@ describe( 'WeeklySummaryCard', () => {
 		).not.toBeChecked();
 
 		await user.click( screen.getByRole( 'checkbox', { name: 'Grace' } ) );
-		await user.click( save );
+		await user.click( screen.getByRole( 'button', { name: 'Save' } ) );
 
 		await waitFor( () =>
 			expect( mockedApiFetch ).toHaveBeenCalledWith( {
@@ -175,9 +164,7 @@ describe( 'WeeklySummaryCard', () => {
 				data: { enabled: true, day: 1, recipients: [ 1, 2 ] },
 			} )
 		);
-		expect(
-			await screen.findByText( 'Weekly summary saved.' )
-		).toBeVisible();
+		expect( await screen.findByText( 'Settings saved.' ) ).toBeVisible();
 		expect(
 			screen.getByText(
 				'Next summary: November 23, 2026 8:00 am (site time).'
@@ -188,7 +175,7 @@ describe( 'WeeklySummaryCard', () => {
 	it( 'needs someone on the list while it is on', async () => {
 		const user = userEvent.setup();
 		routes( digest( { enabled: true, recipients: [ 1 ] } ) );
-		render( <WeeklySummaryCard /> );
+		renderInPage( <WeeklySummaryCard />, 'email' );
 
 		await user.click(
 			await screen.findByRole( 'checkbox', { name: 'Ada (you)' } )
@@ -196,15 +183,16 @@ describe( 'WeeklySummaryCard', () => {
 		expect(
 			screen.getByText( 'Choose at least one person.' )
 		).toBeVisible();
-		expect(
-			screen.getByRole( 'button', { name: 'Save the weekly summary' } )
-		).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: 'Save' } ) ).toBeDisabled();
+		expect( screen.getByTestId( 'sortcapy-save-bar' ) ).toHaveTextContent(
+			'Weekly e-mail: choose at least one person.'
+		);
 	} );
 
 	it( 'previews the e-mail in a sandboxed frame, and its plain text', async () => {
 		const user = userEvent.setup();
 		routes( digest() );
-		render( <WeeklySummaryCard /> );
+		renderInPage( <WeeklySummaryCard />, 'email' );
 
 		await user.click(
 			await screen.findByRole( 'button', { name: 'Preview' } )
@@ -241,7 +229,7 @@ describe( 'WeeklySummaryCard', () => {
 							'You can send 5 test e-mails an hour. Try again later.',
 					} );
 		} );
-		render( <WeeklySummaryCard /> );
+		renderInPage( <WeeklySummaryCard />, 'email' );
 
 		const send = await screen.findByRole( 'button', {
 			name: 'Send me a test',
@@ -261,7 +249,7 @@ describe( 'WeeklySummaryCard', () => {
 
 	it( 'sends no test in demo mode, and says why', async () => {
 		routes( digest( { demo: true } ) );
-		render( <WeeklySummaryCard /> );
+		renderInPage( <WeeklySummaryCard />, 'email' );
 
 		const send = await screen.findByRole( 'button', {
 			name: 'Send me a test',
@@ -276,7 +264,7 @@ describe( 'WeeklySummaryCard', () => {
 		mockedApiFetch.mockRejectedValue( {
 			message: 'Sorry, you are not allowed to manage SortCapy.',
 		} );
-		render( <WeeklySummaryCard /> );
+		renderInPage( <WeeklySummaryCard />, 'email' );
 
 		expect(
 			await screen.findByText(

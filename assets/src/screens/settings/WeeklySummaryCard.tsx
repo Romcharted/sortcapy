@@ -2,7 +2,7 @@
  * External dependencies
  */
 import { useEffect, useState } from 'react';
-import { CircleAlert, CircleCheck, Eye, Loader2, Send } from 'lucide-react';
+import { CircleAlert, Eye, Loader2, Send } from 'lucide-react';
 
 /**
  * WordPress dependencies
@@ -20,15 +20,11 @@ import {
 	type DigestPreview,
 	type DigestSettings,
 } from '@/api/digest';
+import { LoadError, Loading } from '@/components/Page';
+import { useToast } from '@/components/Toaster';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
 	Dialog,
@@ -46,11 +42,10 @@ import {
 	SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useLeaveWarning } from '@/hooks/useLeaveWarning';
 import { errorMessage } from '@/lib/errors';
 import { formatDay } from '@/lib/format';
-
-type Notice = { kind: 'success' | 'error'; message: string } | null;
+import { useSavePart } from './Saving';
+import { sectionName } from './sections';
 
 interface Form {
 	enabled: boolean;
@@ -86,19 +81,19 @@ export function digestForm( settings: DigestSettings ): Form {
 }
 
 /**
- * Whether the form differs from the saved setting.
+ * Number of settings that differ from the saved ones.
  *
  * @param form     Form.
  * @param settings Saved setting.
  */
-export function digestDirty( form: Form, settings: DigestSettings ): boolean {
-	const sorted = ( ids: number[] ) => [ ...ids ].sort( ( a, b ) => a - b );
-	return (
-		form.enabled !== settings.enabled ||
-		form.day !== settings.day ||
-		sorted( form.recipients ).join( ',' ) !==
-			sorted( settings.recipients ).join( ',' )
-	);
+export function digestChanges( form: Form, settings: DigestSettings ): number {
+	const sorted = ( ids: number[] ) =>
+		[ ...ids ].sort( ( a, b ) => a - b ).join( ',' );
+	return [
+		form.enabled !== settings.enabled,
+		form.day !== settings.day,
+		sorted( form.recipients ) !== sorted( settings.recipients ),
+	].filter( Boolean ).length;
 }
 
 /**
@@ -158,28 +153,21 @@ export function lastSendText( settings: DigestSettings ): string | null {
 }
 
 /**
- * SortCapy > Settings: the weekly summary e-mail.
+ * SortCapy > Settings > Weekly e-mail: loads the setting, which has a route
+ * of its own.
  */
 export function WeeklySummaryCard() {
 	const [ settings, setSettings ] = useState< DigestSettings | null >( null );
 	const [ loadError, setLoadError ] = useState< string | null >( null );
-	const [ form, setForm ] = useState< Form | null >( null );
-	const [ busy, setBusy ] = useState< 'save' | 'test' | 'preview' | null >(
-		null
-	);
-	const [ notice, setNotice ] = useState< Notice >( null );
-	const [ preview, setPreview ] = useState< DigestPreview | null >( null );
-	useLeaveWarning(
-		settings !== null && form !== null && digestDirty( form, settings )
-	);
+	const [ attempt, setAttempt ] = useState( 0 );
 
 	useEffect( () => {
 		let active = true;
+		setLoadError( null );
 		fetchDigest()
 			.then( ( data ) => {
 				if ( active ) {
 					setSettings( data );
-					setForm( digestForm( data ) );
 				}
 			} )
 			.catch( ( error: unknown ) => {
@@ -198,118 +186,121 @@ export function WeeklySummaryCard() {
 		return () => {
 			active = false;
 		};
-	}, [] );
+	}, [ attempt ] );
 
 	if ( loadError !== null ) {
 		return (
-			<Alert variant="destructive">
-				<CircleAlert aria-hidden="true" />
-				<AlertDescription>{ loadError }</AlertDescription>
-			</Alert>
+			<LoadError
+				title={ __(
+					'The weekly e-mail could not be loaded',
+					'sortcapy'
+				) }
+				message={ loadError }
+				onRetry={ () => setAttempt( ( value ) => value + 1 ) }
+			/>
 		);
 	}
-	if ( settings === null || form === null ) {
+	if ( settings === null ) {
 		return (
-			<p className="sc:flex sc:items-center sc:gap-2 sc:py-4 sc:text-muted-foreground">
-				<Loader2
-					className="sc:size-4 sc:animate-spin"
-					aria-hidden="true"
-				/>
-				{ __( 'Loading the weekly summary…', 'sortcapy' ) }
-			</p>
+			<Loading
+				label={ __( 'Loading the weekly summary…', 'sortcapy' ) }
+				rows={ 1 }
+				className="sc:h-72"
+			/>
 		);
 	}
+	return <DigestForm settings={ settings } onSaved={ setSettings } />;
+}
 
-	const dirty = digestDirty( form, settings );
+function DigestForm( {
+	settings,
+	onSaved,
+}: {
+	settings: DigestSettings;
+	onSaved: ( settings: DigestSettings ) => void;
+} ) {
+	const toast = useToast();
+	const [ form, setForm ] = useState< Form >( () => digestForm( settings ) );
+	const [ busy, setBusy ] = useState< 'test' | 'preview' | null >( null );
+	const [ error, setError ] = useState< string | null >( null );
+	const [ preview, setPreview ] = useState< DigestPreview | null >( null );
+
 	const tooMany = form.recipients.length > settings.max;
 	const nobody = form.enabled && form.recipients.length === 0;
 	const days = dayNames();
 	const last = lastSendText( settings );
 
-	const save = async () => {
-		setBusy( 'save' );
-		setNotice( null );
-		try {
+	let problem: string | null = null;
+	if ( nobody ) {
+		problem = __( 'choose at least one person.', 'sortcapy' );
+	} else if ( tooMany ) {
+		problem = __( 'too many people.', 'sortcapy' );
+	}
+
+	useSavePart( 'email', {
+		name: sectionName( 'email' ),
+		section: 'email',
+		changes: digestChanges( form, settings ),
+		problem,
+		save: async () => {
 			const saved = await saveDigest( form );
-			setSettings( saved );
 			setForm( digestForm( saved ) );
-			setNotice( {
-				kind: 'success',
-				message: __( 'Weekly summary saved.', 'sortcapy' ),
-			} );
-		} catch ( error ) {
-			setNotice( {
-				kind: 'error',
-				message: errorMessage(
-					error,
-					__( 'The weekly summary could not be saved.', 'sortcapy' )
-				),
-			} );
+			onSaved( saved );
+		},
+		reset: () => setForm( digestForm( settings ) ),
+	} );
+
+	const run = async (
+		kind: 'test' | 'preview',
+		action: () => Promise< void >,
+		fallback: string
+	) => {
+		if ( busy !== null ) {
+			return;
+		}
+		setBusy( kind );
+		setError( null );
+		try {
+			await action();
+		} catch ( caught ) {
+			setError( errorMessage( caught, fallback ) );
 		}
 		setBusy( null );
 	};
 
-	const test = async () => {
-		setBusy( 'test' );
-		setNotice( null );
-		try {
-			const result = await sendDigestTest();
-			setNotice( {
-				kind: 'success',
-				message: sprintf(
-					/* translators: %s: e-mail address. */
-					__( 'Test e-mail sent to %s.', 'sortcapy' ),
-					result.to
-				),
-			} );
-		} catch ( error ) {
-			setNotice( {
-				kind: 'error',
-				message: errorMessage(
-					error,
-					__( 'The test e-mail could not be sent.', 'sortcapy' )
-				),
-			} );
-		}
-		setBusy( null );
-	};
+	const test = () =>
+		run(
+			'test',
+			async () => {
+				const result = await sendDigestTest();
+				toast( {
+					title: sprintf(
+						/* translators: %s: e-mail address. */
+						__( 'Test e-mail sent to %s.', 'sortcapy' ),
+						result.to
+					),
+				} );
+			},
+			__( 'The test e-mail could not be sent.', 'sortcapy' )
+		);
 
-	const showPreview = async () => {
-		setBusy( 'preview' );
-		setNotice( null );
-		try {
-			setPreview( await fetchDigestPreview() );
-		} catch ( error ) {
-			setNotice( {
-				kind: 'error',
-				message: errorMessage(
-					error,
-					__( 'The preview could not be built.', 'sortcapy' )
-				),
-			} );
-		}
-		setBusy( null );
-	};
+	const showPreview = () =>
+		run(
+			'preview',
+			async () => setPreview( await fetchDigestPreview() ),
+			__( 'The preview could not be built.', 'sortcapy' )
+		);
 
 	const toggleRecipient = ( id: number, checked: boolean ) =>
-		setForm( ( current ) =>
-			current === null
-				? current
-				: {
-						...current,
-						recipients: checked
-							? [ ...current.recipients, id ]
-							: current.recipients.filter(
-									( item ) => item !== id
-								),
-					}
-		);
+		setForm( ( current ) => ( {
+			...current,
+			recipients: checked
+				? [ ...current.recipients, id ]
+				: current.recipients.filter( ( item ) => item !== id ),
+		} ) );
 
 	const setEnabled = ( enabled: boolean ) =>
 		setForm( ( current ) => {
-			if ( current === null ) {
-				return current;
-			}
 			const me = settings.candidates.find( ( user ) => user.current );
 			// Turning it on with nobody on the list: start with yourself.
 			const recipients =
@@ -321,27 +312,94 @@ export function WeeklySummaryCard() {
 
 	return (
 		<Card data-testid="sortcapy-weekly-summary">
-			<CardHeader>
-				<CardTitle>{ __( 'Weekly summary', 'sortcapy' ) }</CardTitle>
-				<CardDescription>
-					{ __(
-						'An e-mail every week with the spam stopped, the items waiting for review, the accuracy, the cost and anything that needs your attention. It holds counts only: no content of the items and nobody’s personal data.',
-						'sortcapy'
-					) }
-				</CardDescription>
-			</CardHeader>
 			<CardContent className="sc:flex sc:flex-col sc:gap-5">
-				<div className="sc:flex sc:items-center sc:gap-3">
-					<Switch
-						id="sortcapy-digest-enabled"
-						checked={ form.enabled }
-						onCheckedChange={ ( checked ) =>
-							setEnabled( checked === true )
-						}
-					/>
-					<Label htmlFor="sortcapy-digest-enabled">
-						{ __( 'Send the weekly summary', 'sortcapy' ) }
-					</Label>
+				<div className="sc:flex sc:flex-wrap sc:items-start sc:justify-between sc:gap-3">
+					<div className="sc:flex sc:min-w-0 sc:flex-1 sc:basis-72 sc:items-start sc:gap-3">
+						<Switch
+							id="sortcapy-digest-enabled"
+							className="sc:mt-0.5"
+							checked={ form.enabled }
+							onCheckedChange={ ( checked ) =>
+								setEnabled( checked === true )
+							}
+							aria-describedby="sortcapy-digest-help"
+						/>
+						<div className="sc:flex sc:flex-col sc:gap-1">
+							<Label htmlFor="sortcapy-digest-enabled">
+								{ __( 'Send the weekly summary', 'sortcapy' ) }
+							</Label>
+							<p
+								id="sortcapy-digest-help"
+								className="sc:m-0 sc:text-sm sc:text-muted-foreground"
+							>
+								{ __(
+									'The spam stopped, the items waiting for review, the accuracy, the cost and what needs your attention. Counts only: no content and nobody’s personal data.',
+									'sortcapy'
+								) }
+							</p>
+						</div>
+					</div>
+					<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							className="sc:max-sm:h-11"
+							aria-disabled={ busy !== null }
+							onClick={ () => void showPreview() }
+						>
+							{ busy === 'preview' ? (
+								<Loader2
+									className="sc:animate-spin"
+									aria-hidden="true"
+								/>
+							) : (
+								<Eye aria-hidden="true" />
+							) }
+							{ __( 'Preview', 'sortcapy' ) }
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							className="sc:max-sm:h-11"
+							aria-disabled={ busy !== null }
+							disabled={ settings.demo }
+							aria-describedby={
+								settings.demo
+									? 'sortcapy-digest-test-help'
+									: undefined
+							}
+							onClick={ () => void test() }
+						>
+							{ busy === 'test' ? (
+								<Loader2
+									className="sc:animate-spin"
+									aria-hidden="true"
+								/>
+							) : (
+								<Send aria-hidden="true" />
+							) }
+							{ __( 'Send me a test', 'sortcapy' ) }
+						</Button>
+					</div>
+				</div>
+				{ settings.demo && (
+					<p
+						id="sortcapy-digest-test-help"
+						className="sc:m-0 sc:text-sm sc:text-muted-foreground"
+					>
+						{ __( 'No e-mail is sent in demo mode.', 'sortcapy' ) }
+					</p>
+				) }
+				<div aria-live="polite" className="sc:empty:hidden">
+					{ error && (
+						<Alert
+							variant="destructive"
+							data-testid="sortcapy-digest-notice"
+						>
+							<CircleAlert aria-hidden="true" />
+							<AlertDescription>{ error }</AlertDescription>
+						</Alert>
+					) }
 				</div>
 
 				<div className="sc:flex sc:flex-col sc:gap-1.5">
@@ -351,16 +409,15 @@ export function WeeklySummaryCard() {
 					<Select
 						value={ String( form.day ) }
 						onValueChange={ ( value ) =>
-							setForm( ( current ) =>
-								current === null
-									? current
-									: { ...current, day: Number( value ) }
-							)
+							setForm( ( current ) => ( {
+								...current,
+								day: Number( value ),
+							} ) )
 						}
 					>
 						<SelectTrigger
 							id="sortcapy-digest-day"
-							className="sc:w-48"
+							className="sc:w-48 sc:max-sm:data-[size=default]:h-11"
 							aria-describedby="sortcapy-digest-day-help"
 						>
 							<SelectValue />
@@ -411,7 +468,7 @@ export function WeeklySummaryCard() {
 							return (
 								<div
 									key={ user.id }
-									className="sc:flex sc:items-center sc:gap-2"
+									className="sc:flex sc:min-h-6 sc:items-center sc:gap-2 sc:max-sm:min-h-11"
 								>
 									<Checkbox
 										id={ id }
@@ -427,7 +484,7 @@ export function WeeklySummaryCard() {
 									/>
 									<Label
 										htmlFor={ id }
-										className="sc:font-normal"
+										className="sc:min-h-6 sc:font-normal sc:max-sm:min-h-11"
 									>
 										{ user.current
 											? sprintf(
@@ -477,94 +534,6 @@ export function WeeklySummaryCard() {
 						</p>
 					) }
 					{ last !== null && <p className="sc:m-0">{ last }</p> }
-				</div>
-
-				<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-3">
-					<Button
-						type="button"
-						disabled={
-							busy !== null || ! dirty || nobody || tooMany
-						}
-						onClick={ () => void save() }
-					>
-						{ busy === 'save' && (
-							<Loader2
-								className="sc:animate-spin"
-								aria-hidden="true"
-							/>
-						) }
-						{ __( 'Save the weekly summary', 'sortcapy' ) }
-					</Button>
-					<Button
-						type="button"
-						variant="outline"
-						disabled={ busy !== null }
-						onClick={ () => void showPreview() }
-					>
-						{ busy === 'preview' ? (
-							<Loader2
-								className="sc:animate-spin"
-								aria-hidden="true"
-							/>
-						) : (
-							<Eye aria-hidden="true" />
-						) }
-						{ __( 'Preview', 'sortcapy' ) }
-					</Button>
-					<Button
-						type="button"
-						variant="outline"
-						disabled={ busy !== null || settings.demo }
-						aria-describedby={
-							settings.demo
-								? 'sortcapy-digest-test-help'
-								: undefined
-						}
-						onClick={ () => void test() }
-					>
-						{ busy === 'test' ? (
-							<Loader2
-								className="sc:animate-spin"
-								aria-hidden="true"
-							/>
-						) : (
-							<Send aria-hidden="true" />
-						) }
-						{ __( 'Send me a test', 'sortcapy' ) }
-					</Button>
-					{ settings.demo && (
-						<span
-							id="sortcapy-digest-test-help"
-							className="sc:text-sm sc:text-muted-foreground"
-						>
-							{ __(
-								'No e-mail is sent in demo mode.',
-								'sortcapy'
-							) }
-						</span>
-					) }
-				</div>
-
-				<div aria-live="polite">
-					{ notice && (
-						<Alert
-							variant={
-								notice.kind === 'error'
-									? 'destructive'
-									: 'default'
-							}
-							data-testid="sortcapy-digest-notice"
-						>
-							{ notice.kind === 'error' ? (
-								<CircleAlert aria-hidden="true" />
-							) : (
-								<CircleCheck aria-hidden="true" />
-							) }
-							<AlertDescription>
-								{ notice.message }
-							</AlertDescription>
-						</Alert>
-					) }
 				</div>
 			</CardContent>
 			{ preview !== null && (

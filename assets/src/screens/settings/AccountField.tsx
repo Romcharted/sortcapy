@@ -92,7 +92,7 @@ export function AccountField( {
 				autoCorrect="off"
 				aria-invalid={ invalid }
 				aria-describedby={ helpId }
-				className="sc:max-w-md sc:font-mono"
+				className="sc:max-w-md sc:font-mono sc:max-sm:h-11"
 				data-testid="sortcapy-account-input"
 			/>
 			<p id={ helpId } className="sc:text-sm sc:text-muted-foreground">

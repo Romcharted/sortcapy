@@ -1,4 +1,4 @@
-import { render as renderBare, screen, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,21 +7,12 @@ import type { ModelInfo, ProviderInfo, Settings } from '@/api/settings';
 import {
 	parseCap,
 	parseRate,
-	ShadowModelCard,
+	ShadowModelForm,
 	shadowForm,
-} from '@/screens/settings/ShadowModelCard';
+	shadowSummary,
+} from '@/screens/settings/ShadowModelForm';
+import { renderInPage } from '@/test/page';
 import { shadowInfo } from '@/test/shadow';
-
-import { PortalContainer } from '@/components/PortalContainer';
-
-/**
- * Renders inside the portal root, as the admin page does.
- *
- * @param ui Element.
- */
-function render( ui: React.ReactElement ) {
-	return renderBare( <PortalContainer>{ ui }</PortalContainer> );
-}
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
@@ -142,7 +133,39 @@ function settings( overrides: Partial< Settings > = {} ): Settings {
 	};
 }
 
-describe( 'ShadowModelCard', () => {
+/**
+ * Renders the form next to an active model.
+ *
+ * @param saved   Saved settings.
+ * @param onSaved Called with the settings returned by a save.
+ * @param active  Active model on screen, the saved one by default.
+ */
+function renderForm(
+	saved: Settings,
+	onSaved: ( settings: Settings ) => void = vi.fn(),
+	active: Partial< Pick< Settings, 'model' | 'privacy' > > = {}
+) {
+	return renderInPage(
+		<ShadowModelForm
+			settings={ saved }
+			active={ {
+				provider: saved.provider,
+				model: active.model ?? saved.model,
+				privacy: active.privacy ?? saved.privacy,
+			} }
+			onSaved={ onSaved }
+		/>
+	);
+}
+
+async function choose( label: string, option: RegExp ) {
+	await userEvent.click( screen.getByRole( 'combobox', { name: label } ) );
+	await userEvent.click( screen.getByRole( 'option', { name: option } ) );
+}
+
+const save = () => screen.getByRole( 'button', { name: 'Save' } );
+
+describe( 'ShadowModelForm', () => {
 	beforeEach( () => {
 		mockedApiFetch.mockReset();
 	} );
@@ -166,76 +189,82 @@ describe( 'ShadowModelCard', () => {
 		expect( form.cap ).toBe( '1' );
 	} );
 
-	it( 'shows both prices and greys out the active model', () => {
-		render(
-			<ShadowModelCard settings={ settings() } onSaved={ vi.fn() } />
-		);
+	it( 'shows both prices and greys out the active model', async () => {
+		renderForm( settings() );
 
 		expect(
 			screen.getByTestId( 'sortcapy-shadow-prices' )
 		).toHaveTextContent(
 			/Active model: Jev 1\.14, \$0\.042 per million input tokens\. Shadow model: Jev 1\.13, \$0\.042/
 		);
-		const table = screen.getByRole( 'table', {
-			name: 'Possible shadow models at OpenRouter',
-		} );
+		await userEvent.click(
+			screen.getByRole( 'combobox', { name: 'Model to compare' } )
+		);
 		expect(
-			within( table ).getByRole( 'radio', { name: /Jev 1\.14/ } )
-		).toBeDisabled();
+			screen.getByRole( 'option', {
+				name: /Jev 1\.14 \(the active model\)/,
+			} )
+		).toHaveAttribute( 'aria-disabled', 'true' );
 	} );
 
 	it( 'refuses Gemini at OpenRouter while zero data retention is on, without turning it off', async () => {
-		render(
-			<ShadowModelCard settings={ settings() } onSaved={ vi.fn() } />
-		);
+		renderForm( settings() );
 
 		await userEvent.click(
 			screen.getByRole( 'switch', {
 				name: 'Compare with a shadow model',
 			} )
 		);
-		await userEvent.click(
-			screen.getByRole( 'radio', { name: /Gemini Decision 1/ } )
-		);
+		await choose( 'Model to compare', /Gemini Decision 1/ );
 
 		expect( screen.getByTestId( 'sortcapy-shadow-zdr' ) ).toHaveTextContent(
 			'it also applies to the active model'
 		);
+		expect( save() ).toBeDisabled();
+		expect( screen.getByTestId( 'sortcapy-save-bar' ) ).toHaveTextContent(
+			'Shadow model: this model does not fit your privacy options.'
+		);
+	} );
+
+	it( 'follows the active model and the options on screen, saved before it', async () => {
+		renderForm( settings(), vi.fn(), {
+			model: 'typesafe/jev-1.13',
+			privacy: { ...settings().privacy, openrouter_zdr: false },
+		} );
+
+		await userEvent.click(
+			screen.getByRole( 'switch', {
+				name: 'Compare with a shadow model',
+			} )
+		);
+		// Jev 1.13 is about to become the active model.
+		expect( save() ).toBeDisabled();
+		await choose( 'Model to compare', /Gemini Decision 1/ );
 		expect(
-			screen.getByRole( 'button', { name: 'Save the shadow model' } )
-		).toBeDisabled();
+			screen.queryByTestId( 'sortcapy-shadow-zdr' )
+		).not.toBeInTheDocument();
+		expect( save() ).toBeEnabled();
 	} );
 
 	it( 'saves a shadow model at another provider with its own key', async () => {
 		const onSaved = vi.fn();
 		mockedApiFetch.mockResolvedValue( settings() );
-		render(
-			<ShadowModelCard settings={ settings() } onSaved={ onSaved } />
-		);
+		renderForm( settings(), onSaved );
 
 		await userEvent.click(
 			screen.getByRole( 'switch', {
 				name: 'Compare with a shadow model',
 			} )
 		);
-		await userEvent.click(
-			screen.getByRole( 'combobox', {
-				name: 'Provider of the shadow model',
-			} )
-		);
-		await userEvent.click(
-			screen.getByRole( 'option', { name: 'Google AI Studio' } )
-		);
+		await choose( 'Provider of the shadow model', /Google AI Studio/ );
 		await userEvent.type(
 			screen.getByLabelText( 'API key for Google AI Studio' ),
-			'AIza-test'
+			'fake-google-key'
 		);
 		const rate = screen.getByLabelText( 'Share of the traffic (%)' );
 		await userEvent.clear( rate );
 		await userEvent.type( rate, '25' );
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Save the shadow model' } )
-		);
+		await userEvent.click( save() );
 
 		expect( mockedApiFetch ).toHaveBeenCalledWith( {
 			path: '/sortcapy/v1/settings',
@@ -248,29 +277,23 @@ describe( 'ShadowModelCard', () => {
 					sample_rate: 25,
 					monthly_cap: 1,
 				},
-				api_key: 'AIza-test',
+				api_key: 'fake-google-key',
 				key_provider: 'google',
 			},
 		} );
-		expect( onSaved ).toHaveBeenCalled();
+		await waitFor( () => expect( onSaved ).toHaveBeenCalled() );
 	} );
 
 	it( 'says when the cap is reached, and what was spent', () => {
-		render(
-			<ShadowModelCard
-				settings={ settings( {
-					shadow: shadowInfo( {
-						enabled: true,
-						provider: 'google',
-						model: 'gemini-decision-1',
-						provider_label: 'Google AI Studio',
-						state: 'cap_reached',
-						spent_nanos: 1_000_000_000,
-					} ),
-				} ) }
-				onSaved={ vi.fn() }
-			/>
-		);
+		const shadow = shadowInfo( {
+			enabled: true,
+			provider: 'google',
+			model: 'gemini-decision-1',
+			provider_label: 'Google AI Studio',
+			state: 'cap_reached',
+			spent_nanos: 1_000_000_000,
+		} );
+		renderForm( settings( { shadow } ) );
 
 		expect(
 			screen.getByTestId( 'sortcapy-shadow-state' )
@@ -278,5 +301,19 @@ describe( 'ShadowModelCard', () => {
 		expect(
 			screen.getByTestId( 'sortcapy-shadow-spend' )
 		).toHaveTextContent( 'Spent this month: $1.00 of $1.00.' );
+	} );
+
+	it( 'sums itself up for the closed row', () => {
+		expect( shadowSummary( shadowInfo() ) ).toBe( 'Off' );
+		expect(
+			shadowSummary(
+				shadowInfo( {
+					enabled: true,
+					state: 'active',
+					model_label: 'Jev 1.13',
+					sample_rate: 10,
+				} )
+			)
+		).toBe( 'Jev 1.13, 10% of the traffic' );
 	} );
 } );
