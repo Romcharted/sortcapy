@@ -231,7 +231,8 @@ export function SaveForm( {
 	return (
 		<form
 			noValidate
-			className="sc:flex sc:flex-col sc:gap-6"
+			// A field that gets the focus scrolls above the bar, not under it.
+			className="sc:flex sc:flex-col sc:gap-6 sc:[&_:is(a,button,input)]:scroll-mb-36"
 			aria-busy={ saving }
 			onSubmit={ ( event ) => {
 				event.preventDefault();

@@ -40,8 +40,15 @@ const SETUP_URL = 'admin.php?page=sortcapy&setup=1';
  *
  * @param root0
  * @param root0.settings Settings from the server, null until they load.
+ * @param root0.onSaved  Called with the settings returned after a save.
  */
-export function SystemSection( { settings }: { settings: Settings | null } ) {
+export function SystemSection( {
+	settings,
+	onSaved,
+}: {
+	settings: Settings | null;
+	onSaved: ( settings: Settings ) => void;
+} ) {
 	const [ attempt, setAttempt ] = useState( 0 );
 	return (
 		<>
@@ -76,7 +83,9 @@ export function SystemSection( { settings }: { settings: Settings | null } ) {
 					</Button>
 				</CardContent>
 			</Card>
-			{ settings && <DemoCard settings={ settings } /> }
+			{ settings && (
+				<DemoCard settings={ settings } onSaved={ onSaved } />
+			) }
 		</>
 	);
 }
@@ -151,8 +160,15 @@ function Status( { onRetry }: { onRetry: () => void } ) {
  *
  * @param root0
  * @param root0.settings
+ * @param root0.onSaved
  */
-function DemoCard( { settings }: { settings: Settings } ) {
+function DemoCard( {
+	settings,
+	onSaved,
+}: {
+	settings: Settings;
+	onSaved: ( settings: Settings ) => void;
+} ) {
 	const [ busy, setBusy ] = useState( false );
 	const [ error, setError ] = useState< string | null >( null );
 
@@ -160,7 +176,7 @@ function DemoCard( { settings }: { settings: Settings } ) {
 		setBusy( true );
 		setError( null );
 		try {
-			await saveSettings( { demo } );
+			onSaved( await saveSettings( { demo } ) );
 			// The demo answers are installed when the screen loads.
 			page.reload();
 		} catch ( caught ) {
@@ -170,8 +186,9 @@ function DemoCard( { settings }: { settings: Settings } ) {
 					__( 'The demo mode could not be changed.', 'sortcapy' )
 				)
 			);
-			setBusy( false );
 		}
+		// The page stays when the user keeps unsaved changes instead.
+		setBusy( false );
 	};
 
 	return (

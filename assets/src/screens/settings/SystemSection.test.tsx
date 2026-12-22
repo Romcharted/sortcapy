@@ -98,7 +98,10 @@ describe( 'SystemSection', () => {
 		const reload = vi.spyOn( page, 'reload' ).mockReturnValue();
 		routeApi( {
 			'GET /sortcapy/v1/settings': () => settings(),
-			'POST /sortcapy/v1/settings': () => settings(),
+			'POST /sortcapy/v1/settings': () => ( {
+				...settings(),
+				demo: true,
+			} ),
 			'GET /sortcapy/v1/health': () => health,
 		} );
 		render( <App screen="settings" /> );
@@ -110,6 +113,12 @@ describe( 'SystemSection', () => {
 			demo: true,
 		} );
 		expect( reload ).toHaveBeenCalled();
+		// Still usable when the user chose to stay on the page.
+		const toggle = screen.getByRole( 'switch', {
+			name: 'Show sample data',
+		} );
+		expect( toggle ).toBeChecked();
+		expect( toggle ).toBeEnabled();
 		expect( screen.queryByTestId( 'sortcapy-save-bar' ) ).toBeNull();
 		reload.mockRestore();
 	} );

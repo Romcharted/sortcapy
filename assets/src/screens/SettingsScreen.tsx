@@ -127,6 +127,7 @@ function Sections() {
 		system: () => (
 			<SystemSection
 				settings={ state.status === 'success' ? state.settings : null }
+				onSaved={ replace }
 			/>
 		),
 	};
