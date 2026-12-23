@@ -25,7 +25,7 @@ Spam filters answer one question: spam or not. SortCapy reads the message. Quote
 
 - Out of the box, form messages are sorted into quote request, support, complaint, job application, spam and other. Rename them, or add your own in one sentence each: partnership, press…
 - On top of its category, a message can get independent labels, such as **Urgent**: a quote request can be urgent too.
-- Each decision comes with a confidence score. Confident decisions are applied; the others wait for you in a review queue.
+- Each decision comes with a confidence score. Confident decisions are applied; the others wait for you in **To review**.
 - **While you write:** a SortCapy panel in the block editor suggests categories and tags for your draft, with their probability; one click adds a term, nothing happens on its own.
 - Every correction you make is kept and measured, so you can trust the thresholds.
 
@@ -48,7 +48,7 @@ For each category, choose what happens:
 
 - **Jev,** by TypeSafe AI, directly or through OpenRouter, Vercel AI Gateway or Cloudflare. **Clef,** by Cloudflare. Or **Gemini Decision,** by Google, through OpenRouter, Vercel AI Gateway or Google AI Studio.
 - **Choose knowing the price:** Settings compare each provider's models side by side, with input and output price, context and the inputs each accepts.
-- **Images, when you want them:** turn on "Send images" for a Source and the photos of WooCommerce reviews (Customer Reviews for WooCommerce), featured images and images sent with Contact Form 7 or Forminator go to the models that read them (Clef, Gemini Decision), resized and without metadata. Off by default, greyed with the reason for the other models; the visitor never waits for them.
+- **Images, when you want them:** turn on "Send images" for an integration and the photos of WooCommerce reviews (Customer Reviews for WooCommerce), featured images and images sent with Contact Form 7 or Forminator go to the models that read them (Clef, Gemini Decision), resized and without metadata. Off by default, greyed with the reason for the other models; the visitor never waits for them.
 - Bring your own API key: nothing is bundled, nothing goes through us. If the provider refuses it, SortCapy pauses its calls for five minutes and tells you, instead of making every visitor wait for a refused request.
 - A **demo mode** shows every screen with sample data before you have a key.
 
@@ -56,11 +56,11 @@ For each category, choose what happens:
 
 - Create a **custom source** in SortCapy > Integrations: a name, what to decide, your categories with their actions, e-mails, a signed webhook and labels.
 - Send it text from your theme or plugin (`sortcapy_classify( 'custom_tickets', $text )`), from the REST API, or from Zapier, Make and n8n through the `sortcapy/submit` ability: support tickets, chat messages, reviews from another site.
-- The answer gives the category, the confidence, the action to take (accept, reject or ask a human) and what SortCapy did. E-mail addresses and phone numbers are masked first; doubts wait in the review queue.
+- The answer gives the category, the confidence, the action to take (accept, reject or ask a human) and what SortCapy did. E-mail addresses and phone numbers are masked first; doubts wait in **To review**.
 
 ### 7. Grows with other developers' Sources
 
-- SortCapy > Catalog lists Source plugins published on WordPress.org and installs them through WordPress itself, in two clicks you make (install, then activate). The list ships with SortCapy: the page contacts nothing by itself.
+- **Add** in SortCapy > Integrations lists Source plugins published on WordPress.org and installs them through WordPress itself, in two clicks you make (install, then activate). The list ships with SortCapy: the page contacts nothing by itself.
 - It also shows the Source plugins already installed, their Sources and what they miss.
 - Writing one? Start from the [example plugin](examples/example-source-for-sortcapy) and the [Source guide](docs/sources.md); [docs/catalog.md](docs/catalog.md) explains how to get it listed.
 
@@ -98,7 +98,7 @@ The agent lists the form Sources with `sortcapy/get-rules`, reads `sortcapy/stat
 
 ## Status
 
-**Early development.** Done: spam protection and sorting for the forms, comments and communities listed above, routing, review queue, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, abilities for AI agents, the WordPress AI connector as a fallback, multisite, custom sources, the catalogue of Sources, Gemini Decision 1, the shadow model, images, the block editor panel, the weekly summary e-mail, and the network key and bulk processing on several sites. Still to come: stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
+**Early development.** Done: spam protection and sorting for the forms, comments and communities listed above, routing, review of the doubts, dashboard, bulk processing, demo mode, privacy tools, French translation, calibration and export of the labelled data, abilities for AI agents, the WordPress AI connector as a fallback, multisite, custom sources, the catalogue of Sources, Gemini Decision 1, the shadow model, images, the block editor panel, the weekly summary e-mail, and the network key and bulk processing on several sites. Still to come: stabilisation, then the 1.0.0 release. See the [roadmap](#roadmap).
 
 ## Stack
 
@@ -180,7 +180,7 @@ sortcapy/
 │   ├── Rest/               # /sortcapy/v1/health, /settings, /sources, /decisions, /review, /stats, /calibration, /model-versions, /catalog
 │   ├── Cli/                # wp sortcapy key, provider, classify, decisions, bulk, purge, stats, export
 │   └── Admin/              # Menu, Assets, Notices
-├── catalog/                # sources.json: the curated list of SortCapy > Catalog
+├── catalog/                # sources.json: the curated list of SortCapy > Integrations > Add
 ├── examples/               # Example Source for SortCapy (a guestbook), not in the zip
 ├── assets/src/             # Admin app (React + TypeScript)
 │   ├── components/ui/      # shadcn/ui components (copied by the shadcn CLI)

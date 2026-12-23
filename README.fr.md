@@ -25,7 +25,7 @@ Les filtres anti-spam répondent à une seule question : spam ou pas. SortCapy l
 
 - Par défaut, les messages des formulaires sont rangés en demande de devis, support, réclamation, candidature, spam et autre. Renommez ces catégories, ou ajoutez les vôtres en une phrase chacune : partenariat, presse…
 - En plus de sa catégorie, un message peut recevoir des étiquettes indépendantes, comme **Urgent** : une demande de devis peut aussi être urgente.
-- Chaque décision a un score de confiance. Les décisions sûres sont appliquées ; les autres vous attendent dans une file de revue.
+- Chaque décision a un score de confiance. Les décisions sûres sont appliquées ; les autres vous attendent dans **À vérifier**.
 - **Pendant l'écriture :** un panneau SortCapy dans l'éditeur de blocs propose catégories et étiquettes pour votre brouillon, avec leur probabilité ; un clic ajoute un terme, rien ne se fait tout seul.
 - Chaque correction est gardée et mesurée : vous savez à quel point vous pouvez faire confiance aux seuils.
 
@@ -42,25 +42,25 @@ Pour chaque catégorie, vous choisissez ce qui se passe :
 
 - Un tableau de bord : volume par catégorie, précision mesurée sur vos corrections, coût et rapidité.
 - Avant de nettoyer vos anciens contenus en masse, SortCapy estime le coût sur un échantillon.
-- **Comparez deux modèles sur votre vrai trafic** avant d'en changer : un modèle ombre reclasse un échantillon en arrière-plan, ne décide rien et reste sous un plafond mensuel ; SortCapy > Qualité montre côte à côte l'accord, la précision sur vos corrections, la calibration, la latence et le coût, puis « Switch to this model ».
+- **Comparez deux modèles sur votre vrai trafic** avant d'en changer : un modèle ombre reclasse un échantillon en arrière-plan, ne décide rien et reste sous un plafond mensuel ; SortCapy > Fiabilité montre côte à côte l'accord, la précision sur vos corrections, la calibration, la latence et le coût, puis « Passer à ce modèle ».
 
 ### 5. Il utilise le fournisseur que vous choisissez
 
 - **Jev,** de TypeSafe AI, en direct ou via OpenRouter, Vercel AI Gateway ou Cloudflare. **Clef,** de Cloudflare. Ou **Gemini Decision,** de Google, via OpenRouter, Vercel AI Gateway ou Google AI Studio.
 - **Choisir en connaissant le prix :** les Réglages comparent côte à côte les modèles de chaque fournisseur, avec le prix d'entrée et de sortie, le contexte et les entrées acceptées.
-- **Les images, si vous le voulez :** activez « Send images » sur une Source, et les photos des avis WooCommerce (Customer Reviews for WooCommerce), les images mises en avant et les images envoyées avec Contact Form 7 ou Forminator partent vers les modèles qui les lisent (Clef, Gemini Decision), réduites et sans métadonnées. Désactivé par défaut, grisé avec la raison pour les autres modèles ; le visiteur ne les attend jamais.
+- **Les images, si vous le voulez :** activez l'envoi des images sur une intégration, et les photos des avis WooCommerce (Customer Reviews for WooCommerce), les images mises en avant et les images envoyées avec Contact Form 7 ou Forminator partent vers les modèles qui les lisent (Clef, Gemini Decision), réduites et sans métadonnées. Désactivé par défaut, grisé avec la raison pour les autres modèles ; le visiteur ne les attend jamais.
 - Vous apportez votre propre clé d'API : rien n'est inclus, rien ne passe par nous. Si le fournisseur la refuse, SortCapy suspend ses appels cinq minutes et vous prévient, au lieu de faire attendre chaque visiteur derrière une requête refusée.
 - Un **mode démo** montre tous les écrans avec des données d'exemple, avant même d'avoir une clé.
 
 ### 6. Il trie tout autre texte que vous lui envoyez
 
-- Créez une **source personnalisée** dans SortCapy > Sources : un nom, ce qu'il faut décider, vos catégories et leurs actions, des e-mails, un webhook signé et des étiquettes.
+- Créez une **source personnalisée** dans SortCapy > Intégrations : un nom, ce qu'il faut décider, vos catégories et leurs actions, des e-mails, un webhook signé et des étiquettes.
 - Envoyez-lui du texte depuis votre thème ou votre extension (`sortcapy_classify( 'custom_tickets', $text )`), par l'API REST, ou depuis Zapier, Make et n8n avec l'ability `sortcapy/submit` : tickets de support, messages de chat, avis d'un autre site.
-- La réponse donne la catégorie, la confiance, l'action à mener (accepter, refuser ou demander à un humain) et ce que SortCapy a fait. Les adresses e-mail et numéros de téléphone sont masqués avant tout ; les cas douteux attendent dans la file de revue.
+- La réponse donne la catégorie, la confiance, l'action à mener (accepter, refuser ou demander à un humain) et ce que SortCapy a fait. Les adresses e-mail et numéros de téléphone sont masqués avant tout ; les cas douteux attendent dans **À vérifier**.
 
 ### 7. Il s'enrichit des Sources d'autres développeurs
 
-- SortCapy > Catalogue liste des extensions de Sources publiées sur WordPress.org et les installe par WordPress lui-même, en deux clics de votre part (installer, puis activer). La liste est livrée avec SortCapy : la page ne contacte rien d'elle-même.
+- **Ajouter**, dans SortCapy > Intégrations, liste des extensions de Sources publiées sur WordPress.org et les installe par WordPress lui-même, en deux clics de votre part (installer, puis activer). La liste est livrée avec SortCapy : la page ne contacte rien d'elle-même.
 - Il montre aussi les extensions de Sources déjà installées, leurs Sources et ce qui leur manque.
 - Vous en écrivez une ? Partez de l'[extension exemple](examples/example-source-for-sortcapy) et du [guide des Sources](docs/sources.md) ; [docs/catalog.md](docs/catalog.md) explique comment la faire référencer.
 
@@ -75,11 +75,11 @@ Presque rien. SortCapy utilise un modèle de décision, pas un chatbot : il rép
 
 Captures de l'interface en anglais (l'extension est aussi traduite en français).
 
-| Tableau de bord | File de revue |
+| Vue d'ensemble | À vérifier |
 | --- | --- |
-| [![Le tableau de bord de SortCapy : spam bloqué, messages par catégorie, décisions, précision et coût](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![La file de revue, vide : chaque élément a été trié avec assez de confiance](docs/screenshots/review-queue.png)](docs/screenshots/review-queue.png) |
-| **Réglages d'une source** | **Assistant de configuration** |
-| [![Les réglages d'une source : seuils et catégories, chacune avec son action](docs/screenshots/source-settings.png)](docs/screenshots/source-settings.png) | [![L'assistant de premier lancement](docs/screenshots/setup-assistant.png)](docs/screenshots/setup-assistant.png) |
+| [![La vue d'ensemble en mode démo : éléments à vérifier, spam bloqué, fiabilité, coût et un graphique par jour](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![La page À vérifier en mode démo : quatre éléments, chacun avec un bouton pour accepter la proposition](docs/screenshots/review-queue.png)](docs/screenshots/review-queue.png) |
+| **Intégrations** | **La page d'une intégration** |
+| [![La page Intégrations : une grille de cartes avec un interrupteur, une recherche et des filtres](docs/screenshots/sources.png)](docs/screenshots/sources.png) | [![La page de Contact Form 7 : ses catégories, l'action de chacune et qui la reçoit](docs/screenshots/source-settings.png)](docs/screenshots/source-settings.png) |
 
 Autres écrans dans [docs/screenshots](docs/screenshots).
 
@@ -100,6 +100,6 @@ Les abilities vérifient les droits de l'utilisateur WordPress. `classify` n'app
 
 ## État du projet
 
-**Développement en cours.** Déjà fait : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, file de revue, tableau de bord, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, abilities pour les agents IA, le connecteur IA de WordPress en solution de repli, le multisite, les sources personnalisées, le catalogue de Sources, Gemini Decision 1, le modèle ombre, les images, le panneau de l'éditeur de blocs, le résumé hebdomadaire par e-mail, ainsi que la clé réseau et le traitement en masse sur plusieurs sites. Restent : la stabilisation, puis la version 1.0.0.
+**Développement en cours.** Déjà fait : anti-spam et tri des formulaires, commentaires et communautés cités plus haut, aiguillage, vérification des cas douteux, vue d'ensemble, traitement en masse, mode démo, outils de vie privée, traduction française, calibration et export des données annotées, abilities pour les agents IA, le connecteur IA de WordPress en solution de repli, le multisite, les sources personnalisées, le catalogue de Sources, Gemini Decision 1, le modèle ombre, les images, le panneau de l'éditeur de blocs, le résumé hebdomadaire par e-mail, ainsi que la clé réseau et le traitement en masse sur plusieurs sites. Restent : la stabilisation, puis la version 1.0.0.
 
 Le reste de la documentation (installation, scripts, architecture) est en anglais : voir [README.md](README.md).
