@@ -45,6 +45,7 @@ final class CatalogRouteTest extends TestCase {
 
 	public function tear_down(): void {
 		update_option( 'active_plugins', $this->active );
+		wp_cache_delete( 'plugins', 'plugins' );
 		Plugin::instance()->container()->reset_replacements();
 		parent::tear_down();
 	}
@@ -93,6 +94,18 @@ final class CatalogRouteTest extends TestCase {
 	}
 
 	public function test_entries_carry_their_install_state(): void {
+		// The list of installed plugins WordPress reads, whatever this site has.
+		$headers = array_fill_keys( array( 'Name', 'Version', 'Description', 'Author', 'RequiresPlugins' ), '' );
+		wp_cache_set(
+			'plugins',
+			array(
+				'' => array(
+					'flamingo/flamingo.php'                => array( 'Name' => 'Flamingo' ) + $headers,
+					'contact-form-7/wp-contact-form-7.php' => array( 'Name' => 'Contact Form 7' ) + $headers,
+				),
+			),
+			'plugins'
+		);
 		update_option( 'active_plugins', array( 'flamingo/flamingo.php' ) );
 		$this->add_entries(
 			array(
