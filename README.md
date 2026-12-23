@@ -75,9 +75,9 @@ Almost nothing. SortCapy uses a decision model, not a chatbot: it answers a few 
 
 | Overview | To review |
 | --- | --- |
-| [![The SortCapy dashboard: spam stopped, messages by category, decisions, accuracy and cost](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![The review queue, empty: every item was sorted with enough confidence](docs/screenshots/review-queue.png)](docs/screenshots/review-queue.png) |
-| **Source settings** | **Setup assistant** |
-| [![The settings of a source: thresholds and categories, each with its action](docs/screenshots/source-settings.png)](docs/screenshots/source-settings.png) | [![The first-run setup assistant](docs/screenshots/setup-assistant.png)](docs/screenshots/setup-assistant.png) |
+| [![The overview in demo mode: items to review, spam stopped, accuracy, cost and a chart per day](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![The To review page in demo mode: four items, each with a button to accept the suggestion](docs/screenshots/review-queue.png)](docs/screenshots/review-queue.png) |
+| **Integrations** | **The page of an integration** |
+| [![The Integrations page: a grid of cards with a switch, a search and filters](docs/screenshots/sources.png)](docs/screenshots/sources.png) | [![The page of Contact Form 7: its categories, what to do with each and who receives it](docs/screenshots/source-settings.png)](docs/screenshots/source-settings.png) |
 
 More screens in [docs/screenshots](docs/screenshots).
 
@@ -86,7 +86,7 @@ More screens in [docs/screenshots](docs/screenshots).
 - **No nags, no ads** in your admin. No upsell banners, no "rate us" pop-ups.
 - **Generously free.** The plugin is free and open source (GPL). You only pay your AI provider, at its price, with your own key.
 - **Light.** Its CSS and JavaScript load only on SortCapy's own screens; your visitors get none of it.
-- **Your data stays yours.** Content is sent only to the AI provider you chose, and only for the sources you turn on. Names, e-mail addresses, phone numbers and IP addresses are masked before sending. SortCapy sends nothing to its author: no tracking, no usage statistics. The only other places your data can go are the ones you set yourself (an e-mail address, a webhook).
+- **Your data stays yours.** Content is sent only to the AI provider you chose, and only for the sources you turn on. Names, e-mail addresses, phone numbers and IP addresses are masked before sending. SortCapy sends nothing to its author unless you agree to share anonymous usage statistics (off by default). The only other places your data can go are the ones you set yourself (an e-mail address, a webhook).
 
 ## AI agents (MCP)
 

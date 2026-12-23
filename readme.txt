@@ -64,7 +64,7 @@ They filter, SortCapy understands. It works next to Akismet, CleanTalk or Antisp
 * No nags and no ads in your admin.
 * Free and open source. You only pay your AI provider, with your own key.
 * Light: its scripts and styles load only on SortCapy's screens, never for your visitors.
-* Content is sent only to the AI provider you choose, for the sources you turn on. Personal form fields are masked, and nothing is sent to the plugin's author.
+* Content is sent only to the AI provider you choose, for the sources you turn on. Personal form fields are masked, and nothing is sent to the plugin's author unless you agree to share anonymous usage statistics.
 
 Also included: WooCommerce order fraud scoring and order labels, product and post sorting into categories and tags, privacy tools (export, erasure, retention), and a French translation.
 
@@ -74,7 +74,7 @@ Developers: each source of content is a small class that declares its questions,
 
 SortCapy sends content to a decision model, through the one provider you choose in SortCapy > Settings, to sort it. Nothing is sent before an API key is set (in the settings, in wp-config.php or, on a multisite network, by a super admin) or you turn on the WordPress AI connector. In demo mode, nothing is sent at all.
 
-SortCapy sends no usage or tracking data to its author.
+SortCapy sends nothing to its author by default. If you tick "Share anonymous usage statistics" (unticked by default), the site sends a short summary once a week to SortCapy's website, `https://sortcapy.romain-sonnet.fr/plugin/usage`, run by the plugin's author, to decide what to improve first. It contains the versions of SortCapy, WordPress and PHP, the site language, whether the setup was finished and a key is set (never the key), the provider and model, the built-in sources and features that are on, the number of other sources, the number of decisions and corrections over seven days as ranges such as "1-100", and how you heard about SortCapy if you answered. It never contains texts, names, e-mail addresses, the site's name or address, nor an identifier. "See what is sent" shows the exact content before you decide, and unticking the box stops it at once. [Privacy policy](https://sortcapy.romain-sonnet.fr/en/privacy/).
 
 = Providers =
 
@@ -157,7 +157,7 @@ Yes, if you turn on "Send images to the model" for that source and choose a mode
 
 = Can I try SortCapy without an API key? =
 
-Yes: choose "Explore the demo first" in the setup assistant, or turn on Settings > Demo mode. The dashboard, the review queue and bulk jobs show sample data with pre-computed results; nothing is sent to a provider and nothing on your site changes. Saving a key turns the demo off.
+Yes: choose "See the demo" in the setup assistant, or turn on Settings > Demo mode. The dashboard, the review queue and bulk jobs show sample data with pre-computed results; nothing is sent to a provider and nothing on your site changes. Saving a key turns the demo off.
 
 = How long does SortCapy keep its data, and how do I handle a GDPR request? =
 

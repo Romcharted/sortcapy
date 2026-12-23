@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Settings**: plugin version, diagnostics to copy and a link to the setup assistant in Settings > System.
+- **Statistics**: `GET /sortcapy/v1/stats` returns `previous` (the period before) and the failed items per day.
+- **Anonymous usage statistics**, opt-in and off by default: versions, provider and model, integrations on and rounded volumes, once a week, never a text, a name, an address nor an identifier. "See what is sent" shows the exact content. `GET|POST /sortcapy/v1/usage`.
+- **Setup assistant**: four steps instead of six, and at the end sorting is really on: choose what to sort among what was found on the site, then sort the comments already waiting in one click. `POST /sortcapy/v1/onboarding` takes `sources`; `GET /sortcapy/v1/onboarding/estimate` returns `group`, `enabled` and `waiting` per integration and `item_nanos` instead of the monthly range.
 - **History**: a third tab on SortCapy > To review with the latest decision about every item, automatic ones included, filtered by integration, category, result and period.
 - **History**: `GET /sortcapy/v1/review` takes `view=history`, `label`, `order` (with `least_sure`), `after` and `before`, and returns `waiting`, `action_label`, `reviewer` and `answer`; `GET /sortcapy/v1/decisions` takes `after` and `before`.
 - **Jev 1.16**: on OpenRouter (`typesafe/jev-1.16`), TypeSafe (`jev-1.16.0`) and Vercel AI Gateway (`typesafe-ai/jev-1.16.0`), next to Jev 1.14 and 1.13, at the same standard price ($0.042 per million input tokens; TypeSafe halves it until 2026-12-31) and with the same limits. Cloudflare does not serve it.
@@ -137,6 +141,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Overview**: starts with the items to review, compares its figures with the period before, and shows a chart per day, the volume per integration, the latest items sorted and the integrations not turned on yet. Without an API key, it only leads to the setup assistant.
+- **Integrations**: search, filters, grid or list view, and a page for each integration instead of a dialog. The catalog is now part of the Add button.
+- **Integrations**: a two-handle slider for the sensitivity, with three levels (Careful, Balanced, Autonomous).
+- **Settings**: split into Connection, Weekly e-mail, Data and privacy, and System, with one save bar for the page. The model is chosen from a short list; the full comparison opens on demand.
+- **Weekly summary e-mail**: links straight to its settings.
+- **Demo mode**: the dates of the sample data follow today.
 - **Admin pages renamed and reordered**: Overview, To review, Integrations, Existing content, Accuracy, Settings (their addresses do not change). The Catalog opens from Integrations. The number of items waiting shows next to "To review".
 - **Tables**: opaque background, tinted header, larger rows, sorting on every column with a value, numbers aligned to the right, a pager only from two pages on. On a phone each row is a card.
 - **Every page** has the same width and keeps its title while it loads; every loading error offers "Try again". A finished action shows a short message at the bottom of the screen instead of a block above the table, and the bulk actions take the place of the filters, so nothing moves.

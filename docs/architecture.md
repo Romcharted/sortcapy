@@ -248,6 +248,8 @@ All routes require `review_sortcapy`; none returns the raw answers or the object
 - `wp sortcapy classify <source> [<id>...] [--pending] [--limit=<n>]` classifies now, through the recheck path (a human's choice is never overridden; a failure is retried in the background).
 - `wp sortcapy decisions list [--source] [--status] [--label] [--object-id] [--queue] [--per-page] [--page] [--fields] [--format]`.
 
+`GET /stats` also returns `previous` (decisions, errors, spam stopped, cost, feedback and accuracy of the period just before, as long; null when there is no data from its first day) and, per day, `failed` (decisions that got no answer, per Source).
+
 ### Admin screens and capabilities
 
 | Menu | Slug | Capability |
@@ -255,12 +257,20 @@ All routes require `review_sortcapy`; none returns the raw answers or the object
 | Overview | `sortcapy` | `review_sortcapy` |
 | To review, with the number of items waiting | `sortcapy-review` | `review_sortcapy` |
 | Integrations | `sortcapy-sources` | `manage_sortcapy` |
-| (Catalog, opened from Integrations) | `sortcapy-catalog` | `manage_sortcapy` |
+| Integrations, panel "Add an extension" (former Catalog address, redirected) | `sortcapy-sources&add=plugin` | `manage_sortcapy` |
 | Existing content | `sortcapy-bulk` | `manage_sortcapy` |
 | Accuracy | `sortcapy-quality` | `review_sortcapy` |
 | Settings | `sortcapy-settings` | `manage_sortcapy` |
 
 The names say what the page is for; the slugs, the REST routes and the code keep the first names (Sources, bulk, quality), so links and integrations do not break. The number next to "To review" comes from `DecisionRepository::queue_size()`, cached for five minutes and cleared by every new or reviewed decision; `lib/menuBadge.ts` keeps it in step without a reload. The page shell passes `data-can-manage`, so the dashboard only asks for the system status (`manage_sortcapy`) when the user may see it. The To review page has three tabs, kept in the address with their filters (`tab`, `source`, `label`, `result`, `after`, `before`): **To review** and **Blocked spam** are lists, not tables, because each item asks for one decision; **History** is a `DataTable` in server mode with the latest decision about every item. An item offers the suggested category as its main button, the others in a menu (each with the action it triggers), and the rest under "…". "Why?" opens a side panel (`WhyPanel.tsx`): the text, the confidence on a scale with the Source's thresholds, who checked it, the model and its cost. The thresholds are today's, so the panel leaves their sentence out when they no longer explain the decision. J and K move between items and Enter accepts (`useListKeys.ts`), never while a field, a menu or a dialog has the focus. Charts are plain CSS bars in the theme's colours (no chart library), each with a hover tooltip and the same figures in a table for screen readers.
+
+**Overview.** It starts with the items to review, then the figures of the period against the one before. It counts as sorted only the items that got an answer. The system status shows only when a check fails; the full table is in Settings > System. Without an API key, the page only leads to the setup assistant.
+
+**Integrations.** The page (`sortcapy-sources`) holds the list and, with `&source=<id>&tab=<categories|sensitivity|labels|advanced>`, the page of one integration. The four tabs share one draft, saved in one request. `&add=plugin|custom` opens the Add panels; the former `sortcapy-catalog` address redirects to `&add=plugin`. The interface says "integration"; code, REST routes and hooks keep `Source`.
+
+**Settings.** Four sections, one shown at a time and named in the address (`&section=connection|email|data|system`). Each group of settings registers with `useSavePart()`; one save bar saves them in order, each through its own REST route, and reports partial failures. Actions with an effect of their own (test or remove a key, test e-mail, demo mode, consent to share statistics) stay outside the bar.
+
+Integrations and Settings share the same bar (`components/SaveBar.tsx`).
 
 ## Posts, taxonomies and registrations
 
@@ -517,7 +527,23 @@ Two more Sources on `FormSource`, with the form message rules unchanged. What di
 
 ### Setup assistant
 
-`screens/onboarding/SetupAssistant.tsx` replaces the home screen while `Admin\Onboarding::needed()` (status `pending` in `sortcapy_onboarding` and no key, stored or constant) for a `manage_sortcapy` user, or with `?setup=1`. Six steps in the page, not in a dialog: the reading order is the keyboard order, and each step moves the focus to its heading (`Stepper` marks the current one with `aria-current="step"`). The key is tested with the typed value first and saved only if the provider accepted it. The monthly cost (`GET sortcapy/v1/onboarding/estimate`) multiplies what each available Source received over 30 days (`Source::recent_count()`, API 1.5) by the mean input tokens of the stored decisions (350 until there are some) and the unit price, ±50 %, one item per request. No redirect on activation (discouraged on wordpress.org): `Admin\Notices::setup()` shows a notice on the Plugins screen and the Overview instead, dismissed per user (user meta, nonce); setting the assistant back to `pending` shows it again.
+`screens/onboarding/SetupAssistant.tsx` replaces the home screen while `Admin\Onboarding::needed()` (status `pending` in `sortcapy_onboarding` and no key, stored or constant) for a `manage_sortcapy` user, or with `?setup=1`. Four steps in the page, not in a dialog: the reading order is the keyboard order, and each step moves the focus to its heading (`Stepper` marks the current one with `aria-current="step"`).
+
+1. **Welcome**: set it up, see the demo (no key needed) or later; the consent to usage statistics below, unticked, never blocks.
+2. **Connect**: provider, key guide and key on one screen. One button tests the typed key for real, saves provider, key, account ID and model together only if the provider accepted them, and goes on. The recommended model is already chosen; the table of models opens on demand.
+3. **Protect**: one switch per available Source, forms and comments first and on by default when nothing is on yet. `GET sortcapy/v1/onboarding/estimate` gives what each received over 30 days (`Source::recent_count()`, API 1.5), what already waits there, and the most one item should cost: mean input tokens of the stored decisions (350 until there are some) × unit price, plus 50 %. No provider is called for it. `POST sortcapy/v1/onboarding` with `sources` turns the chosen ones on, and the others off, in one request.
+4. **All set**: what is on, and one click to sort the comments that were already waiting (a normal bulk job).
+
+No redirect on activation (discouraged on wordpress.org): `Admin\Notices::setup()` shows a notice on the Plugins screen and the Overview instead, dismissed per user (user meta, nonce); setting the assistant back to `pending` shows it again.
+
+### Anonymous usage statistics (opt-in)
+
+Off until someone with `manage_sortcapy` ticks the box; one choice per site (`sortcapy_usage`: `enabled`, `heard`), so each site of a network decides for itself.
+
+- **Content** (`Usage\UsageReport`): SortCapy, WordPress and PHP versions (major.minor for the last two), language, assistant status, whether a key exists, the answer to "How did you hear about SortCapy?", provider and model, the core Sources that are on, how many custom or third-party ones without their name, bulk jobs, shadow model and weekly e-mail in use, and decisions and corrections of the last 7 days as ranges (`1-100`, `101-1000`…). No text, name, address, URL, key nor identifier: two summaries of one site cannot be linked.
+- **Send** (`Usage\UsageSender`): one single Action Scheduler action (`sortcapy_usage_send`, WP-Cron without it), the first one day after the consent, then weekly. The consent is checked when planning and again when sending; refusing cancels the action at once. A failed send is dropped. The user agent is `SortCapy`: WordPress' own contains the site's address. Sites whose environment type is `local` or `development` send nothing, and neither does a build whose `UsageSender::COLLECTION` is empty.
+- **Where**: `https://sortcapy.romain-sonnet.fr/plugin/usage`, SortCapy's website, which neither records nor passes on the sender's address.
+- **REST**: `GET|POST /sortcapy/v1/usage` returns the choice and `preview`, the exact body a send would have now ("See what is sent"). `UsageTest` checks that no request leaves without consent and that the body names nothing of the site.
 
 ### Demo mode
 
@@ -664,7 +690,7 @@ Details, schemas and client setup: [abilities.md](abilities.md).
 SortCapy is presented as smart anti-spam for contact forms and comments that also sorts each message by intent and routes it ("They filter, SortCapy understands"); AI comes second. The core does not change; this work moves the order of things and adds two form features.
 
 - **Texts.** README.md (and a French README.fr.md), readme.txt (title "SortCapy – Smart Anti-Spam & Form Sorting", which is also the `Plugin Name`, five tags), the plugin description and the admin speak of spam checks, sorting and routing. Everyday words say "check" or "sort" (Clean up existing content, Check again, Not checked yet); posts and products keep "classify", and so do the REST descriptions and the abilities, which are developer and agent interfaces. requestUtils finds a plugin by its name in kebab case, and the REST API escapes the "&" of that name: the E2E tests turn SortCapy on and off by its file (`PUT /wp/v2/plugins/sortcapy/sortcapy`).
-- **Order.** `Plugin::register_sources()` registers the forms first, then comments and reviews, registrations and communities, then posts, products and orders: every list of Sources follows (Sources, Bulk, the review filters, the assistant's estimate). `Sources\SourceGroup` gives each Source its group, exposed as `group` by `GET /sources`; SortCapy > Integrations shows one titled section per group, and `#forms`, `#comments`… scroll to it once the Sources are loaded. The setup assistant ends on two choices, Contact forms (with the form plugins found) and Comments, which open that page at their group; nothing is turned on from the assistant.
+- **Order.** `Plugin::register_sources()` registers the forms first, then comments and reviews, registrations and communities, then posts, products and orders: every list of Sources follows (Sources, Bulk, the review filters, the assistant's estimate). `Sources\SourceGroup` gives each Source its group, exposed as `group` by `GET /sources`; SortCapy > Integrations shows one titled section per group, and `#forms`, `#comments`… scroll to it once the Sources are loaded. The setup assistant shows forms and comments first, by the same groups.
 - **Dashboard.** `Review\Stats::report()` adds `spam` (`stopped`: decisions of a `spam` or `bot` category applied automatically; `held`: the same categories suggested or waiting for review) and `by_category` (per Source and category, in registration order), both read from the daily groups already loaded. The Dashboard starts with a "Spam stopped" card and a "Messages by category" table, before the decisions, accuracy, cost and latency tiles. The demo mode builds figures that add up.
 - **Complaint.** A sixth default category of the form Sources. No migration: a Source never saved takes the defaults from the code, a saved Source keeps its categories. Its questions, and so its `prompt_version`, change for the Sources that take it, whose calibration then starts from a new version.
 - **Form labels (Source API 1.8, no new version).** `FormSource` accepts labels (Urgent in one click): the name before the category in the notification subject, the addresses added to its recipients once each, a signed `sortcapy.form_entry_labelled` webhook; never on spam, outages or bulk jobs. See [sources.md](sources.md#form-labels-source-api-18).
@@ -790,7 +816,7 @@ A custom Source is created in the admin and fed by a PHP function, REST or an ab
 
 ## The Source catalog
 
-SortCapy > Catalog lists Source plugins by other developers and installs them through WordPress itself. It adds no Source API version. Details, rules and the submission process: [docs/catalog.md](catalog.md).
+The Add button of SortCapy > Integrations lists Source plugins by other developers and installs them through WordPress itself. It adds no Source API version. Details, rules and the submission process: [docs/catalog.md](catalog.md).
 
 - **The list ships with the plugin.** `catalog/sources.json` (empty at launch) is read by `Catalog\Catalog` and checked entry by entry by `Catalog\Entry` (a wordpress.org slug, plain texts with a maximum length, Source ids, `min_api`); an invalid entry is left out whole. The `sortcapy/catalog/entries` filter adds entries with the same checks. No download: a remote list would be an external service and fall under guideline 8 ("regularly updated lists of data").
 - **WordPress installs.** The screen calls core's `POST /wp/v2/plugins { slug, status: "inactive" }`, then, on a second click, `POST /wp/v2/plugins/{plugin} { status: "active" }`. SortCapy has no upgrader code. Core checks `install_plugins`, which `map_meta_cap()` refuses with `DISALLOW_FILE_MODS` and, on a network, to anyone but a super admin (WordPress 7.1, `capabilities.php`), and `activate_plugins`. Activation on a network is per site; network activation stays in Network Admin > Plugins.
@@ -824,7 +850,7 @@ Sources: [Google Decisions API](https://aistudio.google.com/docs/decisions-api.m
 
 ### Model facts and the model choice
 
-Each `Model` now carries its output price, the inputs the provider documents for it (`InputType`: text, image, audio, video, pdf; SortCapy sends images where `Model::$images` says so) and `zero_data_retention`. `GET /sortcapy/v1/settings` returns them per model (`output_price`, `inputs`, `zero_data_retention`), and `wp sortcapy provider list` shows them. In Settings and in the setup assistant, the model choice is a table (`DataTable` with a radio per row): model and recommended badge, input and output price per million tokens, context, accepted inputs, and a note per family. Prices were already per model (`Settings::price()`, `nanos_per_token()`): estimates, bulk costs and the cost of a request without a provider cost all use the selected model's price, and the Cost tile adds up the cost stored with each decision.
+Each `Model` now carries its output price, the inputs the provider documents for it (`InputType`: text, image, audio, video, pdf; SortCapy sends images where `Model::$images` says so) and `zero_data_retention`. `GET /sortcapy/v1/settings` returns them per model (`output_price`, `inputs`, `zero_data_retention`), and `wp sortcapy provider list` shows them. In Settings, and on demand in the setup assistant, the model choice is a table (`DataTable` with a radio per row): model and recommended badge, input and output price per million tokens, context, accepted inputs, and a note per family. Prices were already per model (`Settings::price()`, `nanos_per_token()`): estimates, bulk costs and the cost of a request without a provider cost all use the selected model's price, and the Cost tile adds up the cost stored with each decision.
 
 ### Refused keys pause the calls
 
