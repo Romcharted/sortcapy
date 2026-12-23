@@ -11,19 +11,19 @@ import {
 	useState,
 	type ReactNode,
 } from 'react';
-import { CircleAlert, Loader2 } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 
 /**
  * WordPress dependencies
  */
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
  */
+import { SaveBar } from '@/components/SaveBar';
 import { useToast } from '@/components/Toaster';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { useLeaveWarning } from '@/hooks/useLeaveWarning';
 import { errorMessage } from '@/lib/errors';
@@ -222,12 +222,6 @@ export function SaveForm( {
 		toast( { title: __( 'Settings saved.', 'sortcapy' ) } );
 	};
 
-	const countText = sprintf(
-		/* translators: %d: number of settings. */
-		_n( '%d unsaved change', '%d unsaved changes', count, 'sortcapy' ),
-		count
-	);
-
 	return (
 		<form
 			noValidate
@@ -240,79 +234,28 @@ export function SaveForm( {
 			} }
 		>
 			{ children }
-			<span role="status" className="sc:sr-only">
-				{ count > 0 && countText }
-			</span>
-			{ count > 0 && (
-				<div
-					role="group"
-					aria-label={ __( 'Unsaved changes', 'sortcapy' ) }
-					className="sc:sticky sc:bottom-3 sc:z-10 sc:flex sc:flex-col sc:gap-3 sc:rounded-xl sc:border sc:bg-card sc:p-3 sc:shadow-lg"
-					data-testid="sortcapy-save-bar"
-				>
-					{ failure && <SaveFailure failure={ failure } /> }
-					<div className="sc:flex sc:flex-wrap sc:items-center sc:gap-x-4 sc:gap-y-2">
-						<div className="sc:flex sc:min-w-0 sc:flex-1 sc:basis-52 sc:flex-col sc:gap-0.5 sc:text-sm">
-							<span className="sc:font-medium">
-								{ countText }
-							</span>
-							{ blocked ? (
-								<span className="sc:text-destructive">
-									{ sprintf(
-										/* translators: 1: name of a group of settings, 2: what is wrong in it. */
-										__( '%1$s: %2$s', 'sortcapy' ),
-										blocked.name,
-										blocked.problem ?? ''
-									) }{ ' ' }
-									{ blocked.section !== section && (
-										<button
-											type="button"
-											className="sc:min-h-6 sc:cursor-pointer sc:border-0 sc:bg-transparent sc:p-0 sc:text-sm sc:text-primary sc:underline sc:underline-offset-4"
-											onClick={ () =>
-												onOpen( blocked.section )
-											}
-										>
-											{ __( 'Show it', 'sortcapy' ) }
-										</button>
-									) }
-								</span>
-							) : (
-								<span className="sc:text-muted-foreground">
-									{ waiting
-										.map( ( part ) => part.name )
-										.join( ', ' ) }
-								</span>
-							) }
-						</div>
-						<div className="sc:flex sc:gap-2">
-							<Button
-								type="button"
-								variant="ghost"
-								className="sc:max-sm:h-11"
-								disabled={ saving }
-								onClick={ discard.close }
-							>
-								{ __( 'Discard', 'sortcapy' ) }
-							</Button>
-							<Button
-								type="submit"
-								className="sc:max-sm:h-11"
-								// Not disabled while saving: it keeps the focus.
-								aria-disabled={ saving }
-								disabled={ blocked !== undefined }
-							>
-								{ saving && (
-									<Loader2
-										className="sc:animate-spin"
-										aria-hidden="true"
-									/>
-								) }
-								{ __( 'Save', 'sortcapy' ) }
-							</Button>
-						</div>
-					</div>
-				</div>
-			) }
+			<SaveBar
+				changes={ count }
+				detail={ waiting.map( ( part ) => part.name ).join( ', ' ) }
+				problem={
+					blocked
+						? sprintf(
+								/* translators: 1: name of a group of settings, 2: what is wrong in it. */
+								__( '%1$s: %2$s', 'sortcapy' ),
+								blocked.name,
+								blocked.problem ?? ''
+							)
+						: null
+				}
+				onFix={
+					blocked && blocked.section !== section
+						? () => onOpen( blocked.section )
+						: undefined
+				}
+				error={ failure && <SaveFailure failure={ failure } /> }
+				busy={ saving }
+				onDiscard={ discard.close }
+			/>
 			{ discard.question }
 		</form>
 	);

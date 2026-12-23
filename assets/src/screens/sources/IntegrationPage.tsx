@@ -21,6 +21,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { resetSource, updateSource, type SourceInfo } from '@/api/sources';
 import { Page } from '@/components/Page';
 import { useToast } from '@/components/Toaster';
+import { SaveBar } from '@/components/SaveBar';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -46,7 +47,6 @@ import { focusTitle } from './focusTitle';
 import { followInPage } from './IntegrationItem';
 import { installUrl, statusOf } from './integrations';
 import { LabelsTab } from './LabelsTab';
-import { SaveBar } from './SaveBar';
 import { SensitivityTab } from './SensitivityTab';
 import { EVERY, hasEvery } from './SourceFields';
 import type { Blocker } from './useRoute';
@@ -308,7 +308,7 @@ export function IntegrationPage( {
 						<AlertDescription>{ error }</AlertDescription>
 					</Alert>
 				) }
-				{ ! missing && dirty && (
+				{ ! missing && (
 					<SaveBar
 						changes={ changes }
 						problem={ problem?.message ?? null }
@@ -317,7 +317,16 @@ export function IntegrationPage( {
 								? () => onTab( problem.tab )
 								: undefined
 						}
-						error={ error }
+						error={
+							error && (
+								<Alert variant="destructive">
+									<CircleAlert aria-hidden="true" />
+									<AlertDescription>
+										{ error }
+									</AlertDescription>
+								</Alert>
+							)
+						}
 						busy={ busy }
 						onDiscard={ () => {
 							setDraft( saved );
