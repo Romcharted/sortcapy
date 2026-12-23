@@ -4,7 +4,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
-import type { MonthlyEstimate } from '@/api/onboarding';
+import type { SiteEstimate } from '@/api/onboarding';
 import type {
 	KeyDescription,
 	ModelInfo,
@@ -148,21 +148,52 @@ function settings(
 	};
 }
 
-const estimate: MonthlyEstimate = {
+const estimate: SiteEstimate = {
 	days: 30,
 	sources: [
-		{ id: 'comments', label: 'Comments', count: 1200 },
-		{ id: 'cf7', label: 'Contact Form 7', count: null },
+		{
+			id: 'cf7',
+			label: 'Contact Form 7',
+			group: 'forms',
+			enabled: false,
+			count: null,
+			waiting: null,
+		},
+		{
+			id: 'comments',
+			label: 'Comments',
+			group: 'comments',
+			enabled: false,
+			count: 1200,
+			waiting: 6,
+		},
+		{
+			id: 'registrations',
+			label: 'Registrations',
+			group: 'community',
+			enabled: false,
+			count: 3,
+			waiting: null,
+		},
 	],
-	total: 1200,
-	tokens: 350,
-	tokens_measured: false,
-	price: 0.042,
-	provider: 'OpenRouter',
-	model: 'typesafe/jev-1.14',
-	per_request: 1,
-	low_nanos: 8820000,
-	high_nanos: 26460000,
+	item_nanos: 22050,
+};
+
+const usage = {
+	enabled: false,
+	heard: '',
+	endpoint: 'https://example.com/usage',
+	preview: { payload: { data: { sortcapy: '1.0.0' } } },
+};
+
+const accepted = {
+	ok: true,
+	provider: 'openrouter',
+	model_requested: 'typesafe/jev-1.14',
+	model_served: 'typesafe/jev-1.14-20261014',
+	latency_ms: 340,
+	usage: { input_tokens: 290, output_tokens: 3, cost: 0.000012 },
+	error: null,
 };
 
 type Call = { path: string; method?: string; data?: Record< string, unknown > };
@@ -194,53 +225,50 @@ describe( 'SetupAssistant', () => {
 		mockedApiFetch.mockReset();
 	} );
 
-	it( 'goes from the welcome to the end with the keyboard', async () => {
+	/**
+	 * A site with a key already accepted, opened on the "Protect" step.
+	 * @param user
+	 * @param found
+	 * @param more
+	 */
+	async function openProtect(
+		user: ReturnType< typeof userEvent.setup >,
+		found: SiteEstimate = estimate,
+		more: Parameters< typeof routeApi >[ 0 ] = {}
+	) {
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => settings( true ),
+			'POST /sortcapy/v1/settings/test-key': () => accepted,
+			'GET /sortcapy/v1/onboarding/estimate': () => found,
+			'POST /sortcapy/v1/onboarding': () => ( {
+				status: 'done',
+				needed: false,
+			} ),
+			...more,
+		} );
+		render( <App screen="home" onboarding /> );
+		await user.click( screen.getByTestId( 'sortcapy-setup-start' ) );
+		await user.click( await screen.findByTestId( 'sortcapy-setup-test' ) );
+		await screen.findByTestId( 'sortcapy-setup-next' );
+	}
+
+	it( 'goes from the welcome to sorting that is on', async () => {
 		const user = userEvent.setup();
 		let saved = false;
+		const go = vi.spyOn( page, 'go' ).mockImplementation( () => {} );
 		routeApi( {
 			'GET /sortcapy/v1/settings': () => settings( saved ),
-			'POST /sortcapy/v1/settings/test-key': () => ( {
-				ok: true,
-				provider: 'openrouter',
-				model_requested: 'typesafe/jev-1.14',
-				model_served: 'typesafe/jev-1.14-20261014',
-				latency_ms: 340,
-				usage: { input_tokens: 290, output_tokens: 3, cost: 0.000012 },
-				error: null,
-			} ),
+			'POST /sortcapy/v1/settings/test-key': () => accepted,
 			'POST /sortcapy/v1/settings': () => {
 				saved = true;
 				return settings( true );
 			},
 			'GET /sortcapy/v1/onboarding/estimate': () => estimate,
-			'POST /sortcapy/v1/onboarding': ( call ) => ( {
-				status: call.data?.status,
+			'POST /sortcapy/v1/onboarding': () => ( {
+				status: 'done',
 				needed: false,
 			} ),
-			'GET /sortcapy/v1/sources': () => ( {
-				has_key: true,
-				rejected: [],
-				sources: [
-					{
-						id: 'cf7',
-						label: 'Contact Form 7',
-						group: 'forms',
-						available: true,
-					},
-					{
-						id: 'wpforms',
-						label: 'WPForms',
-						group: 'forms',
-						available: false,
-					},
-					{
-						id: 'comments',
-						label: 'Comments',
-						group: 'comments',
-						available: true,
-					},
-				],
-			} ),
+			'POST /sortcapy/v1/jobs': () => ( { id: 1 } ),
 		} );
 		render( <App screen="home" onboarding /> );
 
@@ -252,84 +280,144 @@ describe( 'SetupAssistant', () => {
 			within( steps ).getByText( 'Welcome' ).closest( 'li' )
 		).toHaveAttribute( 'aria-current', 'step' );
 
-		// Welcome: the first button is "Set up SortCapy".
+		// Welcome: the first button starts.
 		await user.tab();
 		expect( screen.getByTestId( 'sortcapy-setup-start' ) ).toHaveFocus();
 		await user.keyboard( '{Enter}' );
 
-		// Provider: the focus moves to the step heading.
-		const heading = await screen.findByTestId( 'sortcapy-setup-heading' );
-		await waitFor( () => expect( heading ).toHaveFocus() );
-		expect( heading ).toHaveTextContent( 'Provider' );
-		await user.click( await screen.findByTestId( 'sortcapy-setup-next' ) );
-
-		// Guide: official links only, opened in a new tab.
-		const links = await screen.findAllByRole( 'link' );
-		for ( const link of links ) {
+		// Connect: official links only, opened in a new tab.
+		await screen.findByLabelText( 'API key' );
+		for ( const link of screen.getAllByRole( 'link' ) ) {
 			expect( link.getAttribute( 'href' ) ).toMatch(
 				/^https:\/\/openrouter\.ai(\/|$)/
 			);
 			expect( link ).toHaveAttribute( 'target', '_blank' );
 		}
-		await user.click(
-			screen.getByRole( 'button', { name: 'I have my key' } )
-		);
 
-		// Key: tested first, saved only once the provider accepted it.
-		await user.type( await screen.findByLabelText( 'API key' ), FAKE_KEY );
-		expect( screen.getByTestId( 'sortcapy-setup-next' ) ).toBeDisabled();
-		await user.click( screen.getByTestId( 'sortcapy-setup-test' ) );
+		// Tested first, saved only once the provider accepted it.
+		expect( screen.getByTestId( 'sortcapy-setup-test' ) ).toBeDisabled();
+		await user.type( screen.getByLabelText( 'API key' ), FAKE_KEY );
+		await user.keyboard( '{Enter}' );
 		await waitFor( () =>
-			expect( screen.getByTestId( 'sortcapy-setup-next' ) ).toBeEnabled()
+			expect(
+				screen.getByTestId( 'sortcapy-setup-heading' )
+			).toHaveTextContent( 'What should be sorted?' )
 		);
+		expect( screen.getByTestId( 'sortcapy-setup-heading' ) ).toHaveFocus();
 		expect(
 			calls( 'POST', '/sortcapy/v1/settings/test-key' )[ 0 ]?.data
 		).toEqual( { provider: 'openrouter', api_key: FAKE_KEY } );
 		expect( calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data ).toEqual( {
 			api_key: FAKE_KEY,
 		} );
-		await user.click( screen.getByTestId( 'sortcapy-setup-next' ) );
 
-		// Cost: range, model, price and the one-item-per-request assumption.
+		// Protect: forms and comments are on, the rest is one click away.
 		expect(
-			await screen.findByTestId( 'sortcapy-setup-cost' )
-		).toHaveTextContent( /\$0\.00882 to \$0\.0265 per month/ );
-		expect( screen.getByText( /typesafe\/jev-1\.14/ ) ).toBeInTheDocument();
+			await screen.findByRole( 'switch', { name: /Comments/ } )
+		).toBeChecked();
 		expect(
-			screen.getByText( /one item per request/ )
-		).toBeInTheDocument();
-		expect( screen.getByText( 'Not counted' ) ).toBeInTheDocument();
-		await user.click( screen.getByTestId( 'sortcapy-setup-next' ) );
-
-		// Done: contact forms and comments first, the others one click away.
-		const go = vi.spyOn( page, 'go' ).mockImplementation( () => {} );
+			screen.getByRole( 'switch', { name: /Contact Form 7/ } )
+		).toBeChecked();
 		expect(
-			await screen.findByTestId( 'sortcapy-setup-sources' )
-		).toHaveTextContent( 'Other sources' );
-		const forms = screen.getByTestId( 'sortcapy-setup-forms' );
-		expect(
-			await within( forms ).findByText(
-				/Found on this site: Contact Form 7./
-			)
-		).toBeInTheDocument();
+			screen.queryByRole( 'switch', { name: /Registrations/ } )
+		).toBeNull();
 		await user.click(
-			within( forms ).getByRole( 'button', {
-				name: 'Protect: Contact forms',
+			screen.getByRole( 'button', { name: 'Show 1 more integration' } )
+		);
+		expect(
+			screen.getByRole( 'switch', { name: /Registrations/ } )
+		).not.toBeChecked();
+		expect( screen.getByTestId( 'sortcapy-setup-cost' ) ).toHaveTextContent(
+			'Less than $0.03 a month, based on your last 30 days.'
+		);
+		await user.click(
+			screen.getByRole( 'button', { name: 'Turn on sorting' } )
+		);
+
+		// Done: both are really on, and the waiting comments can follow.
+		expect(
+			await screen.findByRole( 'heading', { name: 'Sorting is on' } )
+		).toHaveFocus();
+		expect( calls( 'POST', '/sortcapy/v1/onboarding' )[ 0 ]?.data ).toEqual(
+			{ status: 'done', sources: [ 'cf7', 'comments' ] }
+		);
+		expect(
+			screen.getByText( /Contact Form 7, Comments/ )
+		).toBeInTheDocument();
+		expect( screen.getByText( /less than \$0\.01\./ ) ).toBeInTheDocument();
+		await user.click(
+			screen.getByRole( 'button', {
+				name: 'Also sort the 6 comments waiting',
 			} )
 		);
-		expect( go ).toHaveBeenCalledWith(
-			'admin.php?page=sortcapy-sources#forms'
+		await waitFor( () =>
+			expect( go ).toHaveBeenCalledWith( 'admin.php?page=sortcapy-bulk' )
 		);
-		await user.click(
-			screen.getByRole( 'button', { name: 'Protect: Comments' } )
-		);
-		expect( go ).toHaveBeenLastCalledWith(
-			'admin.php?page=sortcapy-sources#comments'
+		expect( calls( 'POST', '/sortcapy/v1/jobs' )[ 0 ]?.data ).toMatchObject(
+			{ source: 'comments', status: 'pending', unclassified: true }
 		);
 		go.mockRestore();
+	} );
+
+	it( 'keeps what is already on', async () => {
+		const user = userEvent.setup();
+		await openProtect( user, {
+			...estimate,
+			sources: estimate.sources.map( ( source ) => ( {
+				...source,
+				enabled: source.id === 'registrations',
+			} ) ),
+		} );
+
+		expect(
+			screen.getByRole( 'switch', { name: /Registrations/ } )
+		).toBeChecked();
+		expect(
+			screen.getByRole( 'switch', { name: /Contact Form 7/ } )
+		).not.toBeChecked();
+		await user.click( screen.getByRole( 'switch', { name: /Comments/ } ) );
+		await user.click( screen.getByTestId( 'sortcapy-setup-next' ) );
+
+		await screen.findByRole( 'heading', { name: 'Sorting is on' } );
 		expect( calls( 'POST', '/sortcapy/v1/onboarding' )[ 0 ]?.data ).toEqual(
-			{ status: 'done' }
+			{ status: 'done', sources: [ 'registrations', 'comments' ] }
 		);
+	} );
+
+	it( 'gives an example on a new site, and can end with nothing on', async () => {
+		const user = userEvent.setup();
+		await openProtect( user, {
+			...estimate,
+			sources: [ { ...estimate.sources[ 1 ]!, count: 0, waiting: 0 } ],
+		} );
+
+		expect( screen.getByTestId( 'sortcapy-setup-cost' ) ).toHaveTextContent(
+			'Example: 1,000 messages cost less than $0.03.'
+		);
+		await user.click( screen.getByRole( 'switch', { name: /Comments/ } ) );
+		await user.click(
+			screen.getByRole( 'button', { name: 'Continue without sorting' } )
+		);
+		expect(
+			await screen.findByRole( 'heading', {
+				name: 'SortCapy is connected',
+			} )
+		).toBeInTheDocument();
+	} );
+
+	it( 'stays on the step when an integration cannot be turned on', async () => {
+		const user = userEvent.setup();
+		await openProtect( user, estimate, {
+			'POST /sortcapy/v1/onboarding': () =>
+				Promise.reject( new Error( 'Server error' ) ),
+		} );
+		await user.click( screen.getByTestId( 'sortcapy-setup-next' ) );
+
+		expect( await screen.findByRole( 'alert' ) ).toBeInTheDocument();
+		expect( screen.getByTestId( 'sortcapy-setup-next' ) ).toBeEnabled();
+		expect(
+			screen.getByTestId( 'sortcapy-setup-heading' )
+		).toHaveTextContent( 'What should be sorted?' );
 	} );
 
 	it( 'does not save a key the provider refused', async () => {
@@ -337,11 +425,9 @@ describe( 'SetupAssistant', () => {
 		routeApi( {
 			'GET /sortcapy/v1/settings': () => settings(),
 			'POST /sortcapy/v1/settings/test-key': () => ( {
+				...accepted,
 				ok: false,
-				provider: 'openrouter',
-				model_requested: 'typesafe/jev-1.14',
 				model_served: null,
-				latency_ms: 120,
 				usage: null,
 				error: {
 					code: 'authentication',
@@ -353,10 +439,6 @@ describe( 'SetupAssistant', () => {
 		render( <App screen="home" onboarding /> );
 
 		await user.click( screen.getByTestId( 'sortcapy-setup-start' ) );
-		await user.click( await screen.findByTestId( 'sortcapy-setup-next' ) );
-		await user.click(
-			await screen.findByRole( 'button', { name: 'I have my key' } )
-		);
 		await user.type( await screen.findByLabelText( 'API key' ), FAKE_KEY );
 		await user.click( screen.getByTestId( 'sortcapy-setup-test' ) );
 
@@ -364,73 +446,96 @@ describe( 'SetupAssistant', () => {
 			await screen.findByText( 'OpenRouter refused the key.' )
 		).toBeInTheDocument();
 		expect( calls( 'POST', '/sortcapy/v1/settings' ) ).toHaveLength( 0 );
-		expect( screen.getByTestId( 'sortcapy-setup-next' ) ).toBeDisabled();
+		expect( screen.getByLabelText( 'API key' ) ).toBeInTheDocument();
 	} );
 
-	it( 'asks Cloudflare for the account ID and the model', async () => {
+	it( 'asks Cloudflare for the account ID and saves all at once', async () => {
 		const user = userEvent.setup();
 		routeApi( {
 			'GET /sortcapy/v1/settings': () => settings(),
-			'POST /sortcapy/v1/settings/test-key': () => ( {
-				ok: true,
-				provider: 'cloudflare',
-				model_requested: '@cf/cloudflare/clef-flash',
-				model_served: 'clef-flash',
-				latency_ms: 210,
-				usage: { input_tokens: 269, output_tokens: 0, cost: null },
-				error: null,
-			} ),
-			'POST /sortcapy/v1/settings': ( call ) =>
-				call.data?.provider
-					? settings( false, 'cloudflare' )
-					: settings( true, 'cloudflare', ACCOUNT_ID ),
+			'POST /sortcapy/v1/settings/test-key': () => accepted,
+			'POST /sortcapy/v1/settings': () =>
+				settings( true, 'cloudflare', ACCOUNT_ID ),
+			'GET /sortcapy/v1/onboarding/estimate': () => estimate,
 		} );
 		render( <App screen="home" onboarding /> );
 
 		await user.click( screen.getByTestId( 'sortcapy-setup-start' ) );
+		await screen.findByLabelText( 'API key' );
+		expect( screen.queryByRole( 'radio', { name: /Vercel/ } ) ).toBeNull();
 		await user.click(
-			await screen.findByRole( 'radio', { name: /^Cloudflare/ } )
+			screen.getByRole( 'button', { name: 'Other providers' } )
 		);
-		await user.click( screen.getByTestId( 'sortcapy-setup-next' ) );
-		expect( calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data ).toEqual( {
-			provider: 'cloudflare',
-		} );
+		await user.click(
+			screen.getByRole( 'radio', { name: /^Cloudflare/ } )
+		);
 
-		// Guide: Cloudflare's own steps and pages, not Vercel's.
+		// Cloudflare's own steps and pages.
 		expect(
-			await screen.findByText( /Workers AI › Read/ )
+			await screen.findByText( /Workers AI › Read, and copy/ )
 		).toBeInTheDocument();
 		for ( const link of screen.getAllByRole( 'link' ) ) {
 			expect( link.getAttribute( 'href' ) ).toMatch(
 				/^https:\/\/(dash|developers)\.cloudflare\.com(\/|$)/
 			);
 		}
+		// The recommended model is chosen; the others are one click away.
+		expect( screen.queryByRole( 'table' ) ).toBeNull();
 		await user.click(
-			screen.getByRole( 'button', { name: 'I have my key' } )
+			screen.getByRole( 'button', { name: 'Choose another model' } )
 		);
+		expect( screen.getByRole( 'table' ) ).toBeInTheDocument();
 
-		// Key: nothing can be tested without a valid account ID.
-		await user.type( await screen.findByLabelText( 'API key' ), FAKE_KEY );
+		// Nothing can be tested without a valid account ID.
+		await user.type( screen.getByLabelText( 'API key' ), FAKE_KEY );
 		expect( screen.getByTestId( 'sortcapy-setup-test' ) ).toBeDisabled();
 		await user.type(
 			screen.getByLabelText( 'Account ID' ),
 			ACCOUNT_ID.toUpperCase()
 		);
-		expect( screen.getByTestId( 'sortcapy-setup-test' ) ).toBeEnabled();
 		await user.click( screen.getByTestId( 'sortcapy-setup-test' ) );
-		await waitFor( () =>
-			expect( screen.getByTestId( 'sortcapy-setup-next' ) ).toBeEnabled()
-		);
+		await screen.findByTestId( 'sortcapy-setup-next' );
+		const typed = { api_key: FAKE_KEY, account_id: ACCOUNT_ID };
 		expect(
 			calls( 'POST', '/sortcapy/v1/settings/test-key' )[ 0 ]?.data
-		).toEqual( {
+		).toEqual( { provider: 'cloudflare', ...typed } );
+		expect( calls( 'POST', '/sortcapy/v1/settings' )[ 0 ]?.data ).toEqual( {
 			provider: 'cloudflare',
-			api_key: FAKE_KEY,
-			account_id: ACCOUNT_ID,
+			...typed,
 		} );
-		expect( calls( 'POST', '/sortcapy/v1/settings' )[ 1 ]?.data ).toEqual( {
-			api_key: FAKE_KEY,
-			account_id: ACCOUNT_ID,
+	} );
+
+	it( 'asks for the consent to statistics without ticking it', async () => {
+		const user = userEvent.setup();
+		routeApi( {
+			'GET /sortcapy/v1/settings': () => settings(),
+			'GET /sortcapy/v1/usage': () => usage,
+			'POST /sortcapy/v1/usage': ( call ) => ( {
+				...usage,
+				...call.data,
+			} ),
+		} );
+		render( <App screen="home" onboarding /> );
+
+		const box = await screen.findByRole( 'checkbox', {
+			name: 'Share anonymous usage statistics',
+		} );
+		expect( box ).not.toBeChecked();
+		await user.click(
+			screen.getByRole( 'button', { name: 'See what is sent' } )
+		);
+		expect(
+			within( screen.getByRole( 'dialog' ) ).getByText(
+				/"sortcapy": "1\.0\.0"/
+			)
+		).toBeInTheDocument();
+		await user.keyboard( '{Escape}' );
+		expect( calls( 'POST', '/sortcapy/v1/usage' ) ).toHaveLength( 0 );
+
+		await user.click( box );
+		await waitFor( () => expect( box ).toBeChecked() );
+		expect( calls( 'POST', '/sortcapy/v1/usage' )[ 0 ]?.data ).toEqual( {
+			enabled: true,
 		} );
 	} );
 

@@ -159,27 +159,47 @@ final class DemoOnboardingRouteTest extends TestCase {
 		$this->assertSame( 400, $this->request( 'POST', '/onboarding', array( 'status' => 'nope' ) )->get_status() );
 	}
 
-	public function test_the_monthly_estimate_counts_the_last_30_days_without_calling_a_provider(): void {
+	public function test_the_assistant_turns_on_what_was_chosen(): void {
+		$enabled = fn (): array => array_keys( array_filter( array_column( $this->request( 'GET', '/sources' )->get_data()['sources'], 'enabled', 'id' ) ) );
+		$this->request( 'POST', '/sources/registrations', array( 'enabled' => true ) );
+
+		$this->request( 'POST', '/onboarding', array( 'status' => 'skipped' ) );
+		$this->assertSame( array( 'registrations' ), $enabled(), 'Nothing changes without a list.' );
+
+		$done = $this->request(
+			'POST',
+			'/onboarding',
+			array(
+				'status'  => 'done',
+				'sources' => array( 'comments', 'unknown' ),
+			)
+		);
+		$this->assertSame( 200, $done->get_status() );
+		$this->assertSame( array( 'comments' ), $enabled() );
+	}
+
+	public function test_the_estimate_describes_the_site_without_calling_a_provider(): void {
 		$post = self::factory()->post->create();
 		self::factory()->comment->create_many( 4, array( 'comment_post_ID' => $post ) );
 		self::factory()->comment->create(
 			array(
-				'comment_post_ID' => $post,
-				'comment_date'    => gmdate( 'Y-m-d H:i:s', time() - 60 * DAY_IN_SECONDS ),
+				'comment_post_ID'  => $post,
+				'comment_date'     => gmdate( 'Y-m-d H:i:s', time() - 60 * DAY_IN_SECONDS ),
+				'comment_approved' => '0',
 			)
 		);
+		$this->request( 'POST', '/sources/comments', array( 'enabled' => true ) );
 
 		$data = $this->request( 'GET', '/onboarding/estimate' )->get_data();
 		$this->assertSame( 30, $data['days'] );
-		$this->assertSame( 1, $data['per_request'] );
-		$comments = array_values( array_filter( $data['sources'], static fn ( array $source ): bool => 'comments' === $source['id'] ) );
-		$this->assertSame( 4, $comments[0]['count'] );
-		$this->assertGreaterThanOrEqual( 4, $data['total'] );
-		$this->assertSame( 350, $data['tokens'] );
-		$this->assertFalse( $data['tokens_measured'] );
-		$this->assertGreaterThan( 0, $data['high_nanos'] );
-		$this->assertLessThan( $data['high_nanos'], $data['low_nanos'] );
-		$this->assertSame( 'OpenRouter', $data['provider'] );
+		$sources = array_column( $data['sources'], null, 'id' );
+		$this->assertSame( 4, $sources['comments']['count'] );
+		$this->assertSame( 1, $sources['comments']['waiting'], 'Whatever its age.' );
+		$this->assertSame( 'comments', $sources['comments']['group'] );
+		$this->assertTrue( $sources['comments']['enabled'] );
+		$this->assertFalse( $sources['registrations']['enabled'] );
+		// 350 tokens at $0.042 per million, plus half.
+		$this->assertSame( 22050, $data['item_nanos'] );
 	}
 
 	public function test_the_assistant_routes_need_the_capability(): void {

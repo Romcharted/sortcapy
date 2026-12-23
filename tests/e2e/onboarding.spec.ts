@@ -42,6 +42,40 @@ async function resetSite( requestUtils: RequestUtils, onboarding: string ) {
 	} );
 }
 
+interface SourceState {
+	id: string;
+	enabled: boolean;
+}
+
+async function enabledSources(
+	requestUtils: RequestUtils
+): Promise< string[] > {
+	const { sources } = await requestUtils.rest< { sources: SourceState[] } >( {
+		path: '/sortcapy/v1/sources',
+	} );
+	return sources
+		.filter( ( source ) => source.enabled )
+		.map( ( source ) => source.id );
+}
+
+/**
+ * Turns exactly these Sources on.
+ * @param requestUtils
+ * @param ids
+ */
+async function setEnabledSources( requestUtils: RequestUtils, ids: string[] ) {
+	const current = await enabledSources( requestUtils );
+	for ( const id of new Set( [ ...current, ...ids ] ) ) {
+		if ( current.includes( id ) !== ids.includes( id ) ) {
+			await requestUtils.rest( {
+				method: 'POST',
+				path: `/sortcapy/v1/sources/${ id }`,
+				data: { enabled: ids.includes( id ) },
+			} );
+		}
+	}
+}
+
 /**
  * Requests of the routes the demo answers inside the browser.
  * @param page
@@ -61,43 +95,52 @@ function watchDemoRoutes( page: Page ): Request[] {
 }
 
 test.describe( 'Setup assistant', () => {
+	let before: string[] = [];
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		before = await enabledSources( requestUtils );
+	} );
+
 	test.beforeEach( async ( { requestUtils } ) => {
 		await resetSite( requestUtils, 'pending' );
+		await setEnabledSources( requestUtils, [] );
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
 		// Leave the test site as the other specs expect it: set up, no key.
 		await resetSite( requestUtils, 'skipped' );
+		await setEnabledSources( requestUtils, before );
 	} );
 
-	test( 'goes from the welcome to the dashboard with the keyboard', async ( {
+	test( 'goes from the welcome to sorting that is on, with the keyboard', async ( {
 		admin,
 		page,
+		requestUtils,
 	} ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
-		const setup = page.getByTestId( 'sortcapy-setup' );
 		await expect(
-			setup.getByRole( 'heading', { level: 1, name: 'Set up SortCapy' } )
+			page.getByRole( 'heading', { level: 1, name: 'Set up SortCapy' } )
 		).toBeVisible();
+		const setup = page.getByTestId( 'sortcapy-setup' );
 		await expect(
 			setup.locator( 'li[aria-current="step"]' )
 		).toContainText( 'Welcome' );
+		await expect(
+			setup.getByRole( 'checkbox', {
+				name: 'Share anonymous usage statistics',
+			} )
+		).not.toBeChecked();
 		await screenshot( page, 'en-01-welcome' );
 
 		// Every step is reached with the keyboard alone.
 		await setup.getByTestId( 'sortcapy-setup-start' ).focus();
 		await page.keyboard.press( 'Enter' );
 		const heading = setup.getByTestId( 'sortcapy-setup-heading' );
-		await expect( heading ).toHaveText( 'Provider' );
+		await expect( heading ).toHaveText( 'Connect a provider' );
 		await expect( heading ).toBeFocused();
 		await expect(
 			setup.getByRole( 'radio', { name: /OpenRouter/ } )
 		).toBeChecked();
-		await screenshot( page, 'en-02-provider' );
-		await setup.getByTestId( 'sortcapy-setup-next' ).focus();
-		await page.keyboard.press( 'Enter' );
-
-		await expect( heading ).toHaveText( 'Get a key' );
 		const links = setup.locator( 'ol a[target="_blank"]' );
 		await expect( links ).toHaveCount( 3 );
 		for ( const href of await links.evaluateAll( ( items ) =>
@@ -105,64 +148,84 @@ test.describe( 'Setup assistant', () => {
 		) ) {
 			expect( href ).toMatch( /^https:\/\/openrouter\.ai(\/|$)/ );
 		}
-		await screenshot( page, 'en-03-key-guide' );
-		await setup.getByRole( 'button', { name: 'I have my key' } ).focus();
-		await page.keyboard.press( 'Enter' );
-
-		await expect( heading ).toHaveText( 'Test the key' );
-		await setup.getByLabel( 'API key' ).fill( VALID_KEY );
+		await screenshot( page, 'en-02-connect' );
 		await expect(
-			setup.getByTestId( 'sortcapy-setup-next' )
+			setup.getByTestId( 'sortcapy-setup-test' )
 		).toBeDisabled();
-		await setup.getByTestId( 'sortcapy-setup-test' ).focus();
-		await page.keyboard.press( 'Enter' );
-		await expect(
-			setup.getByText( 'Connected to the model' )
-		).toBeVisible();
-		await expect(
-			setup.getByText( /Key saved · fingerprint/ )
-		).toBeVisible();
-		await screenshot( page, 'en-04-key-tested' );
-		await setup.getByTestId( 'sortcapy-setup-next' ).focus();
+		await setup.getByLabel( 'API key' ).fill( VALID_KEY );
 		await page.keyboard.press( 'Enter' );
 
-		await expect( heading ).toHaveText( 'Monthly cost' );
+		await expect( heading ).toHaveText( 'What should be sorted?' );
+		await expect( heading ).toBeFocused();
+		const comments = setup.getByRole( 'switch', { name: /^Comments/ } );
+		await expect( comments ).toBeChecked();
 		await expect(
 			setup.getByTestId( 'sortcapy-setup-cost' )
-		).toContainText( 'per month' );
-		await expect( setup.getByText( /one item per request/ ) ).toBeVisible();
-		await expect( setup.getByText( /typesafe\/jev-1\.16/ ) ).toBeVisible();
-		await screenshot( page, 'en-05-monthly-cost' );
+		).toContainText( 'ess than' );
+		await screenshot( page, 'en-03-protect' );
 		await setup.getByTestId( 'sortcapy-setup-next' ).focus();
 		await page.keyboard.press( 'Enter' );
 
-		await expect( heading ).toHaveText( 'Done' );
-		await screenshot( page, 'en-06-done' );
-		await setup
-			.getByRole( 'button', { name: 'Go to the dashboard' } )
-			.click();
-		await expect( page.getByTestId( 'sortcapy-overview' ) ).toBeVisible();
+		await expect( heading ).toHaveText( 'Sorting is on' );
+		await expect( heading ).toBeFocused();
+		expect( await enabledSources( requestUtils ) ).toContain( 'comments' );
+		await screenshot( page, 'en-04-done' );
+		await setup.getByRole( 'button', { name: 'Overview' } ).click();
+		await expect( setup ).toHaveCount( 0 );
 
 		// Finished: the assistant does not come back.
 		await page.reload();
 		await expect( page.getByTestId( 'sortcapy-overview' ) ).toBeVisible();
-		await expect( page.getByTestId( 'sortcapy-setup' ) ).toHaveCount( 0 );
+		await expect( setup ).toHaveCount( 0 );
 	} );
 
-	test( 'a wrong key is never saved', async ( { admin, page } ) => {
+	test( 'a wrong key is never saved', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
 		const setup = page.getByTestId( 'sortcapy-setup' );
 		await setup.getByTestId( 'sortcapy-setup-start' ).click();
-		await setup.getByTestId( 'sortcapy-setup-next' ).click();
-		await setup.getByRole( 'button', { name: 'I have my key' } ).click();
 		await setup.getByLabel( 'API key' ).fill( 'sk-e2e-wrong-key-0011' );
 		await setup.getByTestId( 'sortcapy-setup-test' ).click();
 
 		await expect( setup.getByText( 'Connection failed' ) ).toBeVisible();
 		await expect(
-			setup.getByTestId( 'sortcapy-setup-next' )
-		).toBeDisabled();
-		await expect( setup.getByText( /fingerprint/ ) ).toHaveCount( 0 );
+			setup.getByTestId( 'sortcapy-setup-heading' )
+		).toHaveText( 'Connect a provider' );
+		const { key } = await requestUtils.rest< {
+			key: { has_key: boolean };
+		} >( { path: '/sortcapy/v1/settings' } );
+		expect( key.has_key ).toBe( false );
+	} );
+
+	test( 'the consent to statistics is saved and can be taken back', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const enabled = async () =>
+			(
+				await requestUtils.rest< { enabled: boolean } >( {
+					path: '/sortcapy/v1/usage',
+				} )
+			).enabled;
+		await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
+		const box = page.getByRole( 'checkbox', {
+			name: 'Share anonymous usage statistics',
+		} );
+		expect( await enabled() ).toBe( false );
+		await page.getByRole( 'button', { name: 'See what is sent' } ).click();
+		await expect( page.getByRole( 'dialog' ) ).toContainText(
+			'"decisions_7_days"'
+		);
+		await page.keyboard.press( 'Escape' );
+		await box.click();
+		await expect.poll( enabled ).toBe( true );
+		await expect( box ).toBeEnabled();
+		await box.click();
+		await expect.poll( enabled ).toBe( false );
 	} );
 
 	test( 'the Plugins screen points to it until it is dismissed', async ( {
@@ -346,7 +409,6 @@ test.describe( 'French', () => {
 		await screenshot( page, 'fr-01-assistant' );
 
 		await root.getByTestId( 'sortcapy-setup-start' ).click();
-		await root.getByTestId( 'sortcapy-setup-next' ).click();
 		await expect(
 			root.getByText(
 				'Créez un compte OpenRouter gratuit, ou connectez-vous.'

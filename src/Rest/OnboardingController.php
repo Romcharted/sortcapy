@@ -12,7 +12,10 @@ namespace SortCapy\Rest;
 use SortCapy\Admin\Onboarding;
 use SortCapy\Capabilities;
 use SortCapy\Settings\Settings;
+use SortCapy\Sources\BulkSelection;
 use SortCapy\Sources\Registry;
+use SortCapy\Sources\SourceGroup;
+use SortCapy\Sources\SourceSettingsStore;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -21,12 +24,13 @@ use WP_REST_Server;
 
 /**
  * GET|POST /sortcapy/v1/onboarding: whether the assistant is still needed,
- * and its end (done or skipped). GET /sortcapy/v1/onboarding/estimate: the
- * monthly cost of sorting what the site received over the last 30 days.
+ * and its end (done or skipped), with the integrations to turn on. GET /sortcapy/v1/onboarding/estimate: the
+ * integrations found on the site, what each received over the last 30 days,
+ * what waits there already, and the most one item should cost.
  *
- * The estimate is made before any key exists, so it calls no provider: it
- * multiplies the number of items by the mean input tokens of the decisions
- * already stored (or a typical value) and by the unit price.
+ * The estimate calls no provider: the cost of an item is the mean input
+ * tokens of the decisions already stored (or a typical value) times the unit
+ * price, plus a margin.
  */
 final class OnboardingController extends WP_REST_Controller {
 
@@ -42,21 +46,29 @@ final class OnboardingController extends WP_REST_Controller {
 	public const TYPICAL_TOKENS = 350;
 
 	/**
-	 * Relative margin shown around the central estimate.
+	 * Relative margin added to the cost of an item.
 	 */
 	public const MARGIN = 0.5;
 
 	/**
+	 * Bulk selection of the items that wait for moderation, in the
+	 * integrations that have one.
+	 */
+	public const WAITING = 'pending';
+
+	/**
 	 * Builds the controller.
 	 *
-	 * @param Onboarding $onboarding Assistant state.
-	 * @param Registry   $registry   Sources.
-	 * @param Settings   $settings   Settings (price, provider, model).
+	 * @param Onboarding          $onboarding      Assistant state.
+	 * @param Registry            $registry        Sources.
+	 * @param Settings            $settings        Settings (price).
+	 * @param SourceSettingsStore $source_settings Which Sources are on.
 	 */
 	public function __construct(
 		private Onboarding $onboarding,
 		private Registry $registry,
 		private Settings $settings,
+		private SourceSettingsStore $source_settings,
 	) {
 		$this->namespace = HealthController::REST_NAMESPACE;
 		$this->rest_base = 'onboarding';
@@ -81,11 +93,16 @@ final class OnboardingController extends WP_REST_Controller {
 					'callback'            => array( $this, 'update_item' ),
 					'permission_callback' => array( $this, 'permissions_check' ),
 					'args'                => array(
-						'status' => array(
+						'status'  => array(
 							'description' => __( 'How the assistant ended.', 'sortcapy' ),
 							'type'        => 'string',
 							'enum'        => array( Onboarding::DONE, Onboarding::SKIPPED, Onboarding::PENDING ),
 							'required'    => true,
+						),
+						'sources' => array(
+							'description' => __( 'Integrations to turn on; the other ones found on the site are turned off. Nothing changes without this list.', 'sortcapy' ),
+							'type'        => 'array',
+							'items'       => array( 'type' => 'string' ),
 						),
 					),
 				),
@@ -145,6 +162,15 @@ final class OnboardingController extends WP_REST_Controller {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function update_item( $request ) {
+		$chosen = $request->get_param( 'sources' );
+		if ( is_array( $chosen ) ) {
+			foreach ( $this->registry->all() as $source ) {
+				$enabled = in_array( $source->id(), $chosen, true );
+				if ( $this->registry->is_available( $source ) && $enabled !== $this->source_settings->get( $source )->enabled ) {
+					$this->source_settings->update( $source, array( 'enabled' => $enabled ) );
+				}
+			}
+		}
 		$this->onboarding->finish( (string) $request['status'] );
 		return new WP_REST_Response( $this->state() );
 	}
@@ -159,38 +185,27 @@ final class OnboardingController extends WP_REST_Controller {
 	 */
 	public function estimate( $request ) {
 		$sources = array();
-		$total   = 0;
 		foreach ( $this->registry->all() as $source ) {
 			if ( ! $this->registry->is_available( $source ) ) {
 				continue;
 			}
-			$count     = $source->recent_count( self::DAYS );
-			$total    += $count ?? 0;
 			$sources[] = array(
-				'id'    => $source->id(),
-				'label' => $source->label(),
-				'count' => $count,
+				'id'      => $source->id(),
+				'label'   => $source->label(),
+				'group'   => SourceGroup::of( $source ),
+				'enabled' => $this->source_settings->get( $source )->enabled,
+				'count'   => $source->recent_count( self::DAYS ),
+				'waiting' => array_key_exists( self::WAITING, $source->bulk_statuses() )
+					? $source->bulk_count( new BulkSelection( self::WAITING, '', '', true ) )
+					: null,
 			);
 		}
 
-		$tokens  = $this->mean_tokens();
-		$price   = $this->settings->price();
-		$central = $total * $tokens * $price * 1000;
-		$profile = $this->settings->connection_profile();
-
 		return new WP_REST_Response(
 			array(
-				'days'            => self::DAYS,
-				'sources'         => $sources,
-				'total'           => $total,
-				'tokens'          => $tokens,
-				'tokens_measured' => $this->has_measured_tokens(),
-				'price'           => $price,
-				'provider'        => $profile->label,
-				'model'           => $this->settings->model( $profile->id ),
-				'per_request'     => 1,
-				'low_nanos'       => (int) floor( $central * ( 1 - self::MARGIN ) ),
-				'high_nanos'      => (int) ceil( $central * ( 1 + self::MARGIN ) ),
+				'days'       => self::DAYS,
+				'sources'    => $sources,
+				'item_nanos' => (int) round( $this->mean_tokens() * $this->settings->price() * 1000 * ( 1 + self::MARGIN ) ),
 			)
 		);
 	}
@@ -216,15 +231,5 @@ final class OnboardingController extends WP_REST_Controller {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The plugin's own table, one aggregate.
 		$mean = $wpdb->get_var( "SELECT AVG(input_tokens) FROM {$wpdb->prefix}sortcapy_decisions WHERE status <> 'error' AND input_tokens > 0" );
 		return is_numeric( $mean ) && (float) $mean > 0 ? (int) round( (float) $mean ) : self::TYPICAL_TOKENS;
-	}
-
-	/**
-	 * Whether the mean comes from real decisions (any successful decision
-	 * with a token count).
-	 */
-	private function has_measured_tokens(): bool {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The plugin's own table.
-		return null !== $wpdb->get_var( "SELECT id FROM {$wpdb->prefix}sortcapy_decisions WHERE status <> 'error' AND input_tokens > 0 LIMIT 1" );
 	}
 }
