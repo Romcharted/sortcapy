@@ -16,13 +16,14 @@ import type {
 	Suggestion,
 	Thresholds,
 } from '@/api/quality';
+import { daysAgo } from './fixtures';
 
 /**
  * Sample data of the Accuracy screen in demo mode: pre-computed, no request
  * leaves the browser, and nothing can be applied.
  */
 
-const SINCE = '2026-08-09T00:00:00+00:00';
+const SINCE = `${ daysAgo( 90 ) }T00:00:00+00:00`;
 
 const RULES = {
 	target_auto: 0.95,
@@ -334,40 +335,40 @@ export function demoModelVersions(
 			{
 				provider: 'openrouter',
 				model: 'typesafe/jev-1.13-20260815',
-				first_seen: '2026-08-09',
-				last_seen: '2026-10-09',
+				first_seen: daysAgo( 90 ),
+				last_seen: daysAgo( 29 ),
 				...before,
 			},
 			{
 				provider: 'openrouter',
 				model: 'typesafe/jev-1.14-20261014',
-				first_seen: '2026-10-10',
-				last_seen: '2026-11-07',
+				first_seen: daysAgo( 28 ),
+				last_seen: daysAgo( 0 ),
 				...after,
 			},
 		],
 		changes: [
 			{
-				at: '2026-10-09 16:20:00',
+				at: `${ daysAgo( 29 ) } 16:20:00`,
 				provider: 'openrouter',
 				model: 'typesafe/jev-1.14',
 				previous_provider: 'openrouter',
 				previous_model: 'typesafe/jev-1.13',
 				before: {
-					from: '2026-09-25',
-					to: '2026-10-08',
+					from: daysAgo( 43 ),
+					to: daysAgo( 30 ),
 					models: [ 'typesafe/jev-1.13-20260815' ],
 					...before,
 				},
 				after: {
-					from: '2026-10-10',
-					to: '2026-10-23',
+					from: daysAgo( 28 ),
+					to: daysAgo( 15 ),
 					models: [ 'typesafe/jev-1.14-20261014' ],
 					...after,
 				},
 			},
 		],
-		drift: { detected: false, since: '2026-10-09', versions: [] },
+		drift: { detected: false, since: daysAgo( 29 ), versions: [] },
 	};
 }
 
@@ -435,8 +436,8 @@ export function demoShadowComparison(
 				models: [ 'gemini-decision-1' ],
 				active_models: [ 'typesafe/jev-1.14-20261014' ],
 				current: true,
-				first_seen: '2026-10-14 09:12:00',
-				last_seen: '2026-11-11 18:40:00',
+				first_seen: `${ daysAgo( 24 ) } 09:12:00`,
+				last_seen: `${ daysAgo( 1 ) } 18:40:00`,
 				rows: 131,
 				answered: 124,
 				pairs: 124,

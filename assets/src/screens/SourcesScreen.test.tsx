@@ -142,8 +142,9 @@ function serve( initial: SourcesResponse ) {
  * Opens the page at an address.
  *
  * @param query What follows `page=sortcapy-sources`.
+ * @param demo  Whether the demo mode is on.
  */
-function visit( query = '' ) {
+function visit( query = '', demo = false ) {
 	window.history.replaceState(
 		null,
 		'',
@@ -152,7 +153,7 @@ function visit( query = '' ) {
 	const user = userEvent.setup();
 	render(
 		<div id="sortcapy-root">
-			<App screen="sources" />
+			<App screen="sources" demo={ demo } />
 		</div>
 	);
 	return user;
@@ -356,6 +357,15 @@ describe( 'The list of integrations', () => {
 		).toHaveAttribute( 'href', 'admin.php?page=sortcapy-settings' );
 	} );
 
+	it( 'leaves the missing key to the banner in demo mode', async () => {
+		serve( response( { has_key: false } ) );
+		visit( '', true );
+		await screen.findByTestId( 'sortcapy-source-comments' );
+		expect(
+			screen.queryByTestId( 'sortcapy-sources-no-key' )
+		).not.toBeInTheDocument();
+	} );
+
 	it( 'lists the ones that could not be loaded', async () => {
 		serve(
 			response( {
@@ -451,7 +461,9 @@ describe( 'The page of an integration', () => {
 		);
 		expect( writes ).toHaveLength( 1 );
 		expect( writes[ 0 ]!.data ).toEqual( { enabled: true } );
-		expect( screen.getByText( '1 unsaved change' ) ).toBeInTheDocument();
+		expect( screen.getByTestId( 'sortcapy-save-bar' ) ).toHaveTextContent(
+			'1 unsaved change'
+		);
 	} );
 
 	it( 'adds a category on the side and saves the four tabs together', async () => {
@@ -479,7 +491,9 @@ describe( 'The page of an integration', () => {
 
 		await user.click( screen.getByRole( 'tab', { name: 'Sensitivity' } ) );
 		await user.click( screen.getByRole( 'radio', { name: 'Careful' } ) );
-		expect( screen.getByText( '2 unsaved changes' ) ).toBeInTheDocument();
+		expect( screen.getByTestId( 'sortcapy-save-bar' ) ).toHaveTextContent(
+			'2 unsaved changes'
+		);
 		await user.click( screen.getByRole( 'button', { name: 'Save' } ) );
 
 		expect(
@@ -757,7 +771,9 @@ describe( 'A form integration', () => {
 		expect(
 			await screen.findByRole( 'cell', { name: 'sales@example.org' } )
 		).toBeInTheDocument();
-		expect( screen.getByText( '1 unsaved change' ) ).toBeInTheDocument();
+		expect( screen.getByTestId( 'sortcapy-save-bar' ) ).toHaveTextContent(
+			'1 unsaved change'
+		);
 		await user.click( screen.getByRole( 'button', { name: 'Save' } ) );
 		await waitFor( () => expect( writes ).toHaveLength( 1 ) );
 		const sent = ( writes[ 0 ]!.data as typeof values ).categories;

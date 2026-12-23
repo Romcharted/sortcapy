@@ -33,8 +33,11 @@ const SETTINGS_URL = 'admin.php?page=sortcapy-settings';
  * the address (`&source=cf7&tab=labels`). `&add=plugin` opens the plugins by
  * other developers (the former Catalog page leads there), `&add=custom` the
  * form of a custom integration.
+ *
+ * @param props      Props.
+ * @param props.demo Demo mode: its banner already offers to add a key.
  */
-export function SourcesScreen() {
+export function SourcesScreen( { demo = false }: { demo?: boolean } ) {
 	const route = useRoute();
 	const toast = useToast();
 	const { state, reload, replace, add, remove } = useSources();
@@ -146,7 +149,7 @@ export function SourcesScreen() {
 				{ failed }
 				{ data && (
 					<>
-						<Notices data={ data } />
+						<Notices data={ data } demo={ demo } />
 						<IntegrationList
 							sources={ data.sources }
 							canInstall={ canInstall }
@@ -192,11 +195,12 @@ export function SourcesScreen() {
  *
  * @param props      Props.
  * @param props.data Answer of the server.
+ * @param props.demo Whether the demo mode is on.
  */
-function Notices( { data }: { data: SourcesResponse } ) {
+function Notices( { data, demo }: { data: SourcesResponse; demo: boolean } ) {
 	return (
 		<>
-			{ ! data.has_key && (
+			{ ! data.has_key && ! demo && (
 				<Alert data-testid="sortcapy-sources-no-key">
 					<KeyRound aria-hidden="true" />
 					<AlertTitle>

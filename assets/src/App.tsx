@@ -76,7 +76,7 @@ export function App( {
 			/>
 		);
 	} else if ( screen === 'sources' ) {
-		current = <SourcesScreen />;
+		current = <SourcesScreen demo={ demo } />;
 	} else if ( screen === 'bulk' ) {
 		current = <BulkScreen />;
 	} else if ( screen === 'settings' ) {

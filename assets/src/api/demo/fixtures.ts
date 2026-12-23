@@ -23,9 +23,18 @@ import type { StatsReport } from '@/api/stats';
 
 export const DEMO_MODEL = 'typesafe/jev-1.14';
 
-/** Fixed "now" so that the demo looks the same on every load. */
-const NOW = Date.UTC( 2026, 10, 7, 9, 30 );
+/** The dates follow today: the sample items never get old. */
+const NOW = Date.now();
 const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * A date of the demo.
+ *
+ * @param days Number of days before today.
+ */
+export function daysAgo( days: number ): string {
+	return iso( days * DAY ).slice( 0, 10 );
+}
 
 function iso( offsetMs: number ): string {
 	return new Date( NOW - offsetMs ).toISOString().slice( 0, 19 ) + 'Z';
