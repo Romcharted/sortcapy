@@ -157,7 +157,7 @@ export function NewJobForm( {
 				<div className="sc:grid sc:gap-4 sc:sm:grid-cols-2">
 					<div className="sc:flex sc:flex-col sc:gap-1.5">
 						<Label htmlFor={ `${ id }-source` }>
-							{ __( 'Source', 'sortcapy' ) }
+							{ __( 'Integration', 'sortcapy' ) }
 						</Label>
 						<Select
 							value={ selection.source }

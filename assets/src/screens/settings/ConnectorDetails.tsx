@@ -99,7 +99,7 @@ export function ConnectorDetails( {
 		{
 			term: __( 'Decisions', 'sortcapy' ),
 			text: __(
-				'A general model only says how sure it is, without Jev’s measured probabilities. Its decisions stay suggestions for the review queue until you let it act on its own.',
+				'A general model only says how sure it is, without Jev’s measured probabilities. Its decisions stay suggestions to review until you let it act on its own.',
 				'sortcapy'
 			),
 		},

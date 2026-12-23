@@ -207,7 +207,7 @@ final class Submission {
 	 *   `auto`, `suggested`, `pending_review` or `reviewed`.
 	 * - `action`: what the sender should do (`accept`, `reject`, `review`),
 	 *   null while there is no decision.
-	 * - `done`: e-mails sent, webhook queued, review queue joined.
+	 * - `done`: e-mails sent, webhook queued, item left to review.
 	 *
 	 * @param CustomSource $source Source.
 	 * @param int          $id     Item identifier.

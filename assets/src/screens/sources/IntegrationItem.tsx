@@ -6,7 +6,7 @@ import type { MouseEvent } from 'react';
 /**
  * WordPress dependencies
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -58,7 +58,9 @@ function factOf( source: SourceInfo, usage: UsageBySource | null ): string {
 	if ( status === 'off' ) {
 		return __( 'Off, ready to turn on', 'sortcapy' );
 	}
-	return usage ? usageText( usage[ source.id ] ) : __( 'On', 'sortcapy' );
+	return usage
+		? usageText( usage[ source.id ] )
+		: _x( 'On', 'integration', 'sortcapy' );
 }
 
 /**

@@ -231,7 +231,7 @@ function NetworkSitesTab() {
 			{
 				accessorKey: 'sources',
 				meta: { align: 'right' },
-				header: __( 'Sources in use', 'sortcapy' ),
+				header: __( 'Integrations in use', 'sortcapy' ),
 				enableSorting: false,
 				cell: ( { row } ) =>
 					row.original.installed

@@ -216,7 +216,7 @@ function SwitchDialog( {
 					) }
 					<li>
 						{ __(
-							'The thresholds stay as they are, tuned on the current model: check the calibration and the review queue in the days after switching.',
+							'The thresholds stay as they are, tuned on the current model: check the calibration and the items to review in the days after switching.',
 							'sortcapy'
 						) }
 					</li>
@@ -449,7 +449,7 @@ function Comparison( {
 					{ sprintf(
 						/* translators: 1: checked items, 2: items needed. */
 						__(
-							'Not enough checked items yet (%1$s of %2$s): read the accuracy as a hint. Confirm or correct items in the review queue to sharpen it.',
+							'Not enough checked items yet (%1$s of %2$s): read the accuracy as a hint. Confirm or correct items in To review to sharpen it.',
 							'sortcapy'
 						),
 						formatNumber( row.checked ),

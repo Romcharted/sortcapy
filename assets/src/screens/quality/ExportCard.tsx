@@ -104,7 +104,7 @@ export function ExportCard( {
 				</div>
 				<div className="sc:flex sc:flex-col sc:gap-1.5">
 					<Label htmlFor="sortcapy-export-source">
-						{ __( 'Source', 'sortcapy' ) }
+						{ __( 'Integration', 'sortcapy' ) }
 					</Label>
 					<Select value={ source } onValueChange={ setSource }>
 						<SelectTrigger

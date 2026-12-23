@@ -52,7 +52,7 @@ describe( 'ConnectorDetails', () => {
 			card.getByText( /Each item SortCapy sorts goes to OpenAI/ )
 		).toBeInTheDocument();
 		expect(
-			card.getByText( /stay suggestions for the review queue/ )
+			card.getByText( /stay suggestions to review/ )
 		).toBeInTheDocument();
 	} );
 

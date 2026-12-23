@@ -225,7 +225,7 @@ test.describe( 'Quality', () => {
 		await screenshot( page, 'en-06-quality-page' );
 
 		// The other specs leave feedback on other sources: only Comments.
-		await card.getByLabel( 'Source' ).click();
+		await card.getByLabel( 'Integration' ).click();
 		await page.getByRole( 'option', { name: 'Comments' } ).click();
 		const csvDownload = page.waitForEvent( 'download' );
 		await card.getByTestId( 'sortcapy-export-download' ).click();

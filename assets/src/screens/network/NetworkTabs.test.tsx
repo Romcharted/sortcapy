@@ -400,7 +400,7 @@ describe( 'Network bulk tab', () => {
 			'Estimated cost: $0.00150 – $0.00290 for 150 items.'
 		);
 		expect(
-			screen.getByText( 'Source not available on this site' )
+			screen.getByText( 'Integration not available on this site' )
 		).toBeInTheDocument();
 
 		await user.click(

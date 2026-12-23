@@ -7,7 +7,7 @@ import { LayoutGrid, List, Search } from 'lucide-react';
 /**
  * WordPress dependencies
  */
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, _x, _n, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -194,10 +194,10 @@ export function IntegrationList( {
 						{ __( 'All', 'sortcapy' ) }
 					</ToggleGroupItem>
 					<ToggleGroupItem value="on">
-						{ __( 'On', 'sortcapy' ) }
+						{ _x( 'On', 'integration', 'sortcapy' ) }
 					</ToggleGroupItem>
 					<ToggleGroupItem value="off">
-						{ __( 'Off', 'sortcapy' ) }
+						{ _x( 'Off', 'integration', 'sortcapy' ) }
 					</ToggleGroupItem>
 					<ToggleGroupItem value="missing">
 						{ __( 'Not installed', 'sortcapy' ) }

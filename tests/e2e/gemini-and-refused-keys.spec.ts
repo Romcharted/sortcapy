@@ -69,7 +69,10 @@ async function reset( requestUtils: RequestUtils ) {
 		data: {
 			provider: 'openrouter',
 			model: 'typesafe/jev-1.16',
-			privacy: { openrouter_zdr: true },
+			privacy: {
+				openrouter_zdr: true,
+				openrouter_deny_data_collection: true,
+			},
 		},
 	} );
 	wpCli( 'option', 'delete', 'sortcapy_api_down_until' );

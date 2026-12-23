@@ -99,7 +99,7 @@ export function siteStateText( site: NetworkRunSite ): string {
 		case 'empty':
 			return __( 'Nothing to clean up', 'sortcapy' );
 		case 'unavailable':
-			return __( 'Source not available on this site', 'sortcapy' );
+			return __( 'Integration not available on this site', 'sortcapy' );
 		case 'busy':
 			return __( 'A job is already running for this source', 'sortcapy' );
 		case 'starting':

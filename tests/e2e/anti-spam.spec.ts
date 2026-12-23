@@ -6,8 +6,8 @@
  * "Urgent" label in one click, and an urgent message reaches the label's
  * address once, with "[Urgent]" in its subject (dev mailbox,
  * tools/wp-env/sortcapy-dev-mailbox.php). The Dashboard starts with the
- * spam stopped, for real and in the demo mode, and the setup assistant ends
- * on contact forms and comments. Model answers come from
+ * spam stopped, for real and in the demo mode, and the setup assistant offers
+ * contact forms and comments first. Model answers come from
  * tests/e2e/fixtures/sortcapy-e2e-jev-mock.php ("price" → quote,
  * "backlink" → spam, a label is set when the message and its sentence share
  * a theme such as "urgent"). Set SORTCAPY_SCREENSHOTS_DIR to save the
@@ -183,56 +183,37 @@ test.describe( 'Anti-spam and form sorting', () => {
 		}
 	} );
 
-	test( 'the setup assistant ends on contact forms and comments', async ( {
+	test( 'the setup assistant offers contact forms and comments first', async ( {
 		admin,
 		context,
 		page,
 		requestUtils,
 	} ) => {
-		// French first: the English assistant stays on screen for the end.
 		for ( const locale of [ 'fr', 'en' ] ) {
 			await resetSite( requestUtils, 'pending' );
 			await ( locale === 'fr' ? french : english )( context );
 			await admin.visitAdminPage( 'admin.php', 'page=sortcapy' );
 			const setup = page.getByTestId( 'sortcapy-setup' );
 			await setup.getByTestId( 'sortcapy-setup-start' ).click();
-			await setup.getByTestId( 'sortcapy-setup-next' ).click();
-			await setup
-				.getByRole( 'button', { name: /I have my key|J’ai ma clé/ } )
-				.click();
 			await setup.getByLabel( /^(API key|Clé d’API)$/ ).fill( VALID_KEY );
 			await setup.getByTestId( 'sortcapy-setup-test' ).click();
-			await expect(
-				setup.getByText( /Connected to the model|Connecté au modèle/ )
-			).toBeVisible();
-			await setup.getByTestId( 'sortcapy-setup-next' ).click();
-			await expect(
-				setup.getByTestId( 'sortcapy-setup-cost' )
-			).toBeVisible();
-			await setup.getByTestId( 'sortcapy-setup-next' ).click();
 
-			const forms = setup.getByTestId( 'sortcapy-setup-forms' );
-			// The form plugins found on the site, once the Sources are read.
-			await expect( forms ).toContainText(
-				locale === 'fr'
-					? /Trouvés sur ce site : .*Contact Form 7/
-					: /Found on this site: .*Contact Form 7/
-			);
+			// Among what the site has, forms and comments; the rest is folded.
 			await expect(
-				setup.getByTestId( 'sortcapy-setup-comments' )
+				setup.getByRole( 'switch', { name: /^Contact Form 7/ } )
 			).toBeVisible();
-			await screenshot( page, `${ locale }-06-setup-done` );
+			await expect(
+				setup.getByRole( 'switch', {
+					name: locale === 'fr' ? /^Commentaires/ : /^Comments/,
+				} )
+			).toBeVisible();
+			await expect(
+				setup.getByRole( 'switch', {
+					name: locale === 'fr' ? /^Inscriptions/ : /^Registrations/,
+				} )
+			).toHaveCount( 0 );
+			await screenshot( page, `${ locale }-06-setup-protect` );
 		}
-
-		// Protect: Comments opens the integrations of that kind.
-		await page.getByRole( 'button', { name: 'Protect: Comments' } ).click();
-		await expect( page ).toHaveURL( /page=sortcapy-sources#comments$/ );
-		await expect(
-			page.getByTestId( 'sortcapy-source-comments' )
-		).toBeVisible();
-		await expect( page.getByTestId( 'sortcapy-source-cf7' ) ).toHaveCount(
-			0
-		);
 	} );
 
 	test( 'SortCapy > Integrations shows one kind at a time from an anchor', async ( {

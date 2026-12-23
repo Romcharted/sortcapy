@@ -125,7 +125,7 @@ export function QualityScreen( {
 					{ data && data.sources.length > 0 && (
 						<div className="sc:flex sc:flex-col sc:gap-1.5">
 							<Label htmlFor="sortcapy-quality-source">
-								{ __( 'Source', 'sortcapy' ) }
+								{ __( 'Integration', 'sortcapy' ) }
 							</Label>
 							<Select
 								value={ source }

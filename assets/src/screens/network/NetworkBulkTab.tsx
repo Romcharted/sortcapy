@@ -86,7 +86,7 @@ export function NetworkBulkTab() {
 			},
 			{
 				accessorKey: 'source',
-				header: __( 'Source', 'sortcapy' ),
+				header: __( 'Integration', 'sortcapy' ),
 				enableSorting: false,
 				cell: ( { row } ) =>
 					labels.get( row.original.source ) ?? row.original.source,

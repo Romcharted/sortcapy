@@ -228,7 +228,7 @@ test.describe( 'Weekly summary e-mail', () => {
 		await expect( mail ).toHaveAttribute( 'sandbox', '' );
 		await expect( mail ).toHaveAttribute(
 			'srcdoc',
-			/>Open the review queue<\/a>/
+			/>See the items to review<\/a>/
 		);
 		// The embedded logo is shown inline.
 		await expect( mail ).toHaveAttribute(

@@ -101,7 +101,7 @@ test.describe( 'Network key and network bulk', () => {
 
 		const form = page.getByTestId( 'sortcapy-network-run-form' );
 		await expect( form ).toBeVisible();
-		await form.getByLabel( 'Source' ).click();
+		await form.getByLabel( 'Integration' ).click();
 		await page
 			.getByRole( 'option', { name: 'Comments', exact: true } )
 			.click();

@@ -424,7 +424,7 @@ final class DigestRenderer {
 			esc_attr( $primary ),
 			esc_url( $waiting ? $links['review_url'] : $links['dashboard_url'] ),
 			esc_attr( self::font( '15px', 'primary-foreground', 'display:inline-block;padding:12px 22px;font-weight:600;text-decoration:none;border-radius:8px;' ) ),
-			esc_html( $waiting ? __( 'Open the review queue', 'sortcapy' ) : __( 'Open SortCapy', 'sortcapy' ) )
+			esc_html( $waiting ? __( 'See the items to review', 'sortcapy' ) : __( 'Open SortCapy', 'sortcapy' ) )
 		);
 	}
 
@@ -460,7 +460,7 @@ final class DigestRenderer {
 				esc_html(
 					sprintf(
 						/* translators: %s: number of other Sources. */
-						_n( 'And %s more Source, on the Overview.', 'And %s more Sources, on the Overview.', $figures['more_sources'], 'sortcapy' ),
+						_n( 'And %s more integration, on the Overview.', 'And %s more integrations, on the Overview.', $figures['more_sources'], 'sortcapy' ),
 						number_format_i18n( $figures['more_sources'] )
 					)
 				)
@@ -470,9 +470,9 @@ final class DigestRenderer {
 		return sprintf(
 			'<h2 style="%1$s">%2$s</h2><table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 8px;"><tr><th scope="col" align="left" style="%3$s">%4$s</th><th scope="col" align="right" style="%3$s">%5$s</th><th scope="col" align="right" style="%3$s">%6$s</th><th scope="col" align="right" style="%3$s">%7$s</th></tr>%8$s</table>',
 			esc_attr( self::font( '16px', 'foreground', 'font-weight:700;padding:0 0 4px;' ) ),
-			esc_html__( 'By Source', 'sortcapy' ),
+			esc_html__( 'By integration', 'sortcapy' ),
 			esc_attr( $head ),
-			esc_html__( 'Source', 'sortcapy' ),
+			esc_html__( 'Integration', 'sortcapy' ),
 			esc_html__( 'Decisions', 'sortcapy' ),
 			esc_html__( 'Automatic', 'sortcapy' ),
 			esc_html__( 'For a person', 'sortcapy' ),
@@ -552,11 +552,11 @@ final class DigestRenderer {
 				$lines[] = '';
 			}
 			$waiting = $figures['queue']['size'] > 0;
-			$lines[] = ( $waiting ? __( 'Open the review queue', 'sortcapy' ) : __( 'Open SortCapy', 'sortcapy' ) ) . ': ' . ( $waiting ? $links['review_url'] : $links['dashboard_url'] );
+			$lines[] = ( $waiting ? __( 'See the items to review', 'sortcapy' ) : __( 'Open SortCapy', 'sortcapy' ) ) . ': ' . ( $waiting ? $links['review_url'] : $links['dashboard_url'] );
 			$lines[] = '';
 
 			if ( array() !== $figures['sources'] ) {
-				$lines[] = __( 'By Source', 'sortcapy' );
+				$lines[] = __( 'By integration', 'sortcapy' );
 				foreach ( $figures['sources'] as $source ) {
 					$lines[] = '- ' . sprintf(
 						/* translators: 1: Source name, 2: decisions, 3: decisions applied automatically, 4: decisions left for a person. */
@@ -570,7 +570,7 @@ final class DigestRenderer {
 				if ( $figures['more_sources'] > 0 ) {
 					$lines[] = sprintf(
 						/* translators: %s: number of other Sources. */
-						_n( 'And %s more Source, on the Overview.', 'And %s more Sources, on the Overview.', $figures['more_sources'], 'sortcapy' ),
+						_n( 'And %s more integration, on the Overview.', 'And %s more integrations, on the Overview.', $figures['more_sources'], 'sortcapy' ),
 						number_format_i18n( $figures['more_sources'] )
 					);
 				}

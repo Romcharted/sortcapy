@@ -260,7 +260,7 @@ function JobHistory( { jobs }: { jobs: Job[] } ) {
 		() => [
 			{
 				accessorKey: 'source_label',
-				header: __( 'Source', 'sortcapy' ),
+				header: __( 'Integration', 'sortcapy' ),
 				cell: ( { row } ) => (
 					<span className="sc:inline-flex sc:flex-wrap sc:items-center sc:gap-2">
 						{ row.original.source_label }

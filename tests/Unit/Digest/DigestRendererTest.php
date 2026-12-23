@@ -142,12 +142,12 @@ final class DigestRendererTest extends TestCase {
 		// Brand colours, inline.
 		$this->assertStringContainsString( 'background-color:' . Palette::color( 'primary' ), $html );
 		$this->assertStringContainsString( 'background-color:' . Palette::color( 'background' ), $html );
-		// Layout tables are presentation for screen readers; the Source table has headers.
+		// Layout tables are presentation for screen readers; the integration table has headers.
 		$this->assertStringContainsString( '<table role="presentation"', $html );
 		$this->assertStringContainsString( '<th scope="col"', $html );
 		// Something waits: the button opens the review queue.
 		$this->assertStringContainsString( 'page=sortcapy-review', $html );
-		$this->assertStringContainsString( 'Open the review queue', $html );
+		$this->assertStringContainsString( 'See the items to review', $html );
 		$this->assertStringContainsString( 'action=sortcapy_digest_unsubscribe&amp;user=3&amp;token=abc', $html );
 		// The setting has its own section on the settings page.
 		$this->assertStringContainsString( 'page=sortcapy-settings&amp;section=email', $html );
@@ -171,7 +171,7 @@ final class DigestRendererTest extends TestCase {
 		$this->assertStringContainsString( "Cost: \$0.0270\n  This month so far: \$0.0610\n  Last week: \$0.0250\n  \$0.0225 per 1,000 decisions", $text );
 		$this->assertStringContainsString( 'This month so far: $0.0610', $text );
 		$this->assertStringContainsString( '- Comments <script>alert(1)</script>: 1,000 decisions, 980 automatic, 5 for a person', $text );
-		$this->assertStringContainsString( 'And 2 more Sources, on the Overview.', $text );
+		$this->assertStringContainsString( 'And 2 more integrations, on the Overview.', $text );
 		$this->assertStringContainsString( "Needs your attention\n- OpenRouter refused the SortCapy API key", $text );
 		$this->assertStringContainsString( 'Manage the weekly summary: https://example.org/wp-admin/admin.php?page=sortcapy-settings&section=email', $text );
 		$this->assertStringContainsString( 'Unsubscribe: https://example.org/wp-admin/admin-post.php?action=sortcapy_digest_unsubscribe&user=3&token=abc', $text );
@@ -212,7 +212,7 @@ final class DigestRendererTest extends TestCase {
 
 		$this->assertSame( 'A quiet week: SortCapy had nothing to sort.', $mail['preheader'] );
 		$this->assertStringContainsString( 'A quiet week: SortCapy had nothing to sort and nothing waits for a person.', $mail['html'] );
-		$this->assertStringNotContainsString( 'By Source', $mail['html'] );
+		$this->assertStringNotContainsString( 'By integration', $mail['html'] );
 		$this->assertStringNotContainsString( 'Spam stopped', $mail['text'] );
 	}
 

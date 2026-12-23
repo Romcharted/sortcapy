@@ -114,7 +114,7 @@ final class Exporter {
 			'item_id'           => 'sortcapy-decision-' . self::text( $row['id'] ?? '' ),
 			'data'              => self::pairs(
 				array(
-					__( 'Source', 'sortcapy' )         => $source,
+					__( 'Integration', 'sortcapy' )    => $source,
 					__( 'Item', 'sortcapy' )           => self::text( $row['object_type'] ?? '' ) . ' #' . self::text( $row['object_id'] ?? '' ),
 					__( 'Category', 'sortcapy' )       => self::text( $row['label'] ?? '' ),
 					__( 'Confidence', 'sortcapy' )     => $confidence,
@@ -149,7 +149,7 @@ final class Exporter {
 			'item_id'           => 'sortcapy-shadow-' . self::text( $row['id'] ?? '' ),
 			'data'              => self::pairs(
 				array(
-					__( 'Source', 'sortcapy' )      => $source,
+					__( 'Integration', 'sortcapy' ) => $source,
 					__( 'Item', 'sortcapy' )        => self::text( $row['object_type'] ?? '' ) . ' #' . self::text( $row['object_id'] ?? '' ),
 					__( 'Decision', 'sortcapy' )    => '#' . self::text( $row['decision_id'] ?? '' ),
 					__( 'Category', 'sortcapy' )    => self::text( $row['label'] ?? '' ),
@@ -178,7 +178,7 @@ final class Exporter {
 			'item_id'           => 'sortcapy-feedback-' . self::text( $row['id'] ?? '' ),
 			'data'              => self::pairs(
 				array(
-					__( 'Source', 'sortcapy' )             => self::text( $row['source'] ?? '' ),
+					__( 'Integration', 'sortcapy' )        => self::text( $row['source'] ?? '' ),
 					__( 'Category predicted', 'sortcapy' ) => self::text( $row['predicted'] ?? '' ),
 					__( 'Category chosen', 'sortcapy' )    => self::text( $row['label'] ?? '' ),
 					__( 'Type', 'sortcapy' )               => self::text( $row['feedback_type'] ?? '' ),
@@ -202,7 +202,7 @@ final class Exporter {
 			'item_id'           => 'sortcapy-job-' . self::text( $row['id'] ?? '' ),
 			'data'              => self::pairs(
 				array(
-					__( 'Source', 'sortcapy' )        => self::text( $row['source'] ?? '' ),
+					__( 'Integration', 'sortcapy' )   => self::text( $row['source'] ?? '' ),
 					__( 'Status', 'sortcapy' )        => self::text( $row['status'] ?? '' ),
 					__( 'Items', 'sortcapy' )         => self::text( $row['total'] ?? '' ),
 					__( 'Processed', 'sortcapy' )     => self::text( $row['processed'] ?? '' ),

@@ -183,7 +183,7 @@ final class SubmitItem implements Ability {
 				),
 				'done'        => array(
 					'type'        => 'object',
-					'description' => __( 'What SortCapy did: addresses written to, webhook queued, review queue joined.', 'sortcapy' ),
+					'description' => __( 'What SortCapy did: addresses written to, webhook queued, item left to review.', 'sortcapy' ),
 					'properties'  => array(
 						'emails'  => array( 'type' => 'integer' ),
 						'webhook' => array( 'type' => 'boolean' ),

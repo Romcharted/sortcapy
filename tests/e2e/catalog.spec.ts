@@ -198,7 +198,7 @@ test.describe( 'Plugins by other developers', () => {
 		await expect( example ).toHaveAttribute( 'data-state', 'inactive' );
 		await expect(
 			page.getByTestId( 'sortcapy-installed-example-source-for-sortcapy' )
-		).toContainText( 'Its sources appear once the plugin is active.' );
+		).toContainText( 'Its integrations appear once the plugin is active.' );
 		await example.getByTestId( 'sortcapy-catalog-activate' ).click();
 		await expect( example ).toHaveAttribute( 'data-state', 'active' );
 

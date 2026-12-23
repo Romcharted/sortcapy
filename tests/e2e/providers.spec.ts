@@ -8,6 +8,8 @@
  * SORTCAPY_SCREENSHOTS_DIR to save the screenshots
  * (for example artifacts/screenshots).
  */
+import type { Locator } from '@playwright/test';
+
 import { execFileSync } from 'node:child_process';
 
 import {
@@ -47,6 +49,23 @@ function wp( ...args: string[] ): string {
 		[ 'wp-env', '--config=.wp-env.test.json', 'run', 'cli', 'wp', ...args ],
 		{ encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ] }
 	);
+}
+
+/**
+ * Chooses Cloudflare. The providers are one click away when the site already
+ * has a key, left by another spec.
+ *
+ * @param root The admin app.
+ */
+async function chooseCloudflare( root: Locator ) {
+	await expect(
+		root.getByTestId( 'sortcapy-connection-status' )
+	).toBeVisible();
+	const change = root.getByRole( 'button', { name: 'Change…' } );
+	if ( await change.isVisible() ) {
+		await change.click();
+	}
+	await root.getByRole( 'radio', { name: /Cloudflare/ } ).click();
 }
 
 test.use( screenshotOptions );
@@ -95,7 +114,7 @@ test.describe( 'Cloudflare and model limits', () => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
 		const root = page.locator( '#sortcapy-root' );
 
-		await root.getByRole( 'radio', { name: /Cloudflare/ } ).click();
+		await chooseCloudflare( root );
 		const account = root.getByLabel( 'Account ID', { exact: true } );
 		await expect( account ).toBeVisible();
 		await expect(
@@ -206,7 +225,7 @@ test.describe( 'Cloudflare and model limits', () => {
 		await admin.visitAdminPage( 'admin.php', 'page=sortcapy-settings' );
 		const root = page.locator( '#sortcapy-root' );
 
-		await root.getByRole( 'radio', { name: /Cloudflare/ } ).click();
+		await chooseCloudflare( root );
 		await root.getByLabel( 'Account ID', { exact: true } ).fill( ACCOUNT );
 		await root.getByLabel( 'API key', { exact: true } ).fill( WRONG_TOKEN );
 		await root.getByRole( 'button', { name: 'Test connection' } ).click();

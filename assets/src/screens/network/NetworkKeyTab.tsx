@@ -259,7 +259,7 @@ export function NetworkKeyTab() {
 				</AlertTitle>
 				<AlertDescription>
 					{ __(
-						'The key is encrypted and never shown again. A site that saves a key of its own uses it instead; each site keeps its own Sources, privacy options and data, and its spending shows on the Sites tab.',
+						'The key is encrypted and never shown again. A site that saves a key of its own uses it instead; each site keeps its own integrations, privacy options and data, and its spending shows on the Sites tab.',
 						'sortcapy'
 					) }
 				</AlertDescription>

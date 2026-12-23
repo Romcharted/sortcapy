@@ -141,7 +141,7 @@ test.describe( 'Bulk jobs', () => {
 		const form = page.getByTestId( 'sortcapy-bulk-new' );
 		await expect( form ).toBeVisible();
 
-		await form.getByRole( 'combobox', { name: 'Source' } ).click();
+		await form.getByRole( 'combobox', { name: 'Integration' } ).click();
 		await page.getByRole( 'option', { name: 'Posts' } ).click();
 		// The first and the last day of the period are the same: DAY.
 		await form.getByRole( 'button', { name: /^Period/ } ).click();
