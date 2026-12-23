@@ -125,6 +125,7 @@ export function LoadError( {
 						type="button"
 						size="sm"
 						variant="outline"
+						className="sc:max-sm:h-11"
 						onClick={ onRetry }
 					>
 						{ __( 'Try again', 'sortcapy' ) }

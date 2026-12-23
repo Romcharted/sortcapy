@@ -77,6 +77,7 @@ export function DemoBanner( { canManage }: { canManage: boolean } ) {
 					<Button
 						type="button"
 						size="sm"
+						className="sc:max-sm:h-11"
 						disabled={ busy !== null }
 						onClick={ () => void leave( true ) }
 						data-testid="sortcapy-demo-setup"
@@ -92,6 +93,7 @@ export function DemoBanner( { canManage }: { canManage: boolean } ) {
 					<Button
 						type="button"
 						size="sm"
+						className="sc:max-sm:h-11"
 						variant="outline"
 						disabled={ busy !== null }
 						onClick={ () => void leave( false ) }

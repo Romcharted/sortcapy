@@ -10,7 +10,7 @@ function Label( {
 		<LabelPrimitive.Root
 			data-slot="label"
 			className={ cn(
-				'sc:flex sc:items-center sc:gap-2 sc:text-sm sc:leading-none sc:font-medium sc:select-none sc:group-data-[disabled=true]:pointer-events-none sc:group-data-[disabled=true]:opacity-50 sc:peer-disabled:cursor-not-allowed sc:peer-disabled:opacity-50',
+				'sc:flex sc:items-center sc:gap-2 sc:text-sm sc:leading-snug sc:font-medium sc:select-none sc:group-data-[disabled=true]:pointer-events-none sc:group-data-[disabled=true]:opacity-50 sc:peer-disabled:cursor-not-allowed sc:peer-disabled:opacity-50',
 				className
 			) }
 			{ ...props }
