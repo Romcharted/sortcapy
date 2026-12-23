@@ -6,6 +6,7 @@
 # Version control, CI, editors
 /.git
 /.github
+/.claude
 /.gitignore
 /.gitattributes
 /.distignore

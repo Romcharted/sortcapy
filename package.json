@@ -18,7 +18,7 @@
 		"build": "wp-scripts build",
 		"start": "wp-scripts start",
 		"lint": "npm run lint:js && npm run lint:css",
-		"lint:js": "wp-scripts lint-js . --ignore-pattern \"artifacts/**\"",
+		"lint:js": "wp-scripts lint-js . --ignore-pattern \"artifacts/**\" --ignore-pattern \".claude/**\"",
 		"lint:css": "wp-scripts lint-style \"assets/src/**/*.css\"",
 		"typecheck": "tsc --noEmit",
 		"test:unit": "wp-scripts test-unit-js",
