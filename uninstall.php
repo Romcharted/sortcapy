@@ -33,7 +33,7 @@ $sortcapy_uninstall_site = static function (): bool {
 	global $wpdb;
 
 	// Scheduled work goes in every case: nothing may run without the plugin.
-	foreach ( array( 'sortcapy_classify', 'sortcapy_recheck_pending', 'sortcapy_purge', 'sortcapy_purge_continue', 'sortcapy_bulk_batch', 'sortcapy_bulk_watchdog', 'sortcapy_form_webhook', 'sortcapy_stats_rollup', 'sortcapy_stats_rollup_continue' ) as $hook ) {
+	foreach ( array( 'sortcapy_classify', 'sortcapy_recheck_pending', 'sortcapy_purge', 'sortcapy_purge_continue', 'sortcapy_bulk_batch', 'sortcapy_bulk_watchdog', 'sortcapy_form_webhook', 'sortcapy_stats_rollup', 'sortcapy_stats_rollup_continue', 'sortcapy_digest_send', 'sortcapy_usage_send' ) as $hook ) {
 		wp_unschedule_hook( $hook );
 	}
 	if ( function_exists( 'as_unschedule_all_actions' ) ) {

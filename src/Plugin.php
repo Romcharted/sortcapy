@@ -63,6 +63,7 @@ use SortCapy\Rest\ReviewController;
 use SortCapy\Rest\SettingsController;
 use SortCapy\Rest\SourcesController;
 use SortCapy\Rest\StatsController;
+use SortCapy\Rest\UsageController;
 use SortCapy\Review\ActivityListTable;
 use SortCapy\Review\CommentsListTable;
 use SortCapy\Review\ForumsListTable;
@@ -105,6 +106,7 @@ use SortCapy\Sources\WooCommerce\OrdersSource;
 use SortCapy\Sources\WooCommerce\ProductsSource;
 use SortCapy\Stats\DailyRollup;
 use SortCapy\Stats\ModelHistory;
+use SortCapy\Usage\UsageSender;
 
 /**
  * Wires SortCapy into WordPress. Holds the container; everything else is a
@@ -260,6 +262,7 @@ final class Plugin {
 				$this->container->get( Purge::class )->ensure_scheduled();
 				$this->container->get( DailyRollup::class )->ensure_scheduled();
 				$this->container->get( DigestScheduler::class )->ensure_scheduled();
+				$this->container->get( UsageSender::class )->ensure_scheduled();
 			}
 		);
 		// Without Action Scheduler, the daily purge falls back to WP-Cron.
@@ -270,10 +273,18 @@ final class Plugin {
 					$this->container->get( Purge::class )->ensure_scheduled();
 					$this->container->get( DailyRollup::class )->ensure_scheduled();
 					$this->container->get( DigestScheduler::class )->ensure_scheduled();
+					$this->container->get( UsageSender::class )->ensure_scheduled();
 				}
 			}
 		);
 		$this->boot_digest();
+		// Anonymous usage statistics, only with the consent of the site.
+		add_action(
+			UsageSender::HOOK,
+			function (): void {
+				$this->container->get( UsageSender::class )->run();
+			}
+		);
 		foreach ( array( DailyRollup::HOOK, DailyRollup::CONTINUE_HOOK ) as $rollup_hook ) {
 			add_action(
 				$rollup_hook,
@@ -437,6 +448,7 @@ final class Plugin {
 				$this->container->get( CatalogController::class )->register_routes();
 				$this->container->get( EditorController::class )->register_routes();
 				$this->container->get( DigestController::class )->register_routes();
+				$this->container->get( UsageController::class )->register_routes();
 			}
 		);
 
@@ -768,6 +780,7 @@ final class Plugin {
 		Purge::unschedule();
 		DailyRollup::unschedule();
 		DigestScheduler::unschedule();
+		UsageSender::unschedule();
 	}
 
 	/**

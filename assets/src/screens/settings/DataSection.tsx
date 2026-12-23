@@ -7,6 +7,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { saveSettings, type Retention, type Settings } from '@/api/settings';
+import { UsageStatistics } from '@/components/UsageStatistics';
 import {
 	Card,
 	CardContent,
@@ -80,8 +81,8 @@ function dataChanges( form: Form, settings: Settings ): number {
 }
 
 /**
- * SortCapy > Settings > Data and privacy. Each card is a part of its own for
- * the save bar: another one goes next to it, with its own useSavePart().
+ * SortCapy > Settings > Data and privacy. The consent to share statistics is
+ * saved at once, without the save bar.
  *
  * @param root0
  * @param root0.settings Settings from the server.
@@ -97,6 +98,7 @@ export function DataSection( {
 	return (
 		<>
 			<KeptDataCard settings={ settings } onSaved={ onSaved } />
+			<UsageStatistics />
 			<PersonalDataLinks />
 		</>
 	);
